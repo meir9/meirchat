@@ -1,0 +1,21 @@
+<svg width="152" height="34" viewBox="0 0 152 34" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="mc_grad_d" x1="2" y1="2" x2="32" y2="32" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#9333EA"/>
+      <stop offset="52%" stop-color="#4F46E5"/>
+      <stop offset="100%" stop-color="#0284C7"/>
+    </linearGradient>
+    <linearGradient id="mc_shine_d" x1="17" y1="2" x2="17" y2="18" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <!-- Modern chat-squircle emblem -->
+  <path d="M10.5 2H23.5C28.1944 2 32 5.80558 32 10.5V21.5C32 26.1944 28.1944 30 23.5 30H11.6L5.4 32.8C4.45 33.23 3.44 32.38 3.7 31.37L5.15 25.8C3.2 24.3 2 22.02 2 19.5V10.5C2 5.80558 5.80558 2 10.5 2Z" fill="url(#mc_grad_d)"/>
+  <path d="M10.5 2.6H23.5C27.863 2.6 31.4 6.137 31.4 10.5V15.5C31.4 15.5 24 18 17 18C10 18 2.6 15.5 2.6 15.5V10.5C2.6 6.137 6.137 2.6 10.5 2.6Z" fill="url(#mc_shine_d)"/>
+  <!-- Stylized geometric M + AI spark -->
+  <path d="M9.5 22.5V11.2C9.5 10.25 10.65 9.78 11.32 10.45L17 16.15L22.68 10.45C23.35 9.78 24.5 10.25 24.5 11.2V22.5" stroke="#FFFFFF" stroke-width="2.65" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="17" cy="21.4" r="1.65" fill="#E0F2FE"/>
+  <!-- Crisp modern wordmark (Light theme) -->
+  <text x="41" y="23.2" fill="#0F172A" font-family="'Inter','Segoe UI',system-ui,-apple-system,sans-serif" font-size="20.5" font-weight="700" letter-spacing="-0.45">Meir<tspan fill="#4F46E5" font-weight="500">chat</tspan></text>
+</svg>

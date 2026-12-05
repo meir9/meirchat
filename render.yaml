@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: meirchat
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python -u server.py
+    healthCheckPath: /__local_health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.11
+      - key: MEIRCHAT_PASSWORD
+        sync: false
+      - key: AIHORDE_API_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: MEIRCHAT_SYNC_GITHUB_TOKEN
+        sync: false
+      - key: MEIRCHAT_SYNC_GITHUB_REPO
+        sync: false
+      - key: MEIRCHAT_SYNC_BRANCH
+        value: meirchat-data

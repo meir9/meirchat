@@ -1,0 +1,348 @@
+"""Automatic secret-safe cloud backup & restore for Render Free Tier via a dedicated Private GitHub branch.
+
+Why a separate branch (`meirchat-data`)?
+- Render Free Web Services reset their local disk on restart/sleep.
+- Pushing data backups to `main` would trigger an infinite Render redeploy loop!
+- Pushing to `meirchat-data` NEVER triggers Render rebuilds while preserving 100% of
+  conversations, memories, characters, personas, lorebooks, rulebooks, and uploaded images.
+- All API keys (`groq_settings.api_key`, `openrouter_settings.api_key`, `aihorde_settings.api_key`)
+  are ALWAYS stripped before uploading to GitHub so GitHub Secret Scanning never blocks pushes
+  and API keys are never exposed in Git history.
+"""
+import base64
+import copy
+import json
+import os
+import threading
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+
+
+def sanitize_store_for_cloud(store: dict) -> dict:
+    """Return a deep copy of local_data.json with all API keys stripped."""
+    out = copy.deepcopy(store if isinstance(store, dict) else {})
+    for key_bucket in ("groq_settings", "openrouter_settings", "aihorde_settings"):
+        if isinstance(out.get(key_bucket), dict):
+            out[key_bucket]["api_key"] = ""
+    if isinstance(out.get("lmstudio_settings"), dict):
+        out["lmstudio_settings"]["api_key"] = ""
+    return out
+
+
+class GitHubCloudSync:
+    def __init__(self, data_file: str, uploads_dir: str, get_store_fn=None, log_fn=None):
+        self.data_file = data_file
+        self.uploads_dir = uploads_dir
+        self._get_store = get_store_fn
+        self._log_fn = log_fn
+        self._lock = threading.RLock()
+        self._sync_lock = threading.Lock()
+        self._timer = None
+        self._synced_uploads = set()
+        self._branch_ready = False
+        self._last_sync_ts = 0.0
+        self._last_restore_ts = 0.0
+        self._last_error = ""
+        self._syncing = False
+
+        self.token = (
+            os.environ.get("MEIRCHAT_SYNC_GITHUB_TOKEN")
+            or os.environ.get("GITHUB_SYNC_TOKEN")
+            or ""
+        ).strip()
+        self.repo = (
+            os.environ.get("MEIRCHAT_SYNC_GITHUB_REPO")
+            or os.environ.get("GITHUB_SYNC_REPO")
+            or ""
+        ).strip().strip("/")
+        self.branch = (os.environ.get("MEIRCHAT_SYNC_BRANCH") or "meirchat-data").strip() or "meirchat-data"
+        self.enabled = bool(self.token and self.repo and "/" in self.repo)
+
+    def _log(self, msg: str, level: str = "info"):
+        if self._log_fn:
+            try:
+                self._log_fn(f"[CloudSync] {msg}", level)
+                return
+            except Exception:
+                pass
+        print(f"[CloudSync:{level.upper()}] {msg}", flush=True)
+
+    def _gh_req(self, path: str, method: str = "GET", payload: dict = None, timeout: float = 20.0):
+        url = f"https://api.github.com{path}"
+        data = json.dumps(payload).encode("utf-8") if payload is not None else None
+        headers = {
+            "Authorization": f"Bearer {self.token}",
+            "Accept": "application/vnd.github+json",
+            "X-GitHub-Api-Version": "2022-11-28",
+            "User-Agent": "Meirchat-CloudSync/1.0",
+        }
+        if data is not None:
+            headers["Content-Type"] = "application/json"
+        req = urllib.request.Request(url, data=data, headers=headers, method=method)
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                raw = resp.read()
+                return True, (json.loads(raw.decode("utf-8")) if raw else {}), resp.status
+        except urllib.error.HTTPError as e:
+            raw = e.read()
+            try:
+                body = json.loads(raw.decode("utf-8"))
+            except Exception:
+                body = {"message": raw.decode("utf-8", errors="ignore")[:300]}
+            return False, body, e.code
+        except Exception as exc:
+            return False, {"message": str(exc)}, 0
+
+    def _ensure_branch(self) -> bool:
+        if not self.enabled:
+            return False
+        if self._branch_ready:
+            return True
+        enc_b = urllib.parse.quote(self.branch, safe="")
+        ok, _, code = self._gh_req(f"/repos/{self.repo}/git/ref/heads/{enc_b}")
+        if ok:
+            self._branch_ready = True
+            return True
+        if code != 404:
+            return False
+        # Branch does not exist yet: branch off the repository's default branch cleanly
+        ok_r, repo_info, _ = self._gh_req(f"/repos/{self.repo}")
+        if not ok_r or not isinstance(repo_info, dict):
+            return False
+        def_branch = str(repo_info.get("default_branch") or "main")
+        ok_ref, ref_info, _ = self._gh_req(
+            f"/repos/{self.repo}/git/ref/heads/{urllib.parse.quote(def_branch, safe='')}"
+        )
+        sha = ((ref_info.get("object") or {}).get("sha") or "") if (ok_ref and isinstance(ref_info, dict)) else ""
+        if not sha:
+            return False
+        ok_c, _, code_c = self._gh_req(
+            f"/repos/{self.repo}/git/refs",
+            method="POST",
+            payload={"ref": f"refs/heads/{self.branch}", "sha": sha},
+        )
+        if ok_c or code_c == 422:
+            self._branch_ready = True
+            self._log(f"Yedek dali hazirlandi: {self.repo}@{self.branch}")
+            return True
+        return False
+
+    def _get_file_sha(self, rel_path: str):
+        q_path = urllib.parse.quote(rel_path.lstrip("/"), safe="/")
+        q_ref = urllib.parse.quote(self.branch, safe="")
+        ok, data, _ = self._gh_req(f"/repos/{self.repo}/contents/{q_path}?ref={q_ref}")
+        if ok and isinstance(data, dict):
+            return data.get("sha"), data
+        return None, None
+
+    def _put_file_bytes(self, rel_path: str, raw_bytes: bytes, message: str) -> tuple:
+        q_path = urllib.parse.quote(rel_path.lstrip("/"), safe="/")
+        b64 = base64.b64encode(raw_bytes).decode("ascii")
+        for attempt in range(2):
+            sha, _ = self._get_file_sha(rel_path)
+            payload = {
+                "message": message,
+                "content": b64,
+                "branch": self.branch,
+            }
+            if sha:
+                payload["sha"] = sha
+            ok, data, code = self._gh_req(f"/repos/{self.repo}/contents/{q_path}", method="PUT", payload=payload, timeout=30.0)
+            if ok:
+                return True, ""
+            if code == 409 and attempt == 0:
+                time.sleep(0.4)
+                continue
+            err_msg = (data.get("message") if isinstance(data, dict) else str(data)) or f"HTTP {code}"
+            return False, err_msg
+        return False, "Conflict"
+
+    def restore_on_startup(self) -> bool:
+        """Download latest local_data.json + uploads from GitHub data branch before server boots."""
+        if not self.enabled:
+            return False
+        with self._sync_lock:
+            try:
+                if not self._ensure_branch():
+                    return False
+
+                # 1. Restore local_data.json (preserving any existing non-empty local keys if present)
+                sha, meta = self._get_file_sha("data_backup/local_data.json")
+                restored_data = False
+                if sha and isinstance(meta, dict):
+                    raw_bytes = None
+                    if meta.get("content") and meta.get("encoding") == "base64":
+                        raw_bytes = base64.b64decode(meta["content"])
+                    elif meta.get("download_url"):
+                        req = urllib.request.Request(
+                            meta["download_url"],
+                            headers={"Authorization": f"Bearer {self.token}", "User-Agent": "Meirchat-CloudSync/1.0"},
+                        )
+                        with urllib.request.urlopen(req, timeout=25.0) as resp:
+                            raw_bytes = resp.read()
+                    if raw_bytes:
+                        remote_store = json.loads(raw_bytes.decode("utf-8"))
+                        if isinstance(remote_store, dict) and (
+                            remote_store.get("custom_characters")
+                            or remote_store.get("conversations")
+                            or remote_store.get("personas")
+                        ):
+                            # Preserve any existing non-empty local keys (if disk wasn't blank)
+                            if os.path.isfile(self.data_file):
+                                try:
+                                    local_old = json.load(open(self.data_file, encoding="utf-8"))
+                                    for kb in ("groq_settings", "openrouter_settings", "aihorde_settings"):
+                                        old_k = ((local_old.get(kb) or {}).get("api_key") or "").strip()
+                                        rem_b = remote_store.setdefault(kb, {})
+                                        if old_k and not (rem_b.get("api_key") or "").strip():
+                                            rem_b["api_key"] = old_k
+                                except Exception:
+                                    pass
+                            tmp = self.data_file + ".restore.tmp"
+                            with open(tmp, "w", encoding="utf-8") as f:
+                                json.dump(remote_store, f, ensure_ascii=False, indent=2)
+                            os.replace(tmp, self.data_file)
+                            restored_data = True
+
+                # 2. Restore any missing uploaded images from data_backup/uploads
+                q_ref = urllib.parse.quote(self.branch, safe="")
+                ok_u, u_list, _ = self._gh_req(f"/repos/{self.repo}/contents/data_backup/uploads?ref={q_ref}")
+                restored_imgs = 0
+                if ok_u and isinstance(u_list, list):
+                    os.makedirs(self.uploads_dir, exist_ok=True)
+                    for item in u_list:
+                        if not isinstance(item, dict) or item.get("type") != "file":
+                            continue
+                        fname = os.path.basename(str(item.get("name") or ""))
+                        if not fname:
+                            continue
+                        self._synced_uploads.add(fname)
+                        dst = os.path.join(self.uploads_dir, fname)
+                        if os.path.isfile(dst) and os.path.getsize(dst) > 0:
+                            continue
+                        dl_url = item.get("download_url")
+                        if not dl_url:
+                            continue
+                        try:
+                            req = urllib.request.Request(
+                                dl_url,
+                                headers={"Authorization": f"Bearer {self.token}", "User-Agent": "Meirchat-CloudSync/1.0"},
+                            )
+                            with urllib.request.urlopen(req, timeout=25.0) as resp:
+                                img_raw = resp.read()
+                            if img_raw:
+                                with open(dst, "wb") as f:
+                                    f.write(img_raw)
+                                restored_imgs += 1
+                        except Exception:
+                            pass
+
+                self._last_restore_ts = time.time()
+                if restored_data or restored_imgs:
+                    self._log(
+                        f"Bulut yedegi geri yuklendi (veri={'evet' if restored_data else 'hayir'}, +{restored_imgs} gorsel)."
+                    )
+                return restored_data or restored_imgs > 0
+            except Exception as exc:
+                self._last_error = str(exc)
+                self._log(f"Baslangic yedek geri yukleme uyarisi: {exc}", "warn")
+                return False
+
+    def sync_now(self) -> dict:
+        """Immediately push sanitized local_data.json + any new uploads to the GitHub data branch."""
+        if not self.enabled:
+            return {"ok": False, "error": "Otomatik GitHub yedekleme yapilandirilmamis."}
+        with self._sync_lock:
+            self._syncing = True
+            try:
+                if not self._ensure_branch():
+                    err = "GitHub yedek dalina erisilemedi (token/repo yetkisini kontrol edin)."
+                    self._last_error = err
+                    return {"ok": False, "error": err}
+
+                # 1. Push sanitized local_data.json
+                store_obj = self._get_store() if callable(self._get_store) else None
+                if not isinstance(store_obj, dict) and os.path.isfile(self.data_file):
+                    store_obj = json.load(open(self.data_file, encoding="utf-8"))
+                clean_store = sanitize_store_for_cloud(store_obj or {})
+                raw_json = json.dumps(clean_store, ensure_ascii=False, indent=2).encode("utf-8")
+                ok_d, err_d = self._put_file_bytes(
+                    "data_backup/local_data.json",
+                    raw_json,
+                    f"Meirchat auto-backup {time.strftime('%Y-%m-%d %H:%M:%S UTC', time.gmtime())}",
+                )
+                if not ok_d:
+                    self._last_error = err_d
+                    self._log(f"Veri yedekleme hatasi: {err_d}", "warn")
+                    return {"ok": False, "error": err_d}
+
+                # 2. Push any newly uploaded images not yet synced (max 8 per cycle, <= 8 MB each)
+                uploaded_cnt = 0
+                if os.path.isdir(self.uploads_dir):
+                    for fname in sorted(os.listdir(self.uploads_dir)):
+                        if fname in self._synced_uploads or fname.startswith(".") or fname.endswith(".tmp"):
+                            continue
+                        fp = os.path.join(self.uploads_dir, fname)
+                        if not os.path.isfile(fp):
+                            continue
+                        sz = os.path.getsize(fp)
+                        if sz <= 0 or sz > 8 * 1024 * 1024:
+                            self._synced_uploads.add(fname)
+                            continue
+                        with open(fp, "rb") as f:
+                            img_bytes = f.read()
+                        ok_i, _ = self._put_file_bytes(
+                            f"data_backup/uploads/{fname}",
+                            img_bytes,
+                            f"Meirchat upload backup: {fname}",
+                        )
+                        if ok_i:
+                            self._synced_uploads.add(fname)
+                            uploaded_cnt += 1
+                            if uploaded_cnt >= 8:
+                                break
+
+                self._last_sync_ts = time.time()
+                self._last_error = ""
+                if uploaded_cnt:
+                    self._log(f"Buluta yedeklendi (veri + {uploaded_cnt} yeni gorsel).")
+                return {
+                    "ok": True,
+                    "message": f"Buluta yedeklendi ({self.repo}@{self.branch}).",
+                    "uploaded_images": uploaded_cnt,
+                    "last_sync_at": int(self._last_sync_ts),
+                }
+            except Exception as exc:
+                self._last_error = str(exc)
+                self._log(f"Yedekleme uyarisi: {exc}", "warn")
+                return {"ok": False, "error": str(exc)}
+            finally:
+                self._syncing = False
+
+    def schedule_sync(self, delay_seconds: float = 6.0):
+        """Debounce background sync after local_data.json or upload changes."""
+        if not self.enabled:
+            return
+        with self._lock:
+            if self._timer is not None:
+                try:
+                    self._timer.cancel()
+                except Exception:
+                    pass
+            t = threading.Timer(delay_seconds, self.sync_now)
+            t.daemon = True
+            self._timer = t
+            t.start()
+
+    def get_status(self) -> dict:
+        return {
+            "enabled": self.enabled,
+            "repo": self.repo if self.enabled else "",
+            "branch": self.branch if self.enabled else "",
+            "syncing": self._syncing,
+            "last_sync_at": int(self._last_sync_ts) if self._last_sync_ts else 0,
+            "last_restore_at": int(self._last_restore_ts) if self._last_restore_ts else 0,
+            "last_error": self._last_error,
+        }

@@ -1,0 +1,5657 @@
+import base64
+import copy
+import datetime
+import glob
+import hashlib
+import hmac
+import html as html_lib
+import http.cookies
+import http.server
+import json
+import mimetypes
+import os
+import posixpath
+import re
+import shutil
+import socketserver
+import sys
+import threading
+import time
+import urllib.parse
+import uuid
+
+try:
+    import certifi as _certifi
+    os.environ.setdefault("SSL_CERT_FILE", _certifi.where())
+    os.environ.setdefault("REQUESTS_CA_BUNDLE", _certifi.where())
+except Exception:
+    pass
+
+import lmstudio_bridge
+from aihorde_bridge import AIHordeBridge
+from cloud_sync import GitHubCloudSync
+from groq_bridge import GroqBridge
+from lmstudio_bridge import LMStudioBridge
+from openrouter_bridge import OpenRouterBridge
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+SITE_DIR = os.path.join(BASE_DIR, "spicychat.ai")
+EXT_DIR = os.path.join(BASE_DIR, "_external")
+MEIRCHAT_DIR = os.path.join(BASE_DIR, "meirchat")
+DATA_DIR = (os.environ.get("MEIRCHAT_DATA_DIR") or "").strip() or BASE_DIR
+os.makedirs(DATA_DIR, exist_ok=True)
+UPLOADS_DIR = os.path.join(DATA_DIR, "uploads")
+DATA_FILE = os.path.join(DATA_DIR, "local_data.json")
+os.makedirs(UPLOADS_DIR, exist_ok=True)
+
+# If a custom MEIRCHAT_DATA_DIR (e.g. Render Persistent Disk) starts empty, seed it once from BASE_DIR
+if os.path.abspath(DATA_DIR) != os.path.abspath(BASE_DIR):
+    seed_data = os.path.join(BASE_DIR, "local_data.json")
+    if not os.path.isfile(DATA_FILE) and os.path.isfile(seed_data):
+        try:
+            shutil.copy2(seed_data, DATA_FILE)
+        except Exception:
+            pass
+    seed_uploads = os.path.join(BASE_DIR, "uploads")
+    if os.path.isdir(seed_uploads):
+        for _uf in os.listdir(seed_uploads):
+            _src = os.path.join(seed_uploads, _uf)
+            _dst = os.path.join(UPLOADS_DIR, _uf)
+            if os.path.isfile(_src) and not os.path.isfile(_dst):
+                try:
+                    shutil.copy2(_src, _dst)
+                except Exception:
+                    pass
+
+AUTH_PASSWORD = (os.environ.get("MEIRCHAT_PASSWORD") or "").strip()
+AUTH_COOKIE_NAME = "meirchat_auth"
+AUTH_PUBLIC_PATHS = {
+    "/__local_health",
+    "/__local_login",
+    "/__local_logout",
+    "/favicon.ico",
+    "/meirchat/meirchat-icon.svg",
+    "/meirchat/meirchat-icon-180.png",
+    "/meirchat/meirchat-logo-dark.svg",
+    "/meirchat/meirchat-logo-light.svg",
+}
+
+
+def _make_auth_token() -> str:
+    if not AUTH_PASSWORD:
+        return ""
+    secret = (os.environ.get("MEIRCHAT_AUTH_SECRET") or AUTH_PASSWORD + "::meirchat-v1").encode("utf-8")
+    return hmac.new(secret, b"meirchat-authenticated-session", hashlib.sha256).hexdigest()
+
+
+def _render_login_html(error_msg: str = "") -> bytes:
+    err_html = f'<div class="err">{html_lib.escape(error_msg)}</div>' if error_msg else ""
+    page = f"""<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Meirchat">
+<link rel="apple-touch-icon" sizes="180x180" href="/meirchat/meirchat-icon-180.png">
+<link rel="icon" href="/meirchat/meirchat-icon.svg">
+<title>Meirchat · Giriş</title>
+<style>
+  * {{ box-sizing: border-box; }}
+  body {{
+    margin: 0; min-height: 100vh; min-height: 100dvh;
+    display: flex; align-items: center; justify-content: center; padding: 20px;
+    background: radial-gradient(circle at top, #1b1e2e 0%, #0d0e14 68%);
+    color: #f4f4f5; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }}
+  .card {{
+    width: 100%; max-width: 360px; padding: 28px 24px; border-radius: 18px;
+    background: rgba(22, 24, 33, 0.94); border: 1px solid rgba(255,255,255,0.1);
+    box-shadow: 0 20px 60px rgba(0,0,0,0.55); text-align: center;
+  }}
+  .logo {{ width: 64px; height: 64px; border-radius: 16px; margin-bottom: 14px; box-shadow: 0 8px 24px rgba(99,102,241,0.3); }}
+  h1 {{ margin: 0 0 6px; font-size: 21px; font-weight: 800; letter-spacing: -0.02em; }}
+  p {{ margin: 0 0 20px; font-size: 13px; color: #a1a1aa; }}
+  input {{
+    width: 100%; padding: 12px 14px; border-radius: 12px; font-size: 16px;
+    border: 1px solid rgba(255,255,255,0.14); background: #0f1118; color: #fff;
+    outline: none; margin-bottom: 12px;
+  }}
+  input:focus {{ border-color: #818cf8; box-shadow: 0 0 0 3px rgba(129,140,248,0.22); }}
+  button {{
+    width: 100%; padding: 12px; border-radius: 12px; border: none; cursor: pointer;
+    background: linear-gradient(135deg, #6366f1, #8b5cf6); color: #fff;
+    font-size: 15px; font-weight: 700; transition: opacity 0.15s;
+  }}
+  button:active {{ opacity: 0.85; }}
+  .err {{
+    margin-bottom: 12px; padding: 9px 12px; border-radius: 10px; font-size: 13px;
+    background: rgba(239,68,68,0.16); border: 1px solid rgba(239,68,68,0.45); color: #fca5a5;
+  }}
+</style>
+</head>
+<body>
+  <form class="card" method="POST" action="/__local_login">
+    <img class="logo" src="/meirchat/meirchat-icon-180.png" alt="Meirchat">
+    <h1>Meirchat</h1>
+    <p>Kişisel erişim şifrenizi girin</p>
+    {err_html}
+    <input type="password" name="password" placeholder="Şifre" autocomplete="current-password" required autofocus>
+    <button type="submit">Giriş Yap</button>
+  </form>
+</body>
+</html>"""
+    return page.encode("utf-8")
+
+mimetypes.add_type("text/javascript", ".js")
+mimetypes.add_type("text/javascript", ".mjs")
+mimetypes.add_type("text/css", ".css")
+mimetypes.add_type("image/svg+xml", ".svg")
+mimetypes.add_type("application/manifest+json", ".webmanifest")
+mimetypes.add_type("image/webp", ".webp")
+mimetypes.add_type("image/avif", ".avif")
+mimetypes.add_type("font/woff2", ".woff2")
+
+
+def b64url(data: bytes) -> str:
+    return base64.urlsafe_b64encode(data).rstrip(b"=").decode("ascii")
+
+
+def make_local_jwt(payload: dict) -> str:
+    header = {"alg": "ES256", "typ": "JWT", "kid": "local-dev-key"}
+    h = b64url(json.dumps(header, separators=(",", ":")).encode("utf-8"))
+    p = b64url(json.dumps(payload, separators=(",", ":")).encode("utf-8"))
+    sig = b64url(b"local-spicychat-signature")
+    return f"{h}.{p}.{sig}"
+
+
+DEFAULT_TAGS = [
+    "AI Assistant", "Action", "Adventure", "Age Play", "Anal", "Anime", "Anthro", "Bondage",
+    "CNC", "Cheating", "Chubby", "Comedy", "Corruption", "Crossdressing", "Dominant", "Drama",
+    "English", "Fantasy", "Fat", "Feet", "Female", "FemalePOV", "Femboy", "Fictional Media",
+    "Flatulence", "Friend", "Furry", "Futanari", "Game", "Gentle Dom", "Giant", "Gothic",
+    "Hero", "Historical", "Horror", "Impregnation", "Inanimate", "Inflation", "LGBTQ+", "Lactation",
+    "Low Quality", "MILF", "MLM", "Magic", "Male", "MalePOV", "Married Partner", "Masochistic",
+    "Mature", "Mind Control", "Monster", "Multiple Characters", "Muscle", "Mystery", "Mythological",
+    "NSFW", "NTR", "Nature", "Non-Binary", "Non-English", "Omegaverse", "Oral", "Original Character",
+    "Partner", "Pregnant", "RPG", "Real", "Romantic", "Roommate", "Sadistic", "Scenario", "Sci-Fi",
+    "Servant", "Simulator", "Size Difference", "Slave", "Smell", "Submissive", "Supernatural",
+    "Switch", "Tomboy", "Trans", "Transformation", "Tsundere", "Villain", "Vore", "WLW",
+    "Watersport", "Wholesome", "Yandere",
+]
+
+
+def load_tags():
+    tag_dir = os.path.join(SITE_DIR, "chatbot_tag")
+    if not os.path.isdir(tag_dir):
+        return list(DEFAULT_TAGS)
+    found = sorted(
+        os.path.splitext(f)[0]
+        for f in os.listdir(tag_dir)
+        if f.endswith(".html")
+    )
+    return found or list(DEFAULT_TAGS)
+
+
+def parse_count(txt):
+    t = txt.strip().lower().replace(",", "")
+    m = re.match(r"^([0-9]+(?:\.[0-9]+)?)\s*([km]?)$", t)
+    if not m:
+        return 1200
+    val = float(m.group(1))
+    suf = m.group(2)
+    if suf == "m":
+        return int(val * 1_000_000)
+    if suf == "k":
+        return int(val * 1_000)
+    return int(val)
+
+
+def load_real_characters():
+    """Extract real SpicyChat characters directly from downloaded pages/*.html."""
+    pages_dir = os.path.join(SITE_DIR, "pages")
+    if not os.path.isdir(pages_dir):
+        return []
+
+    nsfw_tag_set = {"NSFW", "Hentai", "Futanari", "Bondage", "CNC", "Anal", "BDSM", "Smut", "Erotic"}
+    chars = {}
+
+    for fname in sorted(os.listdir(pages_dir)):
+        if not fname.endswith(".html"):
+            continue
+        slug = os.path.splitext(fname)[0]
+        fp = os.path.join(pages_dir, fname)
+        try:
+            txt = open(fp, encoding="utf-8", errors="replace").read()
+        except Exception:
+            continue
+
+        # Pattern A: Webflow spicy-grid explore cards
+        for m in re.finditer(
+            r'href="\.\./chat/([0-9a-f-]{36})\.html"\s+class="expore-card[^"]*">', txt
+        ):
+            cid = m.group(1)
+            if cid in chars:
+                continue
+            chunk = txt[m.start():m.start() + 5500]
+            img_m = re.search(
+                r'src="\.\./\.\./_external/([^"]+\.(?:webp|jpeg|jpg|png|avif))"',
+                chunk,
+                re.I,
+            )
+            if not img_m:
+                continue
+            img_rel = "_external/" + img_m.group(1)
+            if not os.path.isfile(os.path.join(BASE_DIR, img_rel.replace("/", os.sep))):
+                continue
+
+            name_m = re.search(r'class="ai-name"[^>]*>(.*?)</div>', chunk, re.S)
+            if not name_m:
+                continue
+            name = html_lib.unescape(re.sub(r"<[^>]+>", "", name_m.group(1))).strip()
+            if not name:
+                continue
+
+            creator_m = re.search(r'class="ai-id"[^>]*>(.*?)</a>', chunk, re.S)
+            creator = ""
+            if creator_m:
+                creator = html_lib.unescape(re.sub(r"<[^>]+>", "", creator_m.group(1))).strip().lstrip("@")
+
+            desc_m = re.search(r'class="spicy-card-desc"[^>]*>(.*?)</div>', chunk, re.S)
+            desc = ""
+            if desc_m:
+                desc = html_lib.unescape(re.sub(r"<[^>]+>", "", desc_m.group(1))).strip()
+
+            tags = [
+                html_lib.unescape(re.sub(r"<[^>]+>", "", t)).strip()
+                for t in re.findall(r'class="card-category"[^>]*>(.*?)</div>', chunk, re.S)
+            ]
+            tags = [t for t in tags if t]
+
+            ratings = [
+                html_lib.unescape(re.sub(r"<[^>]+>", "", r)).strip()
+                for r in re.findall(r'class="rating-content"[^>]*>(.*?)</div>', chunk, re.S)
+            ]
+            rating_score = 88
+            num_messages = 5400
+            for r in ratings:
+                if "%" in r:
+                    rm = re.search(r"(\d+)", r)
+                    if rm:
+                        rating_score = int(rm.group(1))
+                elif re.match(r"^[0-9]+(?:\.[0-9]+)?[kmKM]?$", r):
+                    num_messages = parse_count(r)
+
+            is_nsfw = any(t in nsfw_tag_set for t in tags)
+            chars[cid] = {
+                "id": cid,
+                "character_id": cid,
+                "name": name,
+                "title": desc or f"Chat with {name}",
+                "greeting": f"*{name} smiles as you arrive.* Hey there! {desc}" if desc else f"Hey! I'm {name}.",
+                "persona": desc or f"{name} is a character on SpicyChat.",
+                "avatar_url": "_local/" + img_rel,
+                "avatar_is_nsfw": False,
+                "is_nsfw": is_nsfw,
+                "creator_username": creator or "spicychat",
+                "creator_user_id": creator or "spicychat",
+                "tags": tags or ["Anime"],
+                "has_lorebooks": False,
+                "definition_visible": True,
+                "num_messages": num_messages,
+                "num_messages_24h": max(100, num_messages // 10),
+                "rating_score": round(rating_score / 100.0, 2),
+                "token_count": 480,
+                "createdAt": 1730000000 + len(chars) * 3600,
+                "visibility": "public",
+                "language": "en",
+                "application_ids": ["spicychat"],
+            }
+
+        # Pattern B: spark-wrapped-card-3 cards
+        for m in re.finditer(
+            r'class="spark-wrapped-card[^"]*">\s*<a\s+href="\.\./chat/([0-9a-f-]{36})\.html"',
+            txt,
+        ):
+            cid = m.group(1)
+            if cid in chars:
+                continue
+            chunk = txt[m.start():m.start() + 2500]
+            img_m = re.search(
+                r'src="\.\./\.\./_external/([^"]+\.(?:webp|jpeg|jpg|png|avif))"',
+                chunk,
+                re.I,
+            )
+            if not img_m:
+                continue
+            img_rel = "_external/" + img_m.group(1)
+            if not os.path.isfile(os.path.join(BASE_DIR, img_rel.replace("/", os.sep))):
+                continue
+
+            name_m = re.search(r'class="spark-bold-heading[^"]*"[^>]*>(.*?)</p>', chunk, re.S)
+            if not name_m:
+                continue
+            name = html_lib.unescape(re.sub(r"<[^>]+>", "", name_m.group(1))).strip()
+            if not name:
+                continue
+
+            desc_m = re.search(r'class="spark-small-sub-paragraph[^"]*"[^>]*>(.*?)</p>', chunk, re.S)
+            desc = ""
+            if desc_m:
+                raw_desc = re.sub(r"<a\b[^>]*>.*?</a>", "", desc_m.group(1), flags=re.S)
+                desc = html_lib.unescape(re.sub(r"<[^>]+>", "", raw_desc)).strip()
+                desc = re.sub(r"\s*Start Chat\s*-+>\s*$", "", desc, flags=re.I).strip()
+
+            inferred_tags = []
+            if "anime" in slug:
+                inferred_tags.append("Anime")
+            if "roleplay" in slug:
+                inferred_tags.append("Adventure")
+            if "goth" in slug:
+                inferred_tags.append("Gothic")
+            if "gf" in slug or "girlfriend" in slug:
+                inferred_tags.append("Female")
+            if "bf" in slug or "boyfriend" in slug:
+                inferred_tags.append("Male")
+            if not inferred_tags:
+                inferred_tags = ["Female", "Anime"]
+
+            chars[cid] = {
+                "id": cid,
+                "character_id": cid,
+                "name": name,
+                "title": desc or f"Chat with {name}",
+                "greeting": f"*{name} looks over at you.* {desc}" if desc else f"Hi! I'm {name}.",
+                "persona": desc or f"{name} is a character on SpicyChat.",
+                "avatar_url": "_local/" + img_rel,
+                "avatar_is_nsfw": False,
+                "is_nsfw": False,
+                "creator_username": "spicychat",
+                "creator_user_id": "spicychat",
+                "tags": inferred_tags,
+                "has_lorebooks": False,
+                "definition_visible": True,
+                "num_messages": 12400 - len(chars) * 95,
+                "num_messages_24h": max(150, 950 - len(chars) * 8),
+                "rating_score": 0.91,
+                "token_count": 520,
+                "createdAt": 1730000000 + len(chars) * 3600,
+                "visibility": "public",
+                "language": "en",
+                "application_ids": ["spicychat"],
+            }
+
+    return list(chars.values())
+
+
+# Complete list of all 96 sub-capabilities from Or in CheckoutV2-CIFwgT7P.js
+ALL_SUB_CAPABILITIES = [
+    "discover.filterDefinitionSize",
+    "discover.filterFeatures",
+    "discover.filterLanguage",
+    "discover.filterGroups",
+    "discover.blockCreators",
+    "discoveryPage.rowContinueChatting",
+    "discoveryPage.rowLorebookChatbots",
+    "discoveryPage.rowGroupChats",
+    "discoveryPage.rowCustomVoiceChatbots",
+    "lorebook.manage",
+    "lorebook.characterAttach",
+    "lorebook.personaAttach",
+    "lorebook.groupAttach",
+    "lorebook.import",
+    "lorebook.publicSharing",
+    "lorebook.publicDiscovery",
+    "lorebook.detail",
+    "lorebook.shareLink",
+    "rulebook.chatHud",
+    "rulebook.manage",
+    "rulebook.nativeEditor",
+    "rulebook.characterAttach",
+    "rulebook.personaAttach",
+    "rulebook.conversationAttach",
+    "rulebook.publicSharing",
+    "rulebook.publicDiscovery",
+    "tts.manageCustomVoice",
+    "tts.characterAttach",
+    "nsfw.image",
+    "nsfw.chat",
+    "nsfw.characterDiscovery",
+    "nsfw.characterManage",
+    "nsfw.userToggle",
+    "groupChat.manage",
+    "groupChat.content",
+    "groupChat.autoResponse",
+    "chat.generationSettings",
+    "chat.generationSettingsAdvanced",
+    "chat.generationChangeModel",
+    "chat.modelTier",
+    "chat.contextCap",
+    "chat.storyMode",
+    "chat.storyModeV2",
+    "chat.memoryManager",
+    "chat.memoryManagerV2",
+    "chat.memoryAutoCreate",
+    "chat.uploadImage",
+    "chat.openaiModel",
+    "chat.multilanguage",
+    "chat.v2",
+    "chat.appearance",
+    "chat.saveToMemories",
+    "chatImage.imageTraining",
+    "chatImage.imageGeneration",
+    "chatImage.imageGenerationSettings",
+    "chatImage.openMediaDetails",
+    "chatImage.glimpse",
+    "conversationImage.maya",
+    "conversationImage.astro",
+    "character.manage",
+    "character.createPublic",
+    "character.uploadAvatar",
+    "character.importCard",
+    "character.shareLink",
+    "character.translate",
+    "character.favoriteCollections",
+    "character.multipleGreetings",
+    "persona.manage",
+    "persona.uploadAvatar",
+    "gallery.generateImage",
+    "gallery.myGallery",
+    "gallery.publicGallery",
+    "gallery.mediaNavigation",
+    "gallery.openMediaDetails",
+    "gallery.uploadedImages",
+    "gallery.showClips",
+    "media.mediaPage",
+    "media.download",
+    "media.relatedEntity",
+    "media.viewGenerationDetails",
+    "media.keep",
+    "media.unKeep",
+    "media.makePublic",
+    "media.delete",
+    "media.createImagePage",
+    "media.saveDraftToGallery",
+    "site.multilanguage",
+    "billing.quarterlyPlan",
+    "billing.checkoutV2",
+    "billing.checkoutV3",
+    "billing.membershipV2",
+    "onboarding.ftueModal",
+    "onboarding.getStartedModal",
+    "profile.uploadAvatar",
+    "profile.marketingEmailConsent",
+    "editor.markdownFields",
+]
+
+CAPABILITY_KEYS = [
+    "discover",
+    "discoveryPage",
+    "lorebook",
+    "rulebook",
+    "tts",
+    "nsfw",
+    "groupChat",
+    "chat",
+    "chatImage",
+    "conversationImage",
+    "character",
+    "persona",
+    "site",
+    "billing",
+    "onboarding",
+    "waitingRoom",
+    "creatorAnalytics",
+    "gallery",
+    "media",
+    "profile",
+    "editor",
+]
+
+
+DISABLED_CAPABILITY_PARENTS = {"chatImage", "conversationImage", "gallery", "media"}
+
+
+def build_capabilities_definition():
+    caps = {}
+    for k in CAPABILITY_KEYS:
+        st = "disabled" if k in DISABLED_CAPABILITY_PARENTS else "enabled"
+        caps[k] = {
+            "rule": {"status": st},
+            "unavailableBehavior": "hide",
+            "subCapabilities": {},
+        }
+    for sub in ALL_SUB_CAPABILITIES:
+        parent = sub.split(".", 1)[0]
+        p_st = "disabled" if parent in DISABLED_CAPABILITY_PARENTS else "enabled"
+        if parent not in caps:
+            caps[parent] = {
+                "rule": {"status": p_st},
+                "unavailableBehavior": "hide",
+                "subCapabilities": {},
+            }
+        caps[parent]["subCapabilities"][sub] = {
+            "rule": {"status": p_st},
+            "unavailableBehavior": "hide",
+        }
+    return caps
+
+
+ALL_USER_PERMISSIONS = [
+    "create_character",
+    "delete_character",
+    "report_character",
+    "view_chats",
+    "view_my_chat_bots",
+    "view_help",
+    "create_user_external",
+    "skip_waiting_room",
+    "4k_context",
+    "8k_context",
+    "16k_context",
+    "32k_context",
+    "priority_queue",
+    "avatar_images_v2",
+    "generation_settings",
+    "model_70b",
+    "model_mixtral",
+    "memory_manager",
+    "conversation_memory_auto",
+    "character_translate_public",
+    "character_translate_private",
+]
+
+LOCAL_USER_ID = "kp_local_user_001"
+LOCAL_USER_PROFILE = {
+    "id": LOCAL_USER_ID,
+    "user_id": LOCAL_USER_ID,
+    "name": "Meirchat",
+    "username": "meirchat",
+    "email": "user@meirchat.local",
+    "avatar_url": "",
+    "highlights": "",
+    "default_persona_id": "local-persona-1",
+    "is_age_verified": True,
+    "age_verification": {"status": "verified"},
+    "subscription": {
+        "tier": "paid_premium",
+        "status": "active",
+        "platform": "web",
+        "billingCycle": "monthly",
+    },
+    "roles": ["paid_premium"],
+    "permissions": ALL_USER_PERMISSIONS,
+}
+
+ALL_TAGS = load_tags()
+# Requirement 1: Remove all preloaded chatbots from home page (only user-created characters appear)
+CHARACTERS = []
+CHAR_BY_ID = {}
+
+MEIRCHAT_LOGO_LIGHT = "/meirchat/meirchat-logo-light.svg"
+MEIRCHAT_LOGO_DARK = "/meirchat/meirchat-logo-dark.svg"
+MEIRCHAT_ICON = "/meirchat/meirchat-icon.svg"
+
+LOCAL_IMAGE_FALLBACKS = {
+    "/Assets/exploreLorebookCTA.png": os.path.join(
+        EXT_DIR, "webflow-nd.b-cdn.net", "66e89ced2f2849d93586a504", "66f662b79e1847a2a866f18c_Adventure_Image-ddd71e.avif"
+    ),
+    "/images/female.png": os.path.join(
+        EXT_DIR, "webflow-nd.b-cdn.net", "66e89ced2f2849d93586a504", "66f662b8596667e3b941794a_Anime.avif"
+    ),
+    "/images/male.png": os.path.join(
+        EXT_DIR, "webflow-nd.b-cdn.net", "66e89ced2f2849d93586a504", "66f662b8311bc88f96415392_Male.avif"
+    ),
+    "/images/nonBinary.png": os.path.join(
+        EXT_DIR, "webflow-nd.b-cdn.net", "66e89ced2f2849d93586a504", "66f662b81cb99747c3b1bc25_Dominant.avif"
+    ),
+    "/favicon.ico": os.path.join(MEIRCHAT_DIR, "meirchat-icon.svg"),
+    "/Assets/siteicons/1.1.0/yellow/favicon.ico": os.path.join(MEIRCHAT_DIR, "meirchat-icon.svg"),
+    "/Assets/mask.png": os.path.join(MEIRCHAT_DIR, "persona-mask.svg"),
+    "/Assets/persona.svg": os.path.join(MEIRCHAT_DIR, "persona-mask.svg"),
+    "/Assets/alternateArrow.png": os.path.join(MEIRCHAT_DIR, "swap-arrows.svg"),
+    "/Assets/alternateArrowDark.png": os.path.join(MEIRCHAT_DIR, "swap-arrows-dark.svg"),
+    "/Assets/fallback-avatar.png": os.path.join(MEIRCHAT_DIR, "fallback-avatar.svg"),
+    "/Assets/spicychat.svg": os.path.join(MEIRCHAT_DIR, "meirchat-icon.svg"),
+    "/Assets/spicychat_192x192.png": os.path.join(MEIRCHAT_DIR, "meirchat-icon.svg"),
+    "/Assets/waitingQueue.svg": os.path.join(MEIRCHAT_DIR, "meirchat-icon.svg"),
+    "/Assets/send.svg": os.path.join(MEIRCHAT_DIR, "icon-send.svg"),
+    "/Assets/minimize.png": os.path.join(MEIRCHAT_DIR, "icon-minimize.svg"),
+    "/Assets/restricted.png": os.path.join(MEIRCHAT_DIR, "icon-restricted.svg"),
+    "/Assets/terminated.png": os.path.join(MEIRCHAT_DIR, "icon-restricted.svg"),
+    "/Assets/nsfwBlur.jpg": os.path.join(MEIRCHAT_DIR, "icon-placeholder.svg"),
+    "/Assets/nsfwPromptImage.webp": os.path.join(MEIRCHAT_DIR, "icon-placeholder.svg"),
+    "/Assets/temp.png": os.path.join(MEIRCHAT_DIR, "icon-placeholder.svg"),
+    "/Assets/trophy.svg": os.path.join(MEIRCHAT_DIR, "icon-trophy.svg"),
+    "/Assets/prizeBadge.svg": os.path.join(MEIRCHAT_DIR, "icon-trophy.svg"),
+    "/Assets/leaf.svg": os.path.join(MEIRCHAT_DIR, "icon-leaf.svg"),
+}
+
+APP_SETTINGS = {
+    "id": "spicychat",
+    "name": "Meirchat",
+    "logoutDomain": "meirchat.local",
+    "negativeWordsForSearch": {"filters": []},
+    "inferenceModels": [
+        {
+            "id": "default",
+            "name": "Default Model",
+            "description": "Default Meirchat model",
+            "isDefault": True,
+            "isEnabled": True,
+            "contextLength": 8192,
+        }
+    ],
+    "avatarImageGeneration": {
+        "models": [],
+        "defaultModelId": "",
+        "promptStyles": [],
+        "defaultPromptStyleId": "",
+        "editModelId": "",
+    },
+    "recombeeRecommendations": {
+        "homepageScenarioName": "homepage",
+        "homepageRecommendationsFetchCount": 24,
+        "homepageRecommendationsDislikedAllowedToRemoveCount": 5,
+        "recommendationspageFetchCount": 24,
+        "recommendationspageDislikedAllowedToRemoveCount": 5,
+        "navigateScenarioName": "navigate",
+        "navigateCacheTimeoutMs": 60000,
+    },
+    "typesenseConfig": {
+        "apiKey": "local-key",
+        "apiKeyAllPublicCharacters": "local-key",
+        "apiKeyPublicCharacters": "local-key",
+        "apiKeyPublicLorebooks": "local-key",
+        "apiKeyPublicRulebooks": "local-key",
+        "apiKeyCreators": "local-key",
+        "collectionName": "public_characters",
+        "collectionNamePublicCharacter": "public_characters",
+        "collectionNamePublicCharacters": "public_characters",
+        "collectionNamePublicLorebooks": "public_lorebooks",
+        "collectionNamePublicRulebooks": "public_rulebooks",
+        "collectionNameCreators": "creators",
+    },
+    "branding": {
+        "logoDesktopDark": MEIRCHAT_LOGO_DARK,
+        "logoMobileDark": MEIRCHAT_LOGO_DARK,
+        "logoDark": MEIRCHAT_ICON,
+        "logoDesktopLight": MEIRCHAT_LOGO_LIGHT,
+        "logoMobileLight": MEIRCHAT_LOGO_LIGHT,
+        "logoLight": MEIRCHAT_ICON,
+        "customerSupportUrl": "/support.html",
+        "refundPolicyUrl": "/refund.html",
+        "privacyPolicyUrl": "/privacy.html",
+        "tcUrl": "/terms.html",
+    },
+    "mobileApplications": [],
+    "growthbookConfig": {
+        "status": 200,
+        "features": {
+            "growthbook_loaded": {"defaultValue": True},
+            "NX-3655-chat_user_image_web": {"defaultValue": True},
+            "chat_v2_web": {"defaultValue": True},
+            "chat_appearance_web": {"defaultValue": True},
+            "lorebook_import": {"defaultValue": True},
+            "groupchat_web": {"defaultValue": True},
+            "release_filter_language_web": {"defaultValue": True},
+            "filter_definition_web": {"defaultValue": True},
+        },
+        "dateUpdated": "2026-12-05T00:00:00.000Z",
+    },
+    "localization": {
+        "en": "timestamp=13",
+        "tr": "timestamp=13",
+        "de": "timestamp=13",
+        "es": "timestamp=13",
+        "fr": "timestamp=13",
+        "pt": "timestamp=13",
+        "ru": "timestamp=13",
+        "ar": "timestamp=13",
+        "hi": "timestamp=13",
+        "ko": "timestamp=13",
+    },
+    "chatbotsTags": {
+        "tags": ALL_TAGS,
+        "nsfw_tags": ["NSFW", "Hentai", "Futanari", "Bondage", "CNC", "Anal"],
+        "priority_tags": [
+            "Anime",
+            "Female",
+            "Male",
+            "Dominant",
+            "Fantasy",
+            "Adventure",
+            "Romance",
+            "Fictional Media",
+            "Game",
+            "Comedy",
+            "Drama",
+            "Action",
+            "Gothic",
+        ],
+    },
+    "lorebookTags": {
+        "tags": ["Fantasy", "Sci-Fi", "Anime", "Modern", "Historical", "Romance", "Adventure", "Horror", "Mystery"],
+        "nsfw_tags": ["NSFW"],
+        "priority_tags": ["Fantasy", "Sci-Fi", "Anime", "Modern", "Adventure"],
+    },
+    "rulebookTags": {
+        "tags": ["Roleplay", "Story", "Game", "Romance", "Fantasy", "RPG", "Simulation", "Survival", "Mystery"],
+        "nsfw_tags": ["NSFW"],
+        "priority_tags": ["Roleplay", "Story", "Game", "RPG", "Fantasy"],
+        "tag_groups": [
+            {
+                "name": "Genre",
+                "required": False,
+                "tags": ["Roleplay", "Story", "Game", "RPG", "Fantasy", "Romance", "Simulation", "Survival", "Mystery"],
+            }
+        ],
+    },
+    "applicationDefinition": {
+        "capabilities": build_capabilities_definition()
+    },
+}
+
+
+def humanize_key(full_key: str) -> str:
+    """Turn 'ns:someSection.someSubKey' into a clean readable fallback string."""
+    parts = full_key.split(":", 1)[1].split(".")
+    # Pick last meaningful segment (skip generic 'title'/'label'/'description' only if preceded by specific name)
+    tail = parts[-1]
+    if tail in ("title", "label", "placeholder", "description", "cta", "button", "text", "heading", "subtitle") and len(parts) >= 2:
+        prev = parts[-2]
+        if prev not in ("form", "field", "section", "modal", "page", "error", "toast"):
+            tail = prev
+    # Split camelCase & snake_case
+    s = re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", tail)
+    s = s.replace("_", " ").replace("-", " ").strip()
+    if not s:
+        return full_key
+    return s[0].upper() + s[1:]
+
+
+VALID_I18N_NAMESPACES = {
+    "appFooter",
+    "appInstall",
+    "appMenu",
+    "ageVerification",
+    "anonymous",
+    "auth",
+    "chat",
+    "chatbot",
+    "chatbotCard",
+    "chatbotFilters",
+    "chats",
+    "common",
+    "conversation",
+    "createGroup",
+    "creator",
+    "discover",
+    "error",
+    "errorBoundary",
+    "gallery",
+    "gf",
+    "leaderboard",
+    "lorebook",
+    "mediaFile",
+    "membership",
+    "meta",
+    "myCreation",
+    "onboarding",
+    "personas",
+    "rulebook",
+    "rulebookEditor",
+    "search",
+    "share",
+    "subscription",
+    "user",
+    "voice",
+}
+
+
+def extract_all_i18n_base():
+    """Scan assets/*.js once to extract all official inline defaults + every i18n key."""
+    assets_dir = os.path.join(SITE_DIR, "assets")
+    base = {}
+    inline_defaults = {}
+    all_keys = set()
+
+    for fp in glob.glob(os.path.join(assets_dir, "**", "*.js"), recursive=True):
+        try:
+            txt = open(fp, encoding="utf-8", errors="replace").read()
+        except Exception:
+            continue
+        for m in re.finditer(
+            r'i18nKey:[`"\']([a-zA-Z0-9_-]+:[a-zA-Z0-9_.-]+)[`"\']\s*,\s*defaults:[`"\']([^`"\']+)[`"\']',
+            txt,
+        ):
+            inline_defaults[m.group(1)] = m.group(2)
+        for m in re.finditer(
+            r'\([`"\']([a-zA-Z0-9_-]+:[a-zA-Z0-9_.-]+)[`"\']\s*,\s*\{[^}]*defaultValue:[`"\']([^`"\']+)[`"\']',
+            txt,
+        ):
+            inline_defaults[m.group(1)] = m.group(2)
+        for m in re.finditer(
+            r'[`"\']([a-zA-Z][a-zA-Z0-9_-]{1,24}:[a-zA-Z0-9_.-]{2,90})[`"\']',
+            txt,
+        ):
+            k = m.group(1)
+            ns = k.split(":", 1)[0]
+            if ns in VALID_I18N_NAMESPACES and not k.endswith(".") and ".." not in k:
+                all_keys.add(k)
+
+    for k in all_keys:
+        if k in inline_defaults:
+            base[k] = inline_defaults[k]
+        else:
+            base[k] = humanize_key(k)
+    base.update(inline_defaults)
+    return base
+
+
+CURATED_EN = {
+    # appMenu
+    "appMenu:home": "Home",
+    "appMenu:discovery": "Discover",
+    "appMenu:chats": "Chats",
+    "appMenu:gallery": "Gallery",
+    "appMenu:myGallery": "My Gallery",
+    "appMenu:myPersonas": "My Personas",
+    "appMenu:help": "Help",
+    "appMenu:subscribe": "Subscribe",
+    "appMenu:badges.new": "NEW",
+    "appMenu:badges.beta": "BETA",
+    "appMenu:chatbots.create": "Create",
+    "appMenu:chatbots.chatbot": "Character",
+    "appMenu:chatbots.chatbots": "Characters",
+    "appMenu:chatbots.group": "Group",
+    "appMenu:chatbots.groups": "Groups",
+    "appMenu:chatbots.lorebook": "Lorebook",
+    "appMenu:chatbots.lorebooks": "Lorebooks",
+    "appMenu:chatbots.rulebook": "Rulebook",
+    "appMenu:chatbots.rulebooks": "Rulebooks",
+    "appMenu:chatbots.voice": "Voice",
+    "appMenu:chatbots.voices": "Voices",
+    "appMenu:chatbots.image": "Image",
+    "appMenu:chatbots.myCreations": "My Creations",
+    "appMenu:chatbots.favorites": "Favorites",
+    "appMenu:chatbots.recommendations": "Recommendations",
+    "appMenu:chatbots.leaderboard": "Leaderboard",
+    "appMenu:chatbots.blockedCreators": "Blocked Creators",
+    "appMenu:footer.terms": "Terms",
+    "appMenu:footer.privacy": "Privacy",
+    "appMenu:footer.refunds": "Refunds",
+    "appMenu:footer.reporting": "Report",
+    "appMenu:footer.guidelines": "Guidelines",
+    "appMenu:footer.support": "Support",
+    "appMenu:footer.affiliates": "Affiliates",
+    # appFooter
+    "appFooter:resources.title": "Resources",
+    "appFooter:resources.blog": "Blog",
+    "appFooter:resources.complaints": "Complaints",
+    "appFooter:resources.login": "Log In",
+    "appFooter:resources.privacy": "Privacy Policy",
+    "appFooter:resources.refund": "Refund Policy",
+    "appFooter:resources.support": "Support",
+    "appFooter:resources.terms": "Terms & Conditions",
+    "appFooter:community.title": "Community",
+    "appFooter:community.affiliate": "Affiliates",
+    "appFooter:community.guidelines": "Community Guidelines",
+    "appFooter:community.report": "Report Content",
+    "appFooter:joinUs.title": "Join Us",
+    "appFooter:legal.label": "Legal",
+    # common
+    "common:NSFW": "NSFW",
+    "common:signIn": "Sign In",
+    "common:login": "Log In",
+    "common:createFreeAccount": "Create Free Account",
+    "common:getPremiumLabel": "Get Premium",
+    "common:all": "All",
+    "common:search": "Search",
+    "common:cancel": "Cancel",
+    "common:close": "Close",
+    "common:save": "Save",
+    "common:create": "Create",
+    "common:delete": "Delete",
+    "common:edit": "Edit",
+    "common:back": "Back",
+    "common:next": "Next",
+    "common:share": "Share",
+    "common:report": "Report",
+    "common:chatNow": "Chat Now",
+    "common:loadMore": "Load More",
+    "common:somethingWentWrong": "Something went wrong",
+    "common:notFound.cta.backToHome": "Back to Home",
+    "common:partnerNavigation.profile": "Profile",
+    "common:public": "Public",
+    "common:private": "Private",
+    "common:unlisted": "Unlisted",
+    "common:optional": "Optional",
+    "common:required": "Required",
+    "common:tags.all": "All",
+    "common:tags.female": "Female",
+    "common:tags.male": "Male",
+    "common:tags.nonBinary": "Non-Binary",
+    "common:tags.anime": "Anime",
+    "common:tags.fantasy": "Fantasy",
+    "common:tags.adventure": "Adventure",
+    "common:tags.dominant": "Dominant",
+    "common:tags.submissive": "Submissive",
+    "common:tags.romantic": "Romantic",
+    "common:tags.comedy": "Comedy",
+    "common:tags.drama": "Drama",
+    "common:tags.action": "Action",
+    "common:tags.game": "Game",
+    "common:tags.gothic": "Gothic",
+    "common:tags.fictionalMedia": "Fictional Media",
+    "common:tags.originalCharacter": "OC",
+    "common:tags.nsfw": "NSFW",
+    "common:tags.aiAssistant": "AI Assistant",
+    "common:tags.sciFi": "Sci-Fi",
+    "common:tags.horror": "Horror",
+    "common:tags.mystery": "Mystery",
+    "common:tags.historical": "Historical",
+    "common:tags.supernatural": "Supernatural",
+    "common:tags.wholesome": "Wholesome",
+    "common:tags.tsundere": "Tsundere",
+    "common:tags.yandere": "Yandere",
+    "common:tags.villain": "Villain",
+    "common:tags.hero": "Hero",
+    "common:tags.friend": "Friend",
+    "common:tags.partner": "Partner",
+    "common:tags.roommate": "Roommate",
+    "common:tags.rpg": "RPG",
+    "common:tags.scenario": "Scenario",
+    "common:tags.simulator": "Simulator",
+    "common:tags.monster": "Monster",
+    "common:tags.furry": "Furry",
+    "common:tags.femboy": "Femboy",
+    "common:tags.tomboy": "Tomboy",
+    "common:tags.milf": "MILF",
+    "common:tags.mature": "Mature",
+    "common:tags.lgbtqPlus": "LGBTQ+",
+    "common:tags.english": "English",
+    "common:tags.nonEnglish": "Non-English",
+    "common:tags.agePlay": "Age Play",
+    "common:tags.anal": "Anal",
+    "common:tags.anthro": "Anthro",
+    "common:tags.bondage": "Bondage",
+    "common:tags.cheating": "Cheating",
+    "common:tags.chubby": "Chubby",
+    "common:tags.cnc": "CNC",
+    "common:tags.corruption": "Corruption",
+    "common:tags.crossdressing": "Crossdressing",
+    "common:tags.fat": "Fat",
+    "common:tags.feet": "Feet",
+    "common:tags.femalePov": "FemalePOV",
+    "common:tags.flatulence": "Flatulence",
+    "common:tags.futanari": "Futanari",
+    "common:tags.gentleDom": "Gentle Dom",
+    "common:tags.giant": "Giant",
+    "common:tags.impregnation": "Impregnation",
+    "common:tags.inanimate": "Inanimate",
+    "common:tags.inflation": "Inflation",
+    "common:tags.lactation": "Lactation",
+    "common:tags.lowQuality": "Low Quality",
+    "common:tags.magic": "Magic",
+    "common:tags.malePov": "MalePOV",
+    "common:tags.marriedPartner": "Married Partner",
+    "common:tags.masochistic": "Masochistic",
+    "common:tags.mindControl": "Mind Control",
+    "common:tags.mlm": "MLM",
+    "common:tags.multipleCharacters": "Multiple Characters",
+    "common:tags.muscle": "Muscle",
+    "common:tags.mythological": "Mythological",
+    "common:tags.nature": "Nature",
+    "common:tags.ntr": "NTR",
+    "common:tags.omegaverse": "Omegaverse",
+    "common:tags.oral": "Oral",
+    "common:tags.pregnant": "Pregnant",
+    "common:tags.real": "Real",
+    "common:tags.sadistic": "Sadistic",
+    "common:tags.servant": "Servant",
+    "common:tags.sizeDifference": "Size Difference",
+    "common:tags.slave": "Slave",
+    "common:tags.smell": "Smell",
+    "common:tags.specifiedPov": "SpecifiedPOV",
+    "common:tags.stepFamily": "Step-Family",
+    "common:tags.switch": "Switch",
+    "common:tags.trans": "Trans",
+    "common:tags.transformation": "Transformation",
+    "common:tags.vore": "Vore",
+    "common:tags.watersport": "Watersport",
+    "common:tags.wlw": "WLW",
+    # chatbotFilters
+    "chatbotFilters:filterByTag.title": "Filter by Tag",
+    "chatbotFilters:filterByTag.placeholder": "Search tags...",
+    "chatbotFilters:filterByTag.excludedGroup": "Excluded Tags",
+    "chatbotFilters:filterByLanguage.title": "Filter by Language",
+    "chatbotFilters:filterByLanguage.placeholder": "Search languages...",
+    "chatbotFilters:filterByLanguage.availableInPreferredLanguage": "Preferred Language",
+    "chatbotFilters:filterByLanguage.availableInPreferredLanguageDescription": "Show characters matching your language",
+    "chatbotFilters:filterByChatSize.title": "Filter by Chat Size",
+    "chatbotFilters:filterByChatSize.sizes.small": "Small",
+    "chatbotFilters:filterByChatSize.sizes.regular": "Regular",
+    "chatbotFilters:filterByChatSize.sizes.medium": "Medium",
+    "chatbotFilters:filterByChatSize.sizes.large": "Large",
+    "chatbotFilters:filterByDefinitionSize.title": "Definition Size",
+    "chatbotFilters:filterByDefinitionSize.sizes.minimal": "Minimal",
+    "chatbotFilters:filterByDefinitionSize.sizes.low": "Low",
+    "chatbotFilters:filterByDefinitionSize.sizes.mid": "Medium",
+    "chatbotFilters:filterByDefinitionSize.sizes.high": "High",
+    "chatbotFilters:filterByDefinitionSize.sizes.very": "Very High",
+    "chatbotFilters:filterByChat.title": "Filter by Chat",
+    "chatbotFilters:filterByChat.with": "With Chat",
+    "chatbotFilters:filterByChat.none": "No Chat",
+    "chatbotFilters:filterByFeatures.title": "Features",
+    "chatbotFilters:filterByFeatures.options.lorebook.label": "Lorebook",
+    "chatbotFilters:filterByFeatures.options.lorebook.subtitle": "Characters with attached lorebooks",
+    "chatbotFilters:filterByFeatures.options.rulebook.label": "Rulebook",
+    "chatbotFilters:filterByFeatures.options.rulebook.subtitle": "Characters with attached rulebooks",
+    "chatbotFilters:filterByFeatures.options.voice.label": "Voice",
+    "chatbotFilters:filterByFeatures.options.voice.subtitle": "Characters with voice enabled",
+    "chatbotFilters:filterByFeatures.options.custom_voice.label": "Custom Voice",
+    "chatbotFilters:filterByFeatures.options.custom_voice.subtitle": "Characters with custom voice",
+    "chatbotFilters:appliedFilters.clearAll": "Clear All",
+    "chatbotFilters:appliedFilters.removeFilter": "Remove Filter",
+    "chatbotFilters:filterOption.include": "Include",
+    "chatbotFilters:filterOption.exclude": "Exclude",
+    "chatbotFilters:filterSearch.noResults": "No matching filters",
+    "chatbotFilters:filterToggle.ariaLabel": "Toggle filters",
+    "chatbotFilters:filterToggle.appliedCount": "{{count}} applied",
+    # search
+    "search:placeholder": "Search characters...",
+    "search:sortBy.trending": "Trending",
+    "search:sortBy.popular": "Most Popular",
+    "search:sortBy.topRated": "Top Rated",
+    "search:sortBy.latest": "Latest",
+    "search:sortBy.oldest": "Oldest",
+    "search:sortBy.name": "Name",
+    "search:sortBy.entriesAmount": "Entries",
+    "search:sortBy.mostAttachedCharacters": "Most Characters",
+    "search:sortBy.mostAttachedPersonas": "Most Personas",
+    "search:sortBy.mostRules": "Most Rules",
+    "search:botContext.discover": "Discover",
+    "search:botContext.favorites": "Favorites",
+    "search:botContext.myChatbots": "My Characters",
+    "search:chatbots.noResults.description": "No characters found matching your filters.",
+    "search:chatbots.favorites.noResults.description": "You haven't favorited any characters yet.",
+    "search:chatbots.favorites.noResults.cta.exploreChatbots": "Explore Characters",
+    "search:lorebooks.noResults.description": "No lorebooks found.",
+    "search:web.results.found": "{{count}} results found",
+    # user / ftue
+    "user:ftue.modal.title": "Who would you like to chat with?",
+    "user:ftue.modal.cta.jumpIn": "Jump In",
+    "user:ftue.modal.cta.startChatting": "Start Chatting",
+    # lorebook
+    "lorebook:exploreLorebook.title": "Explore Lorebooks",
+    "lorebook:exploreLorebook.description": "Enhance your roleplay with community-made worlds, settings, and lore.",
+    "lorebook:exploreLorebook.cta": "Explore Lorebooks",
+    "lorebook:createLorebook.upperTitle": "Create Your Own",
+    "lorebook:createLorebook.lowerTitle": "Lorebook",
+    "lorebook:createLorebook.description": "Build rich worlds, characters, and background lore that dynamically enriches every chat.",
+    "lorebook:createLorebook.feature.buildUniverse.title": "Build Your Universe",
+    "lorebook:createLorebook.feature.buildUniverse.description": "Define locations, factions, history, and items triggered automatically in conversation.",
+    "lorebook:createLorebook.feature.expandEase.title": "Expand With Ease",
+    "lorebook:createLorebook.feature.expandEase.description": "Attach your lorebook to any character, persona, or group chat.",
+    "lorebook:title.create": "Create Lorebook",
+    "lorebook:title.edit": "Edit Lorebook",
+    "lorebook:landing.action.startNew.title": "Start from Scratch",
+    "lorebook:landing.action.startNew.subtitle": "Create a new lorebook and add entries manually.",
+    "lorebook:landing.action.import.title": "Import Lorebook",
+    "lorebook:landing.action.import.subtitle": "Import an existing lorebook JSON file.",
+    # rulebook
+    "rulebook:title.create": "Create Rulebook",
+    "rulebook:title.edit": "Edit Rulebook",
+    "rulebook:explore.title": "Explore Rulebooks",
+    "rulebook:explore.createRulebook": "Create Rulebook",
+    "rulebook:create.title": "Create a Rulebook",
+    "rulebook:create.subtitle": "Choose how you want to start building your rulebook.",
+    "rulebook:create.description": "Design structured RPG systems, stats, meters, and dynamic narrative rules.",
+    "rulebook:create.scratch.title": "Start from Scratch",
+    "rulebook:create.scratch.subtitle": "Open the Rulebook Editor and design meters, rules, and triggers yourself.",
+    "rulebook:create.ai.title": "Generate with AI",
+    "rulebook:create.ai.subtitle": "Describe your RPG system and generate a starting rulebook.",
+    "rulebookEditor:modal.importHeading": "Import Rulebook",
+    "rulebookEditor:modal.importHelp": "Import a rulebook JSON/YAML definition file.",
+    "subscription:tier.paid_premium": "Premium",
+    # chatbotCard
+    "chatbotCard:badge.forYou": "For You",
+    "chatbotCard:badge.recommended": "Recommended",
+    "chatbotCard:badge.membersCount": "{{count}} members",
+    "chatbotCard:dropdown.share": "Share",
+    "chatbotCard:dropdown.report": "Report",
+    "chatbotCard:dropdown.blockCreator": "Block Creator",
+    "chatbotCard:dropdown.deleteChatbot": "Delete Character",
+    "chatbotCard:dropdown.lessLikeThis": "Show less like this",
+    "chatbotCard:dropdown.lessLikeThis.toast.success": "Preferences updated",
+    "chatbotCard:tooltip.definitionVisible": "Definition visible",
+    "chatbotCard:tooltip.definitionHidden": "Definition hidden",
+    "chatbotCard:tooltip.hasChat": "Existing chat",
+    "chatbotCard:tooltip.imageGen": "Image generation",
+    "chatbotCard:tooltip.like": "Like",
+    "chatbotCard:tooltip.unlike": "Unlike",
+    "chatbotCard:tooltip.lorebookAttached": "Lorebook attached",
+    "chatbotCard:tooltip.lorebookAttachedToast": "Lorebook attached",
+    "chatbotCard:tooltip.moreActions": "More actions",
+    # meta
+    "meta:home.title": "SpicyChat.ai — AI Roleplay & Character Chat",
+    "meta:home.description": "Chat with AI characters on SpicyChat.ai.",
+    "meta:chats.title": "Chats | SpicyChat.ai",
+    "meta:chat.title": "Chat | SpicyChat.ai",
+    "meta:login.title": "Sign In | SpicyChat.ai",
+    "meta:lorebookCreate.title": "Create Lorebook | SpicyChat.ai",
+    "meta:lorebookEdit.title": "Edit Lorebook | SpicyChat.ai",
+    "meta:myLorebooks.title": "My Lorebooks | SpicyChat.ai",
+    "meta:myRulebooks.title": "My Rulebooks | SpicyChat.ai",
+    "meta:createCharacter.title": "Create Character | SpicyChat.ai",
+    "meta:createGroup.title": "Create Group | SpicyChat.ai",
+    "meta:createPersona.title": "Create Persona | SpicyChat.ai",
+    "meta:createVoice.title": "Create Voice | SpicyChat.ai",
+    "meta:myCharacters.title": "My Characters | SpicyChat.ai",
+    "meta:myGroups.title": "My Groups | SpicyChat.ai",
+    "meta:myPersonas.title": "My Personas | SpicyChat.ai",
+    "meta:myGallery.title": "My Gallery | SpicyChat.ai",
+    "meta:myVoices.title": "My Voices | SpicyChat.ai",
+    "meta:favorites.chatbots.title": "Favorites | SpicyChat.ai",
+    "meta:recommendedBots.title": "Recommendations | SpicyChat.ai",
+    "meta:creatorLeaderboard.title": "Leaderboard | SpicyChat.ai",
+    "meta:userProfile.title": "Profile | SpicyChat.ai",
+    # error
+    "error:title.somethingWentWrong": "Something went wrong",
+    "error:description.refreshOrTryLater": "Please refresh the page or try again later.",
+    "error:cta.tryAgain": "Try Again",
+    "error:fallbackError": "An unexpected error occurred.",
+}
+
+CURATED_TR = dict(CURATED_EN)
+CURATED_TR.update({
+    # Sol Menü (appMenu)
+    "appMenu:home": "Ana Sayfa",
+    "appMenu:discovery": "Keşfet",
+    "appMenu:chats": "Sohbetler",
+    "appMenu:gallery": "Galeri",
+    "appMenu:myGallery": "Galerim",
+    "appMenu:myPersonas": "Personalarım",
+    "appMenu:help": "Yardım",
+    "appMenu:subscribe": "Abone Ol",
+    "appMenu:badges.new": "YENİ",
+    "appMenu:badges.beta": "BETA",
+    "appMenu:chatbots.create": "Oluştur",
+    "appMenu:chatbots.chatbot": "Karakter",
+    "appMenu:chatbots.chatbots": "Karakterler",
+    "appMenu:chatbots.group": "Grup",
+    "appMenu:chatbots.groups": "Gruplar",
+    "appMenu:chatbots.lorebook": "Lorebook",
+    "appMenu:chatbots.lorebooks": "Lorebook'lar",
+    "appMenu:chatbots.rulebook": "Rulebook",
+    "appMenu:chatbots.rulebooks": "Rulebook'lar",
+    "appMenu:chatbots.voice": "Ses",
+    "appMenu:chatbots.voices": "Sesler",
+    "appMenu:chatbots.image": "Görsel",
+    "appMenu:chatbots.myCreations": "Oluşturduklarım",
+    "appMenu:chatbots.favorites": "Favoriler",
+    "appMenu:chatbots.recommendations": "Öneriler",
+    "appMenu:chatbots.leaderboard": "Liderlik Tablosu",
+    "appMenu:chatbots.blockedCreators": "Engellenen Oluşturucular",
+    "appMenu:footer.terms": "Koşullar",
+    "appMenu:footer.privacy": "Gizlilik",
+    "appMenu:footer.refunds": "İadeler",
+    "appMenu:footer.reporting": "Bildir",
+    "appMenu:footer.guidelines": "Kurallar",
+    "appMenu:footer.support": "Destek",
+    "appMenu:footer.affiliates": "Ortaklık",
+    "appMenu:signOut": "Çıkış Yap",
+
+    # Alt Bilgi Menüleri (appFooter)
+    "appFooter:resources.title": "Kaynaklar",
+    "appFooter:resources.blog": "Blog",
+    "appFooter:resources.complaints": "Şikayetler",
+    "appFooter:resources.login": "Giriş Yap",
+    "appFooter:resources.privacy": "Gizlilik Politikası",
+    "appFooter:resources.refund": "İade Politikası",
+    "appFooter:resources.support": "Destek",
+    "appFooter:resources.terms": "Kullanım Koşulları",
+    "appFooter:community.title": "Topluluk",
+    "appFooter:community.affiliate": "Ortaklık",
+    "appFooter:community.guidelines": "Topluluk Kuralları",
+    "appFooter:community.report": "İçerik Bildir",
+    "appFooter:joinUs.title": "Bize Katıl",
+    "appFooter:legal.label": "Yasal",
+
+    # Genel UI (common)
+    "common:NSFW": "NSFW",
+    "common:signIn": "Giriş Yap",
+    "common:signOut": "Çıkış Yap",
+    "common:login": "Giriş Yap",
+    "common:createFreeAccount": "Ücretsiz Hesap Oluştur",
+    "common:getPremiumLabel": "Premium Al",
+    "common:all": "Tümü",
+    "common:active": "Aktif",
+    "common:add": "Ekle",
+    "common:search": "Ara",
+    "common:cancel": "İptal",
+    "common:close": "Kapat",
+    "common:continue": "Devam Et",
+    "common:save": "Kaydet",
+    "common:create": "Oluştur",
+    "common:generate": "Üret",
+    "common:upload": "Yükle",
+    "common:delete": "Sil",
+    "common:edit": "Düzenle",
+    "common:back": "Geri",
+    "common:next": "İleri",
+    "common:share": "Paylaş",
+    "common:report": "Bildir",
+    "common:chatNow": "Sohbete Başla",
+    "common:loadMore": "Daha Fazla Yükle",
+    "common:noResultsFound": "Sonuç Bulunamadı",
+    "common:results.found": "{{count}} sonuç bulundu",
+    "common:default": "Varsayılan",
+    "common:retry": "Tekrar Dene",
+    "common:dismiss": "Kapat",
+    "common:chatbots": "Karakterler",
+    "common:notFound.title": "Sayfa Bulunamadı",
+    "common:notFound.description": "Aradığınız sayfa bulunamadı.",
+    "common:notFound.cta.backToHome": "Ana Sayfaya Dön",
+    "common:somethingWentWrong": "Bir şeyler ters gitti",
+    "common:partnerNavigation.profile": "Profil",
+    "common:public": "Herkese Açık",
+    "common:private": "Özel",
+    "common:unlisted": "Liste Dışı",
+    "common:optional": "İsteğe Bağlı",
+    "common:required": "Zorunlu",
+    "common:actionRequired": "İşlem Gerekli",
+    "common:accessDenied.title": "Erişim Reddedildi",
+    "common:networkError.title": "Ağ Hatası",
+    "common:modal.unsavedChanges.title": "Kaydedilmemiş Değişiklikler",
+    "common:modal.unsavedChanges.message": "Kaydedilmemiş değişiklikleriniz var. Çıkmak istediğinize emin misiniz?",
+    "common:languages.english": "İngilizce",
+    "common:languages.turkish": "Türkçe",
+    "common:languages.german": "Almanca",
+    "common:languages.spanish": "İspanyolca",
+    "common:languages.french": "Fransızca",
+    "common:languages.portuguese": "Portekizce",
+    "common:languages.russian": "Rusça",
+    "common:languages.arabic": "Arapça",
+    "common:languages.hindi": "Hintçe",
+    "common:languages.korean": "Korece",
+    "common:languages.japanese": "Japonca",
+    "common:languages.chinese": "Çince",
+    "common:languages.italian": "İtalyanca",
+    "common:languages.polish": "Lehçe",
+    "common:tags.all": "Tümü",
+    "common:tags.female": "Kadın",
+    "common:tags.male": "Erkek",
+    "common:tags.nonBinary": "Non-Binary",
+    "common:tags.action": "Aksiyon",
+    "common:tags.adventure": "Macera",
+    "common:tags.aiAssistant": "Yapay Zeka Asistanı",
+    "common:tags.anime": "Anime",
+    "common:tags.comedy": "Komedi",
+    "common:tags.drama": "Dram",
+    "common:tags.english": "İngilizce",
+    "common:tags.fantasy": "Fantastik",
+    "common:tags.fictionalMedia": "Kurgu Medya",
+    "common:tags.friend": "Arkadaş",
+    "common:tags.game": "Oyun",
+    "common:tags.gothic": "Gotik",
+    "common:tags.hero": "Kahraman",
+    "common:tags.historical": "Tarihi",
+    "common:tags.horror": "Korku",
+    "common:tags.magic": "Büyü",
+    "common:tags.mature": "Yetişkin",
+    "common:tags.monster": "Canavar",
+    "common:tags.mystery": "Gizem",
+    "common:tags.mythological": "Mitolojik",
+    "common:tags.nature": "Doğa",
+    "common:tags.nonEnglish": "İngilizce Dışı",
+    "common:tags.originalCharacter": "Özgün Karakter",
+    "common:tags.partner": "Partner",
+    "common:tags.real": "Gerçekçi",
+    "common:tags.romantic": "Romantik",
+    "common:tags.roommate": "Oda Arkadaşı",
+    "common:tags.rpg": "RPG",
+    "common:tags.scenario": "Senaryo",
+    "common:tags.sciFi": "Bilim Kurgu",
+    "common:tags.simulator": "Simülatör",
+    "common:tags.supernatural": "Doğaüstü",
+    "common:tags.villain": "Kötü Karakter",
+    "common:tags.wholesome": "Samimi",
+
+    # Filtre & Sıralama Menüleri (chatbotFilters & search)
+    "chatbotFilters:filterByTag.title": "Etikete Göre Filtrele",
+    "chatbotFilters:filterByTag.placeholder": "Etiket ara...",
+    "chatbotFilters:filterByTag.excludedGroup": "Hariç Tutulan Etiketler",
+    "chatbotFilters:filterByLanguage.title": "Dile Göre Filtrele",
+    "chatbotFilters:filterByLanguage.placeholder": "Dil ara...",
+    "chatbotFilters:filterByLanguage.availableInPreferredLanguage": "Tercih Edilen Dil",
+    "chatbotFilters:filterByLanguage.availableInPreferredLanguageDescription": "Dilinize uygun karakterleri göster",
+    "chatbotFilters:filterByLanguage.preferredLanguageLocked": "Tercih edilen dil kilitli",
+    "chatbotFilters:filterByChatSize.title": "Sohbet Boyutuna Göre Filtrele",
+    "chatbotFilters:filterByChatSize.sizes.small": "Küçük",
+    "chatbotFilters:filterByChatSize.sizes.regular": "Normal",
+    "chatbotFilters:filterByChatSize.sizes.medium": "Orta",
+    "chatbotFilters:filterByChatSize.sizes.large": "Büyük",
+    "chatbotFilters:filterByDefinitionSize.title": "Tanım Boyutuna Göre Filtrele",
+    "chatbotFilters:filterByDefinitionSize.sizes.minimal": "Minimal",
+    "chatbotFilters:filterByDefinitionSize.sizes.low": "Düşük",
+    "chatbotFilters:filterByDefinitionSize.sizes.mid": "Orta",
+    "chatbotFilters:filterByDefinitionSize.sizes.high": "Yüksek",
+    "chatbotFilters:filterByDefinitionSize.sizes.very": "Çok Yüksek",
+    "chatbotFilters:filterByChat.title": "Sohbete Göre Filtrele",
+    "chatbotFilters:filterByChat.with": "Sohbeti Olanlar",
+    "chatbotFilters:filterByChat.none": "Sohbeti Olmayanlar",
+    "chatbotFilters:filterByFeatures.title": "Özellikler",
+    "chatbotFilters:filterByFeatures.options.lorebook.label": "Lorebook",
+    "chatbotFilters:filterByFeatures.options.lorebook.subtitle": "Lorebook bağlı karakterler",
+    "chatbotFilters:filterByFeatures.options.rulebook.label": "Rulebook",
+    "chatbotFilters:filterByFeatures.options.rulebook.subtitle": "Rulebook bağlı karakterler",
+    "chatbotFilters:filterByFeatures.options.voice.label": "Ses",
+    "chatbotFilters:filterByFeatures.options.voice.subtitle": "Ses destekli karakterler",
+    "chatbotFilters:filterByFeatures.options.custom_voice.label": "Özel Ses",
+    "chatbotFilters:filterByFeatures.options.custom_voice.subtitle": "Özel sesli karakterler",
+    "chatbotFilters:appliedFilters.clearAll": "Tümünü Temizle",
+    "chatbotFilters:appliedFilters.removeFilter": "Filtreyi Kaldır",
+    "chatbotFilters:filterOption.include": "Dahil Et",
+    "chatbotFilters:filterOption.exclude": "Hariç Tut",
+    "chatbotFilters:filterSearch.noResults": "Eşleşen filtre yok",
+    "chatbotFilters:filterToggle.ariaLabel": "Filtreleri aç/kapat",
+    "chatbotFilters:filterToggle.appliedCount": "{{count}} filtre",
+    "search:placeholder": "Karakter ara...",
+    "search:sortBy.trending": "Trendler",
+    "search:sortBy.popular": "En Popüler",
+    "search:sortBy.topRated": "En Yüksek Puanlı",
+    "search:sortBy.latest": "En Yeni",
+    "search:sortBy.oldest": "En Eski",
+    "search:sortBy.name": "İsim",
+    "search:sortBy.entriesAmount": "Girdi Sayısı",
+    "search:sortBy.mostAttachedCharacters": "En Çok Karakter",
+    "search:sortBy.mostAttachedPersonas": "En Çok Persona",
+    "search:sortBy.mostRules": "En Çok Kural",
+    "search:botContext.discover": "Keşfet",
+    "search:botContext.favorites": "Favoriler",
+    "search:botContext.myChatbots": "Karakterlerim",
+    "search:web.results.found": "{{count}} sonuç bulundu",
+    "search:chatbots.noResults.description": "Henüz karakter bulunmuyor.",
+    "search:chatbots.favorites.noResults.description": "Henüz favori karakteriniz yok.",
+    "search:chatbots.favorites.noResults.cta.exploreChatbots": "Karakterleri Keşfet",
+    "search:groups.favorites.noResults.description": "Henüz favori grubunuz yok.",
+    "search:groups.favorites.noResults.cta.exploreGroups": "Grupları Keşfet",
+    "search:lorebooks.favorites.noResults.description": "Henüz favori lorebook'unuz yok.",
+    "search:lorebooks.favorites.noResults.cta.exploreLorebooks": "Lorebook'ları Keşfet",
+    "search:lorebooks.noResults.description": "Henüz lorebook bulunmuyor.",
+
+    # Oluşturduklarım (myCreation) — 1. Madde: Tüm boş durum butonları "Oluştur"
+    "myCreation:page.title": "Oluşturduklarım",
+    "myCreation:page.chatbots": "Karakterlerim",
+    "myCreation:page.yourDrafts": "Taslaklarınız",
+    "myCreation:page.draftsCount": "{{count}} taslak",
+    "myCreation:page.yourGroupChatDrafts": "Grup Sohbeti Taslaklarınız",
+    "myCreation:page.noGroupChatDrafts": "Grup Taslağı Yok",
+    "myCreation:page.noGroupChatDraftsDescription": "Henüz kaydedilmiş grup sohbeti taslağınız yok.",
+    "myCreation:tab.chatbots": "Karakterler",
+    "myCreation:tab.lorebooks": "Lorebook'lar",
+    "myCreation:tab.rulebooks": "Rulebook'lar",
+    "myCreation:tab.groupchats": "Gruplar",
+    "myCreation:tab.voices": "Sesler",
+    "myCreation:emptyState.default.buttonText": "Oluştur",
+    "myCreation:emptyState.default.description": "Henüz bir karakter oluşturmadınız.",
+    "myCreation:emptyState.groupchat.buttonText": "Oluştur",
+    "myCreation:emptyState.groupchat.description": "Henüz bir grup sohbeti oluşturmadınız.",
+    "myCreation:emptyState.lorebook.buttonText": "Oluştur",
+    "myCreation:emptyState.lorebook.description": "Henüz bir lorebook oluşturmadınız.",
+    "myCreation:emptyState.voice.buttonText": "Oluştur",
+    "myCreation:emptyState.voice.description": "Henüz bir ses oluşturmadınız.",
+    "myCreation:emptyState.search.description": "Aramanızla eşleşen sonuç bulunamadı.",
+    "myCreation:filter.all": "Tümü",
+    "myCreation:filter.public": "Herkese Açık",
+    "myCreation:filter.private": "Özel",
+    "myCreation:filter.unlisted": "Liste Dışı",
+    "myCreation:filter.underReview": "İncelemede",
+    "myCreation:filter.actionRequired": "İşlem Gerekli",
+    "myCreation:sort.latest": "En Yeni",
+    "myCreation:sort.oldest": "En Eski",
+    "myCreation:sort.name": "İsim",
+    "myCreation:sort.recentlyUpdated": "Son Güncellenen",
+    "myCreation:sort.topRated": "En Yüksek Puanlı",
+    "myCreation:search.lorebooks": "Lorebook ara...",
+    "myCreation:card.actions.edit": "Düzenle",
+    "myCreation:card.actions.clone": "Klonla",
+    "myCreation:card.actions.preview": "Önizle",
+    "myCreation:card.actions.remove": "Kaldır",
+    "myCreation:card.actions.report": "Bildir",
+    "myCreation:card.groupDraft": "Grup Taslağı",
+    "myCreation:card.untitledGroup": "İsimsiz Grup",
+    "myCreation:card.statusBadge.public": "Herkese Açık",
+    "myCreation:card.statusBadge.private": "Özel",
+    "myCreation:card.statusBadge.unlisted": "Liste Dışı",
+    "myCreation:card.statusBadge.draft": "Taslak",
+    "myCreation:card.statusBadge.review": "İncelemede",
+    "myCreation:card.statusBadge.needsReview": "İnceleme Gerekli",
+    "myCreation:card.statusBadge.action": "İşlem Gerekli",
+    "myCreation:card.label.actionRequired": "İşlem Gerekli",
+    "myCreation:card.label.underReview": "İncelemede",
+    "myCreation:card.label.underManualReview": "Manuel İncelemede",
+    "myCreation:modal.removeChatbot.title": "Karakteri Sil",
+    "myCreation:modal.removeChatbot.description": "Bu karakteri silmek istediğinize emin misiniz?",
+    "myCreation:modal.removeGroup.title": "Grubu Sil",
+    "myCreation:modal.removeLorebook.title": "Lorebook'u Sil",
+    "myCreation:modal.removeLorebook.description": "Bu lorebook'u silmek istediğinize emin misiniz?",
+    "myCreation:modal.removeVoice.title": "Sesi Sil",
+    "chat:chatInput.menu.attachImage": "Görsel Ekle",
+    "chat:chatInput.menu.webSearch": "Web Araması",
+    "chat:chatInput.menu.command": "Komut (/cmd)",
+    "chat:chatInput.menu.suggestReply": "Yanıt Öner",
+    "chat:chatInput.menu.generateImage": "Görsel Üret",
+    "chat:page.input.imageUpload.toast.error": "Görsel yüklenemedi",
+    "myCreation:modal.removeVoice.description": "Bu sesi silmek istediğinize emin misiniz?",
+
+    # Sohbetler Sayfası (chats)
+    "chats:page.header.title": "Sohbetler",
+    "chats:page.common.button.manage": "Yönet",
+    "chats:page.common.button.removeSelected": "Seçilenleri Sil",
+    "chats:page.common.search.placeholder": "Sohbetlerde ara...",
+    "chats:page.common.view.more": "Daha Fazla Göster",
+    "chats:page.common.view.less": "Daha Az Göster",
+    "chats:page.common.conversationCount": "{{count}} sohbet",
+    "chats:page.recent.button.exploreChatbots": "Karakterleri Keşfet",
+    "chats:page.recent.emptyResult.title": "Henüz sohbet yok",
+    "chats:page.recent.emptyResult.description": "Bir karakterle sohbet başlattığınızda burada görünecektir.",
+    "chats:page.recent.noResultsFound.title": "Sonuç bulunamadı",
+    "chats:page.recent.noResultsFound.description": "Aramanızla eşleşen sohbet bulunamadı.",
+    "chats:page.saved.title": "Kaydedilen Sohbetler",
+    "chats:page.saved.emptyResult.title": "Kaydedilen sohbet yok",
+    "chats:page.saved.emptyResult.description": "Kaydettiğiniz sohbetler burada listelenir.",
+    "chats:page.sort.ariaLabel": "Sırala",
+    "chats:page.sort.recent": "En Son",
+    "chats:page.sort.oldest": "En Eski",
+    "chats:page.sort.mostMessages": "En Çok Mesaj",
+
+    # Galeri (gallery)
+    "gallery:emptyState.title": "Galeri Boş",
+    "gallery:emptyState.description": "Ürettiğiniz veya yüklediğiniz görseller burada görünecektir.",
+    "gallery:loadError.message": "Galeri yüklenemedi.",
+    "gallery:grid.loading": "Yükleniyor...",
+    "gallery:selection.select": "Seç",
+    "gallery:selection.selectAll": "Tümünü Seç",
+    "gallery:selection.cancel": "İptal",
+    "gallery:selection.delete": "Sil",
+    "gallery:selection.selectedCount": "{{count}} seçildi",
+    "gallery:selection.deleteConfirmation.heading": "Görselleri Sil",
+    "gallery:selection.deleteConfirmation.message": "Seçili görselleri silmek istediğinize emin misiniz?",
+    "gallery:selection.deleteConfirmation.confirm": "Sil",
+    "gallery:mediaFilePreview.open": "Aç",
+    "gallery:mediaFilePreview.copyLink": "Bağlantıyı Kopyala",
+    "gallery:mediaFilePreview.linkCopied": "Bağlantı kopyalandı",
+    "gallery:mediaFilePreview.character": "Karakter",
+
+    # Personalar (personas)
+    "personas:page.title": "Personalarım",
+    "personas:page.button.createNew": "Oluştur",
+    "personas:page.button.goBack": "Geri Dön",
+    "personas:page.createPersona.title": "Persona Oluştur",
+    "personas:page.editPersona.title": "Persona Düzenle",
+    "personas:form.name.label": "İsim",
+    "personas:form.name.placeholder": "Persona adını girin",
+    "personas:form.name.helperText": "Sohbetlerde kullanılacak isim.",
+    "personas:form.highlight.label": "Özellikler / Tanım",
+    "personas:form.highlight.placeholder": "Karakterlerin sizin hakkınızda bilmesini istediğiniz detaylar...",
+    "personas:form.highlight.helperText": "Personanızın görünüşü ve kişiliği hakkında kısa bilgiler.",
+    "personas:form.avatar.helperText": "Persona için bir profil görseli seçin.",
+    "personas:form.setAsDefaultPersona": "Varsayılan persona olarak ayarla",
+    "personas:form.button.create": "Oluştur",
+    "personas:form.button.update": "Güncelle",
+    "personas:personaCard.dropdown.makeDefault": "Varsayılan Yap",
+    "personas:modal.deletePersona.title": "Personayı Sil",
+    "personas:modal.deletePersona.description": "Bu personayı silmek istediğinize emin misiniz?",
+    "personas:form.lorebook.picker.empty.title": "Lorebook Yok",
+    "personas:form.lorebook.picker.empty.description": "Henüz bağlanacak bir lorebook oluşturmadınız.",
+    "personas:form.lorebook.picker.action.newLorebook": "Yeni Lorebook Oluştur",
+
+    # Favoriler & Koleksiyonlar (chatbot:page.favorites.*)
+    "chatbot:page.favorites.title": "Favoriler",
+    "chatbot:page.favorites.chatbots": "Favori Karakterler",
+    "chatbot:favorites.title": "Favoriler",
+    "chatbot:favorites.chatbots": "Karakterler",
+    "chatbot:page.favorites.collections.emptyFavoritesTitle": "Favori Bulunmuyor",
+    "chatbot:page.favorites.collections.emptyFavorites": "Henüz favorilere eklenmiş bir karakter yok.",
+    "chatbot:page.favorites.collections.emptyCollectionTitle": "Koleksiyon Boş",
+    "chatbot:page.favorites.collections.emptyCollection": "Bu koleksiyonda henüz karakter yok.",
+    "chatbot:page.favorites.collections.newCollection": "Yeni Koleksiyon",
+    "chatbot:page.favorites.collections.newShort": "Yeni",
+    "chatbot:page.favorites.collections.menu.label": "Koleksiyon Menüsü",
+    "chatbot:page.favorites.collections.menu.rename": "Yeniden Adlandır",
+    "chatbot:page.favorites.collections.menu.delete": "Sil",
+    "chatbot:page.favorites.collections.menu.selectBots": "Karakter Seç",
+
+    # Karakter Oluştur / Düzenle Formu (chatbot)
+    "chatbot:page.create.title": "Karakter Oluştur",
+    "chatbot:page.create.creationGuide": "Oluşturma Rehberi",
+    "chatbot:page.create.createButtonLabel": "Oluştur",
+    "chatbot:page.create.draftButtonLabel.save": "Taslak Olarak Kaydet",
+    "chatbot:page.create.draftButtonLabel.update": "Taslağı Güncelle",
+    "chatbot:page.edit.saveButtonLabel": "Kaydet",
+    "chatbot:editChatbot.title": "Karakter Düzenle",
+    "chatbot:editChatbot.creationGuide": "Oluşturma Rehberi",
+    "chatbot:form.label.name": "İsim",
+    "chatbot:form.description.name": "Karakterin sohbetlerde görünecek adı.",
+    "chatbot:form.placeholder.name": "Karakter adını girin",
+    "chatbot:form.label.title": "Başlık / Kısa Açıklama",
+    "chatbot:form.description.title": "Karakteri özetleyen kısa başlık veya açıklama.",
+    "chatbot:form.placeholder.title": "Karakter hakkında kısa bir açıklama",
+    "chatbot:form.label.persona": "Kişilik (Persona)",
+    "chatbot:form.description.persona": "Karakterin kişiliği, geçmişi, konuşma tarzı ve kuralları.",
+    "chatbot:form.placeholder.persona": "Karakterin kişiliğini, geçmişini ve davranışlarını tanımlayın...",
+    "chatbot:form.label.greeting": "Karşılama Mesajı",
+    "chatbot:form.description.greeting": "Yeni bir sohbet başladığında karakterin göndereceği ilk mesaj.",
+    "chatbot:form.placeholder.greeting": "Karakterin sohbeti başlatacağı ilk mesaj...",
+    "chatbot:form.label.scenario": "Senaryo",
+    "chatbot:form.description.scenario": "Sohbetin geçtiği ortam, zaman ve bağlam.",
+    "chatbot:form.placeholder.scenario": "Sohbetin geçtiği ortam ve durum...",
+    "chatbot:form.label.dialogue": "Örnek Diyalog",
+    "chatbot:form.description.dialogue": "Karakterin nasıl konuştuğunu gösteren örnek diyaloglar.",
+    "chatbot:form.placeholder.dialogue": "Karakterin konuşma tarzını gösteren örnek mesajlar...",
+    "chatbot:form.label.avatar": "Avatar Görseli",
+    "chatbot:form.description.avatar": "Karakter için bir profil görseli oluşturun veya yükleyin.",
+    "chatbot:form.label.tags": "Etiketler",
+    "chatbot:form.description.tags": "Karakteri tanımlayan en fazla 12 etiket seçin.",
+    "chatbot:form.placeholder.tags": "Etiket seçin...",
+    "chatbot:form.label.visibility": "Görünürlük",
+    "chatbot:visibility.button.public": "Herkese Açık",
+    "chatbot:visibility.button.private": "Özel",
+    "chatbot:visibility.button.hidden": "Liste Dışı",
+    "chatbot:visibility.public": "Herkes bu karakteri görebilir ve sohbet edebilir.",
+    "chatbot:visibility.private": "Sadece siz bu karakteri görebilir ve sohbet edebilirsiniz.",
+    "chatbot:visibility.hidden": "Sadece bağlantıya sahip kişiler erişebilir.",
+    "chatbot:form.label.definitionVisibility": "Tanım Görünürlüğü",
+    "chatbot:form.description.definitionVisibility": "Diğer kullanıcıların karakter tanımını görebilmesine izin ver.",
+    "chatbot:form.label.allowInGroups": "Grup Sohbetlerine İzin Ver",
+    "chatbot:form.description.allowInGroups": "Bu karakterin grup sohbetlerine eklenmesine izin ver.",
+    "chatbot:form.label.importCharacterCard": "Karakter Kartı İçe Aktar",
+    "chatbot:form.description.importCharacterCard": "Mevcut bir JSON veya PNG karakter kartını içe aktarın.",
+    "chatbot:form.label.importButton": "İçe Aktar",
+    "chatbot:form.label.charactersCount": "{{count}}/{{max}} karakter",
+    "chatbot:form.label.tokens": "{{count}} token",
+    "chatbot:form.tokens": "Token",
+    "chatbot:form.tokensMessage": "Karakter tanımının sohbet belleğinde kaplayacağı tahmini token sayısı.",
+    "chatbot:form.guidelines.prefix": "Okudum ve kabul ediyorum:",
+    "chatbot:form.guidelines.link": "Topluluk Kuralları",
+    "chatbot:form.toast.chatbotSaved": "Taslak kaydedildi",
+    "chatbot:form.validation.avatar": "Lütfen bir avatar görseli seçin.",
+    "chatbot:form.validation.guidelines": "Devam etmek için topluluk kurallarını kabul etmelisiniz.",
+    "chatbot:validation.field.required": "Bu alan zorunludur.",
+    "chatbot:validation.field.minLength": "En az {{minLength}} karakter olmalıdır.",
+    "chatbot:validation.tags.minLength": "Herkese açık karakterler için en az {{minLength}} etiket seçin.",
+    "chatbot:form.advancedButton": "Gelişmiş Ayarlar",
+
+    # Grup Oluştur / Düzenle Formu (createGroup)
+    "createGroup:page.title": "Grup Oluştur",
+    "createGroup:page.editTitle": "Grubu Düzenle",
+    "createGroup:form.field.name.label": "Grup Adı",
+    "createGroup:form.field.name.placeholder": "Grup adını girin",
+    "createGroup:form.field.title.label": "Başlık",
+    "createGroup:form.field.title.placeholder": "Grup hakkında kısa açıklama",
+    "createGroup:form.field.scenario.label": "Senaryo",
+    "createGroup:form.field.scenario.placeholder": "Grup sohbetinin geçtiği senaryo...",
+    "createGroup:form.field.greeting.label": "Karşılama Mesajı",
+    "createGroup:form.field.greeting.placeholder": "Sohbeti başlatan ilk mesaj...",
+    "createGroup:form.field.firstMessage.label": "İlk Mesaj",
+    "createGroup:form.field.coverImage.label": "Kapak Görseli",
+    "createGroup:form.field.groupMembers.title": "Grup Üyeleri",
+    "createGroup:form.field.members.label": "Üyeler",
+    "createGroup:form.field.members.secondaryLabel.add": "Üye Ekle",
+    "createGroup:form.field.members.secondaryLabel.edit": "Üyeleri Düzenle",
+    "createGroup:form.field.members.secondaryLabel.addRemove": "Üye Ekle / Kaldır",
+    "createGroup:form.field.tags.label": "Etiketler",
+    "createGroup:form.field.visibility.label": "Görünürlük",
+    "createGroup:form.field.visibility.public.label": "Herkese Açık",
+    "createGroup:form.field.visibility.private.label": "Özel",
+    "createGroup:form.field.visibility.unlisted.label": "Liste Dışı",
+    "createGroup:form.button.createAndChat": "Oluştur ve Sohbet Et",
+    "createGroup:form.button.saveAsDraft": "Taslak Olarak Kaydet",
+    "createGroup:form.button.updateDraft": "Taslağı Güncelle",
+    "createGroup:form.button.updateGroup": "Grubu Güncelle",
+    "createGroup:form.button.saveMembers": "Üyeleri Kaydet",
+
+    # Keşfet (discover)
+    "discover:discover.seeAll": "Tümünü Gör",
+    "discover:discover.createCharacter.title": "Kendi Karakterini Oluştur",
+    "discover:discover.createCharacter.description": "Hayalindeki karakteri tasarla ve hemen sohbete başla.",
+    "discover:discover.createCharacter.cta": "Oluştur",
+    "discover:tagCloud.title": "Etiketlere Göre Keşfet",
+    "discover:tagCloud.subtitle": "İlgi alanına göre kategorilere göz at",
+
+    # Lorebook Menüleri ve Formu (lorebook)
+    "lorebook:exploreLorebook.title": "Lorebook'ları Keşfet",
+    "lorebook:exploreLorebook.description": "Topluluk tarafından oluşturulan dünyalar ve senaryolarla rol yapma deneyimini zenginleştir.",
+    "lorebook:exploreLorebook.cta": "Lorebook'ları Keşfet",
+    "lorebook:createLorebook.upperTitle": "Kendi Dünyanı Oluştur",
+    "lorebook:createLorebook.lowerTitle": "Lorebook",
+    "lorebook:createLorebook.description": "Sohbetlerini dinamik olarak zenginleştiren dünyalar, mekanlar ve hikayeler oluştur.",
+    "lorebook:createLorebook.feature.buildUniverse.title": "Evrenini İnşa Et",
+    "lorebook:createLorebook.feature.buildUniverse.description": "Sohbet sırasında otomatik tetiklenen mekanlar, gruplar ve arka plan bilgileri tanımla.",
+    "lorebook:createLorebook.feature.expandEase.title": "Kolayca Genişlet",
+    "lorebook:createLorebook.feature.expandEase.description": "Lorebook'unu istediğin karakter, persona veya grup sohbetine bağla.",
+    "lorebook:title.create": "Lorebook Oluştur",
+    "lorebook:title.edit": "Lorebook Düzenle",
+    "lorebook:landing.action.startNew.title": "Sıfırdan Başla",
+    "lorebook:landing.action.startNew.subtitle": "Yeni bir lorebook oluştur ve girdilerini elle ekle.",
+    "lorebook:landing.action.import.title": "Lorebook İçe Aktar",
+    "lorebook:landing.action.import.subtitle": "Mevcut bir lorebook JSON dosyasını içe aktar.",
+    "lorebook:form.tab.details": "Detaylar",
+    "lorebook:form.tab.entries": "Girdiler",
+    "lorebook:form.field.name.label": "İsim",
+    "lorebook:form.field.name.placeholder": "Lorebook adını girin",
+    "lorebook:form.field.description.label": "Açıklama",
+    "lorebook:form.field.description.placeholder": "Bu lorebook ne hakkında?",
+    "lorebook:form.field.coverImage.label": "Kapak Görseli",
+    "lorebook:form.field.tags.label": "Etiketler",
+    "lorebook:form.field.tags.placeholder": "Etiket ekleyin...",
+    "lorebook:form.field.visibility.label": "Görünürlük",
+    "lorebook:form.field.visibility.public": "Herkese Açık",
+    "lorebook:form.field.visibility.private": "Özel",
+    "lorebook:form.field.visibility.unlisted": "Liste Dışı",
+    "lorebook:form.button.addEntry": "Girdi Ekle",
+    "lorebook:form.button.create": "Oluştur",
+    "lorebook:form.button.createContinue": "Oluştur ve Devam Et",
+    "lorebook:form.button.save": "Kaydet",
+    "lorebook:form.button.review": "İncelemeye Gönder",
+    "lorebook:entries.emptyState": "Henüz girdi eklenmedi.",
+    "lorebook:entries.noResultsForSearch": "Eşleşen girdi bulunamadı.",
+    "lorebook:entries.sort.latest": "En Yeni",
+    "lorebook:entries.sort.oldest": "En Eski",
+    "lorebook:entries.sort.name": "İsim",
+    "lorebook:entries.sort.priority": "Öncelik",
+    "lorebook:modal.onboarding.title": "Lorebook Rehberi",
+    "lorebook:modal.action.attach": "Bağla",
+    "lorebook:modal.action.cancel": "İptal",
+    "lorebook:modal.action.replace": "Değiştir",
+    "lorebook:modal.entry.title.add": "Girdi Ekle",
+    "lorebook:modal.entry.title.edit": "Girdiyi Düzenle",
+    "lorebook:modal.entry.title.view": "Girdiyi Görüntüle",
+    "lorebook:modal.entry.field.name.label": "Girdi Adı",
+    "lorebook:modal.entry.field.keywords.label": "Anahtar Kelimeler",
+    "lorebook:modal.entry.field.content.label": "İçerik",
+    "lorebook:modal.entry.action.save": "Kaydet",
+    "lorebook:modal.entry.action.update": "Güncelle",
+
+    # Rulebook Menüleri ve Editörü (rulebook & rulebookEditor)
+    "rulebook:title.create": "Rulebook Oluştur",
+    "rulebook:title.edit": "Rulebook Düzenle",
+    "rulebook:explore.title": "Rulebook'lar",
+    "rulebook:explore.createRulebook": "Oluştur",
+    "rulebook:explore.tabExplore": "Keşfet",
+    "rulebook:explore.tabMyRulebooks": "Rulebook'larım",
+    "rulebook:list.searchPlaceholder": "Rulebook ara...",
+    "rulebook:intro.title": "Rulebook Nedir?",
+    "rulebook:intro.studioTitle": "Rulebook Nedir?",
+    "rulebook:intro.emptyBody": "Henüz bir rulebook oluşturmadınız.",
+    "rulebook:intro.myBody": "Oluşturduğunuz rulebook'ları burada yönetebilirsiniz.",
+    "rulebook:intro.howItWorks": "Nasıl Çalışır?",
+    "rulebook:intro.readGuide": "Rehberi Oku",
+    "rulebook:card.noCover": "Kapak yok",
+    "rulebook:card.addDescription": "Açıklama ekle",
+    "rulebook:create.title": "Rulebook Oluştur",
+    "rulebook:create.subtitle": "Rulebook oluşturmaya nasıl başlamak istediğini seç.",
+    "rulebook:create.description": "Sayaçlar, istatistikler ve dinamik oyun kurallarıyla yapılandırılmış rol yapma sistemleri tasarla.",
+    "rulebook:create.scratch.title": "Sıfırdan Başla",
+    "rulebook:create.scratch.subtitle": "Rulebook Editörünü aç; sayaçları, kuralları ve tetikleyicileri kendin tasarla.",
+    "rulebook:create.ai.title": "Yapay Zeka ile Oluştur",
+    "rulebook:create.ai.subtitle": "Rol yapma sistemini tarif et ve başlangıç rulebook'u üret.",
+    "rulebook:create.templates.title": "Şablonlar",
+    "rulebook:create.templates.subtitle": "Hazır bir şablonla hızlıca başla",
+    "rulebook:create.templates.use": "Şablonu Kullan",
+    "rulebook:card.actions.attach": "Bağla",
+    "rulebook:card.actions.more": "Daha Fazla",
+    "rulebook:card.status.draft": "Taslak",
+    "rulebook:card.status.inReview": "İncelemede",
+    "rulebook:card.status.needsChanges": "Düzenleme Gerekli",
+    "rulebook:card.untitled": "İsimsiz Rulebook",
+    "rulebook:card.rules": "Kurallar",
+    "rulebook:card.bots": "Karakterler",
+    "rulebook:card.personas": "Personalar",
+    "rulebook:attach.title": "Rulebook Bağla",
+    "rulebook:attach.tab.characters": "Karakterler",
+    "rulebook:attach.tab.personas": "Personalar",
+    "rulebook:attach.action.attach": "Bağla",
+    "rulebook:attach.action.replace": "Değiştir",
+    "rulebook:attach.action.newRulebook": "Yeni Rulebook Oluştur",
+    "rulebookEditor:modal.importHeading": "Rulebook İçe Aktar",
+    "rulebookEditor:modal.importHelp": "Mevcut bir rulebook JSON/YAML dosyasını içe aktar.",
+    "rulebookEditor:modal.importSubmit": "İçe Aktar",
+    "rulebookEditor:tabs.properties": "Özellikler",
+    "rulebookEditor:tabs.influence": "Etki",
+    "rulebookEditor:meters.all": "Sayaçlar",
+    "rulebookEditor:meters.add": "Sayaç Ekle",
+    "rulebookEditor:meters.newMeter": "Yeni Sayaç",
+    "rulebookEditor:meters.configure": "Yapılandır",
+    "rulebookEditor:rules.add": "Kural Ekle",
+    "rulebookEditor:rules.delete": "Sil",
+    "rulebookEditor:meta.basics": "Temel Bilgiler",
+    "rulebookEditor:meta.statusActive": "Aktif",
+    "rulebookEditor:meta.statusLive": "Yayında",
+    "rulebookEditor:visibility.title": "Görünürlük",
+    "rulebookEditor:visibility.subtitle": "Bu rulebook'u kimlerin görebileceğini seçin",
+    "rulebookEditor:editor.export": "Dışa Aktar",
+    "rulebookEditor:editor.more": "Daha Fazla",
+    "rulebookEditor:editor.about": "Hakkında",
+    "rulebookEditor:editor.breadcrumbList": "Rulebook'larım",
+    "rulebookEditor:common.optional": "İsteğe Bağlı",
+    "rulebookEditor:card.deleteHeading": "Rulebook'u Sil",
+    "rulebookEditor:card.deleteRulebook": "Sil",
+    "rulebookEditor:fields.name": "İsim",
+    "rulebookEditor:fields.type": "Tür",
+    "rulebookEditor:fields.color": "Renk",
+    "rulebookEditor:fields.icon": "İkon",
+    "rulebookEditor:fields.min": "En Az",
+    "rulebookEditor:fields.max": "En Çok",
+    "rulebookEditor:fields.startsAt": "Başlangıç",
+    "rulebookEditor:fields.unit": "Birim",
+    "rulebookEditor:publish.discard": "Vazgeç",
+    "rulebookEditor:publish.inReview": "İncelemede",
+    "rulebookEditor:publish.published": "Yayınlandı",
+    "rulebookEditor:publish.notPublished": "Taslak",
+
+    # Kullanıcı / Profil / FTUE (user)
+    "user:ftue.modal.title": "Kiminle sohbet etmek istersin?",
+    "user:ftue.modal.cta.jumpIn": "Hemen Başla",
+    "user:ftue.modal.cta.startChatting": "Sohbete Başla",
+    "user:profile.title": "Profil",
+    "user:profile.section.general": "Genel",
+    "user:profile.form.name.label": "İsim",
+    "user:profile.form.name.placeholder": "Görünen adınızı girin",
+    "user:profile.form.name.helperText": "Profilinizde ve sohbetlerde görünecek isim.",
+    "user:profile.form.username.label": "Kullanıcı Adı",
+    "user:profile.form.username.placeholder": "Kullanıcı adınızı girin",
+    "user:profile.form.username.helperText": "Diğer kullanıcıların sizi görebileceği benzersiz kullanıcı adı.",
+    "user:profile.form.avatar.label": "Avatar",
+    "user:profile.form.avatar.description": "Profil fotoğrafı oluşturun veya cihazınızdan yükleyin.",
+    "user:profile.form.highlights.label": "Hakkında",
+    "user:profile.form.highlights.placeholder": "Kendinizden kısaca bahsedin...",
+    "user:profile.form.highlights.helperText": "Profilinizde görünecek kısa tanıtım metni.",
+    "user:profile.form.button.save": "Kaydet",
+    "user:profile.toast.saved": "Profil kaydedildi",
+    "user:profile.settings.defaultModel.title": "Varsayılan Model",
+    "user:profile.settings.defaultModel.subtitle": "Sohbetlerde varsayılan olarak kullanılacak yapay zeka modeli",
+    "user:profile.settings.chatAppearance.title": "Sohbet Görünümü",
+    "user:profile.settings.chatAppearance.subtitle": "Tema, renkler, metin ve sohbet balonları",
+    "user:profile.settings.preferredChatLanguage.title": "Tercih Edilen Sohbet Dili",
+    "user:profile.settings.preferredChatLanguage.subtitle": "Karakterlerin tercih edilen yanıt dili",
+    "user:profile.settings.displayExplicitContent.title": "Yetişkin İçeriği Göster",
+    "user:profile.settings.displayExplicitContent.subtitle": "Yetişkin (18+) içerikli karakterleri ve sohbetleri göster",
+    "user:profile.settings.blurExplicitImages.title": "Yetişkin Görselleri Bulanıklaştır",
+    "user:profile.settings.blurExplicitImages.subtitle": "Yetişkin içerikli görselleri varsayılan olarak bulanıklaştır",
+    "user:profile.settings.marketingEmails.title": "Bilgilendirme E-postaları",
+    "user:profile.settings.marketingEmails.subtitle": "Yeni özellikler ve güncellemeler hakkında e-posta al",
+    "user:profile.modal.languageSelection.title": "Dil Seçimi",
+    "user:profile.modal.unsavedChanges.title": "Kaydedilmemiş Değişiklikler",
+    "user:profile.modal.unsavedChanges.message": "Kaydedilmemiş değişiklikleriniz var. Çıkmadan önce kaydetmek ister misiniz?",
+    "user:profile.advanced.title": "Gelişmiş",
+    "user:profile.advanced.removeAccount.title": "Hesabı Sil",
+    "user:profile.advanced.removeAccount.description": "Hesabınızı ve tüm verilerinizi kalıcı olarak kaldırın.",
+    "user:profile.footer.signout.title": "Çıkış Yap",
+    "user:profile.footer.signout.description": "Mevcut oturumunuzu kapatın.",
+
+    # Hatalar (error & errorBoundary)
+    "error:title.somethingWentWrong": "Bir şeyler ters gitti",
+    "error:description.refreshOrTryLater": "Lütfen sayfayı yenileyin veya daha sonra tekrar deneyin.",
+    "error:cta.tryAgain": "Tekrar Dene",
+    "error:fallbackError": "Beklenmeyen bir hata oluştu.",
+    "errorBoundary:generic": "Beklenmeyen bir hata oluştu",
+    "errorBoundary:reload": "Sayfayı Yenile",
+    "errorBoundary:goBack": "Geri Dön",
+    "errorBoundary:debugInfo": "Hata Bilgisi",
+    "errorBoundary:detail": "Detay",
+
+    # Sayfa Başlıkları (meta)
+    "meta:home.title": "Meirchat — Yapay Zeka Karakter Sohbeti",
+    "meta:home.description": "Meirchat üzerinde yapay zeka karakterleriyle sohbet edin.",
+    "meta:chats.title": "Sohbetler | Meirchat",
+    "meta:chat.title": "Sohbet | Meirchat",
+    "meta:login.title": "Giriş Yap | Meirchat",
+    "meta:lorebookCreate.title": "Lorebook Oluştur | Meirchat",
+    "meta:lorebookEdit.title": "Lorebook Düzenle | Meirchat",
+    "meta:myLorebooks.title": "Lorebook'larım | Meirchat",
+    "meta:myRulebooks.title": "Rulebook'larım | Meirchat",
+    "meta:createCharacter.title": "Karakter Oluştur | Meirchat",
+    "meta:createGroup.title": "Grup Oluştur | Meirchat",
+    "meta:createPersona.title": "Persona Oluştur | Meirchat",
+    "meta:createVoice.title": "Ses Oluştur | Meirchat",
+    "meta:myCharacters.title": "Karakterlerim | Meirchat",
+    "meta:myGroups.title": "Gruplarım | Meirchat",
+    "meta:myPersonas.title": "Personalarım | Meirchat",
+    "meta:myGallery.title": "Galerim | Meirchat",
+    "meta:myVoices.title": "Seslerim | Meirchat",
+    "meta:favorites.chatbots.title": "Favoriler | Meirchat",
+    "meta:favorites.groups.title": "Favori Gruplar | Meirchat",
+    "meta:favorites.lorebooks.title": "Favori Lorebook'lar | Meirchat",
+    "meta:recommendedBots.title": "Öneriler | Meirchat",
+    "meta:userProfile.title": "Profil | Meirchat",
+
+    # Kartlar (chatbotCard)
+    "chatbotCard:badge.forYou": "Sana Özel",
+    "chatbotCard:badge.recommended": "Önerilen",
+    "chatbotCard:badge.membersCount": "{{count}} üye",
+    "chatbotCard:dropdown.share": "Paylaş",
+    "chatbotCard:dropdown.report": "Bildir",
+    "chatbotCard:dropdown.blockCreator": "Oluşturucuyu Engelle",
+    "chatbotCard:dropdown.deleteChatbot": "Karakteri Sil",
+    "chatbotCard:dropdown.lessLikeThis": "Bunun gibileri daha az göster",
+    "chatbotCard:dropdown.lessLikeThis.toast.success": "Tercihler güncellendi",
+    "chatbotCard:tooltip.definitionVisible": "Tanım görünür",
+    "chatbotCard:tooltip.definitionHidden": "Tanım gizli",
+    "chatbotCard:tooltip.hasChat": "Mevcut sohbet",
+    "chatbotCard:tooltip.imageGen": "Görsel üretimi",
+    "chatbotCard:tooltip.like": "Beğen",
+    "chatbotCard:tooltip.unlike": "Beğeniyi kaldır",
+    "chatbotCard:tooltip.lorebookAttached": "Lorebook ekli",
+    "chatbotCard:tooltip.lorebookAttachedToast": "Lorebook ekli",
+    "chatbotCard:tooltip.moreActions": "Daha fazla işlem",
+    "subscription:tier.paid_premium": "Premium",
+    "chat:page.header.dropdown.viewSavedChats.title": "Kayıtlı Sohbetleri Gör",
+    "common:viewSavedChats": "Kayıtlı Sohbetleri Gör",
+    "common:changeTitle": "Başlığı Değiştir",
+    "common:removeConversation": "Sohbeti Sil",
+    "common:cloneConversation": "Sohbeti Klonla",
+    "chats:page.sort.recent": "En Yeni",
+    "chats:page.sort.oldest": "En Eski",
+    "chats:page.sort.mostMessages": "En Çok Mesaj",
+    "chats:page.saved.emptyResult.title": "Kayıtlı sohbet yok",
+    "chats:page.saved.emptyResult.description": "Bu karakterle henüz kayıtlı bir sohbetiniz yok.",
+    "conversation:toast.success.titleChanged": "Sohbet başlığı güncellendi",
+    "conversation:toast.success.removed_one": "Sohbet silindi",
+    "conversation:toast.success.removed_other": "Sohbetler silindi",
+    "conversation:toast.success.cloned": "Sohbet klonlandı",
+})
+
+def rebrand_to_meirchat(d: dict) -> dict:
+    out = {}
+    pat = re.compile(r"spicychat(?:\.ai)?", re.I)
+    for k, v in d.items():
+        out[k] = pat.sub("Meirchat", v) if isinstance(v, str) else v
+    return out
+
+
+AUTO_I18N_BASE = extract_all_i18n_base()
+I18N_EN = dict(AUTO_I18N_BASE)
+I18N_EN.update(CURATED_EN)
+I18N_EN = rebrand_to_meirchat(I18N_EN)
+
+I18N_TR = dict(AUTO_I18N_BASE)
+I18N_TR.update(CURATED_TR)
+I18N_TR = rebrand_to_meirchat(I18N_TR)
+
+
+def load_local_store():
+    default_store = {
+        "user_persist": {
+            "show_nsfw": True,
+            "blur_nsfw": False,
+            "chat_language": "tr",
+            "selected_original_languages": [],
+            "search_by_my_preferred_language": False,
+        },
+        "personas": [
+            {
+                "id": "local-persona-1",
+                "name": "Meirchat",
+                "description": "Varsayılan yerel persona.",
+                "avatar_url": "",
+                "is_default": True,
+                "created_at": 1730000000,
+            }
+        ],
+        "lorebooks": [],
+        "rulebooks": [],
+        "custom_characters": [],
+        "conversations": {},
+    }
+    if os.path.isfile(DATA_FILE):
+        try:
+            loaded = json.load(open(DATA_FILE, encoding="utf-8"))
+            default_store.update(loaded)
+        except Exception:
+            pass
+    return default_store
+
+
+CLOUD_SYNC = GitHubCloudSync(DATA_FILE, UPLOADS_DIR)
+if CLOUD_SYNC.enabled:
+    CLOUD_SYNC.restore_on_startup()
+
+LOCAL_STORE = load_local_store()
+CLOUD_SYNC._get_store = lambda: LOCAL_STORE
+if isinstance(LOCAL_STORE.get("user_profile"), dict):
+    LOCAL_USER_PROFILE.update(LOCAL_STORE["user_profile"])
+LOCAL_USER_PROFILE["permissions"] = list(ALL_USER_PERMISSIONS)
+if isinstance(LOCAL_STORE.get("user_profile"), dict):
+    LOCAL_STORE["user_profile"]["permissions"] = list(ALL_USER_PERMISSIONS)
+
+STORE_LOCK = threading.RLock()
+
+
+def save_local_store():
+    with STORE_LOCK:
+        try:
+            tmp_file = DATA_FILE + ".tmp"
+            with open(tmp_file, "w", encoding="utf-8") as f:
+                json.dump(LOCAL_STORE, f, ensure_ascii=False, indent=2)
+            os.replace(tmp_file, DATA_FILE)
+        except Exception:
+            try:
+                with open(DATA_FILE, "w", encoding="utf-8") as f:
+                    json.dump(LOCAL_STORE, f, ensure_ascii=False, indent=2)
+            except Exception:
+                pass
+    try:
+        CLOUD_SYNC.schedule_sync()
+    except Exception:
+        pass
+
+
+def sync_default_persona_from_profile(force: bool = False):
+    """Keep the placeholder default persona synced with user_profile (name/highlights/avatar)."""
+    personas = LOCAL_STORE.setdefault("personas", [])
+    prof_name = str(LOCAL_USER_PROFILE.get("name") or "").strip()
+    prof_hl = str(LOCAL_USER_PROFILE.get("highlights") or "").strip()
+    prof_av = str(LOCAL_USER_PROFILE.get("avatar_url") or "").strip()
+    if not prof_name:
+        return False
+    changed = False
+    for p in personas:
+        if not isinstance(p, dict):
+            continue
+        is_placeholder = (
+            p.get("id") == "local-persona-1"
+            and (p.get("name") in ("", "Meirchat") or p.get("description") == "Varsayılan yerel persona.")
+        )
+        if is_placeholder or (force and p.get("id") == LOCAL_USER_PROFILE.get("default_persona_id")):
+            if prof_name and p.get("name") != prof_name:
+                p["name"] = prof_name
+                changed = True
+            if prof_hl and p.get("highlights") != prof_hl:
+                p["highlights"] = prof_hl
+                p["description"] = prof_hl
+                changed = True
+            if prof_av and not p.get("avatar_url"):
+                p["avatar_url"] = prof_av
+                changed = True
+    if changed:
+        save_local_store()
+    return changed
+
+
+sync_default_persona_from_profile(force=False)
+LMS_BRIDGE = LMStudioBridge(lambda: LOCAL_STORE, save_local_store, uploads_dir=UPLOADS_DIR)
+HORDE_BRIDGE = AIHordeBridge(lambda: LOCAL_STORE, save_local_store, log_fn=LMS_BRIDGE._log)
+GROQ_BRIDGE = GroqBridge(lambda: LOCAL_STORE, save_local_store, log_fn=LMS_BRIDGE._log)
+OPENROUTER_BRIDGE = OpenRouterBridge(lambda: LOCAL_STORE, save_local_store, log_fn=LMS_BRIDGE._log)
+LMS_BRIDGE.horde = HORDE_BRIDGE
+LMS_BRIDGE.groq = GROQ_BRIDGE
+LMS_BRIDGE.openrouter = OPENROUTER_BRIDGE
+CLOUD_SYNC._log_fn = LMS_BRIDGE._log
+
+
+MIME_TO_EXT = {
+    "image/png": ".png",
+    "image/jpeg": ".jpg",
+    "image/jpg": ".jpg",
+    "image/webp": ".webp",
+    "image/gif": ".gif",
+    "image/avif": ".avif",
+    "image/svg+xml": ".svg",
+    "image/bmp": ".bmp",
+}
+
+
+def detect_image_ext(raw_bytes: bytes, mime_type: str = "") -> str:
+    mt = (mime_type or "").split(";", 1)[0].strip().lower()
+    if mt in MIME_TO_EXT:
+        return MIME_TO_EXT[mt]
+    if raw_bytes.startswith(b"\x89PNG\r\n\x1a\n"):
+        return ".png"
+    if raw_bytes.startswith(b"\xff\xd8\xff"):
+        return ".jpg"
+    if raw_bytes[:4] == b"RIFF" and raw_bytes[8:12] == b"WEBP":
+        return ".webp"
+    if raw_bytes.startswith((b"GIF87a", b"GIF89a")):
+        return ".gif"
+    return ".png"
+
+
+def decode_base64_image(data_str: str):
+    if not data_str or not isinstance(data_str, str):
+        return b"", ""
+    mime = ""
+    b64 = data_str.strip()
+    if b64.startswith("data:"):
+        header, _, payload = b64.partition(",")
+        if ";" in header:
+            mime = header[5:].split(";", 1)[0].strip()
+        b64 = payload
+    b64 = re.sub(r"\s+", "", b64)
+    pad = len(b64) % 4
+    if pad:
+        b64 += "=" * (4 - pad)
+    try:
+        return base64.b64decode(b64), mime
+    except Exception:
+        return b"", mime
+
+
+def count_rulebook_rules(meters, combined_rules):
+    total = len(combined_rules) if isinstance(combined_rules, list) else 0
+    if not isinstance(meters, list):
+        return total
+    for m in meters:
+        if not isinstance(m, dict):
+            continue
+        for key in ("levels", "tod_levels", "day_levels"):
+            arr = m.get(key)
+            if isinstance(arr, list):
+                total += sum(1 for x in arr if isinstance(x, dict) and isinstance(x.get("instruction"), str) and x["instruction"].strip())
+        rules_arr = m.get("rules")
+        if isinstance(rules_arr, list):
+            total += sum(
+                1 for x in rules_arr
+                if isinstance(x, dict) and isinstance((x.get("then") or {}).get("instruction"), str) and x["then"]["instruction"].strip()
+            )
+        ai_cfg = m.get("ai")
+        if isinstance(ai_cfg, dict) and ai_cfg.get("enabled") is True and ai_cfg.get("mode") != "extract":
+            rows = ai_cfg.get("rows")
+            if isinstance(rows, list):
+                total += len(rows)
+    return total
+
+
+def build_rulebook_meter_chips(meters):
+    chips = []
+    if not isinstance(meters, list):
+        return chips
+    for m in meters:
+        if not isinstance(m, dict):
+            continue
+        vis = m.get("visible")
+        if vis in (True, "shown") and isinstance(m.get("label"), str) and isinstance(m.get("type"), str):
+            chip = {"label": m["label"], "type": m["type"]}
+            if m.get("icon") is not None:
+                chip["icon"] = m["icon"]
+            if m.get("color") is not None:
+                chip["color"] = m["color"]
+            chips.append(chip)
+    return chips
+
+
+def normalize_rulebook(rb: dict) -> dict:
+    defn = rb.get("definition") if isinstance(rb.get("definition"), dict) else {}
+    rid = rb.get("id") or rb.get("rulebook_id") or str(uuid.uuid4())
+    meters = rb.get("meters") if isinstance(rb.get("meters"), list) else (defn.get("meters") if isinstance(defn.get("meters"), list) else [])
+    combined_rules = rb.get("combined_rules") if isinstance(rb.get("combined_rules"), list) else (defn.get("combined_rules") if isinstance(defn.get("combined_rules"), list) else [])
+    meter_triggers = rb.get("meter_triggers") if isinstance(rb.get("meter_triggers"), list) else (defn.get("meter_triggers") if isinstance(defn.get("meter_triggers"), list) else [])
+    name = rb.get("name") or defn.get("name") or rb.get("title") or "Untitled Rulebook"
+    desc = rb.get("description") if rb.get("description") is not None else (defn.get("description") or "")
+    visibility = rb.get("visibility") or defn.get("visibility") or "private"
+    tags = rb.get("tags") if isinstance(rb.get("tags"), list) else (defn.get("tags") if isinstance(defn.get("tags"), list) else [])
+    cover_url = rb.get("cover_url") if rb.get("cover_url") is not None else (defn.get("cover_url") or "")
+    definition_visible = bool(rb.get("definition_visible", defn.get("definition_visible", False)))
+    is_nsfw = bool(rb.get("is_nsfw", defn.get("is_nsfw", False)))
+    cover_is_nsfw = bool(rb.get("cover_is_nsfw", False))
+    version = int(rb.get("version") or 1)
+    status = rb.get("status") or "active"
+    now_s = int(time.time())
+    created_s = int(rb.get("created_at") or now_s)
+    updated_s = int(rb.get("updated_at") or now_s)
+    created_ms = int(rb.get("createdAt") or (created_s * 1000))
+    updated_ms = int(rb.get("updatedAt") or (updated_s * 1000))
+
+    atts = LOCAL_STORE.get("rulebook_attachments") or {}
+    num_chars = sum(1 for k, v in atts.items() if v == rid and k.startswith("character:"))
+    num_personas = sum(1 for k, v in atts.items() if v == rid and k.startswith("persona:"))
+    num_hidden = sum(1 for m in meters if isinstance(m, dict) and m.get("visible") in (False, "hidden"))
+
+    out = {
+        "id": rid,
+        "rulebook_id": rid,
+        "name": name,
+        "title": name,
+        "description": desc,
+        "meters": meters,
+        "combined_rules": combined_rules,
+        "meter_triggers": meter_triggers,
+        "tags": tags,
+        "cover_url": cover_url,
+        "visibility": visibility,
+        "definition_visible": definition_visible,
+        "is_nsfw": is_nsfw,
+        "cover_is_nsfw": cover_is_nsfw,
+        "status": status,
+        "version": version,
+        "num_meters": len(meters),
+        "num_rules": count_rulebook_rules(meters, combined_rules),
+        "num_hidden_meters": num_hidden,
+        "meter_chips": build_rulebook_meter_chips(meters),
+        "num_attached_characters": num_chars,
+        "num_attached_personas": num_personas,
+        "creator_user_id": rb.get("creator_user_id") or LOCAL_USER_ID,
+        "creator_username": rb.get("creator_username") or LOCAL_USER_PROFILE["username"],
+        "created_at": created_s,
+        "updated_at": updated_s,
+        "createdAt": created_ms,
+        "updatedAt": updated_ms,
+    }
+    if rb.get("test_version") is not None:
+        out["test_version"] = rb["test_version"]
+    return out
+
+
+def make_rulebook_version_snapshot(norm_rb: dict, source: str = "publish") -> dict:
+    return {
+        "version": int(norm_rb.get("version") or 1),
+        "created_at": int(norm_rb.get("updatedAt") or int(time.time() * 1000)),
+        "source": source,
+        "summary": {"total": 0},
+        "content": {
+            "name": norm_rb["name"],
+            "description": norm_rb["description"],
+            "meters": norm_rb["meters"],
+            "combined_rules": norm_rb["combined_rules"],
+            "meter_triggers": norm_rb["meter_triggers"],
+            "tags": norm_rb["tags"],
+            "cover_url": norm_rb["cover_url"],
+            "visibility": norm_rb["visibility"],
+            "definition_visible": norm_rb["definition_visible"],
+        },
+    }
+
+
+def normalize_lorebook(lb: dict) -> dict:
+    lid = lb.get("id") or lb.get("lorebook_id") or str(uuid.uuid4())
+    entries = lb.get("entries") if isinstance(lb.get("entries"), list) else []
+    now_s = int(time.time())
+    created_s = int(lb.get("created_at") or now_s)
+    updated_s = int(lb.get("updated_at") or now_s)
+    tags = lb.get("tags") if isinstance(lb.get("tags"), list) else []
+    is_nsfw = bool(lb.get("is_nsfw", False)) or any(str(t).upper() == "NSFW" for t in tags)
+    return {
+        "id": lid,
+        "lorebook_id": lid,
+        "name": lb.get("name") or "İsimsiz Lorebook",
+        "description": lb.get("description") or "",
+        "avatar_url": lb.get("avatar_url") or "",
+        "visibility": lb.get("visibility") or "private",
+        "status": "active",
+        "tags": tags,
+        "is_nsfw": is_nsfw,
+        "avatar_is_nsfw": bool(lb.get("avatar_is_nsfw", False)),
+        "entries": entries,
+        "num_entries": len(entries),
+        "creator_user_id": lb.get("creator_user_id") or LOCAL_USER_ID,
+        "creator_username": lb.get("creator_username") or LOCAL_USER_PROFILE["username"],
+        "created_at": created_s,
+        "updated_at": updated_s,
+        "createdAt": int(lb.get("createdAt") or (created_s * 1000)),
+        "updatedAt": int(lb.get("updatedAt") or (updated_s * 1000)),
+    }
+
+
+def _build_hud_levels(levels, start_fn):
+    out = []
+    if not isinstance(levels, list):
+        return out
+    for idx, lv in enumerate(levels):
+        if not isinstance(lv, dict):
+            continue
+        is_rev = bool(lv.get("revealed", True))
+        item = {
+            "from": start_fn(idx),
+            "to": lv.get("to"),
+            "revealed": is_rev,
+        }
+        if is_rev:
+            item["label"] = lv.get("label") or ""
+            if lv.get("caption") is not None:
+                item["caption"] = lv["caption"]
+        out.append(item)
+    return out
+
+
+def _build_hud_meter(m: dict) -> dict:
+    mtype = m.get("type") or "bar"
+    vis = m.get("visible")
+    out = {
+        "id": m.get("id") or "",
+        "type": mtype,
+        "label": m.get("label") or m.get("id") or "",
+        "tracks": m.get("tracks") or "chat",
+        "levels": [],
+    }
+    if m.get("icon") is not None:
+        out["icon"] = m["icon"]
+    if m.get("color") is not None:
+        out["color"] = m["color"]
+    if m.get("tells_users") is not None:
+        out["tells_users"] = m["tells_users"]
+    if m.get("hud") == "panel" or vis == "panel":
+        out["hud"] = "panel"
+    if m.get("user_editable"):
+        if mtype == "text":
+            out["user_editable_text"] = True
+        elif mtype in ("select", "collection", "journal"):
+            out["user_editable_list"] = True
+        else:
+            out["user_editable"] = True
+
+    if mtype == "clock":
+        out["display"] = m.get("display") or "calendar"
+        out["mode"] = m.get("mode") or "datetime"
+        out["start"] = str(m.get("start") or "2026-01-01T09:00")
+        tod = m.get("tod_levels") or []
+        day = m.get("day_levels") or []
+        out["tod_levels"] = _build_hud_levels(
+            tod,
+            lambda i: 0 if i == 0 else ((tod[i - 1].get("to") if isinstance(tod[i - 1], dict) and tod[i - 1].get("to") is not None else -1) + 1),
+        )
+        out["day_levels"] = _build_hud_levels(
+            day,
+            lambda i: 1 if i == 0 else ((day[i - 1].get("to") if isinstance(day[i - 1], dict) and day[i - 1].get("to") is not None else 0) + 1),
+        )
+    elif mtype == "number":
+        if m.get("unit") is not None:
+            out["unit"] = m["unit"]
+        if m.get("decimals") is not None:
+            out["decimals"] = m["decimals"]
+        out["display"] = m.get("display") or "number"
+        out["spendable"] = bool(m.get("spendable", False))
+        lvs = m.get("levels") or []
+        step = 10 ** (-int(m.get("decimals") or 0))
+        out["levels"] = _build_hud_levels(
+            lvs,
+            lambda i: 0 if i == 0 else (
+                (lvs[i - 1].get("to") + step)
+                if isinstance(lvs[i - 1], dict) and isinstance(lvs[i - 1].get("to"), (int, float))
+                else 0
+            ),
+        )
+    elif mtype == "dice":
+        sides = m.get("sides") or 20
+        out["min"] = 1
+        out["max"] = sides
+        out["sides"] = sides
+        lvs = m.get("levels") or []
+        out["levels"] = _build_hud_levels(
+            lvs,
+            lambda i: 1 if i == 0 else ((lvs[i - 1].get("to") if isinstance(lvs[i - 1], dict) and lvs[i - 1].get("to") is not None else 0) + 1),
+        )
+    elif mtype in ("select", "collection"):
+        items_out = []
+        editable = bool(m.get("user_editable"))
+        for it in (m.get("items") or []):
+            if not isinstance(it, dict):
+                continue
+            rev = bool(it.get("revealed", True))
+            ent = {"revealed": rev}
+            if rev or editable:
+                ent["id"] = it.get("id") or ""
+            if rev:
+                ent["label"] = it.get("label") or ""
+                if it.get("icon") is not None:
+                    ent["icon"] = it["icon"]
+            if mtype == "collection" and it.get("kind") == "counted":
+                ent["kind"] = "counted"
+                ent["max"] = it.get("max") if it.get("max") is not None else 99
+            items_out.append(ent)
+        out["items"] = items_out
+    elif mtype == "journal":
+        out["journal"] = True
+        out["visible"] = vis if isinstance(vis, str) else "shown"
+        items_out = []
+        for it in (m.get("items") or []):
+            if not isinstance(it, dict):
+                continue
+            rev = bool(it.get("revealed", True))
+            ent = {"revealed": rev}
+            if rev:
+                ent["id"] = it.get("id") or ""
+                ent["label"] = it.get("label") or ""
+                if it.get("icon") is not None:
+                    ent["icon"] = it["icon"]
+            items_out.append(ent)
+        out["items"] = items_out
+    elif mtype != "text":
+        # bar / pips
+        mn = m.get("min", 0)
+        mx = m.get("max", 100)
+        out["min"] = mn
+        out["max"] = mx
+        lvs = m.get("levels") or []
+        out["levels"] = _build_hud_levels(
+            lvs,
+            lambda i: mn if i == 0 else ((lvs[i - 1].get("to") if isinstance(lvs[i - 1], dict) and lvs[i - 1].get("to") is not None else mn - 1) + 1),
+        )
+    return out
+
+
+def build_rulebook_hud(norm_rb: dict) -> dict:
+    raw_meters = norm_rb.get("meters") or []
+    visible_hud = []
+    hidden_count = 0
+    snapshot_meters = {}
+    clock_obj = None
+
+    for m in raw_meters:
+        if not isinstance(m, dict) or not m.get("id"):
+            continue
+        mid = m["id"]
+        mtype = m.get("type") or "bar"
+        vis = m.get("visible")
+        if vis in (False, "hidden"):
+            hidden_count += 1
+        else:
+            visible_hud.append(_build_hud_meter(m))
+
+        if mtype == "clock":
+            start_str = str(m.get("start") or "2026-01-01T09:00")
+            snapshot_meters[mid] = {"value": 0}
+            clock_obj = {
+                "at": start_str,
+                "day": 1,
+                "label": start_str.replace("T", " · "),
+            }
+        elif mtype == "text":
+            snapshot_meters[mid] = {"value": 0, "text": str(m.get("default") or "")}
+        elif mtype == "select":
+            default_sel = m.get("default")
+            if not default_sel:
+                at_start_item = next((it for it in (m.get("items") or []) if isinstance(it, dict) and it.get("at_start")), None)
+                if at_start_item:
+                    default_sel = at_start_item.get("id")
+            entry = {"value": 1 if default_sel else 0}
+            if default_sel:
+                entry["selected"] = default_sel
+            snapshot_meters[mid] = entry
+        elif mtype in ("journal", "collection"):
+            start_items = []
+            for it in (m.get("items") or []):
+                if not isinstance(it, dict) or not it.get("id"):
+                    continue
+                s_val = it.get("start")
+                is_start = bool(it.get("at_start")) or (s_val is True) or (isinstance(s_val, (int, float)) and s_val > 0)
+                if is_start:
+                    cnt = int(s_val if isinstance(s_val, (int, float)) and not isinstance(s_val, bool) and s_val > 0 else (it.get("start_count", 1) or 1))
+                    start_items.append({"id": it["id"], "count": cnt})
+            snapshot_meters[mid] = {"value": len(start_items), "items": start_items}
+        elif mtype == "dice":
+            snapshot_meters[mid] = {"value": 0}
+        else:
+            val = m.get("default")
+            if val is None:
+                val = m.get("min", 0)
+            snapshot_meters[mid] = {"value": val}
+
+    ordered_hud_meters = [m for m in visible_hud if m.get("hud") != "panel"] + [m for m in visible_hud if m.get("hud") == "panel"]
+    hud_rulebook = {
+        "id": norm_rb["id"],
+        "name": norm_rb["name"],
+        "version": int(norm_rb.get("version") or 1),
+        "creator_username": norm_rb.get("creator_username") or LOCAL_USER_PROFILE["username"],
+        "meters": ordered_hud_meters,
+    }
+    if hidden_count > 0:
+        hud_rulebook["has_hidden_meters"] = True
+        hud_rulebook["num_hidden_meters"] = hidden_count
+
+    initial_state = {
+        "rulebook_id": norm_rb["id"],
+        "version": int(norm_rb.get("version") or 1),
+        "meters": snapshot_meters,
+    }
+    if clock_obj is not None:
+        initial_state["clock"] = clock_obj
+
+    return {
+        "rulebook": hud_rulebook,
+        "initial_state": initial_state,
+        "creator_user_id": norm_rb.get("creator_user_id") or LOCAL_USER_ID,
+        "is_test_version": False,
+    }
+
+
+def _resolve_attached_lorebook_ids(owner_key: str, raw_obj: dict = None) -> list:
+    lb_atts = LOCAL_STORE.get("lorebook_attachments") or {}
+    val = lb_atts.get(owner_key)
+    ids = []
+    if isinstance(val, list):
+        ids.extend(str(x) for x in val if x)
+    elif isinstance(val, str) and val:
+        ids.append(val)
+    if isinstance(raw_obj, dict):
+        for k in ("lorebook_ids", "attached_lorebook_ids"):
+            if isinstance(raw_obj.get(k), list):
+                ids.extend(str(x) for x in raw_obj[k] if x)
+        for k in ("lorebook_id", "attached_lorebook_id", "attachedLorebookId"):
+            if isinstance(raw_obj.get(k), str) and raw_obj[k]:
+                ids.append(raw_obj[k])
+    out = []
+    for i in ids:
+        if i and i not in out:
+            out.append(i)
+    return out
+
+
+def _normalize_char_mode(val) -> str:
+    s = str(val or "").strip().lower()
+    if s in ("multi", "multiple", "multi_character", "cok_karakterli", "çok karakterli"):
+        return "multi"
+    if s in ("single", "solo", "single_character", "tek_karakter", "tek karakter"):
+        return "single"
+    return ""
+
+
+def _infer_char_mode(ch: dict) -> str:
+    if not isinstance(ch, dict):
+        return "single"
+    explicit = _normalize_char_mode(ch.get("rp_character_mode") or ch.get("character_mode"))
+    if explicit:
+        return explicit
+    if str(ch.get("type") or "").upper() == "META" or (isinstance(ch.get("sub_characters"), list) and ch.get("sub_characters")):
+        return "multi"
+    tags = [str(t).lower() for t in (ch.get("tags") or [])]
+    if any(k in tags for k in ("simülatör", "simulator", "multiple characters", "rpg", "game")):
+        return "multi"
+    name_low = str(ch.get("name") or "").lower()
+    title_low = str(ch.get("title") or "").lower()
+    if any(k in name_low for k in ("life", "simül", "simul", "rpg", "world")) or any(k in title_low for k in ("world", "simül", "simul", "rpg")):
+        return "multi"
+    raw_p = str(ch.get("persona") or ch.get("description") or "")
+    raw_p_low = raw_p.replace("İ", "i").replace("I", "ı").lower()
+    if any(m in raw_p_low for m in ("tüm dünyayı kapsamaktadır", "gerçek dünyanın birebir aynısı", "hakkında temel bilgiler", "dünya simülatörü", "birden fazla karakter")):
+        return "multi"
+    if len(re.findall(r"(?m)^##\s*", raw_p)) >= 2 and "{{user}}" in raw_p:
+        return "multi"
+    return "single"
+
+
+def enrich_character(ch: dict) -> dict:
+    if not isinstance(ch, dict):
+        return ch
+    out = dict(ch)
+    out["rp_character_mode"] = _infer_char_mode(out)
+    cid = out.get("id") or out.get("character_id") or ""
+    lbs = LOCAL_STORE.get("lorebooks") or []
+    attached_lb_ids = _resolve_attached_lorebook_ids(f"character:{cid}", out)
+    attached_lbs = []
+    for lid in attached_lb_ids:
+        lb_obj = next((l for l in lbs if l.get("id") == lid or l.get("lorebook_id") == lid), None)
+        if lb_obj:
+            attached_lbs.append(normalize_lorebook(lb_obj))
+    out["lorebooks"] = attached_lbs
+    out["has_lorebooks"] = len(attached_lbs) > 0
+    out["attached_lorebook_id"] = attached_lbs[0]["id"] if attached_lbs else None
+    out["attachedLorebookId"] = attached_lbs[0]["id"] if attached_lbs else None
+
+    rb_atts = LOCAL_STORE.get("rulebook_attachments") or {}
+    rbs = LOCAL_STORE.get("rulebooks") or []
+    attached_rb_id = rb_atts.get(f"character:{cid}") or out.get("rulebook_id")
+    features = list(out.get("features") or [])
+    if attached_rb_id:
+        rb_obj = next((r for r in rbs if r.get("id") == attached_rb_id or r.get("rulebook_id") == attached_rb_id), None)
+        if rb_obj:
+            norm_rb = normalize_rulebook(rb_obj)
+            out["has_rulebook"] = True
+            out["rulebook_id"] = norm_rb["id"]
+            out["rulebook_attached"] = True
+            out["rulebook"] = build_rulebook_hud(norm_rb)
+            if "rulebook" not in features:
+                features.append("rulebook")
+        else:
+            out["has_rulebook"] = False
+            out["rulebook_id"] = None
+    else:
+        out["has_rulebook"] = False
+        out["rulebook_id"] = None
+    out["features"] = features
+    return out
+
+
+def enrich_persona(p_item: dict) -> dict:
+    if not isinstance(p_item, dict):
+        return p_item
+    out = dict(p_item)
+    pid = out.get("id") or ""
+    lbs = LOCAL_STORE.get("lorebooks") or []
+    attached_lb_ids = _resolve_attached_lorebook_ids(f"persona:{pid}", out)
+    attached_lbs = []
+    for lid in attached_lb_ids:
+        lb_obj = next((l for l in lbs if l.get("id") == lid or l.get("lorebook_id") == lid), None)
+        if lb_obj:
+            attached_lbs.append(normalize_lorebook(lb_obj))
+    out["lorebooks"] = attached_lbs
+    out["has_lorebooks"] = len(attached_lbs) > 0
+    out["attached_lorebook_id"] = attached_lbs[0]["id"] if attached_lbs else None
+    rb_atts = LOCAL_STORE.get("rulebook_attachments") or {}
+    rbs = LOCAL_STORE.get("rulebooks") or []
+    attached_rb_id = rb_atts.get(f"persona:{pid}") or out.get("rulebook_id")
+    if attached_rb_id:
+        rb_obj = next((r for r in rbs if r.get("id") == attached_rb_id or r.get("rulebook_id") == attached_rb_id), None)
+        if rb_obj:
+            norm_rb = normalize_rulebook(rb_obj)
+            out["has_rulebook"] = True
+            out["rulebook_id"] = norm_rb["id"]
+            out["rulebook_hud"] = build_rulebook_hud(norm_rb)
+    return out
+
+
+def save_uploaded_image(raw_bytes: bytes, mime_type: str = "", filename: str = None):
+    os.makedirs(UPLOADS_DIR, exist_ok=True)
+    if filename:
+        safe = os.path.basename(filename)
+        safe = re.sub(r"[^a-zA-Z0-9._-]", "_", safe)
+        if not safe or safe.startswith("."):
+            safe = uuid.uuid4().hex + detect_image_ext(raw_bytes, mime_type)
+    else:
+        ext = detect_image_ext(raw_bytes, mime_type)
+        safe = f"{uuid.uuid4().hex}{ext}"
+    out_path = os.path.join(UPLOADS_DIR, safe)
+    if raw_bytes:
+        with open(out_path, "wb") as f:
+            f.write(raw_bytes)
+        try:
+            CLOUD_SYNC.schedule_sync()
+        except Exception:
+            pass
+    return safe, f"_local/uploads/{safe}"
+
+
+print(
+    f"Loaded {len(CHARACTERS)} real characters, {len(ALL_TAGS)} tags, {len(I18N_TR)} i18n keys, {len(ALL_SUB_CAPABILITIES)} sub-capabilities.",
+    flush=True,
+)
+
+RUNTIME_SHIM = rb"""<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Meirchat">
+<link rel="apple-touch-icon" sizes="180x180" href="/meirchat/meirchat-icon-180.png">
+<style id="meirchat-ui-overrides">
+  /* 2- Remove Sign In / Sign Out controls */
+  [data-testid="LoginButton"],
+  [data-testid="NavigationPinnedFooter"],
+  [data-testid="Footer-LoginLink"] {
+    display: none !important;
+  }
+
+  /* 3- Remove Get Premium / Subscribe / Promo bell / Premium tier label / Profile Current Plan */
+  [data-testid="GetPremiumButton"],
+  [data-testid="Navigation-SubscribeLink"],
+  [data-testid="UserProfilePlanSection"],
+  [data-testid="CurrentPlan"],
+  [data-testid="UserAccountLink"] > :not(:first-child),
+  button[aria-label="notifications"],
+  [class*="announcekit"],
+  [id*="announcekit"],
+  .announcekit-widget {
+    display: none !important;
+  }
+  [data-testid="UserAccountLink"] {
+    border: none !important;
+    padding: 0 !important;
+    gap: 0 !important;
+  }
+
+  /* Remove NEW / BETA badge pills from sidebar navigation menus */
+  [data-testid="NavigationScrollArea"] .text-xs.rounded-sm.bg-blue-1,
+  [data-testid="NavigationScrollArea"] .text-xs.rounded-sm.bg-yellow-2 {
+    display: none !important;
+  }
+
+  /* 4- Remove Help menu */
+  [data-testid="Navigation-HelpLink"] {
+    display: none !important;
+  }
+
+  /* 5- Remove Leaderboard and Blocked Creators menus */
+  [data-testid="Navigation-LeaderboardLink"],
+  [data-testid="Navigation-BlockedCreatorsLink"] {
+    display: none !important;
+  }
+
+  /* 6- Remove sidebar bottom block (socials, legal links, Web version) */
+  [data-testid="NavigationListFooter"],
+  [data-testid="Navigation"] .shrink-0:has([data-testid="NavigationListFooter"]),
+  [data-testid="NavigationScrollArea"] .shrink-0:has([data-testid="NavigationListFooter"]) {
+    display: none !important;
+  }
+
+  /* Hide empty sidebar section divider once Help + Subscribe are hidden */
+  [data-testid="NavigationScrollArea"] > div > div:has([data-testid="Navigation-HelpLink"]):not(:has(a:not([data-testid="Navigation-HelpLink"]):not([data-testid="Navigation-SubscribeLink"]))) {
+    display: none !important;
+  }
+
+  /* 7- Crisp sizing for modern Meirchat SVG logos */
+  img[src*="/meirchat/meirchat-logo-"] {
+    height: 26px !important;
+    width: auto !important;
+    max-width: 150px !important;
+    object-fit: contain !important;
+  }
+  img[src*="/meirchat/meirchat-icon.svg"] {
+    height: 30px !important;
+    width: 30px !important;
+    object-fit: contain !important;
+  }
+</style>
+<script>
+(function(){
+  try {
+    if (!localStorage.getItem("local_spicychat_logged_out") && !localStorage.getItem("refreshToken0")) {
+      localStorage.setItem("refreshToken0", "local-spicychat-refresh-token");
+    }
+  } catch (e) {}
+
+  function rewriteUrl(u){
+    if (typeof u !== "string") return u;
+    try {
+      if (u.indexOf("https://prod.nd-api.com") === 0) {
+        var pu = new URL(u);
+        return window.location.origin + "/__local_api" + pu.pathname + pu.search;
+      }
+      if (u.indexOf("https://auth.spicychat.ai") === 0) {
+        var au = new URL(u);
+        return window.location.origin + "/__local_auth" + au.pathname + au.search;
+      }
+      if (u.indexOf("https://ts-") === 0 && u.indexOf(".nd-api.com") !== -1) {
+        var tu = new URL(u);
+        return window.location.origin + "/__local_ts" + tu.pathname + tu.search;
+      }
+      if (u.indexOf("https://") === 0 && u.indexOf(".recombee.com") !== -1) {
+        var ru = new URL(u);
+        return window.location.origin + "/__local_recombee" + ru.pathname + ru.search;
+      }
+      if (u.indexOf("https://cdn.nd-api.com/_local/") === 0) {
+        var cu = new URL(u);
+        return window.location.origin + "/" + cu.pathname.slice("/_local/".length);
+      }
+      if (u.indexOf("https://announcekit.co") === 0) {
+        return window.location.origin + "/__local_noop";
+      }
+    } catch (e) {}
+    return u;
+  }
+
+  var origOpen = XMLHttpRequest.prototype.open;
+  XMLHttpRequest.prototype.open = function(method, url){
+    var args = Array.prototype.slice.call(arguments);
+    var rw = rewriteUrl(url);
+    args[1] = rw;
+    this._mcMethod = String(method || "GET").toUpperCase();
+    this._mcUrl = String(rw || "");
+    return origOpen.apply(this, args);
+  };
+
+  function maybeInjectCharMode(method, url, body){
+    try {
+      var m = String(method || "").toUpperCase();
+      if (m !== "POST" && m !== "PATCH" && m !== "PUT") return body;
+      var u = String(url || "");
+      if (!/\/__local_api\/(?:v[12]\/)?(?:characters|chatbots)(?:\/[0-9a-f-]{36})?(?:\/)?(?:\?|$)/i.test(u)) return body;
+      var mode = window.__meirchatCharMode;
+      if (mode !== "single" && mode !== "multi") return body;
+      if (typeof body !== "string" || !body.trim() || body.trim().charAt(0) !== "{") return body;
+      var obj = JSON.parse(body);
+      if (obj && typeof obj === "object" && !Array.isArray(obj)) {
+        obj.rp_character_mode = mode;
+        return JSON.stringify(obj);
+      }
+    } catch (e) {}
+    return body;
+  }
+
+  var origSend = XMLHttpRequest.prototype.send;
+  XMLHttpRequest.prototype.send = function(body){
+    var patched = maybeInjectCharMode(this._mcMethod, this._mcUrl, body);
+    return origSend.call(this, patched);
+  };
+
+  if (window.fetch) {
+    var origFetch = window.fetch;
+    window.fetch = function(input, init){
+      var fUrl = "";
+      var fMethod = (init && init.method) ? init.method : "GET";
+      if (typeof input === "string") {
+        input = rewriteUrl(input);
+        fUrl = input;
+      } else if (input && typeof input.url === "string") {
+        var nu = rewriteUrl(input.url);
+        fUrl = nu;
+        fMethod = input.method || fMethod;
+        if (nu !== input.url) {
+          input = new Request(nu, input);
+        }
+      }
+      if (init && typeof init.body === "string") {
+        var nb = maybeInjectCharMode(fMethod, fUrl, init.body);
+        if (nb !== init.body) {
+          init = Object.assign({}, init, { body: nb });
+        }
+      }
+      return origFetch.call(this, input, init);
+    };
+  }
+
+  function rewriteSrcset(val){
+    if (typeof val !== "string" || val.indexOf("https://cdn.nd-api.com/_local/") === -1) return val;
+    return val.split(",").map(function(part){
+      var trimmed = part.trim();
+      if (!trimmed) return part;
+      var sp = trimmed.indexOf(" ");
+      if (sp === -1) return rewriteUrl(trimmed);
+      return rewriteUrl(trimmed.slice(0, sp)) + trimmed.slice(sp);
+    }).join(", ");
+  }
+
+  var imgDesc = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, "src");
+  if (imgDesc && imgDesc.set) {
+    Object.defineProperty(HTMLImageElement.prototype, "src", {
+      get: function(){ return imgDesc.get.call(this); },
+      set: function(v){ return imgDesc.set.call(this, rewriteUrl(v)); },
+      configurable: true
+    });
+  }
+  var imgSrcsetDesc = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, "srcset");
+  if (imgSrcsetDesc && imgSrcsetDesc.set) {
+    Object.defineProperty(HTMLImageElement.prototype, "srcset", {
+      get: function(){ return imgSrcsetDesc.get.call(this); },
+      set: function(v){ return imgSrcsetDesc.set.call(this, rewriteSrcset(v)); },
+      configurable: true
+    });
+  }
+  if (typeof HTMLSourceElement !== "undefined") {
+    var srcSrcsetDesc = Object.getOwnPropertyDescriptor(HTMLSourceElement.prototype, "srcset");
+    if (srcSrcsetDesc && srcSrcsetDesc.set) {
+      Object.defineProperty(HTMLSourceElement.prototype, "srcset", {
+        get: function(){ return srcSrcsetDesc.get.call(this); },
+        set: function(v){ return srcSrcsetDesc.set.call(this, rewriteSrcset(v)); },
+        configurable: true
+      });
+    }
+  }
+  var origSetAttr = Element.prototype.setAttribute;
+  Element.prototype.setAttribute = function(name, value){
+    if (name === "src" && typeof value === "string") {
+      value = rewriteUrl(value);
+    } else if (name === "srcset" && typeof value === "string") {
+      value = rewriteSrcset(value);
+    }
+    return origSetAttr.call(this, name, value);
+  };
+
+  /* 8- Rebrand any hardcoded SpicyChat text / title to Meirchat + translate hardcoded labels */
+  var brandRe = /spicychat(?:\.ai)?/gi;
+  var trExactMap = {
+    "Creator Analytics": "Olu\u015fturucu \u0130statistikleri",
+    "Chatbots": "Karakterler",
+    "Dismiss": "Kapat"
+  };
+  function replaceBrandText(node){
+    if (!node) return;
+    if (node.nodeType === 3) {
+      var val = node.nodeValue;
+      if (!val) return;
+      var trimmed = val.trim();
+      if (trExactMap[trimmed]) {
+        node.nodeValue = val.replace(trimmed, trExactMap[trimmed]);
+        return;
+      }
+      if (brandRe.test(val)) {
+        brandRe.lastIndex = 0;
+        node.nodeValue = val.replace(brandRe, "Meirchat");
+      }
+      return;
+    }
+    if (node.nodeType === 1) {
+      var tag = node.tagName;
+      if (tag === "SCRIPT" || tag === "STYLE") return;
+      ["alt", "title", "aria-label", "placeholder"].forEach(function(attr){
+        var v = node.getAttribute(attr);
+        if (v && brandRe.test(v)) {
+          brandRe.lastIndex = 0;
+          origSetAttr.call(node, attr, v.replace(brandRe, "Meirchat"));
+        }
+      });
+      for (var c = node.firstChild; c; c = c.nextSibling) {
+        replaceBrandText(c);
+      }
+    }
+  }
+  function syncTitle(){
+    if (document.title && brandRe.test(document.title)) {
+      brandRe.lastIndex = 0;
+      document.title = document.title.replace(brandRe, "Meirchat");
+    }
+  }
+  function startBrandObserver(){
+    syncTitle();
+    if (document.body) replaceBrandText(document.body);
+    var obs = new MutationObserver(function(mutations){
+      syncTitle();
+      for (var i = 0; i < mutations.length; i++) {
+        var m = mutations[i];
+        if (m.type === "characterData") {
+          replaceBrandText(m.target);
+        } else if (m.addedNodes) {
+          for (var j = 0; j < m.addedNodes.length; j++) {
+            replaceBrandText(m.addedNodes[j]);
+          }
+        }
+      }
+    });
+    obs.observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", startBrandObserver);
+  } else {
+    startBrandObserver();
+  }
+})();
+</script>
+<link rel="stylesheet" href="/meirchat/lmstudio-ui.css?v=15">
+<script defer src="/meirchat/lmstudio-ui.js?v=15"></script>"""
+
+
+def run_typesense_search(search_req):
+    collection = search_req.get("collection") or "public_characters"
+    q = (search_req.get("q") or "*").strip()
+    filter_by = search_req.get("filter_by") or ""
+    sort_by = search_req.get("sort_by") or "num_messages_24h:desc"
+    page = max(1, int(search_req.get("page") or 1))
+    per_page = max(1, min(100, int(search_req.get("per_page") or 24)))
+    facet_by = [f.strip() for f in (search_req.get("facet_by") or "").split(",") if f.strip()]
+
+    if "lorebook" in collection:
+        items = [normalize_lorebook(l) for l in LOCAL_STORE.get("lorebooks", [])]
+    elif "rulebook" in collection:
+        items = [normalize_rulebook(r) for r in LOCAL_STORE.get("rulebooks", [])]
+    elif "creator" in collection:
+        seen = {}
+        for c in CHARACTERS:
+            u = c["creator_username"]
+            if u not in seen:
+                seen[u] = {
+                    "id": u,
+                    "user_id": u,
+                    "username": u,
+                    "name": u,
+                    "avatar_url": c["avatar_url"],
+                    "num_messages": c["num_messages"],
+                    "num_characters": 1,
+                }
+            else:
+                seen[u]["num_messages"] += c["num_messages"]
+                seen[u]["num_characters"] += 1
+        items = list(seen.values())
+    else:
+        items = [enrich_character(c) for c in (list(CHARACTERS) + list(LOCAL_STORE.get("custom_characters", [])))]
+
+    if q and q != "*":
+        ql = q.lower()
+        items = [
+            c for c in items
+            if ql in str(c.get("name", "")).lower()
+            or ql in str(c.get("title", "")).lower()
+            or ql in str(c.get("description", "")).lower()
+            or any(ql in str(t).lower() for t in (c.get("tags") or []))
+            or ql in str(c.get("creator_username", "")).lower()
+        ]
+
+    # Filter by id:[...] or character_id:[...] (used by Favorites & Favorite Collections pages)
+    id_groups = re.findall(r"(?:^|&&\s*)(?:id|character_id):=?\[([^\]]+)\]", filter_by)
+    for grp in id_groups:
+        wanted_ids = {w.strip().strip("'\"`") for w in grp.split(",") if w.strip()}
+        if wanted_ids:
+            items = [
+                c for c in items
+                if str(c.get("id") or "") in wanted_ids
+                or str(c.get("character_id") or "") in wanted_ids
+                or str(c.get("lorebook_id") or "") in wanted_ids
+            ]
+
+    if "type:=META" in filter_by or "type:='META'" in filter_by:
+        items = [c for c in items if str(c.get("type", "STANDARD")).upper() == "META"]
+    elif "type:!=META" in filter_by or "type:!='META'" in filter_by:
+        items = [c for c in items if str(c.get("type", "STANDARD")).upper() != "META"]
+
+    if "is_nsfw:=false" in filter_by:
+        items = [c for c in items if not c.get("is_nsfw")]
+
+    inc_tags = re.findall(r"tags:=\[([^\]]+)\]", filter_by)
+    for grp in inc_tags:
+        wanted = [w.strip().strip("'\"`") for w in grp.split(",") if w.strip()]
+        if wanted:
+            wanted_lower = {w.lower() for w in wanted}
+            items = [c for c in items if any(str(t).lower() in wanted_lower for t in (c.get("tags") or []))]
+
+    exc_tags = re.findall(r"tags:!=\[([^\]]+)\]", filter_by)
+    for grp in exc_tags:
+        banned = {w.strip().strip("'\"`").lower() for w in grp.split(",") if w.strip()}
+        if banned:
+            items = [c for c in items if not any(str(t).lower() in banned for t in (c.get("tags") or []))]
+
+    if "rating_score:desc" in sort_by:
+        items.sort(key=lambda c: c.get("rating_score", 0), reverse=True)
+    elif "num_messages:desc" in sort_by:
+        items.sort(key=lambda c: c.get("num_messages", 0), reverse=True)
+    elif "createdAt:desc" in sort_by:
+        items.sort(key=lambda c: c.get("createdAt", 0), reverse=True)
+    else:
+        items.sort(key=lambda c: c.get("num_messages_24h", c.get("num_messages", 0)), reverse=True)
+
+    facet_counts = []
+    for field in facet_by:
+        counts = {}
+        for c in items:
+            val = c.get(field)
+            if isinstance(val, list):
+                for v in val:
+                    counts[str(v)] = counts.get(str(v), 0) + 1
+            elif val is not None:
+                counts[str(val)] = counts.get(str(val), 0) + 1
+        facet_counts.append({
+            "counts": [
+                {"count": cnt, "highlighted": k, "value": k}
+                for k, cnt in sorted(counts.items(), key=lambda x: -x[1])[:40]
+            ],
+            "field_name": field,
+            "sampled": False,
+            "stats": {"total_values": len(counts)},
+        })
+
+    total = len(items)
+    start = (page - 1) * per_page
+    page_items = items[start:start + per_page]
+
+    hits = [
+        {
+            "document": doc,
+            "highlight": {},
+            "highlights": [],
+            "text_match": 1000,
+        }
+        for doc in page_items
+    ]
+
+    return {
+        "facet_counts": facet_counts,
+        "found": total,
+        "hits": hits,
+        "out_of": total,
+        "page": page,
+        "request_params": {
+            "collection_name": collection,
+            "per_page": per_page,
+            "q": q,
+        },
+        "search_time_ms": 1,
+    }
+
+
+def make_auth_token_response():
+    now = int(time.time())
+    exp = now + 86400 * 30
+    access_payload = {
+        "sub": LOCAL_USER_ID,
+        "iss": "https://auth.spicychat.ai",
+        "aud": ["https://prod.nd-api.com"],
+        "exp": exp,
+        "iat": now,
+        "org_code": "org_7d8efc10ab9",
+        "permissions": ALL_USER_PERMISSIONS,
+        "roles": [{"id": "paid_premium", "key": "paid_premium", "name": "Premium"}],
+        "email": LOCAL_USER_PROFILE["email"],
+        "given_name": "Local",
+        "family_name": "User",
+    }
+    id_payload = {
+        "sub": LOCAL_USER_ID,
+        "iss": "https://auth.spicychat.ai",
+        "exp": exp,
+        "iat": now,
+        "email": LOCAL_USER_PROFILE["email"],
+        "given_name": "Local",
+        "family_name": "User",
+        "picture": "",
+        "org_code": "org_7d8efc10ab9",
+        "roles": [{"id": "paid_premium", "key": "paid_premium", "name": "Premium"}],
+        "permissions": ALL_USER_PERMISSIONS,
+    }
+    return {
+        "access_token": make_local_jwt(access_payload),
+        "id_token": make_local_jwt(id_payload),
+        "refresh_token": "local-spicychat-refresh-token",
+        "token_type": "Bearer",
+        "expires_in": 86400 * 30,
+        "scope": "openid profile email offline",
+    }
+
+
+def _find_char_global(char_id):
+    return CHAR_BY_ID.get(char_id) or next(
+        (
+            c
+            for c in LOCAL_STORE.get("custom_characters", [])
+            if c.get("id") == char_id or c.get("character_id") == char_id
+        ),
+        None,
+    )
+
+
+def _normalize_conv_messages(conv: dict):
+    for m in conv.get("messages", []):
+        if isinstance(m.get("created_at"), (int, float)):
+            m["created_at"] = time.strftime("%Y-%m-%dT%H:%M:%S.000Z", time.gmtime())
+        m.setdefault("prev_id", "")
+        m.setdefault("is_last_id", False)
+    if conv.get("messages"):
+        conv["messages"][-1]["is_last_id"] = True
+
+
+def get_conversation_by_id(conv_id: str):
+    if not conv_id:
+        return None
+    convs = LOCAL_STORE.setdefault("conversations", {})
+    if conv_id in convs:
+        _normalize_conv_messages(convs[conv_id])
+        return convs[conv_id]
+    for cdata in convs.values():
+        if isinstance(cdata, dict) and cdata.get("conversation_id") == conv_id:
+            _normalize_conv_messages(cdata)
+            return cdata
+    return None
+
+
+def create_new_conversation(char_id: str, user_persona_id: str = None, mode: str = "chat", custom_messages=None):
+    convs = LOCAL_STORE.setdefault("conversations", {})
+    ch = _find_char_global(char_id)
+    greeting = (ch or {}).get("greeting") or "Merhaba! Sohbete hazir misin?"
+    conv_id = f"conv-{uuid.uuid4()}"
+    now_ms = int(time.time() * 1000)
+    now_iso = time.strftime("%Y-%m-%dT%H:%M:%S.000Z", time.gmtime())
+    if isinstance(custom_messages, list) and custom_messages:
+        msgs = []
+        prev_id = ""
+        for idx, cm in enumerate(custom_messages):
+            mid = cm.get("id") or f"msg-{uuid.uuid4()}"
+            msgs.append({
+                "id": mid,
+                "conversation_id": conv_id,
+                "character_id": cm.get("character_id") or char_id,
+                "role": cm.get("role") or "bot",
+                "content": cm.get("content") or "",
+                "prev_id": cm.get("prev_id") if cm.get("prev_id") is not None else prev_id,
+                "is_last_id": idx == len(custom_messages) - 1,
+                "createdAt": cm.get("createdAt") or (now_ms + idx),
+                "created_at": cm.get("created_at") or now_iso,
+            })
+            prev_id = mid
+    else:
+        msgs = [
+            {
+                "id": f"msg-greeting-{uuid.uuid4()}",
+                "conversation_id": conv_id,
+                "character_id": char_id,
+                "role": "bot",
+                "content": greeting,
+                "prev_id": "",
+                "is_last_id": True,
+                "createdAt": now_ms,
+                "created_at": now_iso,
+            }
+        ]
+    conv = {
+        "conversation_id": conv_id,
+        "character_id": char_id,
+        "user_persona_id": user_persona_id or "",
+        "mode": mode or "chat",
+        "label": (ch or {}).get("name") or "Sohbet",
+        "createdAt": now_ms,
+        "updatedAt": now_ms,
+        "messages": msgs,
+    }
+    convs[conv_id] = conv
+    LOCAL_STORE.setdefault("latest_conv_by_char", {})[char_id] = conv_id
+    save_local_store()
+    return conv
+
+
+def has_chat_history(conv: dict) -> bool:
+    if not isinstance(conv, dict):
+        return False
+    msgs = conv.get("messages") or []
+    if len(msgs) > 1:
+        return True
+    return any(isinstance(m, dict) and m.get("role") == "user" for m in msgs)
+
+
+def find_existing_conversation_for_char(char_id: str):
+    """Return latest saved conversation for char_id that actually has chat history, else None."""
+    if not char_id:
+        return None
+    latest_map = LOCAL_STORE.get("latest_conv_by_char") or {}
+    if char_id in latest_map:
+        latest_c = get_conversation_by_id(latest_map[char_id])
+        if latest_c and has_chat_history(latest_c):
+            return latest_c
+    convs = LOCAL_STORE.get("conversations") or {}
+    candidates = []
+    for key_c, cdata in convs.items():
+        if not isinstance(cdata, dict):
+            continue
+        if (cdata.get("character_id") == char_id or key_c == char_id) and has_chat_history(cdata):
+            _normalize_conv_messages(cdata)
+            candidates.append(cdata)
+    if not candidates:
+        return None
+    candidates.sort(key=lambda x: x.get("updatedAt") or x.get("createdAt") or 0, reverse=True)
+    return candidates[0]
+
+
+def get_or_create_conversation(char_id, conv_id=None):
+    if conv_id and conv_id != "new":
+        found = get_conversation_by_id(conv_id)
+        if found:
+            return found
+    convs = LOCAL_STORE.setdefault("conversations", {})
+    latest_map = LOCAL_STORE.get("latest_conv_by_char") or {}
+    if char_id in latest_map:
+        latest_c = get_conversation_by_id(latest_map[char_id])
+        if latest_c:
+            return latest_c
+    if char_id not in convs:
+        ch = _find_char_global(char_id)
+        greeting = (ch or {}).get("greeting") or "Hello! Ready to start our roleplay?"
+        conv_id = f"conv-{char_id}"
+        now_ms = int(time.time() * 1000)
+        now_iso = time.strftime("%Y-%m-%dT%H:%M:%S.000Z", time.gmtime())
+        convs[char_id] = {
+            "conversation_id": conv_id,
+            "character_id": char_id,
+            "mode": "chat",
+            "createdAt": now_ms,
+            "updatedAt": now_ms,
+            "messages": [
+                {
+                    "id": f"msg-greeting-{char_id}",
+                    "conversation_id": conv_id,
+                    "character_id": char_id,
+                    "role": "bot",
+                    "content": greeting,
+                    "prev_id": "",
+                    "is_last_id": True,
+                    "createdAt": now_ms,
+                    "created_at": now_iso,
+                }
+            ],
+        }
+        save_local_store()
+    else:
+        _normalize_conv_messages(convs[char_id])
+    return convs[char_id]
+
+
+def build_linear_history(messages: list, stop_at_id: str = "", chosen_alt_id: str = "") -> list:
+    """Resolve active linear branch from conversation messages (handling swipe alternatives)."""
+    if not messages:
+        return []
+    ordered = sorted(messages, key=lambda x: x.get("createdAt") or 0)
+    if stop_at_id:
+        idx = next((i for i, m in enumerate(ordered) if m.get("id") == stop_at_id), None)
+        if idx is not None:
+            ordered = ordered[: idx + 1]
+
+    # Group bot alternatives sharing the same prev_id and pick chosen_alt_id, active (!is_alternative), or latest
+    siblings_by_prev = {}
+    for m in ordered:
+        if m.get("role") == "bot" and m.get("prev_id"):
+            siblings_by_prev.setdefault(m["prev_id"], []).append(m)
+
+    drop_ids = set()
+    for prev_k, sibs in siblings_by_prev.items():
+        if len(sibs) <= 1:
+            continue
+        winner = (
+            next((s for s in sibs if chosen_alt_id and s.get("id") == chosen_alt_id), None)
+            or next((s for s in reversed(sibs) if not s.get("is_alternative")), None)
+            or sibs[-1]
+        )
+        for s in sibs:
+            if s.get("id") != winner.get("id"):
+                drop_ids.add(s.get("id"))
+
+    return [m for m in ordered if m.get("id") not in drop_ids]
+
+
+class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, directory=SITE_DIR, **kwargs)
+
+    def _is_https(self) -> bool:
+        xfp = str(self.headers.get("X-Forwarded-Proto") or "").split(",", 1)[0].strip().lower()
+        if xfp == "https":
+            return True
+        if xfp == "http":
+            return False
+        return bool(os.environ.get("RENDER") or os.environ.get("RENDER_EXTERNAL_URL"))
+
+    def _public_origin(self) -> str:
+        host = self.headers.get("Host") or "127.0.0.1:8090"
+        proto = "https" if self._is_https() else "http"
+        return f"{proto}://{host}"
+
+    def _is_authenticated(self) -> bool:
+        if not AUTH_PASSWORD:
+            return True
+        raw_cookie = self.headers.get("Cookie") or ""
+        if not raw_cookie:
+            return False
+        try:
+            c = http.cookies.SimpleCookie()
+            c.load(raw_cookie)
+            morsel = c.get(AUTH_COOKIE_NAME)
+            if not morsel:
+                return False
+            return hmac.compare_digest(str(morsel.value or ""), _make_auth_token())
+        except Exception:
+            return False
+
+    def _send_html(self, html_bytes: bytes, status: int = 200, extra_headers=None):
+        self.send_response(status)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(html_bytes)))
+        for k, v in (extra_headers or []):
+            self.send_header(k, v)
+        self.end_headers()
+        self.wfile.write(html_bytes)
+
+    def _send_json(self, obj, status=200):
+        body = json.dumps(obj, ensure_ascii=False).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Headers", "*")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _read_body(self):
+        length = int(self.headers.get("Content-Length", "0") or "0")
+        if length <= 0:
+            return b""
+        return self.rfile.read(length)
+
+    def _read_json(self, raw_body):
+        if not raw_body:
+            return {}
+        try:
+            return json.loads(raw_body.decode("utf-8"))
+        except Exception:
+            return {}
+
+    def _handle_local_api(self, method):
+        parsed = urllib.parse.urlsplit(self.path)
+        p = parsed.path
+        raw_body = self._read_body() if method in ("POST", "PUT", "PATCH", "DELETE") else b""
+
+        if p == "/__local_health":
+            self._send_json({"ok": True, "service": "meirchat", "auth_enabled": bool(AUTH_PASSWORD)})
+            return True
+
+        if p == "/__local_login":
+            if method == "POST":
+                pw = ""
+                ctype = (self.headers.get("Content-Type") or "").lower()
+                if "application/json" in ctype:
+                    pw = str((self._read_json(raw_body) or {}).get("password") or "").strip()
+                else:
+                    qs_body = urllib.parse.parse_qs(raw_body.decode("utf-8", errors="ignore"))
+                    pw = str((qs_body.get("password") or [""])[0]).strip()
+                if not AUTH_PASSWORD or hmac.compare_digest(pw, AUTH_PASSWORD):
+                    tok = _make_auth_token()
+                    sec_flag = "; Secure" if self._is_https() else ""
+                    cookie_val = f"{AUTH_COOKIE_NAME}={tok}; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000{sec_flag}"
+                    self.send_response(302)
+                    self.send_header("Set-Cookie", cookie_val)
+                    self.send_header("Location", "/")
+                    self.end_headers()
+                    return True
+                self._send_html(_render_login_html("Şifre hatalı. Lütfen tekrar deneyin."), 401)
+                return True
+            if self._is_authenticated():
+                self.send_response(302)
+                self.send_header("Location", "/")
+                self.end_headers()
+                return True
+            self._send_html(_render_login_html(), 200)
+            return True
+
+        if p == "/__local_logout":
+            self.send_response(302)
+            self.send_header("Set-Cookie", f"{AUTH_COOKIE_NAME}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0")
+            self.send_header("Location", "/__local_login" if AUTH_PASSWORD else "/")
+            self.end_headers()
+            return True
+
+        if AUTH_PASSWORD and p not in AUTH_PUBLIC_PATHS and not self._is_authenticated():
+            if p.startswith("/__local_") or method != "GET":
+                self._send_json({"error": "Oturum gerekli. Lutfen giris yapin."}, 401)
+                return True
+            self.send_response(302)
+            self.send_header("Location", "/__local_login")
+            self.end_headers()
+            return True
+
+        if p.startswith("/cdn-cgi/rum") or p.startswith("/__local_noop"):
+            self.send_response(204)
+            self.end_headers()
+            return True
+
+        # Embedded OpenRouter API Management
+        if p.startswith("/__local_openrouter"):
+            orp = p[len("/__local_openrouter"):] or "/"
+            if orp == "/status":
+                self._send_json(OPENROUTER_BRIDGE.get_status(force_refresh=False))
+                return True
+            if orp == "/models/refresh":
+                self._send_json(OPENROUTER_BRIDGE.get_status(force_refresh=True))
+                return True
+            if orp == "/settings":
+                if method in ("POST", "PUT", "PATCH"):
+                    body = self._read_json(raw_body)
+                    saved = OPENROUTER_BRIDGE.update_settings(body)
+                    act_res = None
+                    if body.get("activate_provider"):
+                        act_res = LMS_BRIDGE.activate_provider("openrouter")
+                    self._send_json({
+                        "ok": True,
+                        "settings": saved,
+                        "activation": act_res,
+                        "status": OPENROUTER_BRIDGE.get_status(force_refresh=True),
+                    })
+                    return True
+                self._send_json(OPENROUTER_BRIDGE.get_settings())
+                return True
+            if orp == "/test" and method == "POST":
+                self._send_json(OPENROUTER_BRIDGE.test_connection())
+                return True
+            self._send_json({"error": "Unknown OpenRouter endpoint"}, 404)
+            return True
+
+        # Embedded Console Groq API Management
+        if p.startswith("/__local_groq"):
+            gp = p[len("/__local_groq"):] or "/"
+            if gp == "/status":
+                self._send_json(GROQ_BRIDGE.get_status(force_refresh=False))
+                return True
+            if gp == "/models/refresh":
+                self._send_json(GROQ_BRIDGE.get_status(force_refresh=True))
+                return True
+            if gp == "/settings":
+                if method in ("POST", "PUT", "PATCH"):
+                    body = self._read_json(raw_body)
+                    saved = GROQ_BRIDGE.update_settings(body)
+                    act_res = None
+                    if body.get("activate_provider"):
+                        act_res = LMS_BRIDGE.activate_provider("groq")
+                    self._send_json({
+                        "ok": True,
+                        "settings": saved,
+                        "activation": act_res,
+                        "status": GROQ_BRIDGE.get_status(force_refresh=True),
+                    })
+                    return True
+                self._send_json(GROQ_BRIDGE.get_settings())
+                return True
+            if gp == "/test" and method == "POST":
+                self._send_json(GROQ_BRIDGE.test_connection())
+                return True
+            self._send_json({"error": "Unknown Console Groq endpoint"}, 404)
+            return True
+
+        # Embedded AI Horde API Management
+        if p.startswith("/__local_horde"):
+            hp = p[len("/__local_horde"):] or "/"
+            if hp == "/status":
+                self._send_json(HORDE_BRIDGE.get_status(force_refresh=False))
+                return True
+            if hp == "/models/refresh":
+                self._send_json(HORDE_BRIDGE.get_status(force_refresh=True))
+                return True
+            if hp == "/settings":
+                if method in ("POST", "PUT", "PATCH"):
+                    body = self._read_json(raw_body)
+                    saved = HORDE_BRIDGE.update_settings(body)
+                    act_res = None
+                    if body.get("activate_provider"):
+                        act_res = LMS_BRIDGE.activate_provider("aihorde")
+                    self._send_json({
+                        "ok": True,
+                        "settings": saved,
+                        "activation": act_res,
+                        "status": HORDE_BRIDGE.get_status(force_refresh=True),
+                    })
+                    return True
+                self._send_json(HORDE_BRIDGE.get_settings())
+                return True
+            if hp == "/test" and method == "POST":
+                self._send_json(HORDE_BRIDGE.test_connection())
+                return True
+            self._send_json({"error": "Unknown AI Horde endpoint"}, 404)
+            return True
+
+        # Unified AI Engine Management API (AI Horde · Console Groq · OpenRouter; LM Studio removed)
+        if p.startswith("/__local_lms"):
+            lms_path = p[len("/__local_lms"):] or "/"
+            if lms_path == "/provider" and method == "POST":
+                body = self._read_json(raw_body)
+                res = LMS_BRIDGE.activate_provider(body.get("provider") or "openrouter")
+                self._send_json(res)
+                return True
+            if lms_path == "/status":
+                st_out = LMS_BRIDGE.get_models_and_status(force_refresh=False)
+                st_out["cloud_sync"] = CLOUD_SYNC.get_status()
+                st_out["auth_enabled"] = bool(AUTH_PASSWORD)
+                self._send_json(st_out)
+                return True
+            if lms_path == "/backup/status":
+                st_b = CLOUD_SYNC.get_status()
+                st_b["auth_enabled"] = bool(AUTH_PASSWORD)
+                self._send_json(st_b)
+                return True
+            if lms_path == "/backup/sync" and method == "POST":
+                self._send_json(CLOUD_SYNC.sync_now())
+                return True
+            if lms_path == "/backup/export":
+                payload_b = json.dumps(LOCAL_STORE, ensure_ascii=False, indent=2).encode("utf-8")
+                fname = f"meirchat-yedek-{time.strftime('%Y%m%d-%H%M')}.json"
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Content-Disposition", f'attachment; filename="{fname}"')
+                self.send_header("Content-Length", str(len(payload_b)))
+                self.end_headers()
+                self.wfile.write(payload_b)
+                return True
+            if lms_path == "/backup/import" and method == "POST":
+                body = self._read_json(raw_body)
+                if not isinstance(body, dict) or not any(
+                    k in body for k in ("custom_characters", "conversations", "personas", "lorebooks", "rulebooks")
+                ):
+                    self._send_json({"ok": False, "error": "Gecersiz Meirchat yedek dosyasi."}, 400)
+                    return True
+                # Preserve existing non-empty API keys if imported backup has blank keys
+                old_keys = {
+                    kb: str((LOCAL_STORE.get(kb) or {}).get("api_key") or "").strip()
+                    for kb in ("groq_settings", "openrouter_settings", "aihorde_settings")
+                }
+                LOCAL_STORE.clear()
+                LOCAL_STORE.update(body)
+                for kb, ok_val in old_keys.items():
+                    if ok_val and isinstance(LOCAL_STORE.get(kb), dict) and not str(LOCAL_STORE[kb].get("api_key") or "").strip():
+                        LOCAL_STORE[kb]["api_key"] = ok_val
+                if isinstance(LOCAL_STORE.get("user_profile"), dict):
+                    LOCAL_STORE["user_profile"]["permissions"] = list(ALL_USER_PERMISSIONS)
+                    LOCAL_USER_PROFILE.update(LOCAL_STORE["user_profile"])
+                save_local_store()
+                self._send_json({"ok": True, "message": "Yedek basariyla geri yuklendi!"})
+                return True
+            if lms_path == "/models/refresh":
+                body = self._read_json(raw_body) if method in ("POST", "PUT", "PATCH") else {}
+                target = str((body or {}).get("target") or "").strip().lower()
+                if target in ("aihorde", "groq", "openrouter"):
+                    st_out = LMS_BRIDGE.get_models_and_status(force_refresh=False, refresh_target=target)
+                else:
+                    st_out = LMS_BRIDGE.get_models_and_status(force_refresh=True)
+                st_out["cloud_sync"] = CLOUD_SYNC.get_status()
+                st_out["auth_enabled"] = bool(AUTH_PASSWORD)
+                self._send_json(st_out)
+                return True
+            if lms_path in ("/server/start", "/server/stop", "/models/load", "/models/unload", "/test"):
+                self._send_json({"ok": False, "error": "LM Studio baglantisi uygulamadan kaldirildi."}, 410)
+                return True
+            if lms_path == "/settings":
+                if method in ("POST", "PUT", "PATCH"):
+                    body = self._read_json(raw_body)
+                    self._send_json(LMS_BRIDGE.update_settings(body))
+                    return True
+                self._send_json(LMS_BRIDGE.get_settings())
+                return True
+            if lms_path == "/rp-reset" and method == "POST":
+                self._send_json(LMS_BRIDGE.reset_rp_defaults())
+                return True
+            self._send_json({"error": "Unknown AI engine endpoint"}, 404)
+            return True
+
+        # Local presigned PUT upload target (used by 2-step signed_url uploads)
+        if p.startswith("/__local_upload/"):
+            fname = urllib.parse.unquote(p[len("/__local_upload/"):])
+            ctype = self.headers.get("Content-Type", "image/png")
+            safe_name, key = save_uploaded_image(raw_body, ctype, filename=fname)
+            origin = self._public_origin()
+            self._send_json({
+                "ok": True,
+                "key": key,
+                "url": f"{origin}/uploads/{safe_name}",
+            })
+            return True
+
+        # Local Kinde OAuth / Auth endpoints
+        if p.startswith("/__local_auth"):
+            auth_path = p[len("/__local_auth"):]
+            if auth_path.startswith("/oauth2/token"):
+                self._send_json(make_auth_token_response())
+                return True
+            if auth_path.startswith("/oauth2/v2/user_profile") or auth_path.startswith("/oauth2/user_profile"):
+                self._send_json({
+                    "id": LOCAL_USER_ID,
+                    "sub": LOCAL_USER_ID,
+                    "email": LOCAL_USER_PROFILE["email"],
+                    "given_name": "Local",
+                    "family_name": "User",
+                    "picture": "",
+                })
+                return True
+            if auth_path.startswith("/account_api/v1/permissions"):
+                self._send_json({
+                    "org_code": "org_7d8efc10ab9",
+                    "permissions": [{"key": k} for k in ALL_USER_PERMISSIONS],
+                })
+                return True
+            self._send_json({"ok": True})
+            return True
+
+        # Typesense search
+        if p.startswith("/__local_ts"):
+            ts_path = p[len("/__local_ts"):]
+            if ts_path.startswith(":443"):
+                ts_path = ts_path[4:]
+            if ts_path.startswith("/multi_search"):
+                payload = self._read_json(raw_body)
+                searches = payload.get("searches", [])
+                results = [run_typesense_search(s) for s in (searches or [{}])]
+                self._send_json({"results": results})
+                return True
+            self._send_json(run_typesense_search({}))
+            return True
+
+        # Recombee (no preloaded bots on home/recommendations)
+        if p.startswith("/__local_recombee"):
+            self._send_json({"recommId": "local-recomm", "recomms": []})
+            return True
+
+        if not p.startswith("/__local_api"):
+            return False
+
+        api_path = p[len("/__local_api"):]
+
+        # App settings & banners & localization
+        if api_path.startswith("/v2/applications/spicychat/banners") or api_path.startswith("/cms/banners"):
+            self._send_json([])
+            return True
+        if api_path.startswith("/v2/applications/spicychat"):
+            dyn_settings = dict(APP_SETTINGS)
+            try:
+                dyn_settings["inferenceModels"] = LMS_BRIDGE.build_inference_models_list()
+            except Exception:
+                pass
+            self._send_json(dyn_settings)
+            return True
+        if api_path.startswith("/localization/"):
+            lang = api_path.split("/localization/", 1)[1].split("/", 1)[0].lower()
+            self._send_json(I18N_TR if lang == "tr" else I18N_EN)
+            return True
+        if api_path.startswith("/queue"):
+            self._send_json({"status": "access", "position": 0, "estimatedWaitTime": 0})
+            return True
+
+        # User profile, settings, persist, moderation, blocked creators, voices, favorites & collections
+        if api_path.startswith("/users/settings") or api_path.startswith("/v1/users/settings") or api_path.startswith("/v2/users/settings"):
+            settings = LOCAL_STORE.setdefault("user_settings", {
+                "blocked_users": [],
+                "selected_tags": [],
+                "selected_languages": [],
+                "selected_chat_sizes": [],
+                "selected_definitions": [],
+                "auto_memory_enabled": True,
+                "auto_response_enabled": False,
+                "show_nsfw": True,
+                "blur_nsfw": False,
+                "nsfw_filter_enabled": False,
+                "tts_include_narration": False,
+                "chat_language": "tr",
+                "chat_appearance": None,
+                "marketing_email_subscribed": False,
+            })
+            if method in ("POST", "PUT", "PATCH"):
+                patch = self._read_json(raw_body)
+                favs = LOCAL_STORE.setdefault("favorites", {"characters": [], "lorebooks": []})
+                fav_chars = favs.setdefault("characters", [])
+                fav_lbs = favs.setdefault("lorebooks", [])
+                if patch.get("likedBot"):
+                    bid = str(patch["likedBot"])
+                    if bid not in fav_chars:
+                        fav_chars.append(bid)
+                if patch.get("unlikedBot"):
+                    bid = str(patch["unlikedBot"])
+                    favs["characters"] = [x for x in fav_chars if x != bid]
+                    for col in LOCAL_STORE.get("favorite_collections", []):
+                        col["characterIds"] = [x for x in (col.get("characterIds") or []) if x != bid]
+                        col["itemCount"] = len(col["characterIds"])
+                if patch.get("likedLorebook"):
+                    lid = str(patch["likedLorebook"])
+                    if lid not in fav_lbs:
+                        fav_lbs.append(lid)
+                if patch.get("unlikedLorebook"):
+                    lid = str(patch["unlikedLorebook"])
+                    favs["lorebooks"] = [x for x in fav_lbs if x != lid]
+                clean_patch = {
+                    k: v for k, v in patch.items()
+                    if k not in ("likedBot", "unlikedBot", "likedLorebook", "unlikedLorebook")
+                }
+                if "chatLanguage" in clean_patch and "chat_language" not in clean_patch and clean_patch["chatLanguage"]:
+                    clean_patch["chat_language"] = clean_patch["chatLanguage"]
+                elif "chat_language" in clean_patch and "chatLanguage" not in clean_patch and clean_patch["chat_language"]:
+                    clean_patch["chatLanguage"] = clean_patch["chat_language"]
+                settings.update(clean_patch)
+                save_local_store()
+            self._send_json(settings)
+            return True
+
+        # Persistent Favorites check, list, and bulk unfavorite
+        m_fav_check = re.match(r"^/(?:v[12]/)?users/favorites/([^/?]+)/check/?$", api_path)
+        if m_fav_check:
+            list_key = "lorebooks" if "lorebook" in m_fav_check.group(1).lower() else "characters"
+            favs = LOCAL_STORE.setdefault("favorites", {"characters": [], "lorebooks": []})
+            fav_set = set(favs.get(list_key) or [])
+            body = self._read_json(raw_body) if method in ("POST", "PUT", "PATCH") else {}
+            req_ids = [str(x) for x in (body.get("ids") or [])]
+            liked = [x for x in req_ids if x in fav_set] if req_ids else list(fav_set)
+            self._send_json({"likedIds": liked})
+            return True
+
+        m_fav_list = re.match(r"^/(?:v[12]/)?users/favorites(?:/([^/?]+))?/?$", api_path)
+        if m_fav_list:
+            sub_list = (m_fav_list.group(1) or "").lower()
+            favs = LOCAL_STORE.setdefault("favorites", {"characters": [], "lorebooks": []})
+            if method == "DELETE":
+                body = self._read_json(raw_body)
+                to_rem = {str(x) for x in (body.get("characterIds") or body.get("ids") or [])}
+                before = len(favs.get("characters") or [])
+                favs["characters"] = [x for x in (favs.get("characters") or []) if x not in to_rem]
+                for col in LOCAL_STORE.get("favorite_collections", []):
+                    col["characterIds"] = [x for x in (col.get("characterIds") or []) if x not in to_rem]
+                    col["itemCount"] = len(col["characterIds"])
+                save_local_store()
+                self._send_json({"removed": max(0, before - len(favs["characters"]))})
+                return True
+            list_key = "lorebooks" if "lorebook" in sub_list else "characters"
+            self._send_json({"data": list(favs.get(list_key) or []), "lastKey": None})
+            return True
+
+        # Persistent Favorite Collections CRUD
+        m_fav_col = re.match(r"^/(?:v[12]/)?users/favorite-collections(?:/([^/?]+))?(?:/(characters))?/?$", api_path)
+        if m_fav_col:
+            col_id = urllib.parse.unquote(m_fav_col.group(1)) if m_fav_col.group(1) else None
+            col_sub = m_fav_col.group(2) or ""
+            cols = LOCAL_STORE.setdefault("favorite_collections", [])
+            favs = LOCAL_STORE.setdefault("favorites", {"characters": [], "lorebooks": []})
+            fav_chars = favs.setdefault("characters", [])
+
+            def _pub_col(c):
+                cids = list(c.get("characterIds") or [])
+                return {
+                    "id": c["id"],
+                    "name": c.get("name") or "Koleksiyon",
+                    "itemCount": len(cids),
+                    "createdAt": c.get("createdAt") or int(time.time() * 1000),
+                    "updatedAt": c.get("updatedAt") or int(time.time() * 1000),
+                }
+
+            if col_id == "membership" and method == "POST":
+                body = self._read_json(raw_body)
+                req_ids = [str(x) for x in (body.get("characterIds") or [])]
+                counts = {}
+                for cid in req_ids:
+                    counts[cid] = sum(1 for c in cols if cid in (c.get("characterIds") or []))
+                self._send_json(counts)
+                return True
+
+            if not col_id:
+                if method == "POST":
+                    body = self._read_json(raw_body)
+                    now_ms = int(time.time() * 1000)
+                    cids = []
+                    newly_fav = []
+                    for x in (body.get("characterIds") or []):
+                        sx = str(x)
+                        if sx not in cids:
+                            cids.append(sx)
+                        if sx not in fav_chars:
+                            fav_chars.append(sx)
+                            newly_fav.append(sx)
+                    new_col = {
+                        "id": str(uuid.uuid4()),
+                        "name": (body.get("name") or "Yeni Koleksiyon").strip(),
+                        "characterIds": cids,
+                        "itemCount": len(cids),
+                        "createdAt": now_ms,
+                        "updatedAt": now_ms,
+                    }
+                    cols.append(new_col)
+                    save_local_store()
+                    self._send_json({"collection": _pub_col(new_col), "favorited": newly_fav}, 201)
+                    return True
+                self._send_json([_pub_col(c) for c in cols])
+                return True
+
+            col_obj = next((c for c in cols if c.get("id") == col_id), None)
+            if col_obj is None:
+                self._send_json({"error": "Collection not found"}, 404)
+                return True
+
+            if col_sub == "characters":
+                cids = col_obj.setdefault("characterIds", [])
+                if method == "POST":
+                    body = self._read_json(raw_body)
+                    added = 0
+                    already = 0
+                    newly_fav = []
+                    for x in (body.get("characterIds") or []):
+                        sx = str(x)
+                        if sx in cids:
+                            already += 1
+                        else:
+                            cids.append(sx)
+                            added += 1
+                        if sx not in fav_chars:
+                            fav_chars.append(sx)
+                            newly_fav.append(sx)
+                    col_obj["itemCount"] = len(cids)
+                    col_obj["updatedAt"] = int(time.time() * 1000)
+                    save_local_store()
+                    self._send_json({"added": added, "alreadyIn": already, "favorited": newly_fav, "itemCount": len(cids)})
+                    return True
+                if method == "DELETE":
+                    body = self._read_json(raw_body)
+                    rem_set = {str(x) for x in (body.get("characterIds") or [])}
+                    before = len(cids)
+                    col_obj["characterIds"] = [x for x in cids if x not in rem_set]
+                    col_obj["itemCount"] = len(col_obj["characterIds"])
+                    col_obj["updatedAt"] = int(time.time() * 1000)
+                    save_local_store()
+                    self._send_json({"removed": max(0, before - len(col_obj["characterIds"])), "itemCount": col_obj["itemCount"]})
+                    return True
+                self._send_json({"characterIds": list(cids)})
+                return True
+
+            if method in ("PATCH", "PUT"):
+                body = self._read_json(raw_body)
+                if body.get("name"):
+                    col_obj["name"] = str(body["name"]).strip()
+                    col_obj["updatedAt"] = int(time.time() * 1000)
+                    save_local_store()
+                self._send_json(_pub_col(col_obj))
+                return True
+            if method == "DELETE":
+                LOCAL_STORE["favorite_collections"] = [c for c in cols if c.get("id") != col_id]
+                save_local_store()
+                self._send_json({"deleted": True})
+                return True
+            self._send_json(_pub_col(col_obj))
+            return True
+        if api_path.startswith("/users/persist") or api_path.startswith("/v1/users/persist") or api_path.startswith("/v2/users/persist"):
+            if method in ("POST", "PUT", "PATCH"):
+                patch = self._read_json(raw_body)
+                LOCAL_STORE["user_persist"].update(patch)
+                save_local_store()
+            self._send_json(LOCAL_STORE["user_persist"])
+            return True
+        if api_path.startswith("/v1/users/moderation") or api_path.startswith("/v2/users/moderation"):
+            self._send_json({"restrictions": [], "status": "active"})
+            return True
+        if api_path.startswith("/v2/users/blocked-creators") or api_path.startswith("/v1/users/blocked-creators"):
+            self._send_json({"data": [], "items": [], "blockedCreators": []})
+            return True
+        if api_path.startswith("/v1/users/voices") or api_path.startswith("/v2/users/voices"):
+            self._send_json({"voices": [], "data": [], "items": []})
+            return True
+        # Image uploads (Profile, Persona, Character, Group, Lorebook, Rulebook, CreateImage, Chat)
+        if re.match(r"^/(?:v[123]/)?save-image/?$", api_path):
+            body = self._read_json(raw_body)
+            img_data = body.get("imageData") or body.get("image_data") or body.get("base64") or ""
+            img_type = body.get("image_type") or body.get("contentType") or "image/png"
+            raw_img, detected_mime = decode_base64_image(img_data)
+            safe_name, key = save_uploaded_image(raw_img, detected_mime or img_type)
+            origin = self._public_origin()
+            uid = os.path.splitext(safe_name)[0]
+            self._send_json({
+                "key": key,
+                "url": f"{origin}/uploads/{safe_name}",
+                "signed_url": f"{origin}/__local_upload/{safe_name}",
+                "image_url": key,
+                "imageId": uid,
+                "imageKey": key,
+                "mediaFileId": uid,
+            })
+            return True
+
+        m_chat_img = re.match(r"^/(?:v[123]/)?chat/user-image(?:/([^/?]+))?/?$", api_path)
+        if m_chat_img:
+            if method == "DELETE":
+                del_body = self._read_json(raw_body)
+                del_key = del_body.get("imageKey") or del_body.get("image_key") or m_chat_img.group(1) or ""
+                if del_key:
+                    LMS_BRIDGE.clear_cached_chat_image(del_key)
+                self._send_json({"deleted": True})
+                return True
+            body = self._read_json(raw_body)
+            img_data = body.get("imageData") or body.get("image_data") or body.get("base64") or ""
+            img_type = body.get("contentType") or body.get("image_type") or "image/png"
+            raw_img, detected_mime = decode_base64_image(img_data)
+            safe_name, key = save_uploaded_image(raw_img, detected_mime or img_type)
+            # Pre-analyze the uploaded image asynchronously while user writes their message so sending has near-zero wait!
+            user_lang = (LOCAL_STORE.get("user_settings") or {}).get("chat_language") or "tr"
+            LMS_BRIDGE.pre_analyze_chat_image(key, language=user_lang)
+            origin = self._public_origin()
+            uid = os.path.splitext(safe_name)[0]
+            self._send_json({
+                "imageId": uid,
+                "imageKey": key,
+                "key": key,
+                "mediaFileId": uid,
+                "url": f"{origin}/uploads/{safe_name}",
+            })
+            return True
+
+        if re.match(r"^/(?:v[12]/)?users/check-username/?$", api_path):
+            self._send_json({"available": True})
+            return True
+
+        if api_path in ("/v1/users", "/v2/users", "/users", "/v1/users/me", "/v2/users/me"):
+            if method in ("PATCH", "PUT", "POST"):
+                patch = self._read_json(raw_body)
+                LOCAL_USER_PROFILE.update({k: v for k, v in patch.items() if v is not None})
+                LOCAL_STORE["user_profile"] = dict(LOCAL_USER_PROFILE)
+                sync_default_persona_from_profile(force=False)
+                save_local_store()
+            resp = dict(LOCAL_USER_PROFILE)
+            resp["user"] = LOCAL_USER_PROFILE
+            self._send_json(resp)
+            return True
+
+        # Personas CRUD
+        m_per = re.match(r"^/(?:v[12]/)?personas(?:/([^/?]+))?(?:/(.*))?$", api_path)
+        if m_per:
+            per_id = m_per.group(1)
+            per_sub = m_per.group(2) or ""
+            personas = LOCAL_STORE.setdefault("personas", [])
+            if not per_id:
+                if method == "POST":
+                    body = self._read_json(raw_body)
+                    is_def = bool(body.get("is_default", False)) or len(personas) == 0
+                    if is_def:
+                        for p_item in personas:
+                            p_item["is_default"] = False
+                    new_pid = str(uuid.uuid4())
+                    item = {
+                        "id": new_pid,
+                        "name": body.get("name") or "New Persona",
+                        "highlights": body.get("highlights") or body.get("description") or "",
+                        "description": body.get("description") or body.get("highlights") or "",
+                        "avatar_url": body.get("avatar_url") or "",
+                        "is_default": is_def,
+                        "created_at": int(time.time()),
+                    }
+                    personas.append(item)
+                    if is_def:
+                        LOCAL_USER_PROFILE["default_persona_id"] = new_pid
+                        LOCAL_STORE["user_profile"] = dict(LOCAL_USER_PROFILE)
+                    inline_lb = body.get("lorebook_id") or body.get("lorebookId") or body.get("attached_lorebook_id")
+                    if inline_lb:
+                        LOCAL_STORE.setdefault("lorebook_attachments", {})[f"persona:{new_pid}"] = inline_lb
+                    inline_rb = body.get("rulebook_id") or body.get("rulebookId")
+                    if inline_rb:
+                        LOCAL_STORE.setdefault("rulebook_attachments", {})[f"persona:{new_pid}"] = inline_rb
+                    save_local_store()
+                    self._send_json(enrich_persona(item), 201)
+                    return True
+                self._send_json([enrich_persona(p_item) for p_item in personas])
+                return True
+            if per_id == "delete" and method == "POST":
+                body = self._read_json(raw_body)
+                ids_to_del = set(body.get("user_persona_ids") or [])
+                LOCAL_STORE["personas"] = [p_item for p_item in personas if p_item.get("id") not in ids_to_del]
+                save_local_store()
+                self._send_json({"deleted": True})
+                return True
+            if per_id == "default" and method in ("PATCH", "PUT", "POST"):
+                body = self._read_json(raw_body)
+                target_id = body.get("user_persona_id")
+                for p_item in personas:
+                    p_item["is_default"] = (p_item.get("id") == target_id)
+                if target_id:
+                    LOCAL_USER_PROFILE["default_persona_id"] = target_id
+                    LOCAL_STORE["user_profile"] = dict(LOCAL_USER_PROFILE)
+                save_local_store()
+                self._send_json({"ok": True, "default_persona_id": target_id})
+                return True
+            found = next((p_item for p_item in personas if p_item.get("id") == per_id), None)
+            if per_sub.startswith("lorebook"):
+                lb_atts = LOCAL_STORE.setdefault("lorebook_attachments", {})
+                if per_sub.endswith("attach") and method == "POST":
+                    body = self._read_json(raw_body)
+                    lid = body.get("lorebookId") or body.get("lorebook_id")
+                    if lid:
+                        lb_atts[f"persona:{per_id}"] = lid
+                        save_local_store()
+                elif per_sub.endswith("detach") and method == "DELETE":
+                    lb_atts.pop(f"persona:{per_id}", None)
+                    save_local_store()
+                self._send_json({"ok": True})
+                return True
+            if method in ("PATCH", "PUT", "POST"):
+                body = self._read_json(raw_body)
+                if found is not None:
+                    if body.get("is_default"):
+                        for p_item in personas:
+                            p_item["is_default"] = False
+                        LOCAL_USER_PROFILE["default_persona_id"] = per_id
+                        LOCAL_STORE["user_profile"] = dict(LOCAL_USER_PROFILE)
+                    found.update({k: v for k, v in body.items() if v is not None})
+                    if "highlights" in body and body.get("highlights") is not None:
+                        found["description"] = body["highlights"]
+                    elif "description" in body and body.get("description") is not None:
+                        found["highlights"] = body["description"]
+                    inline_lb = body.get("lorebook_id") or body.get("lorebookId") or body.get("attached_lorebook_id")
+                    if inline_lb:
+                        LOCAL_STORE.setdefault("lorebook_attachments", {})[f"persona:{per_id}"] = inline_lb
+                    inline_rb = body.get("rulebook_id") or body.get("rulebookId")
+                    if inline_rb:
+                        LOCAL_STORE.setdefault("rulebook_attachments", {})[f"persona:{per_id}"] = inline_rb
+                    save_local_store()
+                    self._send_json(enrich_persona(found))
+                    return True
+            if method == "DELETE":
+                LOCAL_STORE["personas"] = [p_item for p_item in personas if p_item.get("id") != per_id]
+                save_local_store()
+                self._send_json({"deleted": True})
+                return True
+            self._send_json(enrich_persona(found) if found else (enrich_persona(personas[0]) if personas else {}))
+            return True
+
+        # Rulebooks CRUD (list, publish, update, test-version, versions, attachments, clone, delete)
+        m_rb = re.match(r"^/(?:v[12]/)?rulebooks(?:/([^/?]+))?(?:/(.*))?$", api_path)
+        if m_rb:
+            rb_id = m_rb.group(1)
+            sub = (m_rb.group(2) or "").strip("/")
+            rbs = LOCAL_STORE.setdefault("rulebooks", [])
+            rb_versions_map = LOCAL_STORE.setdefault("rulebook_versions", {})
+            rb_atts = LOCAL_STORE.setdefault("rulebook_attachments", {})
+
+            if not rb_id:
+                if method == "POST":
+                    body = self._read_json(raw_body)
+                    new_id = str(uuid.uuid4())
+                    now_s = int(time.time())
+                    now_ms = int(time.time() * 1000)
+                    raw_rb = dict(body)
+                    raw_rb.update({
+                        "id": new_id,
+                        "rulebook_id": new_id,
+                        "version": 1,
+                        "status": "active",
+                        "creator_user_id": LOCAL_USER_ID,
+                        "creator_username": LOCAL_USER_PROFILE["username"],
+                        "created_at": now_s,
+                        "updated_at": now_s,
+                        "createdAt": now_ms,
+                        "updatedAt": now_ms,
+                    })
+                    norm_rb = normalize_rulebook(raw_rb)
+                    rbs.append(norm_rb)
+                    rb_versions_map[new_id] = [make_rulebook_version_snapshot(norm_rb, "publish")]
+                    save_local_store()
+                    self._send_json({"rulebook": norm_rb, "pending": False, "replayed": False}, 201)
+                    return True
+                norm_list = [normalize_rulebook(r) for r in rbs]
+                self._send_json({"data": norm_list, "items": norm_list, "rulebooks": norm_list, "cursor": None})
+                return True
+
+            if rb_id == "attachments":
+                qs = urllib.parse.parse_qs(parsed.query)
+                otype = (qs.get("owner_type") or [""])[0]
+                oid = (qs.get("owner_id") or [""])[0]
+                attached_id = rb_atts.get(f"{otype}:{oid}")
+                att_rb = next((normalize_rulebook(r) for r in rbs if r.get("id") == attached_id or r.get("rulebook_id") == attached_id), None) if attached_id else None
+                self._send_json({"attachment": att_rb})
+                return True
+
+            if rb_id == "playtest":
+                self._send_json({"ok": True})
+                return True
+
+            found_idx = next((idx for idx, r in enumerate(rbs) if r.get("id") == rb_id or r.get("rulebook_id") == rb_id), None)
+            found = rbs[found_idx] if found_idx is not None else None
+
+            # Versions sub-routes: /rulebooks/:id/versions, /versions/:v, /versions/:v/restore
+            if sub == "versions" or sub.startswith("versions/"):
+                if found is None:
+                    self._send_json({"items": []})
+                    return True
+                norm_rb = normalize_rulebook(found)
+                rbs[found_idx] = norm_rb
+                snaps = rb_versions_map.setdefault(norm_rb["id"], [make_rulebook_version_snapshot(norm_rb, "publish")])
+                if sub == "versions":
+                    rows = [
+                        {
+                            "version": s["version"],
+                            "created_at": s["created_at"],
+                            "source": s.get("source", "publish"),
+                            "summary": s.get("summary", {"total": 0}),
+                        }
+                        for s in sorted(snaps, key=lambda x: x["version"], reverse=True)
+                    ]
+                    self._send_json({"items": rows})
+                    return True
+                v_parts = sub.split("/")
+                try:
+                    ver_num = int(v_parts[1])
+                except Exception:
+                    ver_num = norm_rb["version"]
+                snap = next((s for s in snaps if int(s["version"]) == ver_num), snaps[-1])
+                if len(v_parts) >= 3 and v_parts[2] == "restore" and method == "POST":
+                    content = snap.get("content") or {}
+                    now_s = int(time.time())
+                    now_ms = int(time.time() * 1000)
+                    updated = dict(norm_rb)
+                    updated.update(content)
+                    updated["version"] = int(norm_rb.get("version") or 1) + 1
+                    updated["updated_at"] = now_s
+                    updated["updatedAt"] = now_ms
+                    updated.pop("test_version", None)
+                    updated = normalize_rulebook(updated)
+                    rbs[found_idx] = updated
+                    snaps.append(make_rulebook_version_snapshot(updated, "restore"))
+                    save_local_store()
+                    self._send_json({"rulebook": updated})
+                    return True
+                self._send_json(snap)
+                return True
+
+            # Test version sub-routes: /test-version/submit, /test-version
+            if sub.startswith("test-version"):
+                if found is None:
+                    self._send_json({"error": "Not found"}, 404)
+                    return True
+                norm_rb = normalize_rulebook(found)
+                if sub == "test-version/submit" and method == "POST":
+                    tv = norm_rb.pop("test_version", None)
+                    if isinstance(tv, dict):
+                        norm_rb.update({k: v for k, v in tv.items() if k not in ("updated_at", "target")})
+                    norm_rb["version"] = int(norm_rb.get("version") or 1) + 1
+                    norm_rb["updated_at"] = int(time.time())
+                    norm_rb["updatedAt"] = int(time.time() * 1000)
+                    norm_rb = normalize_rulebook(norm_rb)
+                    rbs[found_idx] = norm_rb
+                    rb_versions_map.setdefault(norm_rb["id"], []).append(make_rulebook_version_snapshot(norm_rb, "publish"))
+                    save_local_store()
+                    self._send_json({"rulebook": norm_rb})
+                    return True
+                if method == "DELETE":
+                    norm_rb.pop("test_version", None)
+                    norm_rb = normalize_rulebook(norm_rb)
+                    rbs[found_idx] = norm_rb
+                    save_local_store()
+                    self._send_json(norm_rb)
+                    return True
+
+            # Attach / detach sub-routes
+            if sub == "attach" or sub.startswith("attach/"):
+                if method == "POST":
+                    body = self._read_json(raw_body)
+                    otype = body.get("owner_type") or ""
+                    oid = body.get("owner_id") or ""
+                    if otype and oid:
+                        rb_atts[f"{otype}:{oid}"] = rb_id
+                        save_local_store()
+                    att = normalize_rulebook(found) if found else None
+                    self._send_json({"ok": True, "attachment": att})
+                    return True
+                if method == "DELETE":
+                    a_parts = sub.split("/")
+                    if len(a_parts) >= 3:
+                        rb_atts.pop(f"{a_parts[1]}:{a_parts[2]}", None)
+                        save_local_store()
+                    self._send_json({"ok": True})
+                    return True
+
+            # Clone / report
+            if sub == "clone" and method == "POST" and found is not None:
+                norm_src = normalize_rulebook(found)
+                clone_id = str(uuid.uuid4())
+                now_s = int(time.time())
+                now_ms = int(time.time() * 1000)
+                cloned = dict(norm_src)
+                cloned.update({
+                    "id": clone_id,
+                    "rulebook_id": clone_id,
+                    "name": f"{norm_src['name']} (Kopya)",
+                    "title": f"{norm_src['name']} (Kopya)",
+                    "visibility": "private",
+                    "version": 1,
+                    "created_at": now_s,
+                    "updated_at": now_s,
+                    "createdAt": now_ms,
+                    "updatedAt": now_ms,
+                })
+                cloned.pop("test_version", None)
+                cloned = normalize_rulebook(cloned)
+                rbs.append(cloned)
+                rb_versions_map[clone_id] = [make_rulebook_version_snapshot(cloned, "publish")]
+                save_local_store()
+                self._send_json(cloned, 201)
+                return True
+
+            if sub == "report" and method == "POST":
+                self._send_json({"ok": True})
+                return True
+
+            # Update / save test version on /rulebooks/:id
+            if method in ("PUT", "PATCH", "POST"):
+                body = self._read_json(raw_body)
+                now_s = int(time.time())
+                now_ms = int(time.time() * 1000)
+                if found is not None:
+                    norm_rb = normalize_rulebook(found)
+                    if body.get("target") == "test":
+                        tv = dict(body)
+                        tv.pop("target", None)
+                        tv["updated_at"] = now_ms
+                        norm_rb["test_version"] = tv
+                        rbs[found_idx] = norm_rb
+                        save_local_store()
+                        self._send_json({"rulebook": norm_rb})
+                        return True
+                    updated = dict(norm_rb)
+                    for k in ("name", "description", "meters", "combined_rules", "meter_triggers", "tags", "cover_url", "visibility", "definition_visible", "is_nsfw", "cover_is_nsfw"):
+                        if k in body:
+                            updated[k] = body[k]
+                    updated["version"] = int(norm_rb.get("version") or 1) + 1
+                    updated["updated_at"] = now_s
+                    updated["updatedAt"] = now_ms
+                    updated.pop("test_version", None)
+                    updated = normalize_rulebook(updated)
+                    rbs[found_idx] = updated
+                    rb_versions_map.setdefault(updated["id"], []).append(make_rulebook_version_snapshot(updated, "publish"))
+                    save_local_store()
+                    self._send_json({"rulebook": updated, "pending": False, "replayed": False})
+                    return True
+                raw_rb = dict(body)
+                raw_rb.update({"id": rb_id, "rulebook_id": rb_id, "version": 1, "created_at": now_s, "updated_at": now_s, "createdAt": now_ms, "updatedAt": now_ms})
+                norm_rb = normalize_rulebook(raw_rb)
+                rbs.append(norm_rb)
+                rb_versions_map[rb_id] = [make_rulebook_version_snapshot(norm_rb, "publish")]
+                save_local_store()
+                self._send_json({"rulebook": norm_rb, "pending": False, "replayed": False})
+                return True
+
+            if method == "DELETE":
+                LOCAL_STORE["rulebooks"] = [r for r in rbs if r.get("id") != rb_id and r.get("rulebook_id") != rb_id]
+                for k in list(rb_atts.keys()):
+                    if rb_atts[k] == rb_id:
+                        del rb_atts[k]
+                rb_versions_map.pop(rb_id, None)
+                save_local_store()
+                self._send_json({"deleted": True})
+                return True
+
+            if found is None:
+                self._send_json({"error": "Not found"}, 404)
+                return True
+            norm_rb = normalize_rulebook(found)
+            rbs[found_idx] = norm_rb
+            save_local_store()
+            self._send_json(norm_rb)
+            return True
+
+        # Lorebooks CRUD (GET /lorebooks MUST return a plain array; attach/detach/entries/clone/import supported)
+        m_lb = re.match(r"^/(?:v[12]/)?lorebooks(?:/([^/?]+))?(?:/(.*))?$", api_path)
+        if m_lb:
+            lb_id = m_lb.group(1)
+            sub = (m_lb.group(2) or "").strip("/")
+            lbs = LOCAL_STORE.setdefault("lorebooks", [])
+            lb_atts = LOCAL_STORE.setdefault("lorebook_attachments", {})
+
+            if not lb_id:
+                if method == "POST":
+                    body = self._read_json(raw_body)
+                    new_id = str(uuid.uuid4())
+                    now = int(time.time())
+                    raw_lb = dict(body)
+                    raw_lb.update({
+                        "id": new_id,
+                        "lorebook_id": new_id,
+                        "creator_user_id": LOCAL_USER_ID,
+                        "creator_username": LOCAL_USER_PROFILE["username"],
+                        "created_at": now,
+                        "updated_at": now,
+                    })
+                    norm_lb = normalize_lorebook(raw_lb)
+                    lbs.append(norm_lb)
+                    save_local_store()
+                    self._send_json(norm_lb, 201)
+                    return True
+                self._send_json([normalize_lorebook(l) for l in lbs])
+                return True
+
+            if lb_id == "import" and method == "POST":
+                body = self._read_json(raw_body)
+                new_id = str(uuid.uuid4())
+                now = int(time.time())
+                entries = body.get("entries") if isinstance(body.get("entries"), list) else []
+                for e in entries:
+                    if isinstance(e, dict):
+                        e.setdefault("id", str(uuid.uuid4()))
+                raw_lb = dict(body)
+                raw_lb.update({
+                    "id": new_id,
+                    "lorebook_id": new_id,
+                    "entries": entries,
+                    "creator_user_id": LOCAL_USER_ID,
+                    "creator_username": LOCAL_USER_PROFILE["username"],
+                    "created_at": now,
+                    "updated_at": now,
+                })
+                norm_lb = normalize_lorebook(raw_lb)
+                lbs.append(norm_lb)
+                save_local_store()
+                self._send_json(norm_lb, 201)
+                return True
+
+            if lb_id == "suggest_field" and method == "POST":
+                self._send_json({"suggestion": ""})
+                return True
+
+            found_idx = next((idx for idx, l in enumerate(lbs) if l.get("id") == lb_id or l.get("lorebook_id") == lb_id), None)
+            found = lbs[found_idx] if found_idx is not None else None
+
+            # Attach / detach character, group, or persona (supports multiple Lorebooks)
+            if sub == "attach" and method == "POST":
+                body = self._read_json(raw_body)
+                target_char_id = body.get("characterId") or body.get("character_id") or body.get("groupId") or body.get("group_id")
+                target_per_id = body.get("personaId") or body.get("persona_id")
+                owner_key = f"character:{target_char_id}" if target_char_id else (f"persona:{target_per_id}" if target_per_id else "")
+                if owner_key:
+                    cur_v = lb_atts.get(owner_key)
+                    if isinstance(cur_v, list):
+                        if lb_id not in cur_v:
+                            cur_v.append(lb_id)
+                        lb_atts[owner_key] = cur_v
+                    elif isinstance(cur_v, str) and cur_v and cur_v != lb_id:
+                        lb_atts[owner_key] = [cur_v, lb_id]
+                    else:
+                        lb_atts[owner_key] = lb_id
+                    save_local_store()
+                self._send_json({"ok": True, "lorebook_id": lb_id, "character_id": target_char_id, "persona_id": target_per_id})
+                return True
+
+            if sub.startswith("detach") and method == "DELETE":
+                d_parts = sub.split("/")
+                if len(d_parts) >= 2:
+                    target_id = d_parts[1]
+                    for prefix in ("character:", "persona:"):
+                        ok_key = f"{prefix}{target_id}"
+                        cur_v = lb_atts.get(ok_key)
+                        if cur_v == lb_id:
+                            lb_atts.pop(ok_key, None)
+                            save_local_store()
+                        elif isinstance(cur_v, list) and lb_id in cur_v:
+                            new_l = [x for x in cur_v if x != lb_id]
+                            if new_l:
+                                lb_atts[ok_key] = new_l[0] if len(new_l) == 1 else new_l
+                            else:
+                                lb_atts.pop(ok_key, None)
+                            save_local_store()
+                self._send_json({"ok": True})
+                return True
+
+            if sub == "clone" and method == "POST" and found is not None:
+                norm_src = normalize_lorebook(found)
+                clone_id = str(uuid.uuid4())
+                now = int(time.time())
+                cloned = dict(norm_src)
+                cloned.update({
+                    "id": clone_id,
+                    "lorebook_id": clone_id,
+                    "name": f"{norm_src['name']} (Kopya)",
+                    "visibility": "private",
+                    "entries": [dict(e, id=str(uuid.uuid4())) for e in norm_src.get("entries", []) if isinstance(e, dict)],
+                    "created_at": now,
+                    "updated_at": now,
+                })
+                cloned = normalize_lorebook(cloned)
+                lbs.append(cloned)
+                save_local_store()
+                self._send_json(cloned, 201)
+                return True
+
+            if sub == "report" and method == "POST":
+                self._send_json({"ok": True})
+                return True
+
+            # Entries CRUD: /lorebooks/:id/entries and /lorebooks/:id/entries/:entryId
+            if (sub == "entries" or sub.startswith("entries/")) and found is not None:
+                entries = found.setdefault("entries", [])
+                e_parts = sub.split("/")
+                entry_id = e_parts[1] if len(e_parts) >= 2 else None
+                if not entry_id:
+                    if method == "POST":
+                        entry = self._read_json(raw_body)
+                        entry.setdefault("id", str(uuid.uuid4()))
+                        entries.append(entry)
+                        found["num_entries"] = len(entries)
+                        found["updated_at"] = int(time.time())
+                        save_local_store()
+                        self._send_json(entry, 201)
+                        return True
+                    self._send_json(entries)
+                    return True
+                e_idx = next((idx for idx, e in enumerate(entries) if e.get("id") == entry_id), None)
+                if method in ("PATCH", "PUT") and e_idx is not None:
+                    patch = self._read_json(raw_body)
+                    entries[e_idx].update({k: v for k, v in patch.items() if v is not None})
+                    found["updated_at"] = int(time.time())
+                    save_local_store()
+                    self._send_json(entries[e_idx])
+                    return True
+                if method == "DELETE":
+                    found["entries"] = [e for e in entries if e.get("id") != entry_id]
+                    found["num_entries"] = len(found["entries"])
+                    found["updated_at"] = int(time.time())
+                    save_local_store()
+                    self._send_json({"deleted": True})
+                    return True
+                self._send_json(entries[e_idx] if e_idx is not None else {})
+                return True
+
+            if method in ("PUT", "PATCH") and not sub:
+                body = self._read_json(raw_body)
+                if found is not None:
+                    found.update({k: v for k, v in body.items() if v is not None})
+                    found["updated_at"] = int(time.time())
+                    norm_lb = normalize_lorebook(found)
+                    lbs[found_idx] = norm_lb
+                    save_local_store()
+                    self._send_json(norm_lb)
+                    return True
+
+            if method == "DELETE" and not sub:
+                LOCAL_STORE["lorebooks"] = [l for l in lbs if l.get("id") != lb_id and l.get("lorebook_id") != lb_id]
+                for k in list(lb_atts.keys()):
+                    v = lb_atts[k]
+                    if v == lb_id:
+                        del lb_atts[k]
+                    elif isinstance(v, list) and lb_id in v:
+                        nl = [x for x in v if x != lb_id]
+                        if nl:
+                            lb_atts[k] = nl[0] if len(nl) == 1 else nl
+                        else:
+                            del lb_atts[k]
+                save_local_store()
+                self._send_json({"deleted": True})
+                return True
+
+            if found is None:
+                self._send_json({"error": "Not found"}, 404)
+                return True
+            norm_lb = normalize_lorebook(found)
+            lbs[found_idx] = norm_lb
+            self._send_json(norm_lb)
+            return True
+
+        # Helper to look up character by ID in both built-in and custom_characters
+        def find_char(cid):
+            return _find_char_global(cid)
+
+        def find_persona(pid=None):
+            personas = LOCAL_STORE.get("personas") or []
+            if pid:
+                p_found = next((x for x in personas if x.get("id") == pid), None)
+                if p_found:
+                    return enrich_persona(p_found)
+            prof_def_id = LOCAL_USER_PROFILE.get("default_persona_id")
+            if prof_def_id:
+                p_prof = next((x for x in personas if x.get("id") == prof_def_id), None)
+                if p_prof:
+                    return enrich_persona(p_prof)
+            def_p = next((x for x in personas if x.get("is_default")), None) or (personas[0] if personas else None)
+            return enrich_persona(def_p) if def_p else None
+
+        def resolve_active_rulebook(ch_obj, per_obj, conv_id_val):
+            conv_rb_store = LOCAL_STORE.get("conversation_rulebooks") or {}
+            c_set = conv_rb_store.get(conv_id_val) if conv_id_val else None
+            rb_id = (
+                (c_set.get("rulebook_id") if isinstance(c_set, dict) else None)
+                or (per_obj.get("rulebook_id") if isinstance(per_obj, dict) else None)
+                or (ch_obj.get("rulebook_id") if isinstance(ch_obj, dict) else None)
+            )
+            if not rb_id:
+                return None, None, (c_set if isinstance(c_set, dict) else {})
+            rbs = LOCAL_STORE.get("rulebooks") or []
+            rb_raw = next((r for r in rbs if r.get("id") == rb_id or r.get("rulebook_id") == rb_id), None)
+            if not rb_raw:
+                return None, None, (c_set if isinstance(c_set, dict) else {})
+            norm_rb = normalize_rulebook(rb_raw)
+            hud = build_rulebook_hud(norm_rb)
+            return norm_rb, hud, (c_set if isinstance(c_set, dict) else {})
+
+        # Main Chat Generation Endpoint (POST /v2/chat: AI Horde · Console Groq · OpenRouter)
+        if re.match(r"^/(?:v[123]/)?chat/?$", api_path) and method == "POST":
+            body = self._read_json(raw_body)
+            char_id = body.get("character_id") or ""
+            conv_id_req = body.get("conversation_id") or ""
+            user_persona_id = body.get("user_persona_id") or ""
+            user_text = body.get("message") or ""
+            autopilot = bool(body.get("autopilot", False))
+            continue_chat = bool(body.get("continue_chat", False))
+            story_mode = bool(body.get("story_mode", False))
+            prev_id_req = body.get("prev_id") or ""
+            regen_msg_id = body.get("regenerate_message_id") or ""
+            regenerate_flag = bool(body.get("regenerate", False))
+            alt_message_id = body.get("alt_message_id") or ""
+            inference_model = body.get("inference_model") or "default"
+            inference_settings = body.get("inference_settings") or {}
+            language = body.get("language") or "tr"
+            image_key = body.get("image_key") or ""
+            sub_character_id = body.get("sub_character_id") or ""
+
+            if conv_id_req and conv_id_req != "new":
+                conv = get_conversation_by_id(conv_id_req) or get_or_create_conversation(char_id, conv_id_req)
+            elif char_id and (not conv_id_req or conv_id_req == "new"):
+                conv = create_new_conversation(char_id, user_persona_id=user_persona_id, mode="story" if story_mode else "chat")
+            else:
+                conv = get_or_create_conversation(char_id)
+
+            if not char_id:
+                char_id = conv.get("character_id") or ""
+            ch = enrich_character(find_char(char_id)) or {"id": char_id, "name": "Karakter"}
+            if user_persona_id:
+                conv["user_persona_id"] = user_persona_id
+            persona = find_persona(conv.get("user_persona_id") or user_persona_id)
+
+            # Determine sub-character for group chats
+            sub_char = None
+            if sub_character_id and isinstance(ch.get("sub_characters"), list):
+                sub_char = next((sc for sc in ch["sub_characters"] if isinstance(sc, dict) and sc.get("id") == sub_character_id), None)
+
+            # Resolve prev_id from regenerate_message_id if frontend omitted prev_id
+            if not prev_id_req and regen_msg_id:
+                r_target = next((m for m in conv["messages"] if m.get("id") == regen_msg_id), None)
+                if r_target and r_target.get("prev_id"):
+                    prev_id_req = r_target["prev_id"]
+
+            # If user committed an alternative reply (sending a new message after swiping), prune superseded siblings
+            if alt_message_id:
+                chosen = next((m for m in conv["messages"] if m.get("id") == alt_message_id), None)
+                if chosen and chosen.get("prev_id"):
+                    cp = chosen["prev_id"]
+                    chosen["is_alternative"] = False
+                    conv["messages"] = [
+                        m for m in conv["messages"]
+                        if not (m.get("role") == "bot" and m.get("prev_id") == cp and m.get("id") != alt_message_id)
+                    ]
+
+            # IMPORTANT: SpicyChat sends BOTH `continue_chat: true` AND `prev_id: <user_msg_id>` when regenerating a bot reply!
+            # Therefore `regenerate` (prev_id_req or regenerate_flag without user_text) MUST take priority over `continue_chat`!
+            if autopilot:
+                chat_mode = "autopilot"
+            elif (prev_id_req or regenerate_flag) and not user_text and not image_key:
+                chat_mode = "regenerate"
+                if not prev_id_req and conv.get("messages"):
+                    last_bot = next((m for m in reversed(conv["messages"]) if m.get("role") == "bot"), None)
+                    if last_bot and last_bot.get("prev_id"):
+                        prev_id_req = last_bot["prev_id"]
+            elif continue_chat and not image_key:
+                chat_mode = "continue"
+            else:
+                chat_mode = "normal"
+
+            if chat_mode == "regenerate" and prev_id_req:
+                history_msgs = build_linear_history(conv["messages"], stop_at_id=prev_id_req)
+            else:
+                history_msgs = build_linear_history(conv["messages"], chosen_alt_id=alt_message_id)
+
+            # Collect attached Lorebooks (character + persona)
+            attached_lbs = []
+            seen_lb_ids = set()
+            for src in (ch.get("lorebooks") or []) + ((persona or {}).get("lorebooks") or []):
+                if isinstance(src, dict) and src.get("id") not in seen_lb_ids:
+                    seen_lb_ids.add(src.get("id"))
+                    attached_lbs.append(src)
+
+            # Resolve active Rulebook and state snapshot (and merge any newly added/initialized meters)
+            norm_rb, rb_hud, conv_rb_settings = resolve_active_rulebook(ch, persona, conv["conversation_id"])
+            current_snap = None
+            if norm_rb and rb_hud:
+                init_state = rb_hud["initial_state"]
+                if chat_mode == "regenerate":
+                    prior_bot_snaps = [
+                        m.get("rulebook") for m in history_msgs
+                        if m.get("role") == "bot" and isinstance(m.get("rulebook"), dict)
+                        and m["rulebook"].get("rulebook_id") == norm_rb["id"]
+                    ]
+                    current_snap = copy.deepcopy(prior_bot_snaps[-1]) if prior_bot_snaps else copy.deepcopy(init_state)
+                else:
+                    saved_snap = conv_rb_settings.get("snapshot") if isinstance(conv_rb_settings, dict) else None
+                    if isinstance(saved_snap, dict) and saved_snap.get("rulebook_id") == norm_rb["id"]:
+                        current_snap = copy.deepcopy(saved_snap)
+                    else:
+                        prior_bot_snaps = [
+                            m.get("rulebook") for m in history_msgs
+                            if m.get("role") == "bot" and isinstance(m.get("rulebook"), dict)
+                            and m["rulebook"].get("rulebook_id") == norm_rb["id"]
+                        ]
+                        current_snap = copy.deepcopy(prior_bot_snaps[-1]) if prior_bot_snaps else copy.deepcopy(init_state)
+                # Merge any missing meters or newly configured starting collection items so edited/new Rulebooks take effect immediately
+                snap_meters = current_snap.setdefault("meters", {})
+                init_meters = init_state.get("meters") or {}
+                for mid_k, init_val in init_meters.items():
+                    if mid_k not in snap_meters:
+                        snap_meters[mid_k] = copy.deepcopy(init_val)
+                    elif (
+                        isinstance(init_val, dict)
+                        and init_val.get("items")
+                        and isinstance(snap_meters.get(mid_k), dict)
+                        and not snap_meters[mid_k].get("items")
+                        and not snap_meters[mid_k].get("_user_modified")
+                        and int(current_snap.get("_turn_index") or 0) <= 2
+                    ):
+                        snap_meters[mid_k] = copy.deepcopy(init_val)
+                if "clock" in init_state and "clock" not in current_snap:
+                    current_snap["clock"] = copy.deepcopy(init_state["clock"])
+
+            conv_memories = (LOCAL_STORE.get("conversation_memories") or {}).get(conv["conversation_id"]) or []
+            conv_summary = (LOCAL_STORE.get("conversation_summaries") or {}).get(conv["conversation_id"]) or ""
+
+            gen = LMS_BRIDGE.generate_chat_reply(
+                character=ch,
+                persona=persona,
+                history_messages=history_msgs,
+                user_message=user_text,
+                lorebooks=attached_lbs,
+                rulebook_norm=norm_rb,
+                rulebook_snapshot=current_snap,
+                memories=conv_memories,
+                rolling_summary=conv_summary,
+                mode=chat_mode,
+                story_mode=story_mode,
+                language=language,
+                inference_model=inference_model,
+                inference_settings=inference_settings,
+                image_key=image_key,
+                sub_character=sub_char,
+            )
+
+            if not gen.get("ok"):
+                err_txt = gen.get("error") or "Yapay zeka yanit uretirken hata olustu."
+                self._send_json(
+                    {
+                        "error": err_txt,
+                        "message": err_txt,
+                        "errorCode": "INFERENCE_REQUEST_ERROR_GENERATE_MESSAGE",
+                    },
+                    500,
+                )
+                return True
+
+            now_ms = int(time.time() * 1000)
+            now_iso = time.strftime("%Y-%m-%dT%H:%M:%S.000Z", time.gmtime())
+
+            if chat_mode == "autopilot":
+                self._send_json({
+                    "message": {
+                        "id": f"msg-auto-{uuid.uuid4()}",
+                        "conversation_id": conv["conversation_id"],
+                        "character_id": char_id,
+                        "role": "user",
+                        "content": gen["content"],
+                        "createdAt": now_ms,
+                        "created_at": now_iso,
+                    }
+                })
+                return True
+
+            for m_old in conv["messages"]:
+                m_old["is_last_id"] = False
+
+            if chat_mode == "normal":
+                parent_tail = history_msgs[-1]["id"] if history_msgs else ""
+                user_msg_id = f"msg-{uuid.uuid4()}"
+                user_msg = {
+                    "id": user_msg_id,
+                    "conversation_id": conv["conversation_id"],
+                    "character_id": char_id,
+                    "role": "user",
+                    "content": user_text,
+                    "prev_id": parent_tail,
+                    "is_last_id": False,
+                    "createdAt": now_ms,
+                    "created_at": now_iso,
+                }
+                if image_key:
+                    fname_img = os.path.basename(str(image_key).split("?", 1)[0])
+                    user_msg["image_url"] = f"https://cdn.nd-api.com/_local/uploads/{fname_img}"
+                    if gen.get("image_description"):
+                        user_msg["image_description"] = gen["image_description"]
+                conv["messages"].append(user_msg)
+                parent_id = user_msg_id
+            elif chat_mode == "regenerate":
+                parent_id = prev_id_req or (history_msgs[-1]["id"] if history_msgs else "")
+                # Mark previous sibling bot reply(ies) sharing parent_id as alternatives so SpicyChat collapses them into swipe (< 1/2 >)
+                # and never stacks old messages above the new reply on reload!
+                for m_sib in conv["messages"]:
+                    if m_sib.get("role") == "bot" and parent_id and m_sib.get("prev_id") == parent_id:
+                        m_sib["is_alternative"] = True
+            else:
+                parent_id = history_msgs[-1]["id"] if history_msgs else ""
+
+            bot_msg = {
+                "id": f"msg-{uuid.uuid4()}",
+                "conversation_id": conv["conversation_id"],
+                "character_id": sub_character_id or char_id,
+                "role": "bot",
+                "content": gen["content"],
+                "prev_id": parent_id,
+                "is_alternative": False,
+                "is_last_id": True,
+                "createdAt": now_ms + 1,
+                "created_at": now_iso,
+                "model": gen.get("model") or "",
+            }
+            if gen.get("rulebook_snapshot"):
+                bot_msg["rulebook"] = gen["rulebook_snapshot"]
+                conv_rb_store = LOCAL_STORE.setdefault("conversation_rulebooks", {})
+                c_set = conv_rb_store.setdefault(conv["conversation_id"], {})
+                c_set["snapshot"] = gen["rulebook_snapshot"]
+
+            conv["messages"].append(bot_msg)
+            conv["updatedAt"] = now_ms + 1
+
+            # Immediately persist any pivotal inline memories emitted by the LLM (<memory_add>)
+            if chat_mode in ("normal", "continue") and gen.get("new_memories"):
+                convo_mems = LOCAL_STORE.setdefault("conversation_memories", {}).setdefault(conv["conversation_id"], [])
+                added_inline = 0
+                for im in gen["new_memories"]:
+                    if not isinstance(im, dict):
+                        continue
+                    itxt = str(im.get("text") or "").strip()[:320]
+                    if not itxt or LMS_BRIDGE._is_duplicate_memory(itxt, convo_mems):
+                        continue
+                    iowners = [str(o).strip() for o in (im.get("owners") or []) if str(o).strip()]
+                    if not iowners:
+                        iowners = [x for x in [str((persona or {}).get("name") or "").strip(), str(ch.get("name") or "").strip()] if x]
+                    convo_mems.append({
+                        "id": f"mem-{uuid.uuid4()}",
+                        "conversation_id": conv["conversation_id"],
+                        "content": itxt,
+                        "is_pinned": False,
+                        "memory_type": "auto",
+                        "owners": iowners[:5],
+                        "rating": None,
+                        "reason": None,
+                        "corrected": False,
+                        "createdAt": now_ms + 2 + added_inline,
+                        "is_last_id": False,
+                    })
+                    added_inline += 1
+                if added_inline:
+                    LMS_BRIDGE._log(f"Anlik otomatik hafiza: {added_inline} onemli olay kaydedildi ({conv['conversation_id'][:16]}).")
+
+            raw_ch = find_char(char_id)
+            if isinstance(raw_ch, dict):
+                raw_ch["num_messages"] = int(raw_ch.get("num_messages") or 0) + 1
+            save_local_store()
+
+            # Trigger non-blocking background auto-memory extraction & rolling summary
+            if chat_mode in ("normal", "continue"):
+                try:
+                    full_lin = build_linear_history(conv["messages"])
+                    LMS_BRIDGE.schedule_auto_memory_and_summary(
+                        conv_id=conv["conversation_id"],
+                        char_name=ch.get("name") or "Karakter",
+                        user_name=(persona or {}).get("name") or "Kullanici",
+                        all_linear_messages=full_lin,
+                        trimmed_messages=gen.get("trimmed_messages") or [],
+                        language=language,
+                    )
+                except Exception:
+                    pass
+
+            self._send_json({"message": bot_msg, "capped_message_id": None})
+            return True
+
+        # Message get / edit / rating (GET/PATCH /messages/:id, POST /messages/:id/label)
+        m_single_msg = re.match(r"^/(?:v[12]/)?messages/([^/?]+)(?:/(label))?/?$", api_path)
+        if m_single_msg:
+            msg_id = urllib.parse.unquote(m_single_msg.group(1))
+            sub_act = m_single_msg.group(2) or ""
+            target_msg = None
+            for cdata in (LOCAL_STORE.get("conversations") or {}).values():
+                if not isinstance(cdata, dict):
+                    continue
+                for m_item in (cdata.get("messages") or []):
+                    if m_item.get("id") == msg_id:
+                        target_msg = m_item
+                        break
+                if target_msg:
+                    break
+            if sub_act == "label" and method == "POST":
+                body = self._read_json(raw_body)
+                if target_msg is not None:
+                    target_msg["rating"] = body.get("label")
+                    save_local_store()
+                self._send_json({"ok": True, "message_id": msg_id, "label": body.get("label")})
+                return True
+            if method in ("PATCH", "PUT"):
+                body = self._read_json(raw_body)
+                if target_msg is None:
+                    self._send_json({"error": "Message not found", "errorCode": "MESSAGE_NOT_FOUND_UPDATE_MESSAGE"}, 404)
+                    return True
+                if "content" in body:
+                    target_msg["content"] = body["content"]
+                    target_msg["updatedAt"] = int(time.time() * 1000)
+                    save_local_store()
+                self._send_json(target_msg)
+                return True
+            if target_msg is not None:
+                self._send_json(target_msg)
+                return True
+            self._send_json({"error": "Message not found"}, 404)
+            return True
+
+        def serialize_conversation_summary(cdata, ch_raw):
+            ch_enr = enrich_character(ch_raw) if isinstance(ch_raw, dict) else None
+            msgs = cdata.get("messages") or []
+            last_msg = msgs[-1] if msgs else None
+            updated_ms = int(
+                (last_msg.get("createdAt") if isinstance(last_msg, dict) and last_msg.get("createdAt") else None)
+                or cdata.get("updatedAt")
+                or cdata.get("createdAt")
+                or int(time.time() * 1000)
+            )
+            cid_val = cdata.get("character_id") or (ch_enr.get("id") if ch_enr else "")
+            return {
+                "id": cdata["conversation_id"],
+                "conversation_id": cdata["conversation_id"],
+                "character_id": cid_val,
+                "character": ch_enr,
+                "label": cdata.get("label") or (ch_enr.get("name") if ch_enr else "Sohbet"),
+                "mode": cdata.get("mode") or "chat",
+                "user_persona_id": cdata.get("user_persona_id") or "",
+                "message_count": len(msgs),
+                "num_messages": len(msgs),
+                "last_message_id": last_msg.get("id") if isinstance(last_msg, dict) else "",
+                "last_text_message": {
+                    "id": last_msg.get("id") or "",
+                    "content": last_msg.get("content") or "",
+                    "createdAt": last_msg.get("createdAt") or updated_ms,
+                    "role": last_msg.get("role") or "bot",
+                } if isinstance(last_msg, dict) else None,
+                "updated_at": updated_ms,
+                "created_at": cdata.get("createdAt") or updated_ms,
+                "is_last_id": False,
+            }
+
+        def sort_conversations(items, sort_param):
+            sp = (sort_param or "latest").lower()
+            if sp == "oldest":
+                items.sort(key=lambda x: x.get("updated_at") or 0)
+            elif sp in ("most_messages", "mostmessages"):
+                items.sort(key=lambda x: (x.get("message_count") or 0, x.get("updated_at") or 0), reverse=True)
+            else:
+                items.sort(key=lambda x: x.get("updated_at") or 0, reverse=True)
+            return items
+
+        # Character conversations list (GET -> plain array for View Saved Chats) & create (POST)
+        m_char_conv = re.match(r"^/(?:v[12]/)?characters/([0-9a-f-]{36})/conversations/?$", api_path)
+        if m_char_conv:
+            char_id = m_char_conv.group(1)
+            ch = enrich_character(find_char(char_id))
+            if method == "POST":
+                body = self._read_json(raw_body)
+                conv = create_new_conversation(
+                    char_id,
+                    user_persona_id=body.get("user_persona_id"),
+                    mode=body.get("mode") or "chat",
+                    custom_messages=body.get("messages"),
+                )
+                self._send_json({
+                    "id": conv["conversation_id"],
+                    "conversation_id": conv["conversation_id"],
+                    "character_id": char_id,
+                    "character": ch,
+                    "messages": conv["messages"],
+                })
+                return True
+            qs = urllib.parse.parse_qs(parsed.query)
+            if (qs.get("last_id") or [""])[0]:
+                self._send_json([])
+                return True
+            char_convs = []
+            seen_cids = set()
+            for key_c, cdata in (LOCAL_STORE.get("conversations") or {}).items():
+                if not isinstance(cdata, dict) or not has_chat_history(cdata):
+                    continue
+                if cdata.get("character_id") == char_id or key_c == char_id:
+                    cvid = cdata.get("conversation_id")
+                    if cvid and cvid not in seen_cids:
+                        seen_cids.add(cvid)
+                        char_convs.append(serialize_conversation_summary(cdata, ch))
+            sort_conversations(char_convs, (qs.get("sort") or ["latest"])[0])
+            self._send_json(char_convs)
+            return True
+
+        # Character messages (chat open: prompt Choose Persona when chatbot has NO chat history!)
+        m_msg = re.match(r"^/(?:v[12]/)?characters/([0-9a-f-]{36})/messages(?:/([^/?]+))?", api_path)
+        if m_msg:
+            char_id = m_msg.group(1)
+            req_conv_id = urllib.parse.unquote(m_msg.group(2)) if m_msg.group(2) else None
+            ch = enrich_character(find_char(char_id))
+            conv = None
+            if req_conv_id and req_conv_id != "new":
+                conv = get_conversation_by_id(req_conv_id) or get_or_create_conversation(char_id, conv_id=req_conv_id)
+            elif not req_conv_id:
+                conv = find_existing_conversation_for_char(char_id)
+
+            if req_conv_id == "new" or conv is None:
+                now_ms = int(time.time() * 1000)
+                persona_def = find_persona(None)
+                resp_msg = {
+                    "conversation_id": "",
+                    "messages": [],
+                    "character": ch,
+                    "userPersona": None,
+                    "mode": "chat",
+                    "label": (ch or {}).get("name") or "Yeni Sohbet",
+                    "createdAt": now_ms,
+                    "num_messages": 0,
+                    "semantic_memory": {"version": 2},
+                }
+                norm_rb, rb_hud, c_set = resolve_active_rulebook(ch, persona_def, "")
+                if norm_rb and rb_hud:
+                    resp_msg["rulebook"] = {"rulebook_id": norm_rb["id"]}
+                    resp_msg["rulebook_hud"] = rb_hud
+                self._send_json(resp_msg)
+                return True
+
+            persona = find_persona(conv.get("user_persona_id"))
+            resp_msg = {
+                "conversation_id": conv["conversation_id"],
+                "messages": conv["messages"],
+                "character": ch,
+                "userPersona": persona,
+                "mode": conv.get("mode") or "chat",
+                "label": conv.get("label") or (ch.get("name") if isinstance(ch, dict) else ""),
+                "createdAt": conv.get("createdAt") or int(time.time() * 1000),
+                "num_messages": len(conv.get("messages") or []),
+                "semantic_memory": {"version": 2},
+            }
+            norm_rb, rb_hud, c_set = resolve_active_rulebook(ch, persona, conv["conversation_id"])
+            if norm_rb and rb_hud:
+                rb_meta = {k: v for k, v in (c_set or {}).items() if k != "snapshot"}
+                rb_meta.setdefault("rulebook_id", norm_rb["id"])
+                resp_msg["rulebook"] = rb_meta
+                resp_msg["rulebook_hud"] = rb_hud
+            self._send_json(resp_msg)
+            return True
+
+        # Character detail, update, delete & create
+        m_bot = re.match(r"^/(?:v[12]/)?(?:chatbots|characters)/([0-9a-f-]{36})/?$", api_path)
+        if m_bot:
+            cid = m_bot.group(1)
+            ch = find_char(cid)
+            if method in ("PATCH", "PUT"):
+                body = self._read_json(raw_body)
+                if ch is not None:
+                    ch.update({k: v for k, v in body.items() if v is not None})
+                    if body.get("first_message") and not body.get("greeting"):
+                        ch["greeting"] = body["first_message"]
+                    if (body.get("description") or body.get("personality")) and not body.get("persona"):
+                        ch["persona"] = body.get("description") or body.get("personality")
+                    if body.get("example_dialogue") and not body.get("dialogue"):
+                        ch["dialogue"] = body["example_dialogue"]
+                    req_cmode = _normalize_char_mode(body.get("rp_character_mode") or body.get("character_mode"))
+                    if req_cmode:
+                        ch["rp_character_mode"] = req_cmode
+                    inline_lb = body.get("lorebook_id") or body.get("lorebookId") or body.get("attached_lorebook_id")
+                    if inline_lb:
+                        LOCAL_STORE.setdefault("lorebook_attachments", {})[f"character:{cid}"] = inline_lb
+                    elif isinstance(body.get("lorebook_ids"), list) and body["lorebook_ids"]:
+                        LOCAL_STORE.setdefault("lorebook_attachments", {})[f"character:{cid}"] = list(body["lorebook_ids"])
+                    inline_rb = body.get("rulebook_id") or body.get("rulebookId")
+                    if inline_rb:
+                        LOCAL_STORE.setdefault("rulebook_attachments", {})[f"character:{cid}"] = inline_rb
+                    ch["updatedAt"] = int(time.time())
+                    save_local_store()
+                    self._send_json(enrich_character(ch))
+                    return True
+            if method == "DELETE":
+                LOCAL_STORE["custom_characters"] = [
+                    c for c in LOCAL_STORE.get("custom_characters", [])
+                    if c.get("id") != cid and c.get("character_id") != cid
+                ]
+                save_local_store()
+                self._send_json({"deleted": True})
+                return True
+            if ch:
+                self._send_json(enrich_character(ch))
+                return True
+        if re.match(r"^/(?:v[12]/)?(?:chatbots|characters)/?$", api_path):
+            if method == "POST":
+                body = self._read_json(raw_body)
+                new_id = str(uuid.uuid4())
+                now = int(time.time())
+                char_type = body.get("type") or ("META" if body.get("sub_characters") or body.get("members") else "STANDARD")
+                tags = body.get("tags") or []
+                is_nsfw = bool(body.get("is_nsfw", False)) or any(
+                    str(t).upper() == "NSFW" for t in tags
+                )
+                ch = {
+                    "id": new_id,
+                    "character_id": new_id,
+                    "type": char_type,
+                    "rp_character_mode": _normalize_char_mode(body.get("rp_character_mode") or body.get("character_mode"))
+                    or ("multi" if (char_type == "META" or any(str(t).lower() in ("multiple characters", "simulator", "simülatör") for t in tags)) else "single"),
+                    "name": body.get("name") or "Yeni Karakter",
+                    "title": body.get("title") or "",
+                    "greeting": body.get("greeting") or body.get("first_message") or "Merhaba!",
+                    "persona": body.get("persona") or body.get("description") or body.get("personality") or "",
+                    "scenario": body.get("scenario") or "",
+                    "dialogue": body.get("dialogue") or body.get("example_dialogue") or "",
+                    "avatar_url": body.get("avatar_url") or "",
+                    "is_nsfw": is_nsfw,
+                    "avatar_is_nsfw": False,
+                    "visibility": body.get("visibility") or "private",
+                    "definition_visible": bool(body.get("definition_visible", False)),
+                    "group_addable": bool(body.get("group_addable", True)),
+                    "voice_id": body.get("voice_id") or "",
+                    "tags": tags,
+                    "sub_characters": body.get("sub_characters") or body.get("members") or [],
+                    "greeting_character_id": body.get("greeting_character_id") or "",
+                    "creator_user_id": LOCAL_USER_ID,
+                    "creator_username": LOCAL_USER_PROFILE["username"],
+                    "status": "approved",
+                    "moderation_status": "approved",
+                    "num_messages": 0,
+                    "num_messages_24h": 0,
+                    "rating_score": 1.0,
+                    "createdAt": now,
+                    "updatedAt": now,
+                    "language": body.get("language") or "tr",
+                    "application_ids": ["spicychat"],
+                }
+                LOCAL_STORE.setdefault("custom_characters", []).append(ch)
+                inline_lb = body.get("lorebook_id") or body.get("lorebookId") or body.get("attached_lorebook_id")
+                if inline_lb:
+                    LOCAL_STORE.setdefault("lorebook_attachments", {})[f"character:{new_id}"] = inline_lb
+                elif isinstance(body.get("lorebook_ids"), list) and body["lorebook_ids"]:
+                    LOCAL_STORE.setdefault("lorebook_attachments", {})[f"character:{new_id}"] = list(body["lorebook_ids"])
+                inline_rb = body.get("rulebook_id") or body.get("rulebookId")
+                if inline_rb:
+                    LOCAL_STORE.setdefault("rulebook_attachments", {})[f"character:{new_id}"] = inline_rb
+                save_local_store()
+                self._send_json(enrich_character(ch), 201)
+                return True
+            self._send_json({"data": LOCAL_STORE.get("custom_characters", []), "items": LOCAL_STORE.get("custom_characters", [])})
+            return True
+
+        # Conversation rulebook settings & manual meter edits
+        m_conv_rb = re.match(r"^/(?:v[12]/)?conversations/([^/?]+)/rulebook(?:/meters/([^/?]+))?/?$", api_path)
+        if m_conv_rb:
+            conv_id = urllib.parse.unquote(m_conv_rb.group(1))
+            meter_id = urllib.parse.unquote(m_conv_rb.group(2)) if m_conv_rb.group(2) else None
+            conv_rb_store = LOCAL_STORE.setdefault("conversation_rulebooks", {})
+            c_settings = conv_rb_store.setdefault(conv_id, {})
+            if meter_id and method in ("PUT", "PATCH", "POST"):
+                body = self._read_json(raw_body)
+                msg_id = body.get("message_id") or ""
+                val = body.get("value")
+                conv = get_conversation_by_id(conv_id)
+                char_id = (conv.get("character_id") if isinstance(conv, dict) else None) or (conv_id[5:] if conv_id.startswith("conv-") else conv_id)
+                ch = enrich_character(find_char(char_id))
+                persona = find_persona(conv.get("user_persona_id") if isinstance(conv, dict) else None)
+                norm_rb, rb_hud, _ = resolve_active_rulebook(ch or {}, persona, conv_id)
+                snap = copy.deepcopy(
+                    c_settings.get("snapshot")
+                    or (rb_hud["initial_state"] if rb_hud else {"rulebook_id": "", "version": 1, "meters": {}})
+                )
+                meters_map = dict(snap.get("meters") or {})
+                cur_m = dict(meters_map.get(meter_id) or {"value": 0})
+                mdef = next((m for m in ((norm_rb or {}).get("meters") or []) if isinstance(m, dict) and m.get("id") == meter_id), {})
+                mtype = mdef.get("type") or ""
+                if isinstance(val, dict):
+                    cur_m.update(val)
+                    if "at" in val or "day" in val or mtype == "clock":
+                        clk_cur = dict(snap.get("clock") or {})
+                        clk_cur.update({k: v for k, v in val.items() if k in ("at", "day", "label")})
+                        if "at" in clk_cur and "label" not in val:
+                            clk_cur["label"] = str(clk_cur["at"]).replace("T", " · ")
+                        snap["clock"] = clk_cur
+                elif isinstance(val, list) and mtype in ("collection", "journal"):
+                    cur_m["items"] = [
+                        {"id": str(it["id"]), "count": int(it.get("count") or 1)}
+                        if isinstance(it, dict) and it.get("id")
+                        else {"id": str(it), "count": 1}
+                        for it in val
+                    ]
+                    cur_m["value"] = len(cur_m["items"])
+                elif isinstance(val, str):
+                    if mtype == "select":
+                        cur_m["selected"] = val
+                        cur_m["value"] = 1
+                    else:
+                        cur_m["text"] = val
+                elif isinstance(val, (int, float)):
+                    cur_m["value"] = val
+                    if mtype == "clock":
+                        start_dt = lmstudio_bridge._parse_clock_dt(mdef.get("start"))
+                        new_dt = start_dt + datetime.timedelta(minutes=int(val))
+                        new_at = new_dt.strftime("%Y-%m-%dT%H:%M")
+                        day_diff = (new_dt.date() - start_dt.date()).days
+                        snap["clock"] = {"at": new_at, "day": max(1, 1 + day_diff), "label": new_at.replace("T", " · ")}
+                cur_m["_user_modified"] = True
+                meters_map[meter_id] = cur_m
+                snap["meters"] = meters_map
+                c_settings["snapshot"] = snap
+                if isinstance(conv, dict):
+                    target_b = next((m for m in reversed(conv.get("messages") or []) if (msg_id and m.get("id") == msg_id) or (not msg_id and m.get("role") == "bot")), None)
+                    if target_b is not None:
+                        target_b["rulebook"] = copy.deepcopy(snap)
+                save_local_store()
+                self._send_json({"message_id": msg_id, "rulebook": snap})
+                return True
+            if method == "DELETE":
+                conv_rb_store.pop(conv_id, None)
+                save_local_store()
+                self._send_json({"rulebook": {}})
+                return True
+            if method in ("PATCH", "PUT", "POST"):
+                body = self._read_json(raw_body)
+                c_settings.update({k: v for k, v in body.items() if v is not None})
+                save_local_store()
+                hud_out = None
+                if c_settings.get("rulebook_id"):
+                    rbs = LOCAL_STORE.get("rulebooks") or []
+                    rb_obj = next((r for r in rbs if r.get("id") == c_settings["rulebook_id"]), None)
+                    if rb_obj:
+                        hud_out = build_rulebook_hud(normalize_rulebook(rb_obj))
+                self._send_json({"result": {"rulebook": c_settings}, "rulebook_hud": hud_out})
+                return True
+            self._send_json({"result": {"rulebook": c_settings}})
+            return True
+
+        # Memory Manager V1 & V2 (Propose from message, Save from message, CRUD, Pin, Rate, Bulk Delete)
+        m_mem_prop = re.match(r"^/(?:v[12]/)?conversations/([^/?]+)/messages/([^/?]+)/memories/propose/?$", api_path)
+        if m_mem_prop and method == "POST":
+            conv_id = urllib.parse.unquote(m_mem_prop.group(1))
+            msg_id = urllib.parse.unquote(m_mem_prop.group(2))
+            conv = get_conversation_by_id(conv_id)
+            msg_obj = None
+            if conv:
+                msg_obj = next((m for m in (conv.get("messages") or []) if m.get("id") == msg_id), None)
+            ch_id = conv.get("character_id") if conv else ""
+            ch_obj = find_char(ch_id) if ch_id else None
+            per_obj = find_persona(conv.get("user_persona_id") if conv else None)
+            char_name = (ch_obj or {}).get("name") or "Karakter"
+            user_name = (per_obj or {}).get("name") or "Kullanici"
+            author_name = char_name if (msg_obj or {}).get("role") == "bot" else user_name
+            existing = (LOCAL_STORE.get("conversation_memories") or {}).get(conv_id) or []
+            cands = LMS_BRIDGE.propose_message_memories(
+                message_content=(msg_obj or {}).get("content") or "",
+                author_name=author_name,
+                char_name=char_name,
+                user_name=user_name,
+                existing_memories=existing,
+                language="tr",
+            )
+            self._send_json({"candidates": cands})
+            return True
+
+        m_mem_from = re.match(r"^/(?:v[12]/)?conversations/([^/?]+)/memories/from-message/?$", api_path)
+        if m_mem_from and method == "POST":
+            conv_id = urllib.parse.unquote(m_mem_from.group(1))
+            body = self._read_json(raw_body)
+            cands = body.get("candidates") or []
+            conv = get_conversation_by_id(conv_id)
+            ch_obj = find_char(conv.get("character_id")) if conv else None
+            per_obj = find_persona(conv.get("user_persona_id") if conv else None)
+            default_owners = [
+                x for x in [(per_obj or {}).get("name") or "Kullanici", (ch_obj or {}).get("name") or "Karakter"]
+                if x
+            ]
+            mem_store = LOCAL_STORE.setdefault("conversation_memories", {}).setdefault(conv_id, [])
+            saved = []
+            now_ms = int(time.time() * 1000)
+            for idx, c in enumerate(cands):
+                if not isinstance(c, dict):
+                    continue
+                txt = str(c.get("text") or "").strip()
+                if not txt:
+                    continue
+                if c.get("replace") and c.get("replacesId"):
+                    existing_m = next((m for m in mem_store if m.get("id") == c["replacesId"]), None)
+                    if existing_m:
+                        existing_m["content"] = txt[:250]
+                        existing_m["corrected"] = True
+                        existing_m["updatedAt"] = now_ms + idx
+                        saved.append(existing_m)
+                        continue
+                owners = c.get("knownBy") if isinstance(c.get("knownBy"), list) and c.get("knownBy") else default_owners
+                new_m = {
+                    "id": f"mem-{uuid.uuid4()}",
+                    "conversation_id": conv_id,
+                    "content": txt[:250],
+                    "is_pinned": False,
+                    "memory_type": "user",
+                    "owners": [str(o) for o in owners if o],
+                    "rating": None,
+                    "reason": None,
+                    "corrected": False,
+                    "createdAt": now_ms + idx,
+                    "is_last_id": False,
+                }
+                mem_store.append(new_m)
+                saved.append(new_m)
+            save_local_store()
+            self._send_json({"saved": saved})
+            return True
+
+        m_conv_mems = re.match(r"^/(?:v[12]/)?conversations/([^/?]+)/memories/?$", api_path)
+        if m_conv_mems:
+            conv_id = urllib.parse.unquote(m_conv_mems.group(1))
+            mem_store = LOCAL_STORE.setdefault("conversation_memories", {}).setdefault(conv_id, [])
+            qs = urllib.parse.parse_qs(parsed.query)
+            if method == "POST":
+                body = self._read_json(raw_body)
+                txt = str(body.get("content") or "").strip()
+                if not txt:
+                    self._send_json({"error": "Memory content required"}, 400)
+                    return True
+                conv = get_conversation_by_id(conv_id)
+                ch_obj = enrich_character(find_char(conv.get("character_id"))) if conv else None
+                per_obj = find_persona(conv.get("user_persona_id") if conv else None)
+                u_nm = str((per_obj or {}).get("name") or "Kullanici").strip()
+                c_nm = str((ch_obj or {}).get("name") or "Karakter").strip()
+                if isinstance(body.get("owners"), list) and body.get("owners"):
+                    owners = [str(o).strip() for o in body["owners"] if str(o).strip()]
+                else:
+                    matched_owners = []
+                    txt_l = LMS_BRIDGE._tr_lower(txt)
+                    if u_nm and LMS_BRIDGE._tr_lower(u_nm) in txt_l:
+                        matched_owners.append(u_nm)
+                    if c_nm and LMS_BRIDGE._tr_lower(c_nm) in txt_l:
+                        matched_owners.append(c_nm)
+                    # Check all attached Lorebooks (character + persona) with Turkish-safe matching
+                    for lb_obj in ((ch_obj or {}).get("lorebooks") or []) + ((per_obj or {}).get("lorebooks") or []):
+                        for ent in ((lb_obj or {}).get("entries") or []):
+                            enm = str(ent.get("name") or "").strip()
+                            first_w = enm.split()[0] if enm else ""
+                            if enm and len(enm) >= 3 and (
+                                LMS_BRIDGE._tr_lower(enm) in txt_l
+                                or (len(first_w) >= 3 and LMS_BRIDGE._tr_lower(first_w) in txt_l)
+                            ) and enm not in matched_owners:
+                                matched_owners.append(enm)
+                    # Also detect capitalized proper names (e.g. Arya) mentioned mid-sentence or with Turkish apostrophe
+                    for m_pn in re.finditer(r"(?:(?<=\s)|(?<=,\s))([A-ZÇĞİÖŞÜ][a-zçğıöşü]{2,18})(?=['’\s,.:;!?]|$)", txt):
+                        pn = m_pn.group(1).strip()
+                        if pn and not any(LMS_BRIDGE._tr_lower(pn) in LMS_BRIDGE._tr_lower(x) for x in matched_owners):
+                            if pn.lower() not in ("ama", "fakat", "ancak", "çünkü", "sonra", "önce", "artık", "şimdi", "bugün", "yarın", "bir", "için"):
+                                matched_owners.append(pn)
+                    owners = (matched_owners or [x for x in [u_nm, c_nm] if x])[:5]
+                new_m = {
+                    "id": f"mem-{uuid.uuid4()}",
+                    "conversation_id": conv_id,
+                    "content": txt[:500],
+                    "is_pinned": bool(body.get("is_pinned", False)),
+                    "memory_type": "user",
+                    "owners": owners,
+                    "rating": None,
+                    "reason": None,
+                    "corrected": False,
+                    "createdAt": int(time.time() * 1000),
+                    "is_last_id": False,
+                }
+                mem_store.append(new_m)
+                save_local_store()
+                self._send_json(new_m, 201)
+                return True
+            if method == "DELETE":
+                keep_pinned = (qs.get("keep_pinned_memories") or ["0"])[0] in ("1", "true", "True")
+                keep_user = (qs.get("keep_user_memories") or ["0"])[0] in ("1", "true", "True")
+                kept = []
+                for m in mem_store:
+                    if keep_pinned and m.get("is_pinned"):
+                        kept.append(m)
+                    elif keep_user and m.get("memory_type") == "user":
+                        kept.append(m)
+                LOCAL_STORE["conversation_memories"][conv_id] = kept
+                if not keep_pinned and not keep_user:
+                    LOCAL_STORE.setdefault("conversation_summaries", {}).pop(conv_id, None)
+                    LOCAL_STORE.setdefault("conversation_memory_meta", {}).pop(conv_id, None)
+                save_local_store()
+                self._send_json({"deleted": True, "remaining": len(kept)})
+                return True
+            # GET memories
+            include_status = (qs.get("include_import_status") or [""])[0].lower() == "true"
+            last_id = (qs.get("last_id") or [""])[0]
+            if last_id:
+                page_mems = []
+            else:
+                page_mems = sorted(
+                    mem_store,
+                    key=lambda x: (0 if x.get("is_pinned") else 1, -(x.get("createdAt") or 0)),
+                )
+                for m in page_mems:
+                    m["is_last_id"] = False
+            if include_status:
+                self._send_json({"memories": page_mems, "importStatus": "done"})
+            else:
+                self._send_json(page_mems)
+            return True
+
+        m_single_mem = re.match(r"^/(?:v[12]/)?memories/([^/?]+)(?:/(rate))?/?$", api_path)
+        if m_single_mem:
+            mem_id = urllib.parse.unquote(m_single_mem.group(1))
+            mem_act = m_single_mem.group(2) or ""
+            all_conv_mems = LOCAL_STORE.setdefault("conversation_memories", {})
+            found_mem = None
+            found_cid = None
+            for cid_k, mlist in all_conv_mems.items():
+                if not isinstance(mlist, list):
+                    continue
+                for m_item in mlist:
+                    if m_item.get("id") == mem_id:
+                        found_mem = m_item
+                        found_cid = cid_k
+                        break
+                if found_mem:
+                    break
+            if found_mem is None:
+                self._send_json({"error": "Memory not found"}, 404)
+                return True
+            if mem_act == "rate" and method == "POST":
+                body = self._read_json(raw_body)
+                found_mem["rating"] = body.get("rating")
+                if "reason" in body:
+                    found_mem["reason"] = body.get("reason")
+                save_local_store()
+                self._send_json(found_mem)
+                return True
+            if method in ("PATCH", "PUT"):
+                body = self._read_json(raw_body)
+                if "content" in body and body["content"] is not None:
+                    found_mem["content"] = str(body["content"]).strip()[:500]
+                    found_mem["corrected"] = True
+                if "is_pinned" in body and body["is_pinned"] is not None:
+                    found_mem["is_pinned"] = bool(body["is_pinned"])
+                if "correction" in body and body["correction"] is not None:
+                    found_mem["correction"] = body["correction"]
+                    found_mem["corrected"] = True
+                save_local_store()
+                self._send_json(found_mem)
+                return True
+            if method == "DELETE":
+                all_conv_mems[found_cid] = [m for m in all_conv_mems[found_cid] if m.get("id") != mem_id]
+                save_local_store()
+                self._send_json({"deleted": True, "id": mem_id})
+                return True
+            self._send_json(found_mem)
+            return True
+
+        # Conversation messages delete / rewind (DELETE /conversations/:id/messages)
+        m_conv_del_msgs = re.match(r"^/(?:v[12]/)?conversations/([^/?]+)/messages/?$", api_path)
+        if m_conv_del_msgs and method == "DELETE":
+            conv_id = urllib.parse.unquote(m_conv_del_msgs.group(1))
+            body = self._read_json(raw_body)
+            ids_to_del = {str(x) for x in (body.get("ids") or [])}
+            conv = get_conversation_by_id(conv_id)
+            deleted = []
+            if conv is not None:
+                kept = []
+                for m_item in conv.get("messages") or []:
+                    if str(m_item.get("id")) in ids_to_del:
+                        deleted.append(str(m_item.get("id")))
+                    else:
+                        kept.append(m_item)
+                conv["messages"] = kept
+                _normalize_conv_messages(conv)
+                # Sync rulebook snapshot back to latest remaining bot message
+                conv_rb_store = LOCAL_STORE.setdefault("conversation_rulebooks", {})
+                if conv_id in conv_rb_store:
+                    rem_snaps = [m.get("rulebook") for m in kept if m.get("role") == "bot" and isinstance(m.get("rulebook"), dict)]
+                    if rem_snaps:
+                        conv_rb_store[conv_id]["snapshot"] = rem_snaps[-1]
+                    else:
+                        conv_rb_store[conv_id].pop("snapshot", None)
+                save_local_store()
+            self._send_json({"deleted_ids": deleted or list(ids_to_del), "failed_ids": []})
+            return True
+
+        # Conversation mode / label / clone / delete
+        m_conv_op = re.match(r"^/(?:v[12]/)?conversations/([^/?]+)(?:/(mode|clone|label))?/?$", api_path)
+        if m_conv_op and method in ("PATCH", "PUT", "POST", "DELETE"):
+            conv_id = urllib.parse.unquote(m_conv_op.group(1))
+            sub_op = m_conv_op.group(2) or ""
+            conv = get_conversation_by_id(conv_id)
+            if sub_op == "clone" and method == "POST" and conv is not None:
+                body = self._read_json(raw_body)
+                cloned = create_new_conversation(
+                    conv.get("character_id") or "",
+                    user_persona_id=conv.get("user_persona_id"),
+                    mode=conv.get("mode") or "chat",
+                    custom_messages=body.get("messages") or conv.get("messages"),
+                )
+                if body.get("label"):
+                    cloned["label"] = body["label"]
+                    save_local_store()
+                self._send_json({"id": cloned["conversation_id"], "conversation_id": cloned["conversation_id"]})
+                return True
+            if method == "DELETE":
+                convs_map = LOCAL_STORE.get("conversations") or {}
+                deleted_char_id = conv.get("character_id") if isinstance(conv, dict) else None
+                for k in list(convs_map.keys()):
+                    if k == conv_id or (isinstance(convs_map[k], dict) and convs_map[k].get("conversation_id") == conv_id):
+                        del convs_map[k]
+                latest_map = LOCAL_STORE.setdefault("latest_conv_by_char", {})
+                if deleted_char_id and latest_map.get(deleted_char_id) == conv_id:
+                    remaining = [
+                        c for c in convs_map.values()
+                        if isinstance(c, dict) and c.get("character_id") == deleted_char_id
+                    ]
+                    remaining.sort(key=lambda x: x.get("updatedAt") or x.get("createdAt") or 0, reverse=True)
+                    if remaining:
+                        latest_map[deleted_char_id] = remaining[0].get("conversation_id")
+                    else:
+                        latest_map.pop(deleted_char_id, None)
+                LOCAL_STORE.setdefault("conversation_memories", {}).pop(conv_id, None)
+                LOCAL_STORE.setdefault("conversation_summaries", {}).pop(conv_id, None)
+                LOCAL_STORE.setdefault("conversation_memory_meta", {}).pop(conv_id, None)
+                LOCAL_STORE.setdefault("conversation_rulebooks", {}).pop(conv_id, None)
+                save_local_store()
+                self._send_json({"deleted": True})
+                return True
+            new_label = ""
+            if conv is not None:
+                body = self._read_json(raw_body)
+                if sub_op == "mode" and body.get("mode"):
+                    conv["mode"] = body["mode"]
+                if "user_persona_id" in body and body.get("user_persona_id") is not None:
+                    conv["user_persona_id"] = str(body["user_persona_id"])
+                if "label" in body and body.get("label") is not None:
+                    new_label = str(body["label"]).strip()
+                    conv["label"] = new_label
+                save_local_store()
+            self._send_json({"ok": True, "id": conv_id, "label": new_label, "result": {"label": new_label}})
+            return True
+
+        # Conversations list & bulk delete (SpicyChat expects a plain array from GET /v2/conversations)
+        if api_path.startswith("/v2/conversations") or api_path.startswith("/v1/conversations") or api_path.startswith("/conversations"):
+            if method == "DELETE":
+                body = self._read_json(raw_body)
+                del_ids = {str(x) for x in (body.get("conversation_ids") or [])}
+                convs_map = LOCAL_STORE.get("conversations") or {}
+                for k in list(convs_map.keys()):
+                    cobj = convs_map.get(k)
+                    cvid = cobj.get("conversation_id") if isinstance(cobj, dict) else k
+                    if k in del_ids or cvid in del_ids:
+                        del convs_map[k]
+                        LOCAL_STORE.setdefault("conversation_memories", {}).pop(cvid, None)
+                        LOCAL_STORE.setdefault("conversation_summaries", {}).pop(cvid, None)
+                        LOCAL_STORE.setdefault("conversation_memory_meta", {}).pop(cvid, None)
+                        LOCAL_STORE.setdefault("conversation_rulebooks", {}).pop(cvid, None)
+                save_local_store()
+                self._send_json({"deleted": True})
+                return True
+            if api_path.rstrip("/").endswith("/characters"):
+                self._send_json([])
+                return True
+            qs = urllib.parse.parse_qs(parsed.query)
+            if (qs.get("last_id") or [""])[0]:
+                self._send_json([])
+                return True
+            convs = []
+            seen_cids = set()
+            for key_c, cdata in LOCAL_STORE.get("conversations", {}).items():
+                if not isinstance(cdata, dict) or not has_chat_history(cdata):
+                    continue
+                cvid = cdata.get("conversation_id")
+                if not cvid or cvid in seen_cids:
+                    continue
+                cid = cdata.get("character_id") or key_c
+                ch = find_char(cid)
+                if not ch:
+                    continue
+                seen_cids.add(cvid)
+                convs.append(serialize_conversation_summary(cdata, ch))
+            sort_conversations(convs, (qs.get("sort") or ["latest"])[0])
+            self._send_json(convs)
+            return True
+
+        # User created characters / groups list
+        if re.match(r"^/(?:v[12]/)?users/characters", api_path):
+            qs = urllib.parse.parse_qs(parsed.query)
+            req_type = (qs.get("type") or [""])[0].upper()
+            custom = [enrich_character(c) for c in LOCAL_STORE.get("custom_characters", [])]
+            if req_type == "META":
+                custom = [c for c in custom if str(c.get("type", "STANDARD")).upper() == "META"]
+            elif req_type == "STANDARD":
+                custom = [c for c in custom if str(c.get("type", "STANDARD")).upper() != "META"]
+            self._send_json({"data": custom, "items": custom})
+            return True
+
+        # Gallery (matches /gallery/..., /v1/gallery/..., /v2/gallery/...)
+        if re.match(r"^/(?:v[12]/)?gallery/keep-usage", api_path):
+            self._send_json({"keptCount": 0, "kept_count": 0, "limit": 100, "used": 0, "remaining": 100})
+            return True
+        if re.match(r"^/(?:v[12]/)?gallery", api_path):
+            self._send_json({"files": [], "items": [], "data": [], "hasMore": False, "nextCursor": None})
+            return True
+
+        # Analytics / events
+        if api_path.startswith("/event") or api_path.startswith("/v1/event") or api_path.startswith("/v2/event"):
+            self._send_json({"ok": True})
+            return True
+
+        # Favorites / Collections / Groups
+        if "/favorites" in api_path or "/collections" in api_path or "/groups" in api_path:
+            self._send_json({"data": [], "items": [], "collections": [], "favorites": [], "likedIds": []})
+            return True
+
+        print(f"[UNHANDLED_LOCAL_API] {method} {api_path}", flush=True)
+        self._send_json({})
+        return True
+
+    def do_OPTIONS(self):
+        self.send_response(204)
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Headers", "*")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
+        self.end_headers()
+
+    def do_POST(self):
+        if self._handle_local_api("POST"):
+            return
+        self.send_response(204)
+        self.end_headers()
+
+    def do_PUT(self):
+        if self._handle_local_api("PUT"):
+            return
+        self.send_response(204)
+        self.end_headers()
+
+    def do_PATCH(self):
+        if self._handle_local_api("PATCH"):
+            return
+        self.send_response(204)
+        self.end_headers()
+
+    def do_DELETE(self):
+        if self._handle_local_api("DELETE"):
+            return
+        self.send_response(204)
+        self.end_headers()
+
+    def do_GET(self):
+        if self._handle_local_api("GET"):
+            return
+
+        parsed = urllib.parse.urlsplit(self.path)
+        if re.match(r"^/(?:[a-z]{2}/)?(?:create-image|image-create|gallery|my-gallery|media)(?:/.*)?$", parsed.path, re.I):
+            self.send_response(302)
+            self.send_header("Location", "/")
+            self.end_headers()
+            return
+        if parsed.path == "/assets/gpt-token-BBGVRPF2.js":
+            gpt_tok_js = (
+                b"function encode(text){\n"
+                b"  if(!text||typeof text!=='string')return{tokens:[]};\n"
+                b"  const parts=text.match(/\\s+|[A-Za-z0-9\\u00C0-\\u024F\\u0400-\\u04FF]+|[^\\sA-Za-z0-9\\u00C0-\\u024F\\u0400-\\u04FF]/g)||[];\n"
+                b"  const tokens=[];\n"
+                b"  for(let i=0;i<parts.length;i++){\n"
+                b"    const p=parts[i];\n"
+                b"    if(p.length<=4){tokens.push(i);}else{for(let j=0;j<p.length;j+=4){tokens.push(i*100+j);}}\n"
+                b"  }\n"
+                b"  return{tokens};\n"
+                b"}\n"
+                b"export{encode};\n"
+                b"export const t={encode};\n"
+                b"export default{encode};\n"
+            )
+            self.send_response(200)
+            self.send_header("Content-Type", "application/javascript; charset=utf-8")
+            self.send_header("Content-Length", str(len(gpt_tok_js)))
+            self.end_headers()
+            self.wfile.write(gpt_tok_js)
+            return
+
+        if parsed.path in LOCAL_IMAGE_FALLBACKS and os.path.isfile(LOCAL_IMAGE_FALLBACKS[parsed.path]):
+            fpath = LOCAL_IMAGE_FALLBACKS[parsed.path]
+            ctype = mimetypes.guess_type(fpath)[0] or "application/octet-stream"
+            with open(fpath, "rb") as f:
+                data = f.read()
+            self.send_response(200)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+            return
+
+        target = self.translate_path(self.path)
+        if os.path.abspath(target) == os.path.abspath(os.path.join(SITE_DIR, "index.html")):
+            with open(target, "rb") as f:
+                html = f.read()
+            marker = b"<head>"
+            if marker in html:
+                html = html.replace(marker, marker + b"\n" + RUNTIME_SHIM, 1)
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(html)))
+            self.end_headers()
+            self.wfile.write(html)
+            return
+        super().do_GET()
+
+    def translate_path(self, path):
+        parsed = urllib.parse.urlsplit(path)
+        raw_path = urllib.parse.unquote(parsed.path)
+        norm = posixpath.normpath(raw_path)
+
+        if norm == "/meirchat" or norm.startswith("/meirchat/"):
+            rel = norm[len("/meirchat/"):] if norm.startswith("/meirchat/") else ""
+            return os.path.join(MEIRCHAT_DIR, *rel.split("/")) if rel else MEIRCHAT_DIR
+
+        if norm == "/uploads" or norm.startswith("/uploads/"):
+            rel = norm[len("/uploads/"):] if norm.startswith("/uploads/") else ""
+            safe = os.path.basename(rel) if rel else ""
+            return os.path.join(UPLOADS_DIR, safe) if safe else UPLOADS_DIR
+
+        if norm == "/_external" or norm.startswith("/_external/"):
+            rel = norm[len("/_external/"):] if norm.startswith("/_external/") else ""
+            return os.path.join(EXT_DIR, *rel.split("/")) if rel else EXT_DIR
+
+        if norm == "/spicychat.ai" or norm.startswith("/spicychat.ai/"):
+            rel = norm[len("/spicychat.ai/"):] if norm.startswith("/spicychat.ai/") else ""
+            candidate = os.path.join(SITE_DIR, *rel.split("/")) if rel else SITE_DIR
+            if os.path.exists(candidate):
+                return candidate
+
+        rel = norm.lstrip("/")
+        candidate = os.path.join(SITE_DIR, *rel.split("/")) if rel else SITE_DIR
+
+        if os.path.isfile(candidate):
+            return candidate
+        if os.path.isdir(candidate):
+            idx = os.path.join(candidate, "index.html")
+            if os.path.isfile(idx):
+                return idx
+            return candidate
+
+        if rel and not os.path.splitext(rel)[1]:
+            html_candidate = candidate + ".html"
+            if os.path.isfile(html_candidate) and os.path.getsize(html_candidate) > 12000:
+                return html_candidate
+            return os.path.join(SITE_DIR, "index.html")
+
+        return candidate
+
+    def end_headers(self):
+        self.send_header("Cache-Control", "no-cache")
+        super().end_headers()
+
+    def copyfile(self, source, outputfile):
+        try:
+            super().copyfile(source, outputfile)
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            pass
+
+    def handle_one_request(self):
+        try:
+            super().handle_one_request()
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            self.close_connection = True
+
+
+class ThreadingHTTPServer(socketserver.ThreadingMixIn, http.server.HTTPServer):
+    daemon_threads = True
+    allow_reuse_address = True
+
+
+def main():
+    port = int(sys.argv[1]) if len(sys.argv) > 1 else int(os.environ.get("PORT", "8090"))
+    default_host = "0.0.0.0" if (os.environ.get("RENDER") or os.environ.get("PORT")) else "127.0.0.1"
+    host = (os.environ.get("MEIRCHAT_HOST") or default_host).strip()
+    LMS_BRIDGE.warmup_async()
+    server = ThreadingHTTPServer((host, port), SpicyChatHandler)
+    auth_mode = "SIFRE KORUMALI" if AUTH_PASSWORD else "Yerel (Sifresiz)"
+    sync_mode = f"GitHub ({CLOUD_SYNC.repo}@{CLOUD_SYNC.branch})" if CLOUD_SYNC.enabled else "Kapali"
+    print(f"Serving Meirchat on http://{host}:{port}/ | Erisim: {auth_mode} | Bulut Yedek: {sync_mode}", flush=True)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.server_close()
+
+
+if __name__ == "__main__":
+    main()
