@@ -16,6 +16,9 @@ Bu paket **PC kapalıyken**, **iPhone Safari** üzerinden hem **Wi-Fi** hem **Mo
    - `AIHORDE_API_KEY` → AI Horde anahtarınız
    - `GROQ_API_KEY` → Console Groq anahtarınız
    - `OPENROUTER_API_KEY` → OpenRouter anahtarınız
+   - `NVIDIA_API_KEY` → NVIDIA NIM anahtarınız (`nvapi-...`)
+   - `ONEAI_API_KEY` → One AI API Key anahtarınız (`sk-...`)
+   - `INFERWAY_API_KEY` → Inferway API anahtarınız (`inferway_live_...`)
    - `MEIRCHAT_SYNC_GITHUB_REPO` → `kullaniciadiniz/meirchat`
    - `MEIRCHAT_SYNC_GITHUB_TOKEN` → GitHub Fine-Grained Token (yalnızca bu repoda `Contents: Read and write` yetkili)
 5. **Deploy** tamamlanınca Render'ın verdiği `https://meirchat-xxxx.onrender.com` adresini iPhone Safari'de açın, şifrenizle giriş yapın ve **Paylaş → Ana Ekrana Ekle** ile ana ekrana kısayol ekleyin!

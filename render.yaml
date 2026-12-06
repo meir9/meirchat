@@ -17,6 +17,12 @@ services:
         sync: false
       - key: OPENROUTER_API_KEY
         sync: false
+      - key: NVIDIA_API_KEY
+        sync: false
+      - key: ONEAI_API_KEY
+        sync: false
+      - key: INFERWAY_API_KEY
+        sync: false
       - key: MEIRCHAT_SYNC_GITHUB_TOKEN
         sync: false
       - key: MEIRCHAT_SYNC_GITHUB_REPO

@@ -15158,7 +15158,7 @@
     "slow_workers": true,
     "timeout_seconds": 120
   },
-  "ai_provider": "aihorde",
+  "ai_provider": "inferway",
   "groq_settings": {
     "api_key": "",
     "base_url": "https://api.groq.com/openai/v1",
@@ -15183,5 +15183,52 @@
     "timeout_seconds": 90
   },
   "favorite_collections": [],
-  "_chat_image_rule_migrated": true
+  "_chat_image_rule_migrated": true,
+  "nvidia_settings": {
+    "api_key": "",
+    "base_url": "https://integrate.api.nvidia.com/v1",
+    "selected_model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+    "auto_fallback": true,
+    "fallback_models": [
+      "nvidia/nemotron-3-ultra-550b-a55b",
+      "nvidia/nemotron-3.5-lightning-30b-a3b",
+      "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
+      "nvidia/nemotron-3.5-bolt-e4b"
+    ],
+    "max_context_length": 32768,
+    "max_tokens": 650,
+    "timeout_seconds": 60
+  },
+  "oneai_settings": {
+    "api_key": "",
+    "base_url": "https://api.oneaiapikey.com/v1",
+    "selected_model": "qwen4-35b-abliterated:free",
+    "auto_fallback": true,
+    "fallback_models": [
+      "qwen-qwen3.8-27b:free",
+      "nemotron-3.5-super-vl:free",
+      "nvidia-nemotron-3-ultra-550b-a55b-1:free",
+      "qwen3.8-27b-uncensored:free",
+      "laguna-xs-2.1:free"
+    ],
+    "max_context_length": 32768,
+    "max_tokens": 650,
+    "timeout_seconds": 60
+  },
+  "inferway_settings": {
+    "api_key": "",
+    "base_url": "https://api.inferway.ai/v1",
+    "selected_model": "qwen/qwen4-35b-a3b-uncensored",
+    "auto_fallback": true,
+    "fallback_models": [
+      "inferway/qwen3.8-27b-uncensored",
+      "deepseek/deepseek-v4.1-uncensored",
+      "z-ai/glm-5.3-flash-uncensored",
+      "qwen/qwen4-35b-a3b",
+      "openai/gpt-6-luna"
+    ],
+    "max_context_length": 32768,
+    "max_tokens": 650,
+    "timeout_seconds": 60
+  }
 }

@@ -9,18 +9,30 @@
     hordeSearch: "",
     groqSearch: "",
     orSearch: "",
+    nvidiaSearch: "",
+    oneaiSearch: "",
+    inferwaySearch: "",
     orFilter: "free",
     showOtherModels: false,
     showGroqOther: true,
+    showNvidiaOther: false,
+    showOneaiOther: false,
+    showInferwayOther: false,
     showHordeKey: false,
     showGroqKey: false,
     showOrKey: false,
+    showNvidiaKey: false,
+    showOneaiKey: false,
+    showInferwayKey: false,
     busy: false,
     toast: null,
     testResult: null,
     hordeTestResult: null,
     groqTestResult: null,
     orTestResult: null,
+    nvidiaTestResult: null,
+    oneaiTestResult: null,
+    inferwayTestResult: null,
     fetchedCatalogs: {},
     addingRule: false,
     editingRuleId: null
@@ -69,6 +81,18 @@
     return api("/__local_openrouter" + sub, method, body);
   }
 
+  function nvidiaApi(sub, method, body) {
+    return api("/__local_nvidia" + sub, method, body);
+  }
+
+  function oneaiApi(sub, method, body) {
+    return api("/__local_oneai" + sub, method, body);
+  }
+
+  function inferwayApi(sub, method, body) {
+    return api("/__local_inferway" + sub, method, body);
+  }
+
   function showToast(msg, kind) {
     state.toast = { message: msg, kind: kind || "info" };
     renderDrawerBody();
@@ -91,6 +115,36 @@
     var st = state.status;
     if (!st) return { dot: "offline", text: "Ba\u011flant\u0131", short: "..." };
     var prov = st.active_provider || "openrouter";
+    if (prov === "inferway") {
+      var iw = st.inferway || {};
+      var iwsel = iw.selected_model || "qwen/qwen4-35b-a3b-uncensored";
+      var iwshort = iwsel.indexOf("/") !== -1 ? iwsel.split("/").slice(-1)[0] : iwsel;
+      return {
+        dot: iw.connected ? "inferway" : "idle",
+        text: "Inferway \u00b7 " + iwshort,
+        short: "Inferway"
+      };
+    }
+    if (prov === "oneai") {
+      var oa = st.oneai || {};
+      var oasel = oa.selected_model || "qwen4-35b-abliterated:free";
+      var oashort = oasel.indexOf("/") !== -1 ? oasel.split("/").slice(-1)[0] : oasel;
+      return {
+        dot: oa.connected ? "oneai" : "idle",
+        text: "One AI \u00b7 " + oashort,
+        short: "One AI"
+      };
+    }
+    if (prov === "nvidia") {
+      var nv = st.nvidia || {};
+      var nvsel = nv.selected_model || "nvidia/nemotron-3.5-super-vl-120b-a12b";
+      var nvshort = nvsel.indexOf("/") !== -1 ? nvsel.split("/").slice(-1)[0] : nvsel;
+      return {
+        dot: nv.connected ? "nvidia" : "idle",
+        text: "NVIDIA \u00b7 " + nvshort,
+        short: "NVIDIA"
+      };
+    }
     if (prov === "openrouter") {
       var o = st.openrouter || {};
       var osel = o.selected_model || "nvidia/nemotron-3-ultra-550b-a55b:free";
@@ -150,7 +204,10 @@
     var map = {
       horde: prov === "aihorde" ? "horde" : "offline",
       groq: prov === "groq" ? "groq" : "offline",
-      openrouter: prov === "openrouter" ? "openrouter" : "offline"
+      openrouter: prov === "openrouter" ? "openrouter" : "offline",
+      nvidia: prov === "nvidia" ? "nvidia" : "offline",
+      oneai: prov === "oneai" ? "oneai" : "offline",
+      inferway: prov === "inferway" ? "inferway" : "offline"
     };
     Object.keys(map).forEach(function (k) {
       var el = bd.querySelector(".mc-lms-tab[data-tab=\"" + k + "\"] .mc-lms-dot");
@@ -190,7 +247,7 @@
         var pill = document.createElement("button");
         pill.id = "mc-lms-header-pill";
         pill.type = "button";
-        pill.title = "Ba\u011flant\u0131 Men\u00fcs\u00fc (AI Horde \u00b7 Console Groq \u00b7 OpenRouter)";
+        pill.title = "Ba\u011flant\u0131 Men\u00fcs\u00fc (AI Horde \u00b7 Console Groq \u00b7 OpenRouter \u00b7 NVIDIA \u00b7 One AI \u00b7 Inferway)";
         pill.innerHTML =
           "<span class=\"mc-lms-dot offline\"></span>" +
           "<span class=\"mc-lms-pill-text\">Ba\u011flant\u0131</span>";
@@ -216,19 +273,22 @@
       "      <div class=\"mc-lms-badge-logo\">AI</div>" +
       "      <div>" +
       "        <h2 class=\"mc-lms-title\">Ba\u011flant\u0131 Merkezi</h2>" +
-      "        <div class=\"mc-lms-sub\">AI Horde \u00b7 Console Groq \u00b7 OpenRouter (Tek Aktif Motor)</div>" +
+      "        <div class=\"mc-lms-sub\">AI Horde \u00b7 Console Groq \u00b7 OpenRouter \u00b7 NVIDIA \u00b7 One AI \u00b7 Inferway (Tek Aktif Motor)</div>" +
       "      </div>" +
       "    </div>" +
       "    <button type=\"button\" class=\"mc-lms-close\" id=\"mc-lms-close-btn\" aria-label=\"Kapat\">&times;</button>" +
       "  </div>" +
       "  <div class=\"mc-lms-prov-wrap\">" +
       "    <div class=\"mc-lms-prov-bar\" id=\"mc-lms-prov-bar\"></div>" +
-      "    <div class=\"mc-lms-prov-note\">Ayn\u0131 anda yaln\u0131zca 1 ba\u011flant\u0131 \u00e7al\u0131\u015f\u0131r; birini etkinle\u015ftirdi\u011finizde di\u011fer ikisi durdurulur.</div>" +
+      "    <div class=\"mc-lms-prov-note\">Ayn\u0131 anda yaln\u0131zca 1 ba\u011flant\u0131 \u00e7al\u0131\u015f\u0131r; birini etkinle\u015ftirdi\u011finizde di\u011fer be\u015fi durdurulur.</div>" +
       "  </div>" +
       "  <div class=\"mc-lms-tabs\" id=\"mc-lms-tabs\">" +
       "    <button type=\"button\" class=\"mc-lms-tab\" data-tab=\"horde\"><span class=\"mc-lms-dot offline\"></span>AI Horde</button>" +
       "    <button type=\"button\" class=\"mc-lms-tab\" data-tab=\"groq\"><span class=\"mc-lms-dot offline\"></span>Console Groq</button>" +
       "    <button type=\"button\" class=\"mc-lms-tab\" data-tab=\"openrouter\"><span class=\"mc-lms-dot offline\"></span>OpenRouter</button>" +
+      "    <button type=\"button\" class=\"mc-lms-tab\" data-tab=\"nvidia\"><span class=\"mc-lms-dot offline\"></span>NVIDIA</button>" +
+      "    <button type=\"button\" class=\"mc-lms-tab\" data-tab=\"oneai\"><span class=\"mc-lms-dot offline\"></span>One AI</button>" +
+      "    <button type=\"button\" class=\"mc-lms-tab\" data-tab=\"inferway\"><span class=\"mc-lms-dot offline\"></span>Inferway</button>" +
       "    <button type=\"button\" class=\"mc-lms-tab\" data-tab=\"settings\">\u00dcretim &amp; RP</button>" +
       "    <button type=\"button\" class=\"mc-lms-tab\" data-tab=\"logs\">G\u00fcnl\u00fck</button>" +
       "  </div>" +
@@ -267,6 +327,24 @@
         state.fetchedCatalogs.openrouter = true;
         refreshTargetCatalog("openrouter");
       }
+    } else if (tabName === "nvidia") {
+      var nvm = (state.status.nvidia && state.status.nvidia.models) || [];
+      if (nvm.length === 0 && !state.fetchedCatalogs.nvidia) {
+        state.fetchedCatalogs.nvidia = true;
+        refreshTargetCatalog("nvidia");
+      }
+    } else if (tabName === "oneai") {
+      var oam = (state.status.oneai && state.status.oneai.models) || [];
+      if (oam.length === 0 && !state.fetchedCatalogs.oneai) {
+        state.fetchedCatalogs.oneai = true;
+        refreshTargetCatalog("oneai");
+      }
+    } else if (tabName === "inferway") {
+      var iwm = (state.status.inferway && state.status.inferway.models) || [];
+      if (iwm.length === 0 && !state.fetchedCatalogs.inferway) {
+        state.fetchedCatalogs.inferway = true;
+        refreshTargetCatalog("inferway");
+      }
     }
   }
 
@@ -294,6 +372,9 @@
   function providerToTab(prov) {
     if (prov === "aihorde") return "horde";
     if (prov === "groq") return "groq";
+    if (prov === "nvidia") return "nvidia";
+    if (prov === "oneai") return "oneai";
+    if (prov === "inferway") return "inferway";
     return "openrouter";
   }
 
@@ -363,7 +444,7 @@
   }
 
   async function activateExclusiveProvider(provider, switchTab) {
-    var names = { aihorde: "AI Horde", groq: "Console Groq", openrouter: "OpenRouter" };
+    var names = { aihorde: "AI Horde", groq: "Console Groq", openrouter: "OpenRouter", nvidia: "NVIDIA", oneai: "One AI", inferway: "Inferway" };
     state.busy = true;
     showToast((names[provider] || provider) + " etkinle\u015ftiriliyor ve di\u011fer ba\u011flant\u0131lar durduruluyor...", "info");
     renderProviderBar();
@@ -402,6 +483,18 @@
       "<button type=\"button\" class=\"mc-lms-prov-btn" + (prov === "openrouter" ? " active-or" : "") + "\" id=\"mc-prov-or\"" + dis + ">" +
       "  <span class=\"mc-lms-prov-top\"><span class=\"mc-lms-dot " + (prov === "openrouter" ? "openrouter" : "offline") + "\"></span><span>OpenRouter</span></span>" +
       "  <span class=\"mc-lms-prov-state\">" + (prov === "openrouter" ? "\u00c7al\u0131\u015f\u0131yor" : "Durduruldu") + "</span>" +
+      "</button>" +
+      "<button type=\"button\" class=\"mc-lms-prov-btn" + (prov === "nvidia" ? " active-nvidia" : "") + "\" id=\"mc-prov-nvidia\"" + dis + ">" +
+      "  <span class=\"mc-lms-prov-top\"><span class=\"mc-lms-dot " + (prov === "nvidia" ? "nvidia" : "offline") + "\"></span><span>NVIDIA</span></span>" +
+      "  <span class=\"mc-lms-prov-state\">" + (prov === "nvidia" ? "\u00c7al\u0131\u015f\u0131yor" : "Durduruldu") + "</span>" +
+      "</button>" +
+      "<button type=\"button\" class=\"mc-lms-prov-btn" + (prov === "oneai" ? " active-oneai" : "") + "\" id=\"mc-prov-oneai\"" + dis + ">" +
+      "  <span class=\"mc-lms-prov-top\"><span class=\"mc-lms-dot " + (prov === "oneai" ? "oneai" : "offline") + "\"></span><span>One AI</span></span>" +
+      "  <span class=\"mc-lms-prov-state\">" + (prov === "oneai" ? "\u00c7al\u0131\u015f\u0131yor" : "Durduruldu") + "</span>" +
+      "</button>" +
+      "<button type=\"button\" class=\"mc-lms-prov-btn" + (prov === "inferway" ? " active-inferway" : "") + "\" id=\"mc-prov-inferway\"" + dis + ">" +
+      "  <span class=\"mc-lms-prov-top\"><span class=\"mc-lms-dot " + (prov === "inferway" ? "inferway" : "offline") + "\"></span><span>Inferway</span></span>" +
+      "  <span class=\"mc-lms-prov-state\">" + (prov === "inferway" ? "\u00c7al\u0131\u015f\u0131yor" : "Durduruldu") + "</span>" +
       "</button>";
 
     document.getElementById("mc-prov-horde").addEventListener("click", function () {
@@ -412,6 +505,15 @@
     });
     document.getElementById("mc-prov-or").addEventListener("click", function () {
       activateExclusiveProvider("openrouter", true);
+    });
+    document.getElementById("mc-prov-nvidia").addEventListener("click", function () {
+      activateExclusiveProvider("nvidia", true);
+    });
+    document.getElementById("mc-prov-oneai").addEventListener("click", function () {
+      activateExclusiveProvider("oneai", true);
+    });
+    document.getElementById("mc-prov-inferway").addEventListener("click", function () {
+      activateExclusiveProvider("inferway", true);
     });
   }
 
@@ -434,6 +536,12 @@
       renderGroqTab(body, st, toastHtml);
     } else if (state.tab === "openrouter") {
       renderOpenRouterTab(body, st, toastHtml);
+    } else if (state.tab === "nvidia") {
+      renderNvidiaTab(body, st, toastHtml);
+    } else if (state.tab === "oneai") {
+      renderOneAITab(body, st, toastHtml);
+    } else if (state.tab === "inferway") {
+      renderInferwayTab(body, st, toastHtml);
     } else if (state.tab === "settings") {
       renderSettingsTab(body, st, toastHtml);
     } else {
@@ -456,7 +564,7 @@
       "    <div class=\"mc-engine-banner-title\"><span class=\"mc-lms-dot " + (isActive ? "horde" : "offline") + "\"></span>" +
       (isActive ? "AI Horde \u00c7al\u0131\u015f\u0131yor (Aktif Motor)" : "AI Horde Durduruldu (Pasif)") + "</div>" +
       "    <div class=\"mc-engine-banner-sub\">" +
-      (isActive ? "Console Groq ve OpenRouter durduruldu." : "Etkinle\u015ftirildi\u011finde Console Groq ve OpenRouter otomatik durdurulur.") +
+      (isActive ? "Di\u011fer t\u00fcm motorlar durduruldu." : "Etkinle\u015ftirildi\u011finde di\u011fer t\u00fcm ba\u011flant\u0131lar otomatik durdurulur.") +
       "    </div>" +
       "  </div>" +
       (isActive
@@ -694,7 +802,7 @@
       "    <div class=\"mc-engine-banner-title\"><span class=\"mc-lms-dot " + (isActive ? "groq" : "offline") + "\"></span>" +
       (isActive ? "Console Groq \u00c7al\u0131\u015f\u0131yor (Aktif Motor)" : "Console Groq Durduruldu (Pasif)") + "</div>" +
       "    <div class=\"mc-engine-banner-sub\">" +
-      (isActive ? "AI Horde ve OpenRouter durduruldu." : "Etkinle\u015ftirildi\u011finde AI Horde ve OpenRouter otomatik durdurulur.") +
+      (isActive ? "Di\u011fer t\u00fcm motorlar durduruldu." : "Etkinle\u015ftirildi\u011finde di\u011fer t\u00fcm ba\u011flant\u0131lar otomatik durdurulur.") +
       "    </div>" +
       "  </div>" +
       (isActive
@@ -948,7 +1056,7 @@
       "    <div class=\"mc-engine-banner-title\"><span class=\"mc-lms-dot " + (isActive ? "openrouter" : "offline") + "\"></span>" +
       (isActive ? "OpenRouter \u00c7al\u0131\u015f\u0131yor (Aktif Motor)" : "OpenRouter Durduruldu (Pasif)") + "</div>" +
       "    <div class=\"mc-engine-banner-sub\">" +
-      (isActive ? "AI Horde ve Console Groq durduruldu." : "Etkinle\u015ftirildi\u011finde AI Horde ve Console Groq otomatik durdurulur.") +
+      (isActive ? "Di\u011fer t\u00fcm motorlar durduruldu." : "Etkinle\u015ftirildi\u011finde di\u011fer t\u00fcm ba\u011flant\u0131lar otomatik durdurulur.") +
       "    </div>" +
       "  </div>" +
       (isActive
@@ -1191,10 +1299,790 @@
     });
   }
 
+  /* ==================== MENU 2C: NVIDIA NIM ==================== */
+  function renderNvidiaTab(body, st, toastHtml) {
+    var nv = st.nvidia || {};
+    var nvs = nv.settings || {};
+    var sel = nv.selected_model || nvs.selected_model || "nvidia/nemotron-3.5-super-vl-120b-a12b";
+    var selSt = nv.selected_model_status || {};
+    var isActive = st.active_provider === "nvidia";
+
+    var banner =
+      "<div class=\"mc-engine-banner " + (isActive ? "running-nvidia" : "stopped") + "\">" +
+      "  <div>" +
+      "    <div class=\"mc-engine-banner-title\"><span class=\"mc-lms-dot " + (isActive ? "nvidia" : "offline") + "\"></span>" +
+      (isActive ? "NVIDIA \u00c7al\u0131\u015f\u0131yor (Aktif Motor)" : "NVIDIA Durduruldu (Pasif)") + "</div>" +
+      "    <div class=\"mc-engine-banner-sub\">" +
+      (isActive ? "Di\u011fer t\u00fcm motorlar durduruldu." : "Etkinle\u015ftirildi\u011finde di\u011fer t\u00fcm ba\u011flant\u0131lar otomatik durdurulur.") +
+      "    </div>" +
+      "  </div>" +
+      (isActive
+        ? "<span class=\"mc-lms-tag nvidia\">Aktif</span>"
+        : "<button type=\"button\" class=\"mc-lms-btn nvidia-btn\" id=\"nv-activate-only\"" + (state.busy ? " disabled" : "") + ">Etkinle\u015ftir</button>") +
+      "</div>";
+
+    var connBadge = nv.connected
+      ? "<span class=\"mc-lms-tag nvidia\">Ba\u011fl\u0131 \u00b7 " + esc(nv.chat_models_count || 0) + " LLM / " + esc(nv.total_models_count || 0) + " Toplam</span>"
+      : "<span class=\"mc-lms-tag amber\">" + esc(nv.last_error || "Yenile ile do\u011frula") + "</span>";
+
+    var selBadge = selSt && selSt.id
+      ? "<span class=\"mc-lms-tag " + (selSt.vision ? "purple" : "nvidia") + "\">" + esc(selSt.owned_by || "NVIDIA") + " \u00b7 " + esc(fmtCtx(selSt.context_window)) + " ctx" + (selSt.vision ? " \u00b7 Vision" : "") + "</span>"
+      : "<span class=\"mc-lms-tag\">Model ID</span>";
+
+    var testHtml = "";
+    if (state.nvidiaTestResult) {
+      var tr = state.nvidiaTestResult;
+      testHtml =
+        "<div class=\"mc-lms-toast show " + (tr.ok ? "ok" : "err") + "\" style=\"margin-top:10px;\">" +
+        (tr.ok
+          ? "<strong>NVIDIA Testi Ba\u015far\u0131l\u0131!</strong> (" +
+            esc(tr.model) + " \u00b7 " + esc(tr.latency_ms) + " ms" +
+            (tr.tokens_per_sec ? " \u00b7 " + esc(tr.tokens_per_sec) + " tok/s" : "") +
+            ")<br><em>" + esc(tr.reply) + "</em>"
+          : "<strong>NVIDIA Hatas\u0131:</strong> " + esc(tr.error)) +
+        "</div>";
+    }
+
+    var q = (state.nvidiaSearch || "").trim().toLowerCase();
+    var allNvModels = nv.models || [];
+    var nvModels = allNvModels.filter(function (m) {
+      if (!state.showNvidiaOther && !m.is_chat) return false;
+      if (!q) return true;
+      return (
+        (m.id || "").toLowerCase().indexOf(q) !== -1 ||
+        (m.name || "").toLowerCase().indexOf(q) !== -1 ||
+        (m.owned_by || "").toLowerCase().indexOf(q) !== -1 ||
+        (m.category || "").toLowerCase().indexOf(q) !== -1
+      );
+    });
+
+    var rowsHtml = nvModels
+      .map(function (m) {
+        var isSel = (m.id || "").toLowerCase() === sel.toLowerCase();
+        var tags = [];
+        if (m.is_chat) {
+          tags.push("<span class=\"mc-lms-tag nvidia\">Sohbet LLM</span>");
+        } else if (m.category === "embed") {
+          tags.push("<span class=\"mc-lms-tag\">Embed / Retrieval</span>");
+        } else if (m.category === "guard") {
+          tags.push("<span class=\"mc-lms-tag amber\">Guard / G\u00fcvenlik</span>");
+        } else {
+          tags.push("<span class=\"mc-lms-tag\">\u00d6zel</span>");
+        }
+        if (m.recommended) tags.push("<span class=\"mc-lms-tag green\">H\u0131zl\u0131 / \u00d6nerilen</span>");
+        if (m.vision) tags.push("<span class=\"mc-lms-tag purple\">Vision</span>");
+        if (m.owned_by) tags.push("<span class=\"mc-lms-tag\">" + esc(m.owned_by) + "</span>");
+        if (m.context_window) tags.push("<span class=\"mc-lms-tag blue\">" + esc(fmtCtx(m.context_window)) + " ctx</span>");
+
+        var actionBtn = m.is_chat
+          ? "<button type=\"button\" class=\"" + (isSel && isActive ? "mc-lms-btn success" : "mc-lms-btn nvidia-btn") + " mc-nv-pick\" data-model=\"" + esc(m.id) + "\"" +
+            (state.busy ? " disabled" : "") + ">" + (isSel && isActive ? "Aktif" : "Se\u00e7 & Etkinle\u015ftir") + "</button>"
+          : "<span class=\"mc-lms-tag\">Sohbet D\u0131\u015f\u0131</span>";
+
+        return (
+          "<div class=\"mc-lms-model-row" + (isSel ? " is-selected-nvidia" : "") + "\">" +
+          "  <div class=\"mc-lms-model-info\">" +
+          "    <div class=\"mc-lms-model-name\">" + esc(m.id) + "</div>" +
+          "    <div class=\"mc-lms-tags\">" + tags.join("") + "</div>" +
+          "  </div>" +
+          "  " + actionBtn +
+          "</div>"
+        );
+      })
+      .join("");
+
+    if (!rowsHtml) {
+      rowsHtml = "<div class=\"mc-lms-card\" style=\"color:#9ca3af;font-size:12.5px;\">NVIDIA model listesi y\u00fckleniyor veya e\u015fle\u015fme yok. Yenile butonuna bas\u0131n.</div>";
+    }
+
+    body.innerHTML =
+      toastHtml +
+      banner +
+      "<div class=\"mc-lms-card" + (isActive ? " nvidia-active-card" : "") + "\">" +
+      "  <div style=\"display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;\">" +
+      "    <div class=\"mc-lms-card-label\" style=\"margin:0;\">NVIDIA NIM API Yap\u0131land\u0131rmas\u0131</div>" +
+      "    " + connBadge +
+      "  </div>" +
+      "  <div class=\"mc-lms-field\">" +
+      "    <label>NVIDIA API Anahtar\u0131 (build.nvidia.com)</label>" +
+      "    <div class=\"mc-lms-key-row\">" +
+      "      <input type=\"" + (state.showNvidiaKey ? "text" : "password") + "\" class=\"mc-lms-input\" id=\"nv-apikey\" value=\"" + esc(nvs.api_key || "") + "\" placeholder=\"nvapi-...\">" +
+      "      <button type=\"button\" class=\"mc-lms-btn\" id=\"nv-toggle-key\">" + (state.showNvidiaKey ? "Gizle" : "G\u00f6ster") + "</button>" +
+      "    </div>" +
+      "  </div>" +
+      "  <div class=\"mc-lms-field\">" +
+      "    <label><span>Se\u00e7ili Model</span>" + selBadge + "</label>" +
+      "    <input type=\"text\" class=\"mc-lms-input\" id=\"nv-model\" value=\"" + esc(sel) + "\" placeholder=\"\u00d6rn: nvidia/nemotron-3.5-super-vl-120b-a12b\">" +
+      "    <div class=\"mc-lms-hint\">" +
+      (nv.last_used_model ? "Son yan\u0131t veren model: <strong>" + esc(nv.last_used_model) + "</strong>" : "Nemotron 3.5 Super VL 120B (Vision), Ultra 550B veya Lightning 30B se\u00e7ebilirsiniz.") +
+      "    </div>" +
+      "  </div>" +
+      "  <div class=\"mc-lms-grid2\">" +
+      "    <div class=\"mc-lms-field\">" +
+      "      <label>Ba\u011flam (Context)</label>" +
+      "      <select class=\"mc-lms-select\" id=\"nv-ctx\">" +
+      [8192, 16384, 32768, 65536, 131072, 262144]
+        .map(function (c) {
+          return "<option value=\"" + c + "\"" + (Number(nvs.max_context_length || 32768) === c ? " selected" : "") + ">" + c + " token</option>";
+        })
+        .join("") +
+      "      </select>" +
+      "    </div>" +
+      "    <div class=\"mc-lms-field\">" +
+      "      <label>Max Yan\u0131t (Token)</label>" +
+      "      <input type=\"number\" class=\"mc-lms-input\" id=\"nv-maxtok\" min=\"64\" max=\"8192\" value=\"" + esc(nvs.max_tokens || 650) + "\">" +
+      "    </div>" +
+      "  </div>" +
+      "  <label class=\"mc-lms-check\"><input type=\"checkbox\" id=\"nv-fallback\"" + (nvs.auto_fallback !== false ? " checked" : "") + "> <span>Se\u00e7ilen model me\u015fgul veya yan\u0131t vermiyorsa otomatik h\u0131zl\u0131 Nemotron yede\u011fine ge\u00e7</span></label>" +
+      "  <div style=\"display:flex;gap:8px;margin-top:8px;\">" +
+      "    <button type=\"button\" class=\"mc-lms-btn nvidia-btn\" id=\"nv-save-btn\" style=\"flex:1;\"" + (state.busy ? " disabled" : "") + ">Kaydet &amp; Etkinle\u015ftir</button>" +
+      "    <button type=\"button\" class=\"mc-lms-btn success\" id=\"nv-test-btn\"" + (state.busy ? " disabled" : "") + ">Canl\u0131 Test</button>" +
+      "    <button type=\"button\" class=\"mc-lms-btn\" id=\"nv-refresh-btn\"" + (state.busy ? " disabled" : "") + ">Yenile</button>" +
+      "  </div>" +
+      testHtml +
+      "</div>" +
+      "<input type=\"text\" class=\"mc-lms-search\" id=\"nv-search\" placeholder=\"NVIDIA modellerinde ara (nemotron, ultra, lightning, vision, laguna, mistral)...\" value=\"" + esc(state.nvidiaSearch) + "\">" +
+      "<div style=\"display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:12px;color:#a1a1aa;\">" +
+      "  <span>" + esc(nv.chat_models_count || 0) + " sohbet LLM \u00b7 Toplam " + esc(allNvModels.length) + " NVIDIA modeli</span>" +
+      "  <label style=\"display:flex;align-items:center;gap:5px;cursor:pointer;\">" +
+      "    <input type=\"checkbox\" id=\"nv-show-other\"" + (state.showNvidiaOther ? " checked" : "") + "> Embed / Guard / Di\u011fer" +
+      "  </label>" +
+      "</div>" +
+      "<div class=\"mc-lms-model-list\">" + rowsHtml + "</div>";
+
+    var actBtn = document.getElementById("nv-activate-only");
+    if (actBtn) {
+      actBtn.addEventListener("click", function () {
+        activateExclusiveProvider("nvidia", true);
+      });
+    }
+
+    document.getElementById("nv-toggle-key").addEventListener("click", function () {
+      state.showNvidiaKey = !state.showNvidiaKey;
+      renderDrawerBody();
+    });
+
+    var nvsEl = document.getElementById("nv-search");
+    if (nvsEl) {
+      nvsEl.addEventListener("input", function () {
+        state.nvidiaSearch = nvsEl.value;
+        var pos = nvsEl.selectionStart;
+        renderDrawerBody();
+        var nnvs = document.getElementById("nv-search");
+        if (nnvs) {
+          nnvs.focus();
+          try { nnvs.setSelectionRange(pos, pos); } catch (e) {}
+        }
+      });
+    }
+
+    var nvOtherCb = document.getElementById("nv-show-other");
+    if (nvOtherCb) {
+      nvOtherCb.addEventListener("change", function () {
+        state.showNvidiaOther = nvOtherCb.checked;
+        renderDrawerBody();
+      });
+    }
+
+    document.getElementById("nv-save-btn").addEventListener("click", async function () {
+      var patch = {
+        api_key: document.getElementById("nv-apikey").value.trim(),
+        selected_model: document.getElementById("nv-model").value.trim() || "nvidia/nemotron-3.5-super-vl-120b-a12b",
+        max_context_length: parseInt(document.getElementById("nv-ctx").value, 10) || 32768,
+        max_tokens: parseInt(document.getElementById("nv-maxtok").value, 10) || 650,
+        auto_fallback: document.getElementById("nv-fallback").checked,
+        activate_provider: true
+      };
+      state.busy = true;
+      showToast("NVIDIA kaydediliyor ve etkinle\u015ftiriliyor (di\u011ferleri durduruluyor)...", "info");
+      try {
+        await nvidiaApi("/settings", "POST", patch);
+        syncLocalInferenceStorage(null, "default");
+        showToast("NVIDIA etkinle\u015ftirildi (AI Horde, Groq & OpenRouter durduruldu). Model: " + patch.selected_model, "ok");
+      } catch (e) {
+        showToast("Kaydetme hatas\u0131: " + e.message, "err");
+      } finally {
+        state.busy = false;
+        await refreshStatus(false);
+      }
+    });
+
+    document.getElementById("nv-test-btn").addEventListener("click", async function () {
+      state.busy = true;
+      state.nvidiaTestResult = null;
+      showToast("NVIDIA canl\u0131 yan\u0131t testi g\u00f6nderiliyor...", "info");
+      renderDrawerBody();
+      try {
+        state.nvidiaTestResult = await nvidiaApi("/test", "POST", {});
+        clearToast();
+      } catch (e) {
+        state.nvidiaTestResult = { ok: false, error: e.message };
+      } finally {
+        state.busy = false;
+        await refreshStatus(false);
+      }
+    });
+
+    document.getElementById("nv-refresh-btn").addEventListener("click", async function () {
+      state.busy = true;
+      showToast("NVIDIA model listesi yenileniyor...", "info");
+      try {
+        await refreshTargetCatalog("nvidia");
+        showToast("NVIDIA modelleri g\u00fcncellendi.", "ok");
+      } catch (e) {
+        showToast(e.message, "err");
+      } finally {
+        state.busy = false;
+        renderAll();
+      }
+    });
+
+    body.querySelectorAll(".mc-nv-pick").forEach(function (btn) {
+      btn.addEventListener("click", async function () {
+        var mid = btn.getAttribute("data-model");
+        state.busy = true;
+        showToast("NVIDIA se\u00e7iliyor (" + mid + ") ve di\u011fer ba\u011flant\u0131lar durduruluyor...", "info");
+        try {
+          await nvidiaApi("/settings", "POST", { selected_model: mid, activate_provider: true });
+          syncLocalInferenceStorage(null, "default");
+          showToast(mid + " aktif! Di\u011fer motorlar durduruldu.", "ok");
+        } catch (e) {
+          showToast(e.message, "err");
+        } finally {
+          state.busy = false;
+          await refreshStatus(false);
+        }
+      });
+    });
+  }
+
+  /* ==================== MENU 2D: ONE AI API KEY ==================== */
+  function renderOneAITab(body, st, toastHtml) {
+    var oa = st.oneai || {};
+    var oas = oa.settings || {};
+    var ki = oa.key_info || {};
+    var sel = oa.selected_model || oas.selected_model || "qwen4-35b-abliterated:free";
+    var selSt = oa.selected_model_status || {};
+    var isActive = st.active_provider === "oneai";
+
+    var banner =
+      "<div class=\"mc-engine-banner " + (isActive ? "running-oneai" : "stopped") + "\">" +
+      "  <div>" +
+      "    <div class=\"mc-engine-banner-title\"><span class=\"mc-lms-dot " + (isActive ? "oneai" : "offline") + "\"></span>" +
+      (isActive ? "One AI \u00c7al\u0131\u015f\u0131yor (Aktif Motor)" : "One AI Durduruldu (Pasif)") + "</div>" +
+      "    <div class=\"mc-engine-banner-sub\">" +
+      (isActive ? "Di\u011fer t\u00fcm motorlar durduruldu." : "Etkinle\u015ftirildi\u011finde di\u011fer t\u00fcm ba\u011flant\u0131lar otomatik durdurulur.") +
+      "    </div>" +
+      "  </div>" +
+      (isActive
+        ? "<span class=\"mc-lms-tag oneai\">Aktif</span>"
+        : "<button type=\"button\" class=\"mc-lms-btn oneai-btn\" id=\"oa-activate-only\"" + (state.busy ? " disabled" : "") + ">Etkinle\u015ftir</button>") +
+      "</div>";
+
+    var bal = Number(ki.balance || 0);
+    var keyBadge = ki.valid
+      ? "<span class=\"mc-lms-tag oneai\">Ba\u011fl\u0131 \u00b7 Bakiye: $" + esc(bal.toFixed(2)) + " \u00b7 " + esc(oa.free_models_count || 0) + " \u00dccretsiz</span>"
+      : oa.connected
+        ? "<span class=\"mc-lms-tag oneai\">Ba\u011fl\u0131 \u00b7 " + esc(oa.chat_models_count || 0) + " LLM</span>"
+        : "<span class=\"mc-lms-tag amber\">" + esc(ki.error || oa.last_error || "Yenile ile do\u011frula") + "</span>";
+
+    var selBadge = selSt && selSt.id
+      ? "<span class=\"mc-lms-tag " + (selSt.uncensored ? "oneai" : (selSt.is_free ? "green" : "amber")) + "\">" +
+        (selSt.uncensored ? "Sans\u00fcrs\u00fcz \u00b7 " : "") +
+        (selSt.is_free ? "\u00dccretsiz" : "Kredili") +
+        " \u00b7 " + esc(fmtCtx(selSt.context_window)) + " ctx" +
+        (selSt.vision ? " \u00b7 Vision" : "") + "</span>"
+      : "<span class=\"mc-lms-tag\">Model ID</span>";
+
+    var testHtml = "";
+    if (state.oneaiTestResult) {
+      var tr = state.oneaiTestResult;
+      testHtml =
+        "<div class=\"mc-lms-toast show " + (tr.ok ? "ok" : "err") + "\" style=\"margin-top:10px;\">" +
+        (tr.ok
+          ? "<strong>One AI Testi Ba\u015far\u0131l\u0131!</strong> (" +
+            esc(tr.model) + " \u00b7 " + esc(tr.latency_ms) + " ms" +
+            (tr.tokens_per_sec ? " \u00b7 " + esc(tr.tokens_per_sec) + " tok/s" : "") +
+            ")<br><em>" + esc(tr.reply) + "</em>"
+          : "<strong>One AI Hatas\u0131:</strong> " + esc(tr.error)) +
+        "</div>";
+    }
+
+    var q = (state.oneaiSearch || "").trim().toLowerCase();
+    var allOaModels = oa.models || [];
+    var oaModels = allOaModels.filter(function (m) {
+      if (!state.showOneaiOther && !m.is_chat) return false;
+      if (!q) return true;
+      return (
+        (m.id || "").toLowerCase().indexOf(q) !== -1 ||
+        (m.name || "").toLowerCase().indexOf(q) !== -1 ||
+        (m.owned_by || "").toLowerCase().indexOf(q) !== -1 ||
+        (m.category || "").toLowerCase().indexOf(q) !== -1
+      );
+    });
+
+    var rowsHtml = oaModels
+      .map(function (m) {
+        var isSel = (m.id || "").toLowerCase() === sel.toLowerCase();
+        var tags = [];
+        if (m.uncensored) tags.push("<span class=\"mc-lms-tag oneai\">Sans\u00fcrs\u00fcz</span>");
+        if (m.is_chat) {
+          if (m.is_free) {
+            tags.push("<span class=\"mc-lms-tag green\">\u00dccretsiz (Free)</span>");
+          } else {
+            tags.push("<span class=\"mc-lms-tag amber\">Kredili / Auto</span>");
+          }
+        } else if (m.category === "tool") {
+          tags.push("<span class=\"mc-lms-tag\">Ara\u00e7 / Tool</span>");
+        } else if (m.category === "media") {
+          tags.push("<span class=\"mc-lms-tag purple\">Ses / TTS</span>");
+        } else {
+          tags.push("<span class=\"mc-lms-tag\">\u00d6zel</span>");
+        }
+        if (m.recommended) tags.push("<span class=\"mc-lms-tag cyan\">\u00d6nerilen</span>");
+        if (m.vision) tags.push("<span class=\"mc-lms-tag purple\">Vision</span>");
+        if (m.context_window) tags.push("<span class=\"mc-lms-tag blue\">" + esc(fmtCtx(m.context_window)) + " ctx</span>");
+
+        var actionBtn = m.is_chat
+          ? "<button type=\"button\" class=\"" + (isSel && isActive ? "mc-lms-btn success" : "mc-lms-btn oneai-btn") + " mc-oa-pick\" data-model=\"" + esc(m.id) + "\"" +
+            (state.busy ? " disabled" : "") + ">" + (isSel && isActive ? "Aktif" : "Se\u00e7 & Etkinle\u015ftir") + "</button>"
+          : "<span class=\"mc-lms-tag\">Sohbet D\u0131\u015f\u0131</span>";
+
+        return (
+          "<div class=\"mc-lms-model-row" + (isSel ? " is-selected-oneai" : "") + "\">" +
+          "  <div class=\"mc-lms-model-info\">" +
+          "    <div class=\"mc-lms-model-name\">" + esc(m.id) + "</div>" +
+          "    <div class=\"mc-lms-tags\">" + tags.join("") + "</div>" +
+          "  </div>" +
+          "  " + actionBtn +
+          "</div>"
+        );
+      })
+      .join("");
+
+    if (!rowsHtml) {
+      rowsHtml = "<div class=\"mc-lms-card\" style=\"color:#9ca3af;font-size:12.5px;\">One AI model listesi y\u00fckleniyor veya e\u015fle\u015fme yok. Yenile butonuna bas\u0131n.</div>";
+    }
+
+    body.innerHTML =
+      toastHtml +
+      banner +
+      "<div class=\"mc-lms-card" + (isActive ? " oneai-active-card" : "") + "\">" +
+      "  <div style=\"display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;\">" +
+      "    <div class=\"mc-lms-card-label\" style=\"margin:0;\">One AI API Key Yap\u0131land\u0131rmas\u0131</div>" +
+      "    " + keyBadge +
+      "  </div>" +
+      "  <div class=\"mc-lms-field\">" +
+      "    <label>One AI API Anahtar\u0131 (oneaiapikey.com)</label>" +
+      "    <div class=\"mc-lms-key-row\">" +
+      "      <input type=\"" + (state.showOneaiKey ? "text" : "password") + "\" class=\"mc-lms-input\" id=\"oa-apikey\" value=\"" + esc(oas.api_key || "") + "\" placeholder=\"sk-...\">" +
+      "      <button type=\"button\" class=\"mc-lms-btn\" id=\"oa-toggle-key\">" + (state.showOneaiKey ? "Gizle" : "G\u00f6ster") + "</button>" +
+      "    </div>" +
+      "  </div>" +
+      "  <div class=\"mc-lms-field\">" +
+      "    <label><span>Se\u00e7ili Model</span>" + selBadge + "</label>" +
+      "    <input type=\"text\" class=\"mc-lms-input\" id=\"oa-model\" value=\"" + esc(sel) + "\" placeholder=\"\u00d6rn: qwen4-35b-abliterated:free\">" +
+      "    <div class=\"mc-lms-hint\">" +
+      (oa.last_used_model ? "Son yan\u0131t veren model: <strong>" + esc(oa.last_used_model) + "</strong>" : "Sans\u00fcrs\u00fcz Qwen4 35B Abliterated, Qwen3.8 Uncensored veya Nemotron Super VL se\u00e7ebilirsiniz.") +
+      "    </div>" +
+      "  </div>" +
+      "  <div class=\"mc-lms-grid2\">" +
+      "    <div class=\"mc-lms-field\">" +
+      "      <label>Ba\u011flam (Context)</label>" +
+      "      <select class=\"mc-lms-select\" id=\"oa-ctx\">" +
+      [8192, 16384, 32768, 65536, 131072, 262144]
+        .map(function (c) {
+          return "<option value=\"" + c + "\"" + (Number(oas.max_context_length || 32768) === c ? " selected" : "") + ">" + c + " token</option>";
+        })
+        .join("") +
+      "      </select>" +
+      "    </div>" +
+      "    <div class=\"mc-lms-field\">" +
+      "      <label>Max Yan\u0131t (Token)</label>" +
+      "      <input type=\"number\" class=\"mc-lms-input\" id=\"oa-maxtok\" min=\"64\" max=\"8192\" value=\"" + esc(oas.max_tokens || 650) + "\">" +
+      "    </div>" +
+      "  </div>" +
+      "  <label class=\"mc-lms-check\"><input type=\"checkbox\" id=\"oa-fallback\"" + (oas.auto_fallback !== false ? " checked" : "") + "> <span>Se\u00e7ilen model me\u015fgul veya yan\u0131t vermiyorsa otomatik yedek \u00fccretsiz modele ge\u00e7</span></label>" +
+      "  <div style=\"display:flex;gap:8px;margin-top:8px;\">" +
+      "    <button type=\"button\" class=\"mc-lms-btn oneai-btn\" id=\"oa-save-btn\" style=\"flex:1;\"" + (state.busy ? " disabled" : "") + ">Kaydet &amp; Etkinle\u015ftir</button>" +
+      "    <button type=\"button\" class=\"mc-lms-btn success\" id=\"oa-test-btn\"" + (state.busy ? " disabled" : "") + ">Canl\u0131 Test</button>" +
+      "    <button type=\"button\" class=\"mc-lms-btn\" id=\"oa-refresh-btn\"" + (state.busy ? " disabled" : "") + ">Yenile</button>" +
+      "  </div>" +
+      testHtml +
+      "</div>" +
+      "<input type=\"text\" class=\"mc-lms-search\" id=\"oa-search\" placeholder=\"One AI modellerinde ara (qwen4, uncensored, abliterated, nemotron, deepseek, kimi, glm)...\" value=\"" + esc(state.oneaiSearch) + "\">" +
+      "<div style=\"display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:12px;color:#a1a1aa;\">" +
+      "  <span>" + esc(oa.free_models_count || 0) + " \u00fccretsiz / " + esc(oa.chat_models_count || 0) + " sohbet LLM \u00b7 Toplam " + esc(allOaModels.length) + "</span>" +
+      "  <label style=\"display:flex;align-items:center;gap:5px;cursor:pointer;\">" +
+      "    <input type=\"checkbox\" id=\"oa-show-other\"" + (state.showOneaiOther ? " checked" : "") + "> Ara\u00e7 &amp; TTS" +
+      "  </label>" +
+      "</div>" +
+      "<div class=\"mc-lms-model-list\">" + rowsHtml + "</div>";
+
+    var actBtn = document.getElementById("oa-activate-only");
+    if (actBtn) {
+      actBtn.addEventListener("click", function () {
+        activateExclusiveProvider("oneai", true);
+      });
+    }
+
+    document.getElementById("oa-toggle-key").addEventListener("click", function () {
+      state.showOneaiKey = !state.showOneaiKey;
+      renderDrawerBody();
+    });
+
+    var oasEl = document.getElementById("oa-search");
+    if (oasEl) {
+      oasEl.addEventListener("input", function () {
+        state.oneaiSearch = oasEl.value;
+        var pos = oasEl.selectionStart;
+        renderDrawerBody();
+        var noas = document.getElementById("oa-search");
+        if (noas) {
+          noas.focus();
+          try { noas.setSelectionRange(pos, pos); } catch (e) {}
+        }
+      });
+    }
+
+    var oaOtherCb = document.getElementById("oa-show-other");
+    if (oaOtherCb) {
+      oaOtherCb.addEventListener("change", function () {
+        state.showOneaiOther = oaOtherCb.checked;
+        renderDrawerBody();
+      });
+    }
+
+    document.getElementById("oa-save-btn").addEventListener("click", async function () {
+      var patch = {
+        api_key: document.getElementById("oa-apikey").value.trim(),
+        selected_model: document.getElementById("oa-model").value.trim() || "qwen4-35b-abliterated:free",
+        max_context_length: parseInt(document.getElementById("oa-ctx").value, 10) || 32768,
+        max_tokens: parseInt(document.getElementById("oa-maxtok").value, 10) || 650,
+        auto_fallback: document.getElementById("oa-fallback").checked,
+        activate_provider: true
+      };
+      state.busy = true;
+      showToast("One AI kaydediliyor ve etkinle\u015ftiriliyor (di\u011ferleri durduruluyor)...", "info");
+      try {
+        await oneaiApi("/settings", "POST", patch);
+        syncLocalInferenceStorage(null, "default");
+        showToast("One AI etkinle\u015ftirildi (di\u011fer t\u00fcm motorlar durduruldu). Model: " + patch.selected_model, "ok");
+      } catch (e) {
+        showToast("Kaydetme hatas\u0131: " + e.message, "err");
+      } finally {
+        state.busy = false;
+        await refreshStatus(false);
+      }
+    });
+
+    document.getElementById("oa-test-btn").addEventListener("click", async function () {
+      state.busy = true;
+      state.oneaiTestResult = null;
+      showToast("One AI canl\u0131 yan\u0131t testi g\u00f6nderiliyor...", "info");
+      renderDrawerBody();
+      try {
+        state.oneaiTestResult = await oneaiApi("/test", "POST", {});
+        clearToast();
+      } catch (e) {
+        state.oneaiTestResult = { ok: false, error: e.message };
+      } finally {
+        state.busy = false;
+        await refreshStatus(false);
+      }
+    });
+
+    document.getElementById("oa-refresh-btn").addEventListener("click", async function () {
+      state.busy = true;
+      showToast("One AI model listesi yenileniyor...", "info");
+      try {
+        await refreshTargetCatalog("oneai");
+        showToast("One AI modelleri g\u00fcncellendi.", "ok");
+      } catch (e) {
+        showToast(e.message, "err");
+      } finally {
+        state.busy = false;
+        renderAll();
+      }
+    });
+
+    body.querySelectorAll(".mc-oa-pick").forEach(function (btn) {
+      btn.addEventListener("click", async function () {
+        var mid = btn.getAttribute("data-model");
+        state.busy = true;
+        showToast("One AI se\u00e7iliyor (" + mid + ") ve di\u011fer ba\u011flant\u0131lar durduruluyor...", "info");
+        try {
+          await oneaiApi("/settings", "POST", { selected_model: mid, activate_provider: true });
+          syncLocalInferenceStorage(null, "default");
+          showToast(mid + " aktif! Di\u011fer motorlar durduruldu.", "ok");
+        } catch (e) {
+          showToast(e.message, "err");
+        } finally {
+          state.busy = false;
+          await refreshStatus(false);
+        }
+      });
+    });
+  }
+
+  /* ==================== MENU 2E: INFERWAY ==================== */
+  function renderInferwayTab(body, st, toastHtml) {
+    var iw = st.inferway || {};
+    var iws = iw.settings || {};
+    var sel = iw.selected_model || iws.selected_model || "qwen/qwen4-35b-a3b-uncensored";
+    var selSt = iw.selected_model_status || {};
+    var isActive = st.active_provider === "inferway";
+
+    var banner =
+      "<div class=\"mc-engine-banner " + (isActive ? "running-inferway" : "stopped") + "\">" +
+      "  <div>" +
+      "    <div class=\"mc-engine-banner-title\"><span class=\"mc-lms-dot " + (isActive ? "inferway" : "offline") + "\"></span>" +
+      (isActive ? "Inferway \u00c7al\u0131\u015f\u0131yor (Aktif Motor)" : "Inferway Durduruldu (Pasif)") + "</div>" +
+      "    <div class=\"mc-engine-banner-sub\">" +
+      (isActive ? "Di\u011fer t\u00fcm motorlar durduruldu." : "Etkinle\u015ftirildi\u011finde di\u011fer t\u00fcm ba\u011flant\u0131lar otomatik durdurulur.") +
+      "    </div>" +
+      "  </div>" +
+      (isActive
+        ? "<span class=\"mc-lms-tag inferway\">Aktif</span>"
+        : "<button type=\"button\" class=\"mc-lms-btn inferway-btn\" id=\"iw-activate-only\"" + (state.busy ? " disabled" : "") + ">Etkinle\u015ftir</button>") +
+      "</div>";
+
+    var connBadge = iw.connected
+      ? "<span class=\"mc-lms-tag inferway\">Ba\u011fl\u0131 \u00b7 " + esc(iw.chat_models_count || 0) + " LLM (" + esc(iw.uncensored_models_count || 0) + " Sans\u00fcrs\u00fcz)</span>"
+      : "<span class=\"mc-lms-tag amber\">" + esc(iw.last_error || "Yenile ile do\u011frula") + "</span>";
+
+    var selBadge = selSt && selSt.id
+      ? "<span class=\"mc-lms-tag " + (selSt.uncensored ? "inferway" : "blue") + "\">" +
+        (selSt.uncensored ? "Sans\u00fcrs\u00fcz \u00b7 " : "") +
+        esc(selSt.price_label || "") + " \u00b7 " + esc(fmtCtx(selSt.context_window)) + " ctx" +
+        (selSt.vision ? " \u00b7 Vision" : "") + "</span>"
+      : "<span class=\"mc-lms-tag\">Model ID</span>";
+
+    var testHtml = "";
+    if (state.inferwayTestResult) {
+      var tr = state.inferwayTestResult;
+      testHtml =
+        "<div class=\"mc-lms-toast show " + (tr.ok ? "ok" : "err") + "\" style=\"margin-top:10px;\">" +
+        (tr.ok
+          ? "<strong>Inferway Testi Ba\u015far\u0131l\u0131!</strong> (" +
+            esc(tr.model) + " \u00b7 " + esc(tr.latency_ms) + " ms" +
+            (tr.tokens_per_sec ? " \u00b7 " + esc(tr.tokens_per_sec) + " tok/s" : "") +
+            ")<br><em>" + esc(tr.reply) + "</em>"
+          : "<strong>Inferway Hatas\u0131:</strong> " + esc(tr.error)) +
+        "</div>";
+    }
+
+    var q = (state.inferwaySearch || "").trim().toLowerCase();
+    var allIwModels = iw.models || [];
+    var iwModels = allIwModels.filter(function (m) {
+      if (!state.showInferwayOther && !m.is_chat) return false;
+      if (!q) return true;
+      return (
+        (m.id || "").toLowerCase().indexOf(q) !== -1 ||
+        (m.name || "").toLowerCase().indexOf(q) !== -1 ||
+        (m.owned_by || "").toLowerCase().indexOf(q) !== -1
+      );
+    });
+
+    var rowsHtml = iwModels
+      .map(function (m) {
+        var isSel = (m.id || "").toLowerCase() === sel.toLowerCase();
+        var tags = [];
+        if (m.uncensored) tags.push("<span class=\"mc-lms-tag oneai\">Sans\u00fcrs\u00fcz</span>");
+        if (m.self_hosted) tags.push("<span class=\"mc-lms-tag inferway\">Self-Hosted</span>");
+        if (m.price_label) tags.push("<span class=\"mc-lms-tag green\">" + esc(m.price_label) + "</span>");
+        if (m.vision) tags.push("<span class=\"mc-lms-tag purple\">Vision</span>");
+        if (m.context_window) tags.push("<span class=\"mc-lms-tag blue\">" + esc(fmtCtx(m.context_window)) + " ctx</span>");
+
+        var actionBtn = m.is_chat
+          ? "<button type=\"button\" class=\"" + (isSel && isActive ? "mc-lms-btn success" : "mc-lms-btn inferway-btn") + " mc-iw-pick\" data-model=\"" + esc(m.id) + "\"" +
+            (state.busy ? " disabled" : "") + ">" + (isSel && isActive ? "Aktif" : "Se\u00e7 & Etkinle\u015ftir") + "</button>"
+          : "<span class=\"mc-lms-tag\">Sohbet D\u0131\u015f\u0131</span>";
+
+        return (
+          "<div class=\"mc-lms-model-row" + (isSel ? " is-selected-inferway" : "") + "\">" +
+          "  <div class=\"mc-lms-model-info\">" +
+          "    <div class=\"mc-lms-model-name\">" + esc(m.id) + "</div>" +
+          "    <div class=\"mc-lms-tags\">" + tags.join("") + "</div>" +
+          "  </div>" +
+          "  " + actionBtn +
+          "</div>"
+        );
+      })
+      .join("");
+
+    if (!rowsHtml) {
+      rowsHtml = "<div class=\"mc-lms-card\" style=\"color:#9ca3af;font-size:12.5px;\">Inferway model listesi y\u00fckleniyor veya e\u015fle\u015fme yok. Yenile butonuna bas\u0131n.</div>";
+    }
+
+    body.innerHTML =
+      toastHtml +
+      banner +
+      "<div class=\"mc-lms-card" + (isActive ? " inferway-active-card" : "") + "\">" +
+      "  <div style=\"display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;\">" +
+      "    <div class=\"mc-lms-card-label\" style=\"margin:0;\">Inferway API Yap\u0131land\u0131rmas\u0131</div>" +
+      "    " + connBadge +
+      "  </div>" +
+      "  <div class=\"mc-lms-field\">" +
+      "    <label>Inferway API Anahtar\u0131 (inferway.ai)</label>" +
+      "    <div class=\"mc-lms-key-row\">" +
+      "      <input type=\"" + (state.showInferwayKey ? "text" : "password") + "\" class=\"mc-lms-input\" id=\"iw-apikey\" value=\"" + esc(iws.api_key || "") + "\" placeholder=\"inferway_live_...\">" +
+      "      <button type=\"button\" class=\"mc-lms-btn\" id=\"iw-toggle-key\">" + (state.showInferwayKey ? "Gizle" : "G\u00f6ster") + "</button>" +
+      "    </div>" +
+      "  </div>" +
+      "  <div class=\"mc-lms-field\">" +
+      "    <label><span>Se\u00e7ili Model</span>" + selBadge + "</label>" +
+      "    <input type=\"text\" class=\"mc-lms-input\" id=\"iw-model\" value=\"" + esc(sel) + "\" placeholder=\"\u00d6rn: qwen/qwen4-35b-a3b-uncensored\">" +
+      "    <div class=\"mc-lms-hint\">" +
+      (iw.last_used_model ? "Son yan\u0131t veren model: <strong>" + esc(iw.last_used_model) + "</strong>" : "Qwen4 35B Uncensored, Qwen3.8 27B Uncensored, DeepSeek V4.1 Uncensored, GLM-5.3 veya Claude Fable se\u00e7ebilirsiniz.") +
+      "    </div>" +
+      "  </div>" +
+      "  <div class=\"mc-lms-grid2\">" +
+      "    <div class=\"mc-lms-field\">" +
+      "      <label>Ba\u011flam (Context)</label>" +
+      "      <select class=\"mc-lms-select\" id=\"iw-ctx\">" +
+      [8192, 16384, 32768, 65536, 131072, 262144, 1048576]
+        .map(function (c) {
+          return "<option value=\"" + c + "\"" + (Number(iws.max_context_length || 32768) === c ? " selected" : "") + ">" + c + " token</option>";
+        })
+        .join("") +
+      "      </select>" +
+      "    </div>" +
+      "    <div class=\"mc-lms-field\">" +
+      "      <label>Max Yan\u0131t (Token)</label>" +
+      "      <input type=\"number\" class=\"mc-lms-input\" id=\"iw-maxtok\" min=\"64\" max=\"8192\" value=\"" + esc(iws.max_tokens || 650) + "\">" +
+      "    </div>" +
+      "  </div>" +
+      "  <label class=\"mc-lms-check\"><input type=\"checkbox\" id=\"iw-fallback\"" + (iws.auto_fallback !== false ? " checked" : "") + "> <span>Se\u00e7ilen model me\u015fgul veya yan\u0131t vermiyorsa otomatik yedek sans\u00fcrs\u00fcz modele ge\u00e7</span></label>" +
+      "  <div style=\"display:flex;gap:8px;margin-top:8px;\">" +
+      "    <button type=\"button\" class=\"mc-lms-btn inferway-btn\" id=\"iw-save-btn\" style=\"flex:1;\"" + (state.busy ? " disabled" : "") + ">Kaydet &amp; Etkinle\u015ftir</button>" +
+      "    <button type=\"button\" class=\"mc-lms-btn success\" id=\"iw-test-btn\"" + (state.busy ? " disabled" : "") + ">Canl\u0131 Test</button>" +
+      "    <button type=\"button\" class=\"mc-lms-btn\" id=\"iw-refresh-btn\"" + (state.busy ? " disabled" : "") + ">Yenile</button>" +
+      "  </div>" +
+      testHtml +
+      "</div>" +
+      "<input type=\"text\" class=\"mc-lms-search\" id=\"iw-search\" placeholder=\"Inferway modellerinde ara (uncensored, qwen4, deepseek, claude, fable, glm, gpt-6, kimi)...\" value=\"" + esc(state.inferwaySearch) + "\">" +
+      "<div style=\"display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:12px;color:#a1a1aa;\">" +
+      "  <span>" + esc(iw.chat_models_count || 0) + " sohbet LLM \u00b7 Toplam " + esc(allIwModels.length) + " Inferway modeli</span>" +
+      "  <label style=\"display:flex;align-items:center;gap:5px;cursor:pointer;\">" +
+      "    <input type=\"checkbox\" id=\"iw-show-other\"" + (state.showInferwayOther ? " checked" : "") + "> Sistem modelleri" +
+      "  </label>" +
+      "</div>" +
+      "<div class=\"mc-lms-model-list\">" + rowsHtml + "</div>";
+
+    var actBtn = document.getElementById("iw-activate-only");
+    if (actBtn) {
+      actBtn.addEventListener("click", function () {
+        activateExclusiveProvider("inferway", true);
+      });
+    }
+
+    document.getElementById("iw-toggle-key").addEventListener("click", function () {
+      state.showInferwayKey = !state.showInferwayKey;
+      renderDrawerBody();
+    });
+
+    var iwsEl = document.getElementById("iw-search");
+    if (iwsEl) {
+      iwsEl.addEventListener("input", function () {
+        state.inferwaySearch = iwsEl.value;
+        var pos = iwsEl.selectionStart;
+        renderDrawerBody();
+        var niws = document.getElementById("iw-search");
+        if (niws) {
+          niws.focus();
+          try { niws.setSelectionRange(pos, pos); } catch (e) {}
+        }
+      });
+    }
+
+    var iwOtherCb = document.getElementById("iw-show-other");
+    if (iwOtherCb) {
+      iwOtherCb.addEventListener("change", function () {
+        state.showInferwayOther = iwOtherCb.checked;
+        renderDrawerBody();
+      });
+    }
+
+    document.getElementById("iw-save-btn").addEventListener("click", async function () {
+      var patch = {
+        api_key: document.getElementById("iw-apikey").value.trim(),
+        selected_model: document.getElementById("iw-model").value.trim() || "qwen/qwen4-35b-a3b-uncensored",
+        max_context_length: parseInt(document.getElementById("iw-ctx").value, 10) || 32768,
+        max_tokens: parseInt(document.getElementById("iw-maxtok").value, 10) || 650,
+        auto_fallback: document.getElementById("iw-fallback").checked,
+        activate_provider: true
+      };
+      state.busy = true;
+      showToast("Inferway kaydediliyor ve etkinle\u015ftiriliyor (di\u011ferleri durduruluyor)...", "info");
+      try {
+        await inferwayApi("/settings", "POST", patch);
+        syncLocalInferenceStorage(null, "default");
+        showToast("Inferway etkinle\u015ftirildi (di\u011fer t\u00fcm motorlar durduruldu). Model: " + patch.selected_model, "ok");
+      } catch (e) {
+        showToast("Kaydetme hatas\u0131: " + e.message, "err");
+      } finally {
+        state.busy = false;
+        await refreshStatus(false);
+      }
+    });
+
+    document.getElementById("iw-test-btn").addEventListener("click", async function () {
+      state.busy = true;
+      state.inferwayTestResult = null;
+      showToast("Inferway canl\u0131 yan\u0131t testi g\u00f6nderiliyor...", "info");
+      renderDrawerBody();
+      try {
+        state.inferwayTestResult = await inferwayApi("/test", "POST", {});
+        clearToast();
+      } catch (e) {
+        state.inferwayTestResult = { ok: false, error: e.message };
+      } finally {
+        state.busy = false;
+        await refreshStatus(false);
+      }
+    });
+
+    document.getElementById("iw-refresh-btn").addEventListener("click", async function () {
+      state.busy = true;
+      showToast("Inferway model listesi yenileniyor...", "info");
+      try {
+        await refreshTargetCatalog("inferway");
+        showToast("Inferway modelleri g\u00fcncellendi.", "ok");
+      } catch (e) {
+        showToast(e.message, "err");
+      } finally {
+        state.busy = false;
+        renderAll();
+      }
+    });
+
+    body.querySelectorAll(".mc-iw-pick").forEach(function (btn) {
+      btn.addEventListener("click", async function () {
+        var mid = btn.getAttribute("data-model");
+        state.busy = true;
+        showToast("Inferway se\u00e7iliyor (" + mid + ") ve di\u011fer ba\u011flant\u0131lar durduruluyor...", "info");
+        try {
+          await inferwayApi("/settings", "POST", { selected_model: mid, activate_provider: true });
+          syncLocalInferenceStorage(null, "default");
+          showToast(mid + " aktif! Di\u011fer motorlar durduruldu.", "ok");
+        } catch (e) {
+          showToast(e.message, "err");
+        } finally {
+          state.busy = false;
+          await refreshStatus(false);
+        }
+      });
+    });
+  }
+
   /* ==================== MENU 4: SIMPLIFIED PRODUCTION & RP + UNIVERSAL LLM RULES ==================== */
   function getActiveModelIdentifier(st) {
     if (!st) return "";
     var p = st.active_provider || "openrouter";
+    if (p === "inferway") return (st.inferway && st.inferway.selected_model) || "qwen/qwen4-35b-a3b-uncensored";
+    if (p === "oneai") return (st.oneai && st.oneai.selected_model) || "qwen4-35b-abliterated:free";
+    if (p === "nvidia") return (st.nvidia && st.nvidia.selected_model) || "nvidia/nemotron-3.5-super-vl-120b-a12b";
     if (p === "openrouter") return (st.openrouter && st.openrouter.selected_model) || "nvidia/nemotron-3-ultra-550b-a55b:free";
     if (p === "groq") return (st.groq && st.groq.selected_model) || "qwen/qwen3.8-27b";
     if (p === "aihorde") return (st.horde && st.horde.selected_model) || "Qwen/Qwen3.8-27B";
@@ -1207,6 +2095,9 @@
     if (!sc || scl === "all") return "<span class=\"mc-lms-tag blue\">T\u00fcm LLM\u0027ler</span>";
     if (scl === "groq") return "<span class=\"mc-lms-tag orange\">Console Groq</span>";
     if (scl === "openrouter" || scl === "or") return "<span class=\"mc-lms-tag cyan\">OpenRouter</span>";
+    if (scl === "nvidia" || scl === "nim") return "<span class=\"mc-lms-tag nvidia\">NVIDIA</span>";
+    if (scl === "oneai" || scl === "1ai") return "<span class=\"mc-lms-tag oneai\">One AI</span>";
+    if (scl === "inferway" || scl === "iw") return "<span class=\"mc-lms-tag inferway\">Inferway</span>";
     if (scl === "aihorde" || scl === "horde") return "<span class=\"mc-lms-tag purple\">AI Horde</span>";
     return "<span class=\"mc-lms-tag amber\">Model: " + esc(sc) + "</span>";
   }
@@ -1220,7 +2111,7 @@
       .map(function (r) {
         var isEd = state.editingRuleId === r.id;
         if (isEd) {
-          var knownScopes = ["all", "groq", "openrouter", "aihorde"];
+          var knownScopes = ["all", "groq", "openrouter", "nvidia", "oneai", "inferway", "aihorde"];
           if (curModel) knownScopes.push(curModel);
           var isCustomScope = knownScopes.indexOf(r.scope || "all") === -1;
           return (
@@ -1232,10 +2123,13 @@
             "  <div class=\"mc-lms-field\" style=\"margin-bottom:8px;\">" +
             "    <label>Hedef Motor / Model (Kapsam)</label>" +
             "    <select class=\"mc-lms-select\" id=\"ed-rule-scope\">" +
-            "      <option value=\"all\"" + ((r.scope || "all") === "all" ? " selected" : "") + ">T\u00fcm LLM\u0027ler (AI Horde + Groq + OpenRouter)</option>" +
+            "      <option value=\"all\"" + ((r.scope || "all") === "all" ? " selected" : "") + ">T\u00fcm LLM\u0027ler (T\u00fcm 6 Motor)</option>" +
             "      <option value=\"aihorde\"" + (r.scope === "aihorde" ? " selected" : "") + ">Yaln\u0131zca AI Horde</option>" +
             "      <option value=\"groq\"" + (r.scope === "groq" ? " selected" : "") + ">Yaln\u0131zca Console Groq</option>" +
             "      <option value=\"openrouter\"" + (r.scope === "openrouter" ? " selected" : "") + ">Yaln\u0131zca OpenRouter</option>" +
+            "      <option value=\"nvidia\"" + (r.scope === "nvidia" ? " selected" : "") + ">Yaln\u0131zca NVIDIA</option>" +
+            "      <option value=\"oneai\"" + (r.scope === "oneai" ? " selected" : "") + ">Yaln\u0131zca One AI</option>" +
+            "      <option value=\"inferway\"" + (r.scope === "inferway" ? " selected" : "") + ">Yaln\u0131zca Inferway</option>" +
             (curModel ? "      <option value=\"" + esc(curModel) + "\"" + (r.scope === curModel ? " selected" : "") + ">Aktif Model (" + esc(curModel) + ")</option>" : "") +
             "      <option value=\"__custom__\"" + (isCustomScope ? " selected" : "") + ">\u00d6zel Model Ad\u0131...</option>" +
             "    </select>" +
@@ -1281,10 +2175,13 @@
         "  <div class=\"mc-lms-field\" style=\"margin-bottom:8px;\">" +
         "    <label>Hangi LLM\u0027lerde Ge\u00e7erli Olsun?</label>" +
         "    <select class=\"mc-lms-select\" id=\"new-rule-scope\">" +
-        "      <option value=\"all\">T\u00fcm LLM\u0027ler (AI Horde + Groq + OpenRouter)</option>" +
+        "      <option value=\"all\">T\u00fcm LLM\u0027ler (T\u00fcm 6 Motor)</option>" +
         "      <option value=\"aihorde\">Yaln\u0131zca AI Horde</option>" +
         "      <option value=\"groq\">Yaln\u0131zca Console Groq</option>" +
         "      <option value=\"openrouter\">Yaln\u0131zca OpenRouter</option>" +
+        "      <option value=\"nvidia\">Yaln\u0131zca NVIDIA</option>" +
+        "      <option value=\"oneai\">Yaln\u0131zca One AI</option>" +
+        "      <option value=\"inferway\">Yaln\u0131zca Inferway</option>" +
         (curModel ? "      <option value=\"" + esc(curModel) + "\">Aktif Model (" + esc(curModel) + ")</option>" : "") +
         "      <option value=\"__custom__\">\u00d6zel Model Ad\u0131...</option>" +
         "    </select>" +
@@ -1386,7 +2283,7 @@
       "  <div class=\"mc-lms-card-label\">LLM Stil &amp; Duygu E\u011fitim Kal\u0131b\u0131 (Few-Shot)</div>" +
       "  <label class=\"mc-lms-check\"><input type=\"checkbox\" id=\"f-fewshot-en\"" + (s.rp_enable_few_shot !== false ? " checked" : "") + "> <span>Her LLM\u0027e a\u015fa\u011f\u0131daki \u00f6rnek T\u00fcrk\u00e7e anlat\u0131m ve * / \" kal\u0131b\u0131n\u0131 referans olarak \u00f6\u011fret</span></label>" +
       "  <textarea class=\"mc-lms-textarea\" id=\"f-fewshot-txt\" style=\"min-height:110px;font-size:12px;line-height:1.45;\">" + esc(s.rp_few_shot_example || "") + "</textarea>" +
-      "  <div class=\"mc-lms-hint\" style=\"margin-top:5px;\">Bu \u00f6rnek metin kopyalanmaz; AI Horde, Console Groq ve OpenRouter modellerinin hepsine ayn\u0131 3. ki\u015fi duygulu T\u00fcrk\u00e7e \u00fcslubu ve * / \" yerle\u015fimini \u00f6\u011fretir.</div>" +
+      "  <div class=\"mc-lms-hint\" style=\"margin-top:5px;\">Bu \u00f6rnek metin kopyalanmaz; t\u00fcm ba\u011fl\u0131 motorlardaki modellerin hepsine ayn\u0131 3. ki\u015fi duygulu T\u00fcrk\u00e7e \u00fcslubu ve * / \" yerle\u015fimini \u00f6\u011fretir.</div>" +
       "</div>" +
 
       /* CARD 4: COLLAPSIBLE ADVANCED SETTINGS (MEMORY, LOREBOOK, RULEBOOK, SAMPLING) */
@@ -1683,7 +2580,7 @@
   /* ==================== MENU 5: LIVE LOGS ==================== */
   function renderLogsTab(body, st, toastHtml) {
     var prov = st.active_provider || "openrouter";
-    var provNames = { aihorde: "AI Horde", groq: "Console Groq", openrouter: "OpenRouter" };
+    var provNames = { aihorde: "AI Horde", groq: "Console Groq", openrouter: "OpenRouter", nvidia: "NVIDIA", oneai: "One AI", inferway: "Inferway" };
     var curModel = getActiveModelIdentifier(st);
     var logs = (st.logs || []).slice().reverse();
     var logsHtml = logs.length
@@ -1726,7 +2623,7 @@
       "  </div>" +
       "</div>" +
       "<div class=\"mc-lms-card\">" +
-      "  <div class=\"mc-lms-card-label\">Canl\u0131 Sistem G\u00fcnl\u00fc\u011f\u00fc (AI Horde \u00b7 Console Groq \u00b7 OpenRouter)</div>" +
+      "  <div class=\"mc-lms-card-label\">Canl\u0131 Sistem G\u00fcnl\u00fc\u011f\u00fc (AI Horde \u00b7 Console Groq \u00b7 OpenRouter \u00b7 NVIDIA \u00b7 One AI \u00b7 Inferway)</div>" +
       "  <div class=\"mc-lms-logs\" style=\"max-height:360px;\">" + logsHtml + "</div>" +
       "</div>";
 

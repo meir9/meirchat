@@ -31,7 +31,10 @@ import lmstudio_bridge
 from aihorde_bridge import AIHordeBridge
 from cloud_sync import GitHubCloudSync
 from groq_bridge import GroqBridge
+from inferway_bridge import InferwayBridge
 from lmstudio_bridge import LMStudioBridge
+from nvidia_bridge import NvidiaBridge
+from oneai_bridge import OneAIBridge
 from openrouter_bridge import OpenRouterBridge
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -1988,9 +1991,15 @@ LMS_BRIDGE = LMStudioBridge(lambda: LOCAL_STORE, save_local_store, uploads_dir=U
 HORDE_BRIDGE = AIHordeBridge(lambda: LOCAL_STORE, save_local_store, log_fn=LMS_BRIDGE._log)
 GROQ_BRIDGE = GroqBridge(lambda: LOCAL_STORE, save_local_store, log_fn=LMS_BRIDGE._log)
 OPENROUTER_BRIDGE = OpenRouterBridge(lambda: LOCAL_STORE, save_local_store, log_fn=LMS_BRIDGE._log)
+NVIDIA_BRIDGE = NvidiaBridge(lambda: LOCAL_STORE, save_local_store, log_fn=LMS_BRIDGE._log)
+ONEAI_BRIDGE = OneAIBridge(lambda: LOCAL_STORE, save_local_store, log_fn=LMS_BRIDGE._log)
+INFERWAY_BRIDGE = InferwayBridge(lambda: LOCAL_STORE, save_local_store, log_fn=LMS_BRIDGE._log)
 LMS_BRIDGE.horde = HORDE_BRIDGE
 LMS_BRIDGE.groq = GROQ_BRIDGE
 LMS_BRIDGE.openrouter = OPENROUTER_BRIDGE
+LMS_BRIDGE.nvidia = NVIDIA_BRIDGE
+LMS_BRIDGE.oneai = ONEAI_BRIDGE
+LMS_BRIDGE.inferway = INFERWAY_BRIDGE
 CLOUD_SYNC._log_fn = LMS_BRIDGE._log
 
 
@@ -2856,8 +2865,8 @@ RUNTIME_SHIM = rb"""<meta name="apple-mobile-web-app-capable" content="yes">
   }
 })();
 </script>
-<link rel="stylesheet" href="/meirchat/lmstudio-ui.css?v=15">
-<script defer src="/meirchat/lmstudio-ui.js?v=15"></script>"""
+<link rel="stylesheet" href="/meirchat/lmstudio-ui.css?v=18">
+<script defer src="/meirchat/lmstudio-ui.js?v=18"></script>"""
 
 
 def run_typesense_search(search_req):
@@ -3356,6 +3365,99 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
             self.end_headers()
             return True
 
+        # Embedded Inferway API Management
+        if p.startswith("/__local_inferway"):
+            iwp = p[len("/__local_inferway"):] or "/"
+            if iwp == "/status":
+                self._send_json(INFERWAY_BRIDGE.get_status(force_refresh=False))
+                return True
+            if iwp == "/models/refresh":
+                self._send_json(INFERWAY_BRIDGE.get_status(force_refresh=True))
+                return True
+            if iwp == "/settings":
+                if method in ("POST", "PUT", "PATCH"):
+                    body = self._read_json(raw_body)
+                    saved = INFERWAY_BRIDGE.update_settings(body)
+                    act_res = None
+                    if body.get("activate_provider"):
+                        act_res = LMS_BRIDGE.activate_provider("inferway")
+                    self._send_json({
+                        "ok": True,
+                        "settings": saved,
+                        "activation": act_res,
+                        "status": INFERWAY_BRIDGE.get_status(force_refresh=True),
+                    })
+                    return True
+                self._send_json(INFERWAY_BRIDGE.get_settings())
+                return True
+            if iwp == "/test" and method == "POST":
+                self._send_json(INFERWAY_BRIDGE.test_connection())
+                return True
+            self._send_json({"error": "Unknown Inferway endpoint"}, 404)
+            return True
+
+        # Embedded One AI API Key Management
+        if p.startswith("/__local_oneai"):
+            oap = p[len("/__local_oneai"):] or "/"
+            if oap == "/status":
+                self._send_json(ONEAI_BRIDGE.get_status(force_refresh=False))
+                return True
+            if oap == "/models/refresh":
+                self._send_json(ONEAI_BRIDGE.get_status(force_refresh=True))
+                return True
+            if oap == "/settings":
+                if method in ("POST", "PUT", "PATCH"):
+                    body = self._read_json(raw_body)
+                    saved = ONEAI_BRIDGE.update_settings(body)
+                    act_res = None
+                    if body.get("activate_provider"):
+                        act_res = LMS_BRIDGE.activate_provider("oneai")
+                    self._send_json({
+                        "ok": True,
+                        "settings": saved,
+                        "activation": act_res,
+                        "status": ONEAI_BRIDGE.get_status(force_refresh=True),
+                    })
+                    return True
+                self._send_json(ONEAI_BRIDGE.get_settings())
+                return True
+            if oap == "/test" and method == "POST":
+                self._send_json(ONEAI_BRIDGE.test_connection())
+                return True
+            self._send_json({"error": "Unknown One AI endpoint"}, 404)
+            return True
+
+        # Embedded NVIDIA NIM API Management
+        if p.startswith("/__local_nvidia"):
+            nvp = p[len("/__local_nvidia"):] or "/"
+            if nvp == "/status":
+                self._send_json(NVIDIA_BRIDGE.get_status(force_refresh=False))
+                return True
+            if nvp == "/models/refresh":
+                self._send_json(NVIDIA_BRIDGE.get_status(force_refresh=True))
+                return True
+            if nvp == "/settings":
+                if method in ("POST", "PUT", "PATCH"):
+                    body = self._read_json(raw_body)
+                    saved = NVIDIA_BRIDGE.update_settings(body)
+                    act_res = None
+                    if body.get("activate_provider"):
+                        act_res = LMS_BRIDGE.activate_provider("nvidia")
+                    self._send_json({
+                        "ok": True,
+                        "settings": saved,
+                        "activation": act_res,
+                        "status": NVIDIA_BRIDGE.get_status(force_refresh=True),
+                    })
+                    return True
+                self._send_json(NVIDIA_BRIDGE.get_settings())
+                return True
+            if nvp == "/test" and method == "POST":
+                self._send_json(NVIDIA_BRIDGE.test_connection())
+                return True
+            self._send_json({"error": "Unknown NVIDIA endpoint"}, 404)
+            return True
+
         # Embedded OpenRouter API Management
         if p.startswith("/__local_openrouter"):
             orp = p[len("/__local_openrouter"):] or "/"
@@ -3449,7 +3551,7 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
             self._send_json({"error": "Unknown AI Horde endpoint"}, 404)
             return True
 
-        # Unified AI Engine Management API (AI Horde · Console Groq · OpenRouter; LM Studio removed)
+        # Unified AI Engine Management API (AI Horde · Console Groq · OpenRouter · NVIDIA · One AI · Inferway; LM Studio removed)
         if p.startswith("/__local_lms"):
             lms_path = p[len("/__local_lms"):] or "/"
             if lms_path == "/provider" and method == "POST":
@@ -3491,13 +3593,16 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 # Preserve existing non-empty API keys if imported backup has blank keys
                 old_keys = {
                     kb: str((LOCAL_STORE.get(kb) or {}).get("api_key") or "").strip()
-                    for kb in ("groq_settings", "openrouter_settings", "aihorde_settings")
+                    for kb in ("groq_settings", "openrouter_settings", "aihorde_settings", "nvidia_settings", "oneai_settings", "inferway_settings")
                 }
                 LOCAL_STORE.clear()
                 LOCAL_STORE.update(body)
                 for kb, ok_val in old_keys.items():
-                    if ok_val and isinstance(LOCAL_STORE.get(kb), dict) and not str(LOCAL_STORE[kb].get("api_key") or "").strip():
-                        LOCAL_STORE[kb]["api_key"] = ok_val
+                    if ok_val:
+                        if not isinstance(LOCAL_STORE.get(kb), dict):
+                            LOCAL_STORE[kb] = {}
+                        if not str(LOCAL_STORE[kb].get("api_key") or "").strip():
+                            LOCAL_STORE[kb]["api_key"] = ok_val
                 if isinstance(LOCAL_STORE.get("user_profile"), dict):
                     LOCAL_STORE["user_profile"]["permissions"] = list(ALL_USER_PERMISSIONS)
                     LOCAL_USER_PROFILE.update(LOCAL_STORE["user_profile"])
@@ -3507,7 +3612,7 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
             if lms_path == "/models/refresh":
                 body = self._read_json(raw_body) if method in ("POST", "PUT", "PATCH") else {}
                 target = str((body or {}).get("target") or "").strip().lower()
-                if target in ("aihorde", "groq", "openrouter"):
+                if target in ("aihorde", "groq", "openrouter", "nvidia", "oneai", "inferway"):
                     st_out = LMS_BRIDGE.get_models_and_status(force_refresh=False, refresh_target=target)
                 else:
                     st_out = LMS_BRIDGE.get_models_and_status(force_refresh=True)

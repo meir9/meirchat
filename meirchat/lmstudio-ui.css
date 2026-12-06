@@ -1,4 +1,4 @@
-/* Meirchat Connection Center UI (AI Horde · Console Groq · OpenRouter) */
+/* Meirchat Connection Center UI (AI Horde · Console Groq · OpenRouter · NVIDIA · One AI · Inferway) */
 #mc-lms-header-pill {
   display: inline-flex;
   align-items: center;
@@ -63,8 +63,20 @@
   background: #06b6d4;
   box-shadow: 0 0 8px rgba(6, 182, 212, 0.85);
 }
+.mc-lms-dot.nvidia {
+  background: #76b900;
+  box-shadow: 0 0 8px rgba(118, 185, 0, 0.88);
+}
+.mc-lms-dot.oneai {
+  background: #ec4899;
+  box-shadow: 0 0 8px rgba(236, 72, 153, 0.88);
+}
+.mc-lms-dot.inferway {
+  background: #3b82f6;
+  box-shadow: 0 0 8px rgba(59, 130, 246, 0.88);
+}
 
-/* 3-Way Exclusive Cloud API Provider Switcher (AI Horde · Console Groq · OpenRouter) */
+/* 6-Way Exclusive Cloud API Provider Switcher (AI Horde · Console Groq · OpenRouter · NVIDIA · One AI · Inferway) */
 .mc-lms-prov-wrap {
   padding: 10px 18px 9px;
   background: #14161e;
@@ -73,20 +85,20 @@
 .mc-lms-prov-bar {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
+  gap: 6px;
 }
 .mc-lms-prov-btn {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
-  padding: 8px 8px;
+  gap: 2px;
+  padding: 6px 6px;
   border-radius: 10px;
   border: 1px solid rgba(255, 255, 255, 0.11);
   background: #1a1d27;
   color: #a1a1aa;
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 700;
   cursor: pointer;
   transition: all 0.15s ease;
@@ -125,6 +137,21 @@
   border-color: rgba(34, 211, 238, 0.82);
   color: #ecfeff;
 }
+.mc-lms-prov-btn.active-nvidia {
+  background: linear-gradient(135deg, rgba(118, 185, 0, 0.28), rgba(77, 124, 15, 0.22));
+  border-color: rgba(132, 204, 22, 0.85);
+  color: #f7fee7;
+}
+.mc-lms-prov-btn.active-oneai {
+  background: linear-gradient(135deg, rgba(236, 72, 153, 0.3), rgba(190, 24, 93, 0.22));
+  border-color: rgba(244, 114, 182, 0.85);
+  color: #fdf2f8;
+}
+.mc-lms-prov-btn.active-inferway {
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.3), rgba(29, 78, 216, 0.22));
+  border-color: rgba(96, 165, 250, 0.85);
+  color: #eff6ff;
+}
 .mc-lms-prov-btn.active-lms {
   background: linear-gradient(135deg, rgba(16, 185, 129, 0.26), rgba(59, 130, 246, 0.18));
   border-color: rgba(16, 185, 129, 0.78);
@@ -161,6 +188,18 @@
   border-color: rgba(6, 182, 212, 0.58);
   background: rgba(6, 182, 212, 0.13);
 }
+.mc-engine-banner.running-nvidia {
+  border-color: rgba(118, 185, 0, 0.62);
+  background: rgba(118, 185, 0, 0.14);
+}
+.mc-engine-banner.running-oneai {
+  border-color: rgba(236, 72, 153, 0.62);
+  background: rgba(236, 72, 153, 0.14);
+}
+.mc-engine-banner.running-inferway {
+  border-color: rgba(59, 130, 246, 0.62);
+  background: rgba(59, 130, 246, 0.14);
+}
 .mc-engine-banner.running-lms {
   border-color: rgba(16, 185, 129, 0.55);
   background: rgba(16, 185, 129, 0.12);
@@ -194,6 +233,18 @@
 .mc-lms-tag.cyan {
   background: rgba(6, 182, 212, 0.22);
   color: #67e8f9;
+}
+.mc-lms-tag.nvidia {
+  background: rgba(118, 185, 0, 0.24);
+  color: #bef264;
+}
+.mc-lms-tag.oneai {
+  background: rgba(236, 72, 153, 0.24);
+  color: #f9a8d4;
+}
+.mc-lms-tag.inferway {
+  background: rgba(59, 130, 246, 0.24);
+  color: #93c5fd;
 }
 .mc-lms-tag.red {
   background: rgba(239, 68, 68, 0.2);
@@ -389,6 +440,30 @@
 .mc-lms-btn.or-btn:hover:not(:disabled) {
   background: #0e7490;
 }
+.mc-lms-btn.nvidia-btn {
+  background: #5c9100;
+  border-color: #76b900;
+  color: #fff;
+}
+.mc-lms-btn.nvidia-btn:hover:not(:disabled) {
+  background: #4b7700;
+}
+.mc-lms-btn.oneai-btn {
+  background: #db2777;
+  border-color: #ec4899;
+  color: #fff;
+}
+.mc-lms-btn.oneai-btn:hover:not(:disabled) {
+  background: #be185d;
+}
+.mc-lms-btn.inferway-btn {
+  background: #2563eb;
+  border-color: #3b82f6;
+  color: #fff;
+}
+.mc-lms-btn.inferway-btn:hover:not(:disabled) {
+  background: #1d4ed8;
+}
 .mc-lms-btn.success {
   background: #059669;
   border-color: #10b981;
@@ -441,6 +516,15 @@
 }
 .mc-lms-tab[data-tab="openrouter"].active {
   border-bottom-color: #06b6d4;
+}
+.mc-lms-tab[data-tab="nvidia"].active {
+  border-bottom-color: #76b900;
+}
+.mc-lms-tab[data-tab="oneai"].active {
+  border-bottom-color: #ec4899;
+}
+.mc-lms-tab[data-tab="inferway"].active {
+  border-bottom-color: #3b82f6;
 }
 .mc-lms-tab[data-tab="lmstudio"].active {
   border-bottom-color: #10b981;
@@ -506,9 +590,33 @@
   border-color: rgba(6, 182, 212, 0.48);
   background: linear-gradient(135deg, rgba(6, 182, 212, 0.09), rgba(24, 26, 34, 0.96));
 }
+.mc-lms-card.nvidia-active-card {
+  border-color: rgba(118, 185, 0, 0.52);
+  background: linear-gradient(135deg, rgba(118, 185, 0, 0.1), rgba(24, 26, 34, 0.96));
+}
+.mc-lms-card.oneai-active-card {
+  border-color: rgba(236, 72, 153, 0.52);
+  background: linear-gradient(135deg, rgba(236, 72, 153, 0.1), rgba(24, 26, 34, 0.96));
+}
+.mc-lms-card.inferway-active-card {
+  border-color: rgba(59, 130, 246, 0.52);
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.1), rgba(24, 26, 34, 0.96));
+}
 .mc-lms-model-row.is-selected-or {
   border-color: rgba(6, 182, 212, 0.62);
   background: rgba(6, 182, 212, 0.09);
+}
+.mc-lms-model-row.is-selected-nvidia {
+  border-color: rgba(118, 185, 0, 0.65);
+  background: rgba(118, 185, 0, 0.1);
+}
+.mc-lms-model-row.is-selected-oneai {
+  border-color: rgba(236, 72, 153, 0.65);
+  background: rgba(236, 72, 153, 0.1);
+}
+.mc-lms-model-row.is-selected-inferway {
+  border-color: rgba(59, 130, 246, 0.65);
+  background: rgba(59, 130, 246, 0.1);
 }
 .mc-or-filter-row {
   display: flex;
@@ -1076,10 +1184,12 @@
     padding: 8px 12px;
   }
   .mc-lms-prov-bar {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
     gap: 6px;
   }
   .mc-lms-prov-btn {
-    padding: 7px 4px;
+    padding: 6px 4px;
     font-size: 11px;
   }
   .mc-lms-tabs {

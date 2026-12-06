@@ -5,7 +5,7 @@ Why a separate branch (`meirchat-data`)?
 - Pushing data backups to `main` would trigger an infinite Render redeploy loop!
 - Pushing to `meirchat-data` NEVER triggers Render rebuilds while preserving 100% of
   conversations, memories, characters, personas, lorebooks, rulebooks, and uploaded images.
-- All API keys (`groq_settings.api_key`, `openrouter_settings.api_key`, `aihorde_settings.api_key`)
+- All API keys (`groq_settings.api_key`, `openrouter_settings.api_key`, `aihorde_settings.api_key`, `nvidia_settings.api_key`, `oneai_settings.api_key`, `inferway_settings.api_key`)
   are ALWAYS stripped before uploading to GitHub so GitHub Secret Scanning never blocks pushes
   and API keys are never exposed in Git history.
 """
@@ -23,7 +23,7 @@ import urllib.request
 def sanitize_store_for_cloud(store: dict) -> dict:
     """Return a deep copy of local_data.json with all API keys stripped."""
     out = copy.deepcopy(store if isinstance(store, dict) else {})
-    for key_bucket in ("groq_settings", "openrouter_settings", "aihorde_settings"):
+    for key_bucket in ("groq_settings", "openrouter_settings", "aihorde_settings", "nvidia_settings", "oneai_settings", "inferway_settings"):
         if isinstance(out.get(key_bucket), dict):
             out[key_bucket]["api_key"] = ""
     if isinstance(out.get("lmstudio_settings"), dict):
@@ -193,7 +193,7 @@ class GitHubCloudSync:
                             if os.path.isfile(self.data_file):
                                 try:
                                     local_old = json.load(open(self.data_file, encoding="utf-8"))
-                                    for kb in ("groq_settings", "openrouter_settings", "aihorde_settings"):
+                                    for kb in ("groq_settings", "openrouter_settings", "aihorde_settings", "nvidia_settings", "oneai_settings", "inferway_settings"):
                                         old_k = ((local_old.get(kb) or {}).get("api_key") or "").strip()
                                         rem_b = remote_store.setdefault(kb, {})
                                         if old_k and not (rem_b.get("api_key") or "").strip():
