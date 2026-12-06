@@ -15723,5 +15723,13 @@
     "max_context_length": 32768,
     "max_tokens": 650,
     "timeout_seconds": 60
+  },
+  "uncensored_settings": {
+    "api_key": "",
+    "base_url": "https://api.uncensoredllmapi.com/v1",
+    "selected_model": "uncensored",
+    "max_context_length": 32768,
+    "max_tokens": 650,
+    "timeout_seconds": 60
   }
 }

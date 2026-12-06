@@ -3,7 +3,7 @@
 > Automatically loaded by Antigravity Remote Agents and local sessions working on `meir9/meirchat`.
 
 ## 1. Project Overview
-**Meirchat** is a Turkish-first, self-hosted & cloud-deployed AI character roleplay web application that wraps the SpicyChat SPA frontend (`spicychat.ai/`) with a full Python backend (`server.py`), 7 integrated LLM/Vision providers, persistent memory/lorebook/rulebook systems, and a custom dark UI overlay (`meirchat/lmstudio-ui.js`, `meirchat/lmstudio-ui.css`).
+**Meirchat** is a Turkish-first, self-hosted & cloud-deployed AI character roleplay web application that wraps the SpicyChat SPA frontend (`spicychat.ai/`) with a full Python backend (`server.py`), 8 integrated LLM/Vision providers, persistent memory/lorebook/rulebook systems, and a custom dark UI overlay (`meirchat/lmstudio-ui.js`, `meirchat/lmstudio-ui.css`).
 
 - **GitHub Repository:** `meir9/meirchat` (private, `main` branch)
 - **Live Render Deployment:** `https://meirchat-hsbp.onrender.com/tr` (auto-deploys from `main` via `render.yaml`, start command `python -u server.py`, health check `/__local_health`)
@@ -17,7 +17,7 @@
 2. **NEVER call `.remove()` on React-managed DOM elements.** To hide SpicyChat UI elements, always use CSS `display: none !important` (and `el.style.setProperty("display", "none", "important")` in JS fallbacks) so React reconciliation never throws `NotFoundError`.
 3. **Keep `RUNTIME_SHIM` in `server.py` pure ASCII** (`rb"""..."""`).
 4. **NEVER hardcode or commit ANY API key, token, or password** in `.py`, `.js`, `.css`, `.md`, or `local_data.json`.
-   - On Render, secrets are supplied strictly via Environment Variables: `MEIRCHAT_PASSWORD`, `AIHORDE_API_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY`, `NVIDIA_API_KEY`, `ONEAI_API_KEY`, `INFERWAY_API_KEY`, `NEARAI_API_KEY`, `MEIRCHAT_SYNC_GITHUB_TOKEN`, `MEIRCHAT_SYNC_GITHUB_REPO`.
+   - On Render, secrets are supplied strictly via Environment Variables: `MEIRCHAT_PASSWORD`, `AIHORDE_API_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY`, `NVIDIA_API_KEY`, `ONEAI_API_KEY`, `INFERWAY_API_KEY`, `NEARAI_API_KEY`, `UNCENSOREDLLM_API_KEY`, `MEIRCHAT_SYNC_GITHUB_TOKEN`, `MEIRCHAT_SYNC_GITHUB_REPO`.
    - Before pushing to GitHub, confirm zero secrets exist in tracked files (`local_data.json` must have blank `""` for every `api_key`).
 5. **Always bump the asset cache-bust query parameter** (`?v=21` → `?v=22`, etc.) in `server.py` whenever editing `meirchat/lmstudio-ui.js` or `meirchat/lmstudio-ui.css` so desktop and iPhone Safari load fresh assets immediately.
 
@@ -25,9 +25,9 @@
 
 ## 3. Architecture & Key Files
 - **`server.py`**:
-  - Serves the SPA, `meirchat/` assets, user `uploads/`, self-unregistering `/sw.js`, Meirchat `/manifest.json`, and injects `RUNTIME_SHIM` (currently loading `lmstudio-ui.css?v=25` and `lmstudio-ui.js?v=25`).
+  - Serves the SPA, `meirchat/` assets, user `uploads/`, self-unregistering `/sw.js`, Meirchat `/manifest.json`, and injects `RUNTIME_SHIM` (currently loading `lmstudio-ui.css?v=26` and `lmstudio-ui.js?v=26`).
   - Emulates SpicyChat endpoints under `/__local_api/...` (characters, conversations, messages, personas, lorebooks, rulebooks, memories, chat image uploads).
-  - Exposes management endpoints: `/__local_lms/*` (status, settings, RP defaults reset, backup export/import/sync), plus per-provider endpoints `/__local_horde/*`, `/__local_groq/*`, `/__local_openrouter/*`, `/__local_nvidia/*`, `/__local_oneai/*`, `/__local_inferway/*`, `/__local_nearai/*`.
+  - Exposes management endpoints: `/__local_lms/*` (status, settings, RP defaults reset, backup export/import/sync), plus per-provider endpoints `/__local_horde/*`, `/__local_groq/*`, `/__local_openrouter/*`, `/__local_nvidia/*`, `/__local_oneai/*`, `/__local_inferway/*`, `/__local_nearai/*`, `/__local_uncensored/*`.
   - Optional 30-day cookie password gate when `MEIRCHAT_PASSWORD` is set.
 - **`lmstudio_bridge.py`**:
   - Unified 6-provider orchestrator (`LMStudioBridge`) and single source of truth for generation settings (`max_tokens`, `context_length` default `32768`, `temperature`, `top_p`, `top_k`, `repetition_penalty`, `history_window_messages`, etc.).
@@ -36,7 +36,7 @@
     - 8 directorial/strictness dropdowns: `rp_strictness` (`ironclad` | `strict` | `balanced`), `rp_content_mode`, `rp_pov`, `rp_formatting_mode`, `rp_narrative_style` (`cinematic_raw` | `literary_deep` | `dark_intense` | `natural_vivid`), `rp_emotion_depth` (`visceral` | `high` | `balanced` | `concise`), `rp_pacing` (`proactive` | `slow_burn` | `dynamic_fast`), `rp_dialogue_style` (`sharp_authentic` | `subtext_heavy` | `bold_direct`).
     - 5 mandatory lock toggles: `rp_depth0_lock`, `rp_anti_cliche`, `rp_show_dont_tell`, `rp_enforce_character_agency`, `rp_no_rushing`.
     - Mandatory custom directives (`custom_system_prompt`), few-shot style anchor, auto-memory, rolling summary, lorebook & rulebook live state updates, and chat image vision analysis.
-- **7 Integrated AI Provider Bridges:**
+- **8 Integrated AI Provider Bridges:**
   - `aihorde_bridge.py` — AI Horde (default: `Qwen/Qwen3.8-27B`)
   - `groq_bridge.py` — Console Groq (default: `qwen/qwen3.8-27b`)
   - `openrouter_bridge.py` — OpenRouter (default: `nvidia/nemotron-3-ultra-550b-a55b:free`)
@@ -44,6 +44,7 @@
   - `oneai_bridge.py` — One AI (`https://api.oneaiapikey.com/v1`, default: `qwen4-35b-abliterated:free`). **Important:** Free-tier `:free` models allow only 1 concurrent request per account (`self._req_lock` serializes calls) and require `reasoning_effort="none"` (do not send conflicting `chat_template_kwargs`).
   - `inferway_bridge.py` — Inferway (`https://api.inferway.ai/v1`, default: `qwen/qwen4-35b-a3b-uncensored`)
   - `nearai_bridge.py` — NEAR AI Cloud (`https://cloud-api.near.ai/v1`, default: `Qwen/Qwen3.8-27B-abliterated`)
+  - `uncensoredllm_bridge.py` — Uncensored LLM API (`https://api.uncensoredllmapi.com/v1`, default: `uncensored`, 100K ctx)
 - **`cloud_sync.py`**:
   - `GitHubCloudSync` + `sanitize_store_for_cloud()` — syncs `local_data.json` (with API keys stripped) and `uploads/` to the `meirchat-data` branch so Render free-tier restarts preserve all chats, characters, personas, memories, and uploads.
 - **`meirchat/lmstudio-ui.js` & `meirchat/lmstudio-ui.css`**:
@@ -55,7 +56,7 @@
 ---
 
 ## 4. Current Status (Latest Baseline)
-- **Asset Version:** `?v=25`
+- **Asset Version:** `?v=26`
 - **Completed & Deployed on `main`:**
   1. All 6 AI providers live & verified (RP + Vision).
   2. Unified 3-tab Connection & Generation Settings hub hooked into SpicyChat menus.
@@ -69,7 +70,7 @@
 ---
 
 ## 5. Verification Checklist Before Pushing to `main`
-1. `python -m py_compile server.py lmstudio_bridge.py cloud_sync.py aihorde_bridge.py groq_bridge.py openrouter_bridge.py nvidia_bridge.py oneai_bridge.py inferway_bridge.py nearai_bridge.py`
+1. `python -m py_compile server.py lmstudio_bridge.py cloud_sync.py aihorde_bridge.py groq_bridge.py openrouter_bridge.py nvidia_bridge.py oneai_bridge.py inferway_bridge.py nearai_bridge.py uncensoredllm_bridge.py`
 2. `node --check meirchat/lmstudio-ui.js` and verify every `getElementById("...")` matches an element `id` in the file.
 3. Confirm `?v=NN` is bumped in `server.py` if JS/CSS changed.
 4. Scan tracked files to confirm **0 API keys** (`gsk_`, `sk-or-v1-`, `nvapi-`, `inferway_live_`, `sk-...`) appear anywhere.
