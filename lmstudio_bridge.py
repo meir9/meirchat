@@ -101,7 +101,7 @@ DEFAULT_LMS_SETTINGS = {
     "history_window_messages": 32,
     "custom_system_prompt": "",
     "timeout_seconds": 180,
-    # Universal RP & LLM Training Rules (applies to AI Horde, Console Groq, OpenRouter, NVIDIA, One AI, and Inferway)
+    # Universal RP & LLM Training Rules (applies to AI Horde, Console Groq, OpenRouter, NVIDIA, and One AI)
     "rp_pov": "3rd_person",
     "rp_content_mode": "uncensored_nsfw",
     "rp_emotion_depth": "visceral",
@@ -347,21 +347,12 @@ class LMStudioBridge:
         self.openrouter = None
         self.nvidia = None
         self.oneai = None
-        self.inferway = None
-        self.nearai = None
-        self.uncensored = None
         self.lms_exe = None
-        self._log("Meirchat AI Motoru baslatildi (AI Horde · Console Groq · OpenRouter · NVIDIA · One AI · Inferway · NEAR AI · Uncensored)")
+        self._log("Meirchat AI Motoru baslatildi (AI Horde · Console Groq · OpenRouter · NVIDIA · One AI)")
 
     def get_active_provider(self) -> str:
         store = self._get_store()
         prov = str(store.get("ai_provider") or "").lower()
-        if prov == "uncensored" and self.uncensored is not None:
-            return "uncensored"
-        if prov == "nearai" and self.nearai is not None:
-            return "nearai"
-        if prov == "inferway" and self.inferway is not None:
-            return "inferway"
         if prov == "oneai" and self.oneai is not None:
             return "oneai"
         if prov == "nvidia" and self.nvidia is not None:
@@ -372,35 +363,23 @@ class LMStudioBridge:
             return "groq"
         if prov == "aihorde" and self.horde is not None:
             return "aihorde"
+        if self.oneai is not None:
+            return "oneai"
         if self.openrouter is not None:
             return "openrouter"
         if self.groq is not None:
             return "groq"
         if self.nvidia is not None:
             return "nvidia"
-        if self.oneai is not None:
-            return "oneai"
-        if self.inferway is not None:
-            return "inferway"
-        if self.nearai is not None:
-            return "nearai"
-        if self.uncensored is not None:
-            return "uncensored"
         return "aihorde"
 
     def _stop_lmstudio_if_running(self) -> bool:
         return False
 
     def activate_provider(self, provider: str, auto_start_lms: bool = False) -> dict:
-        """Strictly activate ONE cloud API provider among all 8 providers and stop the others."""
+        """Strictly activate ONE free cloud API provider among ('aihorde', 'groq', 'openrouter', 'nvidia', 'oneai') and stop the others."""
         raw = str(provider or "").strip().lower()
-        if raw in ("uncensored", "uncensoredllm", "uncensored_llm", "uncensoredllmapi", "ul"):
-            prov = "uncensored" if self.uncensored is not None else "openrouter"
-        elif raw in ("nearai", "near_ai", "near-ai", "near"):
-            prov = "nearai" if self.nearai is not None else "openrouter"
-        elif raw in ("inferway", "inferway_ai", "inferway-ai", "iw"):
-            prov = "inferway" if self.inferway is not None else "openrouter"
-        elif raw in ("oneai", "one_ai", "one-ai", "oneaiapikey", "1ai"):
+        if raw in ("oneai", "one_ai", "one-ai", "oneaiapikey", "1ai"):
             prov = "oneai" if self.oneai is not None else "openrouter"
         elif raw in ("nvidia", "nvidia_nim", "nvidia-nim", "nim", "nv"):
             prov = "nvidia" if self.nvidia is not None else "openrouter"
@@ -433,28 +412,10 @@ class LMStudioBridge:
             stopped_names.append("NVIDIA")
         if prov != "oneai":
             stopped_names.append("One AI")
-        if prov != "inferway":
-            stopped_names.append("Inferway")
-        if prov != "nearai":
-            stopped_names.append("NEAR AI")
-        if prov != "uncensored":
-            stopped_names.append("Uncensored")
 
         # Warm the newly activated provider's model catalog if empty
         try:
-            if prov == "uncensored" and self.uncensored is not None:
-                st_ul = self.uncensored.get_status(force_refresh=False, cached_only=True)
-                if not st_ul.get("models"):
-                    self.uncensored.fetch_models(force=True)
-            elif prov == "nearai" and self.nearai is not None:
-                st_na = self.nearai.get_status(force_refresh=False, cached_only=True)
-                if not st_na.get("models"):
-                    self.nearai.fetch_models(force=True)
-            elif prov == "inferway" and self.inferway is not None:
-                st_iw = self.inferway.get_status(force_refresh=False, cached_only=True)
-                if not st_iw.get("models"):
-                    self.inferway.fetch_models(force=True)
-            elif prov == "oneai" and self.oneai is not None:
+            if prov == "oneai" and self.oneai is not None:
                 st_oa = self.oneai.get_status(force_refresh=False, cached_only=True)
                 if not st_oa.get("models"):
                     self.oneai.get_status(force_refresh=True)
@@ -483,9 +444,6 @@ class LMStudioBridge:
             "openrouter": "OpenRouter",
             "nvidia": "NVIDIA",
             "oneai": "One AI",
-            "inferway": "Inferway",
-            "nearai": "NEAR AI",
-            "uncensored": "Uncensored",
         }
         msg = f"{labels[prov]} etkinlestirildi. Diger motorlar durduruldu ({', '.join(stopped_names)})."
         self._log(msg)
@@ -524,13 +482,7 @@ class LMStudioBridge:
                     store["ai_provider"] = active
                     self._save_store()
                 self._log(f"Baslangic motoru kontrol ediliyor: {active}")
-                if active == "uncensored" and self.uncensored is not None:
-                    self.uncensored.get_status(force_refresh=True)
-                elif active == "nearai" and self.nearai is not None:
-                    self.nearai.get_status(force_refresh=True)
-                elif active == "inferway" and self.inferway is not None:
-                    self.inferway.get_status(force_refresh=True)
-                elif active == "oneai" and self.oneai is not None:
+                if active == "oneai" and self.oneai is not None:
                     self.oneai.get_status(force_refresh=True)
                 elif active == "nvidia" and self.nvidia is not None:
                     self.nvidia.get_status(force_refresh=True)
@@ -713,9 +665,6 @@ class LMStudioBridge:
                 ("openrouter_settings", 1048576),
                 ("nvidia_settings", 262144),
                 ("oneai_settings", 262144),
-                ("inferway_settings", 1048576),
-                ("nearai_settings", 1048576),
-                ("uncensored_settings", 100000),
             ):
                 if isinstance(store.get(kb), dict):
                     if "max_tokens" in patch:
@@ -885,33 +834,6 @@ class LMStudioBridge:
             except Exception as exc:
                 oneai_status = {"connected": False, "error": str(exc), "models": [], "settings": self.oneai.get_settings()}
 
-        inferway_status = None
-        if self.inferway is not None:
-            try:
-                iw_force = bool(force_refresh or refresh_target == "inferway")
-                iw_cached_only = (active_prov != "inferway") and not iw_force
-                inferway_status = self.inferway.get_status(force_refresh=iw_force, cached_only=iw_cached_only)
-            except Exception as exc:
-                inferway_status = {"connected": False, "error": str(exc), "models": [], "settings": self.inferway.get_settings()}
-
-        nearai_status = None
-        if self.nearai is not None:
-            try:
-                na_force = bool(force_refresh or refresh_target == "nearai")
-                na_cached_only = (active_prov != "nearai") and not na_force
-                nearai_status = self.nearai.get_status(force_refresh=na_force, cached_only=na_cached_only)
-            except Exception as exc:
-                nearai_status = {"connected": False, "error": str(exc), "models": [], "settings": self.nearai.get_settings()}
-
-        uncensored_status = None
-        if self.uncensored is not None:
-            try:
-                ul_force = bool(force_refresh or refresh_target == "uncensored")
-                ul_cached_only = (active_prov != "uncensored") and not ul_force
-                uncensored_status = self.uncensored.get_status(force_refresh=ul_force, cached_only=ul_cached_only)
-            except Exception as exc:
-                uncensored_status = {"connected": False, "error": str(exc), "models": [], "settings": self.uncensored.get_settings()}
-
         provider_states = {
             "aihorde": {
                 "active": active_prov == "aihorde",
@@ -938,21 +860,6 @@ class LMStudioBridge:
                 "running": active_prov == "oneai",
                 "label": "Calisiyor" if active_prov == "oneai" else "Durduruldu",
             },
-            "inferway": {
-                "active": active_prov == "inferway",
-                "running": active_prov == "inferway",
-                "label": "Calisiyor" if active_prov == "inferway" else "Durduruldu",
-            },
-            "nearai": {
-                "active": active_prov == "nearai",
-                "running": active_prov == "nearai",
-                "label": "Calisiyor" if active_prov == "nearai" else "Durduruldu",
-            },
-            "uncensored": {
-                "active": active_prov == "uncensored",
-                "running": active_prov == "uncensored",
-                "label": "Calisiyor" if active_prov == "uncensored" else "Durduruldu",
-            },
         }
 
         return {
@@ -964,9 +871,6 @@ class LMStudioBridge:
             "openrouter": openrouter_status,
             "nvidia": nvidia_status,
             "oneai": oneai_status,
-            "inferway": inferway_status,
-            "nearai": nearai_status,
-            "uncensored": uncensored_status,
             "last_error": last_err,
             "logs": logs_copy,
         }
@@ -975,34 +879,13 @@ class LMStudioBridge:
         """Build SpicyChat/Meirchat APP_SETTINGS.inferenceModels ONLY from the currently active cloud provider."""
         status = self.get_models_and_status(force_refresh=False)
         active_prov = status.get("active_provider") or "openrouter"
-        uncensored_st = status.get("uncensored") or {}
-        nearai_st = status.get("nearai") or {}
-        inferway_st = status.get("inferway") or {}
         oneai_st = status.get("oneai") or {}
         nvidia_st = status.get("nvidia") or {}
         openrouter_st = status.get("openrouter") or {}
         groq_st = status.get("groq") or {}
         horde_st = status.get("horde") or {}
 
-        if active_prov == "uncensored" and uncensored_st:
-            ul_sel = uncensored_st.get("selected_model") or "uncensored"
-            def_name = f"Uncensored LLM ({ul_sel[:30]})"
-            def_desc = f"Aktif Uncensored LLM API modeli kullanilir ({ul_sel})."
-            def_tag = "Uncensored"
-            def_ctx = int((uncensored_st.get("settings") or {}).get("max_context_length") or 32768)
-        elif active_prov == "nearai" and nearai_st:
-            na_sel = nearai_st.get("selected_model") or "Qwen/Qwen3.8-27B-abliterated"
-            def_name = f"NEAR AI ({na_sel[:34]})"
-            def_desc = f"Aktif NEAR AI modeli kullanilir ({na_sel})."
-            def_tag = "NEAR AI"
-            def_ctx = int((nearai_st.get("settings") or {}).get("max_context_length") or 32768)
-        elif active_prov == "inferway" and inferway_st:
-            iw_sel = inferway_st.get("selected_model") or "qwen/qwen4-35b-a3b-uncensored"
-            def_name = f"Inferway ({iw_sel[:34]})"
-            def_desc = f"Aktif Inferway modeli kullanilir ({iw_sel})."
-            def_tag = "Inferway"
-            def_ctx = int((inferway_st.get("settings") or {}).get("max_context_length") or 32768)
-        elif active_prov == "oneai" and oneai_st:
+        if active_prov == "oneai" and oneai_st:
             oa_sel = oneai_st.get("selected_model") or "qwen4-35b-abliterated:free"
             def_name = f"One AI ({oa_sel[:34]})"
             def_desc = f"Aktif One AI modeli kullanilir ({oa_sel})."
@@ -1049,79 +932,18 @@ class LMStudioBridge:
         ]
 
         # Mutual exclusion: expose ONLY the active provider's models in the chat selector
-        if active_prov == "uncensored" and uncensored_st and isinstance(uncensored_st.get("models"), list):
-            for um in uncensored_st["models"]:
-                uid = um.get("id") or ""
-                if not uid:
-                    continue
-                u_ctx = int(um.get("context_window") or 100000)
-                out.append({
-                    "id": f"uncensored::{uid}",
-                    "name": um.get("name") or uid,
-                    "description": f"Uncensored LLM · {um.get('price_label', '$0.15/$0.50 /1M')} · {_fmt_ctx(u_ctx)} ctx",
-                    "tag": "Uncensored",
-                    "level": "free",
-                    "highlight": True,
-                    "isDefault": False,
-                    "isEnabled": True,
-                    "tokens": str(min(u_ctx, 32768)),
-                    "contextLength": u_ctx,
-                })
-            return out
-        if active_prov == "nearai" and nearai_st and isinstance(nearai_st.get("models"), list):
-            chat_na = [m for m in nearai_st["models"] if m.get("is_chat")]
-            for idx_n, nm in enumerate(chat_na):
-                nid = nm.get("id") or ""
-                if not nid:
-                    continue
-                n_ctx = int(nm.get("context_window") or 131072)
-                tag_n = "Uncensored" if nm.get("uncensored") else "NEAR AI"
-                out.append({
-                    "id": f"nearai::{nid}",
-                    "name": nm.get("name") or nid,
-                    "description": f"NEAR AI · {nm.get('price_label', '')} · {_fmt_ctx(n_ctx)} ctx" + (" · Vision" if nm.get("vision") else ""),
-                    "tag": tag_n,
-                    "level": "free",
-                    "highlight": bool(nm.get("recommended") or nm.get("uncensored") or idx_n < 6),
-                    "isDefault": False,
-                    "isEnabled": True,
-                    "tokens": str(min(n_ctx, 32768)),
-                    "contextLength": n_ctx,
-                })
-            return out
-        if active_prov == "inferway" and inferway_st and isinstance(inferway_st.get("models"), list):
-            chat_iw = [m for m in inferway_st["models"] if m.get("is_chat")]
-            for idx_i, im in enumerate(chat_iw):
-                iid = im.get("id") or ""
-                if not iid:
-                    continue
-                i_ctx = int(im.get("context_window") or 131072)
-                tag_i = "Uncensored" if im.get("uncensored") else "Inferway"
-                out.append({
-                    "id": f"inferway::{iid}",
-                    "name": im.get("name") or iid,
-                    "description": f"Inferway · {im.get('price_label', '')} · {_fmt_ctx(i_ctx)} ctx" + (" · Vision" if im.get("vision") else ""),
-                    "tag": tag_i,
-                    "level": "free",
-                    "highlight": bool(im.get("recommended") or im.get("uncensored") or idx_i < 6),
-                    "isDefault": False,
-                    "isEnabled": True,
-                    "tokens": str(min(i_ctx, 32768)),
-                    "contextLength": i_ctx,
-                })
-            return out
         if active_prov == "oneai" and oneai_st and isinstance(oneai_st.get("models"), list):
-            chat_oa = [m for m in oneai_st["models"] if m.get("is_chat")]
+            chat_oa = [m for m in oneai_st["models"] if m.get("is_chat") and m.get("is_free")]
             for idx_a, am in enumerate(chat_oa):
                 aid = am.get("id") or ""
                 if not aid:
                     continue
                 a_ctx = int(am.get("context_window") or 32768)
-                tag_a = "Uncensored" if am.get("uncensored") else ("Free" if am.get("is_free") else "One AI")
+                tag_a = "Uncensored" if am.get("uncensored") else "Free"
                 out.append({
                     "id": f"oneai::{aid}",
                     "name": am.get("name") or aid,
-                    "description": f"One AI · {'Ucretsiz' if am.get('is_free') else 'Kredili'} · {_fmt_ctx(a_ctx)} ctx" + (" · Vision" if am.get("vision") else ""),
+                    "description": f"One AI · Ucretsiz · {_fmt_ctx(a_ctx)} ctx" + (" · Vision" if am.get("vision") else ""),
                     "tag": tag_a,
                     "level": "free",
                     "highlight": bool(am.get("recommended") or am.get("uncensored") or idx_a < 6),
@@ -1153,23 +975,20 @@ class LMStudioBridge:
                 })
             return out
         if active_prov == "openrouter" and openrouter_st and isinstance(openrouter_st.get("models"), list):
-            chat_or = [m for m in openrouter_st["models"] if m.get("is_chat")]
-            key_info = openrouter_st.get("key_info") or {}
-            has_credits = float(key_info.get("remaining_credits") or 0.0) > 0.0
-            pool = chat_or[:60] if has_credits else ([m for m in chat_or if m.get("is_free")] + [m for m in chat_or if not m.get("is_free")][:25])
+            chat_or = [m for m in openrouter_st["models"] if m.get("is_chat") and m.get("is_free")]
+            pool = chat_or[:60]
             for idx_o, om in enumerate(pool):
                 oid = om.get("id") or ""
                 if not oid:
                     continue
                 o_ctx = int(om.get("context_window") or 8192)
-                tag_o = "Free" if om.get("is_free") else "OpenRouter"
                 out.append({
                     "id": f"openrouter::{oid}",
                     "name": om.get("name") or oid,
-                    "description": f"OpenRouter · {om.get('price_label', '')} · {_fmt_ctx(o_ctx)} ctx",
-                    "tag": tag_o,
+                    "description": f"OpenRouter · Ucretsiz · {_fmt_ctx(o_ctx)} ctx",
+                    "tag": "Free",
                     "level": "free",
-                    "highlight": bool(om.get("is_free") or idx_o < 6),
+                    "highlight": bool(idx_o < 6),
                     "isDefault": False,
                     "isEnabled": True,
                     "tokens": str(min(o_ctx, 32768)),
@@ -2202,33 +2021,21 @@ class LMStudioBridge:
         )
         active = self.get_active_provider()
         order = []
-        if active == "nearai":
-            order = ["nearai", "inferway", "nvidia", "oneai", "groq", "openrouter"]
-        elif active == "inferway":
-            order = ["inferway", "nearai", "nvidia", "oneai", "groq", "openrouter"]
-        elif active == "oneai":
-            order = ["oneai", "nvidia", "inferway", "nearai", "groq", "openrouter"]
+        if active == "oneai":
+            order = ["oneai", "nvidia", "groq", "openrouter"]
         elif active == "nvidia":
-            order = ["nvidia", "inferway", "oneai", "nearai", "groq", "openrouter"]
+            order = ["nvidia", "oneai", "groq", "openrouter"]
         elif active == "groq":
-            order = ["groq", "nvidia", "inferway", "oneai", "nearai", "openrouter"]
+            order = ["groq", "nvidia", "oneai", "openrouter"]
         elif active == "openrouter":
-            order = ["openrouter", "nvidia", "inferway", "oneai", "nearai", "groq"]
+            order = ["openrouter", "nvidia", "oneai", "groq"]
         else:
             # AI Horde (KoboldCpp) is text-only; decode via fastest available vision API so AI Horde can still perceive images
-            order = ["nvidia", "inferway", "groq", "oneai", "nearai", "openrouter"]
+            order = ["nvidia", "groq", "oneai", "openrouter"]
 
         for prov in order:
             try:
-                if prov == "nearai" and self.nearai is not None and (self.nearai.get_settings().get("api_key") or "").strip():
-                    ok_v, desc = self.nearai.describe_image(data_url, prompt, max_tokens=380)
-                    if ok_v and desc:
-                        return desc.strip()[:900]
-                elif prov == "inferway" and self.inferway is not None and (self.inferway.get_settings().get("api_key") or "").strip():
-                    ok_v, desc = self.inferway.describe_image(data_url, prompt, max_tokens=380)
-                    if ok_v and desc:
-                        return desc.strip()[:900]
-                elif prov == "oneai" and self.oneai is not None and (self.oneai.get_settings().get("api_key") or "").strip():
+                if prov == "oneai" and self.oneai is not None and (self.oneai.get_settings().get("api_key") or "").strip():
                     ok_v, desc = self.oneai.describe_image(data_url, prompt, max_tokens=380)
                     if ok_v and desc:
                         return desc.strip()[:900]
@@ -2433,45 +2240,6 @@ class LMStudioBridge:
     def _complete_utility_llm(self, sys_p: str, usr_p: str, max_tokens: int = 280, temperature: float = 0.25, allow_horde: bool = False):
         """Run a lightweight internal completion (memory extraction / summary) STRICTLY on the active provider."""
         active_prov = self.get_active_provider()
-        if active_prov == "uncensored" and self.uncensored is not None:
-            res = self.uncensored.complete_messages(
-                messages=[
-                    {"role": "system", "content": sys_p},
-                    {"role": "user", "content": usr_p},
-                ],
-                max_tokens=max_tokens,
-                temperature=temperature,
-                hide_thinking=True,
-            )
-            if res.get("ok"):
-                return True, res.get("content") or ""
-            return False, ""
-        if active_prov == "nearai" and self.nearai is not None:
-            res = self.nearai.complete_messages(
-                messages=[
-                    {"role": "system", "content": sys_p},
-                    {"role": "user", "content": usr_p},
-                ],
-                max_tokens=max_tokens,
-                temperature=temperature,
-                hide_thinking=True,
-            )
-            if res.get("ok"):
-                return True, res.get("content") or ""
-            return False, ""
-        if active_prov == "inferway" and self.inferway is not None:
-            res = self.inferway.complete_messages(
-                messages=[
-                    {"role": "system", "content": sys_p},
-                    {"role": "user", "content": usr_p},
-                ],
-                max_tokens=max_tokens,
-                temperature=temperature,
-                hide_thinking=True,
-            )
-            if res.get("ok"):
-                return True, res.get("content") or ""
-            return False, ""
         if active_prov == "oneai" and self.oneai is not None:
             res = self.oneai.complete_messages(
                 messages=[
@@ -2931,12 +2699,6 @@ class LMStudioBridge:
         if not sc or sc in ("all", "*", "tumu", "tümü"):
             return True
         prov = (active_prov or "").strip().lower()
-        if sc in ("uncensored", "uncensoredllm", "uncensored_llm", "uncensoredllmapi", "ul"):
-            return prov == "uncensored"
-        if sc in ("nearai", "near_ai", "near-ai", "near"):
-            return prov == "nearai"
-        if sc in ("inferway", "inferway_ai", "inferway-ai", "iw"):
-            return prov == "inferway"
         if sc in ("oneai", "one_ai", "one-ai", "oneaiapikey", "1ai"):
             return prov == "oneai"
         if sc in ("nvidia", "nvidia_nim", "nvidia-nim", "nim", "nv"):
@@ -2950,7 +2712,7 @@ class LMStudioBridge:
         if sc in ("lmstudio", "lms", "lm_studio", "local"):
             return prov == "lmstudio"
         mid = (model_id or "").strip().lower()
-        for prefix in ("uncensored::", "nearai::", "inferway::", "oneai::", "nvidia::", "openrouter::", "groq::", "horde::"):
+        for prefix in ("oneai::", "nvidia::", "openrouter::", "groq::", "horde::"):
             if mid.startswith(prefix):
                 mid = mid[len(prefix):]
         return (sc == mid) or (sc in mid)
@@ -3349,28 +3111,7 @@ class LMStudioBridge:
         active_prov = self.get_active_provider()
 
         # STRICT MUTUAL EXCLUSION: Only the currently active cloud provider may execute inference (LM Studio removed).
-        if active_prov == "uncensored" and self.uncensored is not None:
-            ul_settings = self.uncensored.get_settings()
-            model_id = req_m[len("uncensored::"):] if req_m.startswith("uncensored::") else ul_settings["selected_model"]
-            model_meta = {
-                "loaded_context_length": int(ul_settings.get("max_context_length") or 32768),
-                "vision": False,
-            }
-        elif active_prov == "nearai" and self.nearai is not None:
-            na_settings = self.nearai.get_settings()
-            model_id = req_m[len("nearai::"):] if req_m.startswith("nearai::") else na_settings["selected_model"]
-            model_meta = {
-                "loaded_context_length": int(na_settings.get("max_context_length") or 32768),
-                "vision": self.nearai.is_vision_model(model_id),
-            }
-        elif active_prov == "inferway" and self.inferway is not None:
-            iw_settings = self.inferway.get_settings()
-            model_id = req_m[len("inferway::"):] if req_m.startswith("inferway::") else iw_settings["selected_model"]
-            model_meta = {
-                "loaded_context_length": int(iw_settings.get("max_context_length") or 32768),
-                "vision": self.inferway.is_vision_model(model_id),
-            }
-        elif active_prov == "oneai" and self.oneai is not None:
+        if active_prov == "oneai" and self.oneai is not None:
             oa_settings = self.oneai.get_settings()
             model_id = req_m[len("oneai::"):] if req_m.startswith("oneai::") else oa_settings["selected_model"]
             model_meta = {
@@ -3403,7 +3144,7 @@ class LMStudioBridge:
             model_id = req_m[len("horde::"):] if req_m.startswith("horde::") else h_settings["selected_model"]
             model_meta = {"loaded_context_length": int(h_settings.get("max_context_length") or 8192), "vision": False}
         else:
-            return {"ok": False, "error": "Aktif bir API baglantisi (Uncensored, NEAR AI, Inferway, One AI, NVIDIA, OpenRouter, Console Groq veya AI Horde) secili degil."}
+            return {"ok": False, "error": "Aktif bir API baglantisi (One AI, NVIDIA, OpenRouter, Console Groq veya AI Horde) secili degil."}
 
         active_char = sub_character if isinstance(sub_character, dict) else (character or {})
         char_name = str(active_char.get("name") or (character or {}).get("name") or "Karakter").strip() or "Karakter"
@@ -3871,48 +3612,6 @@ class LMStudioBridge:
             ]
 
         def _run_completion(msg_list, use_temp):
-            if active_prov == "uncensored" and self.uncensored is not None:
-                ul_res = self.uncensored.complete_messages(
-                    messages=msg_list,
-                    requested_model=model_id,
-                    max_tokens=max_toks,
-                    temperature=use_temp,
-                    top_p=top_p,
-                    stop_sequences=stop_seqs[:4],
-                    hide_thinking=hide_think,
-                )
-                if not ul_res.get("ok"):
-                    return False, "", {}, ul_res.get("model") or model_id, ul_res.get("error") or "Uncensored LLM hatasi"
-                return True, ul_res.get("content") or "", (ul_res.get("usage") or {}), ul_res.get("model") or model_id, ""
-
-            if active_prov == "nearai" and self.nearai is not None:
-                na_res = self.nearai.complete_messages(
-                    messages=msg_list,
-                    requested_model=model_id,
-                    max_tokens=max_toks,
-                    temperature=use_temp,
-                    top_p=top_p,
-                    stop_sequences=stop_seqs[:4],
-                    hide_thinking=hide_think,
-                )
-                if not na_res.get("ok"):
-                    return False, "", {}, na_res.get("model") or model_id, na_res.get("error") or "NEAR AI hatasi"
-                return True, na_res.get("content") or "", (na_res.get("usage") or {}), na_res.get("model") or model_id, ""
-
-            if active_prov == "inferway" and self.inferway is not None:
-                iw_res = self.inferway.complete_messages(
-                    messages=msg_list,
-                    requested_model=model_id,
-                    max_tokens=max_toks,
-                    temperature=use_temp,
-                    top_p=top_p,
-                    stop_sequences=stop_seqs[:4],
-                    hide_thinking=hide_think,
-                )
-                if not iw_res.get("ok"):
-                    return False, "", {}, iw_res.get("model") or model_id, iw_res.get("error") or "Inferway hatasi"
-                return True, iw_res.get("content") or "", (iw_res.get("usage") or {}), iw_res.get("model") or model_id, ""
-
             if active_prov == "oneai" and self.oneai is not None:
                 oa_res = self.oneai.complete_messages(
                     messages=msg_list,

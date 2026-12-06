@@ -110,7 +110,10 @@ class OpenRouterBridge:
             out.update({k: v for k, v in saved.items() if v is not None})
         out["base_url"] = str(out.get("base_url") or "https://openrouter.ai/api/v1").rstrip("/")
         out["api_key"] = str(out.get("api_key") or "").strip() or str(os.environ.get("OPENROUTER_API_KEY") or "").strip()
-        out["selected_model"] = str(out.get("selected_model") or "nvidia/nemotron-3-ultra-550b-a55b:free").strip()
+        sel = str(out.get("selected_model") or "nvidia/nemotron-3-ultra-550b-a55b:free").strip()
+        if sel.lower() != "openrouter/free" and not sel.lower().endswith(":free"):
+            sel = "nvidia/nemotron-3-ultra-550b-a55b:free"
+        out["selected_model"] = sel
         if not isinstance(out.get("fallback_models"), list):
             out["fallback_models"] = list(DEFAULT_OPENROUTER_SETTINGS["fallback_models"])
         return out
@@ -268,6 +271,8 @@ class OpenRouterBridge:
             if not mid:
                 continue
             category, is_chat, is_free, vision, price_label = _classify_openrouter_model(item)
+            if not is_free:
+                continue
             ctx = int(item.get("context_length") or 8192)
             top_p = item.get("top_provider") or {}
             max_out = int(top_p.get("max_completion_tokens") or min(ctx, 16384))

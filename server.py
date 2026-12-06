@@ -31,13 +31,10 @@ import lmstudio_bridge
 from aihorde_bridge import AIHordeBridge
 from cloud_sync import GitHubCloudSync
 from groq_bridge import GroqBridge
-from inferway_bridge import InferwayBridge
 from lmstudio_bridge import LMStudioBridge
-from nearai_bridge import NearAIBridge
 from nvidia_bridge import NvidiaBridge
 from oneai_bridge import OneAIBridge
 from openrouter_bridge import OpenRouterBridge
-from uncensoredllm_bridge import UncensoredLLMBridge
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 SITE_DIR = os.path.join(BASE_DIR, "spicychat.ai")
@@ -2000,17 +1997,11 @@ GROQ_BRIDGE = GroqBridge(lambda: LOCAL_STORE, save_local_store, log_fn=LMS_BRIDG
 OPENROUTER_BRIDGE = OpenRouterBridge(lambda: LOCAL_STORE, save_local_store, log_fn=LMS_BRIDGE._log)
 NVIDIA_BRIDGE = NvidiaBridge(lambda: LOCAL_STORE, save_local_store, log_fn=LMS_BRIDGE._log)
 ONEAI_BRIDGE = OneAIBridge(lambda: LOCAL_STORE, save_local_store, log_fn=LMS_BRIDGE._log)
-INFERWAY_BRIDGE = InferwayBridge(lambda: LOCAL_STORE, save_local_store, log_fn=LMS_BRIDGE._log)
-NEARAI_BRIDGE = NearAIBridge(lambda: LOCAL_STORE, save_local_store, log_fn=LMS_BRIDGE._log)
-UNCENSORED_BRIDGE = UncensoredLLMBridge(lambda: LOCAL_STORE, save_local_store, log_fn=LMS_BRIDGE._log)
 LMS_BRIDGE.horde = HORDE_BRIDGE
 LMS_BRIDGE.groq = GROQ_BRIDGE
 LMS_BRIDGE.openrouter = OPENROUTER_BRIDGE
 LMS_BRIDGE.nvidia = NVIDIA_BRIDGE
 LMS_BRIDGE.oneai = ONEAI_BRIDGE
-LMS_BRIDGE.inferway = INFERWAY_BRIDGE
-LMS_BRIDGE.nearai = NEARAI_BRIDGE
-LMS_BRIDGE.uncensored = UNCENSORED_BRIDGE
 CLOUD_SYNC._log_fn = LMS_BRIDGE._log
 
 
@@ -2912,8 +2903,8 @@ RUNTIME_SHIM = rb"""<meta name="apple-mobile-web-app-capable" content="yes">
   }
 })();
 </script>
-<link rel="stylesheet" href="/meirchat/lmstudio-ui.css?v=26">
-<script defer src="/meirchat/lmstudio-ui.js?v=26"></script>"""
+<link rel="stylesheet" href="/meirchat/lmstudio-ui.css?v=27">
+<script defer src="/meirchat/lmstudio-ui.js?v=27"></script>"""
 
 
 def run_typesense_search(search_req):
@@ -3421,99 +3412,6 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
             self.end_headers()
             return True
 
-        # Embedded Uncensored LLM API Management
-        if p.startswith("/__local_uncensored"):
-            ulp = p[len("/__local_uncensored"):] or "/"
-            if ulp == "/status":
-                self._send_json(UNCENSORED_BRIDGE.get_status(force_refresh=False))
-                return True
-            if ulp == "/models/refresh":
-                self._send_json(UNCENSORED_BRIDGE.get_status(force_refresh=True))
-                return True
-            if ulp == "/settings":
-                if method in ("POST", "PUT", "PATCH"):
-                    body = self._read_json(raw_body)
-                    saved = UNCENSORED_BRIDGE.update_settings(body)
-                    act_res = None
-                    if body.get("activate_provider"):
-                        act_res = LMS_BRIDGE.activate_provider("uncensored")
-                    self._send_json({
-                        "ok": True,
-                        "settings": saved,
-                        "activation": act_res,
-                        "status": UNCENSORED_BRIDGE.get_status(force_refresh=True),
-                    })
-                    return True
-                self._send_json(UNCENSORED_BRIDGE.get_settings())
-                return True
-            if ulp == "/test" and method == "POST":
-                self._send_json(UNCENSORED_BRIDGE.test_connection())
-                return True
-            self._send_json({"error": "Unknown Uncensored LLM endpoint"}, 404)
-            return True
-
-        # Embedded NEAR AI Cloud API Management
-        if p.startswith("/__local_nearai"):
-            nap = p[len("/__local_nearai"):] or "/"
-            if nap == "/status":
-                self._send_json(NEARAI_BRIDGE.get_status(force_refresh=False))
-                return True
-            if nap == "/models/refresh":
-                self._send_json(NEARAI_BRIDGE.get_status(force_refresh=True))
-                return True
-            if nap == "/settings":
-                if method in ("POST", "PUT", "PATCH"):
-                    body = self._read_json(raw_body)
-                    saved = NEARAI_BRIDGE.update_settings(body)
-                    act_res = None
-                    if body.get("activate_provider"):
-                        act_res = LMS_BRIDGE.activate_provider("nearai")
-                    self._send_json({
-                        "ok": True,
-                        "settings": saved,
-                        "activation": act_res,
-                        "status": NEARAI_BRIDGE.get_status(force_refresh=True),
-                    })
-                    return True
-                self._send_json(NEARAI_BRIDGE.get_settings())
-                return True
-            if nap == "/test" and method == "POST":
-                self._send_json(NEARAI_BRIDGE.test_connection())
-                return True
-            self._send_json({"error": "Unknown NEAR AI endpoint"}, 404)
-            return True
-
-        # Embedded Inferway API Management
-        if p.startswith("/__local_inferway"):
-            iwp = p[len("/__local_inferway"):] or "/"
-            if iwp == "/status":
-                self._send_json(INFERWAY_BRIDGE.get_status(force_refresh=False))
-                return True
-            if iwp == "/models/refresh":
-                self._send_json(INFERWAY_BRIDGE.get_status(force_refresh=True))
-                return True
-            if iwp == "/settings":
-                if method in ("POST", "PUT", "PATCH"):
-                    body = self._read_json(raw_body)
-                    saved = INFERWAY_BRIDGE.update_settings(body)
-                    act_res = None
-                    if body.get("activate_provider"):
-                        act_res = LMS_BRIDGE.activate_provider("inferway")
-                    self._send_json({
-                        "ok": True,
-                        "settings": saved,
-                        "activation": act_res,
-                        "status": INFERWAY_BRIDGE.get_status(force_refresh=True),
-                    })
-                    return True
-                self._send_json(INFERWAY_BRIDGE.get_settings())
-                return True
-            if iwp == "/test" and method == "POST":
-                self._send_json(INFERWAY_BRIDGE.test_connection())
-                return True
-            self._send_json({"error": "Unknown Inferway endpoint"}, 404)
-            return True
-
         # Embedded One AI API Key Management
         if p.startswith("/__local_oneai"):
             oap = p[len("/__local_oneai"):] or "/"
@@ -3669,7 +3567,7 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
             self._send_json({"error": "Unknown AI Horde endpoint"}, 404)
             return True
 
-        # Unified AI Engine Management API (AI Horde · Console Groq · OpenRouter · NVIDIA · One AI · Inferway; LM Studio removed)
+        # Unified AI Engine Management API (AI Horde · Console Groq · OpenRouter · NVIDIA · One AI; LM Studio removed)
         if p.startswith("/__local_lms"):
             lms_path = p[len("/__local_lms"):] or "/"
             if lms_path == "/provider" and method == "POST":
@@ -3711,7 +3609,7 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 # Preserve existing non-empty API keys if imported backup has blank keys
                 old_keys = {
                     kb: str((LOCAL_STORE.get(kb) or {}).get("api_key") or "").strip()
-                    for kb in ("groq_settings", "openrouter_settings", "aihorde_settings", "nvidia_settings", "oneai_settings", "inferway_settings", "nearai_settings", "uncensored_settings")
+                    for kb in ("groq_settings", "openrouter_settings", "aihorde_settings", "nvidia_settings", "oneai_settings")
                 }
                 LOCAL_STORE.clear()
                 LOCAL_STORE.update(body)
@@ -3730,7 +3628,7 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
             if lms_path == "/models/refresh":
                 body = self._read_json(raw_body) if method in ("POST", "PUT", "PATCH") else {}
                 target = str((body or {}).get("target") or "").strip().lower()
-                if target in ("aihorde", "groq", "openrouter", "nvidia", "oneai", "inferway", "nearai", "uncensored"):
+                if target in ("aihorde", "groq", "openrouter", "nvidia", "oneai"):
                     st_out = LMS_BRIDGE.get_models_and_status(force_refresh=False, refresh_target=target)
                 else:
                     st_out = LMS_BRIDGE.get_models_and_status(force_refresh=True)

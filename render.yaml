@@ -21,12 +21,6 @@ services:
         sync: false
       - key: ONEAI_API_KEY
         sync: false
-      - key: INFERWAY_API_KEY
-        sync: false
-      - key: NEARAI_API_KEY
-        sync: false
-      - key: UNCENSOREDLLM_API_KEY
-        sync: false
       - key: MEIRCHAT_SYNC_GITHUB_TOKEN
         sync: false
       - key: MEIRCHAT_SYNC_GITHUB_REPO

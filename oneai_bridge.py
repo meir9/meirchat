@@ -114,7 +114,10 @@ class OneAIBridge:
             or str(os.environ.get("ONEAI_API_KEY") or "").strip()
             or str(os.environ.get("ONEAIAPIKEY_API_KEY") or "").strip()
         )
-        out["selected_model"] = str(out.get("selected_model") or "qwen4-35b-abliterated:free").strip()
+        sel = str(out.get("selected_model") or "qwen4-35b-abliterated:free").strip()
+        if not sel.lower().endswith(":free"):
+            sel = "qwen4-35b-abliterated:free"
+        out["selected_model"] = sel
         if not isinstance(out.get("fallback_models"), list):
             out["fallback_models"] = list(DEFAULT_ONEAI_SETTINGS["fallback_models"])
         return out
@@ -273,6 +276,8 @@ class OneAIBridge:
             if not mid:
                 continue
             category, is_chat, is_free, vision, uncensored, est_ctx = _classify_oneai_model(item)
+            if not is_free:
+                continue
             ctx = int(item.get("context_window") or item.get("context_length") or est_ctx)
             max_out = int(item.get("max_completion_tokens") or min(ctx, 16384))
             owner = str(item.get("owned_by") or "One AI")
