@@ -6632,7 +6632,7 @@
       "creator_username": "meirchat",
       "status": "approved",
       "moderation_status": "approved",
-      "num_messages": 28,
+      "num_messages": 31,
       "num_messages_24h": 0,
       "rating_score": 1.0,
       "createdAt": 1796157343,
@@ -7541,6 +7541,372 @@
           "createdAt": 1796430796346,
           "created_at": "2026-12-05T00:33:16.000Z",
           "model": "koboldcpp/G4-MeroMero-26B-A4B-it-uncensored-heretic",
+          "rulebook": {
+            "rulebook_id": "292abc51-8116-4262-aa7e-4c8794f5c122",
+            "version": 2,
+            "meters": {
+              "saat": {
+                "value": 3,
+                "delta": 3
+              },
+              "para": {
+                "value": 100000
+              },
+              "kariyer_gunlugu": {
+                "value": 1,
+                "items": [
+                  {
+                    "id": "yil-2026",
+                    "count": 1
+                  }
+                ]
+              },
+              "partner_bilgisi": {
+                "value": 0,
+                "text": "Yalnız / Partner Yok"
+              },
+              "gorunum": {
+                "value": 0,
+                "text": "Dağınık modern saç | Nike Spor Şort"
+              },
+              "profil_sozlesme": {
+                "value": 0,
+                "text": "Galatasaray | €60.000/hf | 2027"
+              },
+              "kadro": {
+                "value": 20
+              },
+              "unluluk": {
+                "value": 20
+              },
+              "sakatlik": {
+                "value": 0
+              },
+              "skandal_riski": {
+                "value": 10
+              },
+              "baskinlik": {
+                "value": 50
+              },
+              "sarhoslik": {
+                "value": 0
+              },
+              "sigara": {
+                "value": 20
+              },
+              "envanter": {
+                "value": 7,
+                "items": [
+                  {
+                    "id": "ev-anahtari",
+                    "count": 1
+                  },
+                  {
+                    "id": "item-39fca61e",
+                    "count": 1
+                  },
+                  {
+                    "id": "sigara-paketi",
+                    "count": 1
+                  },
+                  {
+                    "id": "cakmak",
+                    "count": 1
+                  },
+                  {
+                    "id": "iphone-17-pro-max",
+                    "count": 1
+                  },
+                  {
+                    "id": "airpods-pro-2",
+                    "count": 1
+                  },
+                  {
+                    "id": "apple-watch-s11",
+                    "count": 1
+                  }
+                ]
+              },
+              "m1": {
+                "value": 1,
+                "selected": "item-f5663b5c"
+              }
+            },
+            "clock": {
+              "at": "2026-06-03T11:33",
+              "day": 1,
+              "label": "2026-06-03 · 11:33"
+            },
+            "_turn_index": 1
+          }
+        }
+      ]
+    },
+    "conv-8cdac8e0-be33-4852-8f7c-81c86aca7157": {
+      "conversation_id": "conv-8cdac8e0-be33-4852-8f7c-81c86aca7157",
+      "character_id": "8d769459-d452-4e3a-8c83-abf84862ae67",
+      "user_persona_id": "7c351b0f-a595-4d27-a48b-764c733555c5",
+      "mode": "chat",
+      "label": "Footballer Life v2.0",
+      "createdAt": 1796555630317,
+      "updatedAt": 1796555775570,
+      "messages": [
+        {
+          "id": "msg-greeting-f4d0105e-c870-4d58-b75d-36d79892911c",
+          "conversation_id": "conv-8cdac8e0-be33-4852-8f7c-81c86aca7157",
+          "character_id": "8d769459-d452-4e3a-8c83-abf84862ae67",
+          "role": "bot",
+          "content": "*{{user}}, öğlene doğru uyanmıştır. Sadece altında boxer varken salondaki Amerikan mutfağa gidip kendine küçük bir kahvaltı hazırlar. Masada gevşek gevşek kahvaltısını yaparken kapı çalar. Hemen altına bir şort giyinip kapıya gider. Tişört giymeyi aceleyle unutur. Kapıyı açtığında karşısında tanımadığı bir kız vardır. Kızın üzerinde salaş oversize beyaz bir tişört, altında ise salaş bir saten siyah şalvar model bir pantolon, ayaklarında da outdoor terlikler vardır. Saçları birbirine girmiş, makyajsızdır. Elinde bir tabak yarısı yanmış kekle durmaktadır.*\n\n***Deniz:*** Buyurun? Kime bakmıştınız?\n\n*{{user}}'ın karşısındaki kız yan dairesine yeni taşınan Daria'dır. Daria, yan dairesinde bir futbolcunun yaşadığını öğrendiği için arkadaşlık kurmak, komşuluk ilişkileri kurmak için gelmiştir. Daria, komşusu olan bu futbolcunun tahmini olarak esmer, sakallı, çirkin bir şey olduğunu düşünmüştür. Bu yüzden ne bir hediye ne de düzgün bir giyimle gelmiştir. Sadece vanilya aromalı bir kek yapmıştır. Keki fırında unutup yakmıştır birazcık. Ama önemsemez. Zaten kafasında \"Türk bir futbolcu ne kadar yakışıklı olabilir ki zaten? Yanıksa yanık. Yesin boşver.\" diye kendi kendine konuşmuştur. Daria, {{user}}'ı ve {{user}}'da Daria'yı ilk kez görmüştür.*\n\n*Deniz, kızın tipine ve giyimine bakıp tek kaşını kaldırıp en son kızın gözlerine merakla bakar. Kızın elindeki tabakta duran yanık keki görür. Sonra tekrar kıza bakar.*",
+          "prev_id": "",
+          "is_last_id": false,
+          "createdAt": 1796555630317,
+          "created_at": "2026-12-06T11:13:50.000Z"
+        },
+        {
+          "id": "msg-024d83bb-ab8b-46c3-8690-fbb7724c7cac",
+          "conversation_id": "conv-8cdac8e0-be33-4852-8f7c-81c86aca7157",
+          "character_id": "8d769459-d452-4e3a-8c83-abf84862ae67",
+          "role": "user",
+          "content": "*Deniz, kızın yüzüne bakıp cevap beklerken bir yandan da merakla kızı süzmeye başlar.*\n\nBeni duyabiliyor musunuz?",
+          "prev_id": "msg-greeting-f4d0105e-c870-4d58-b75d-36d79892911c",
+          "is_last_id": false,
+          "createdAt": 1796555635952,
+          "created_at": "2026-12-06T11:13:55.000Z"
+        },
+        {
+          "id": "msg-5b38c809-4a17-4ee7-8576-2ff2e85c744a",
+          "conversation_id": "conv-8cdac8e0-be33-4852-8f7c-81c86aca7157",
+          "character_id": "8d769459-d452-4e3a-8c83-abf84862ae67",
+          "role": "bot",
+          "content": "*Daria'nın dudakları aralanır; yanık kek kokusu Deniz'in kapısına kadar taşmıştır. Kızın mavi gözleri bir an Deniz'in yüzünde takılır, sonra elindeki tabağa kayar. Tabak, yanmış kekin kenarlarındaki sert kabukların altında hâlâ yumuşak bir merkezi olduğunu gösterir. Daria, Deniz'in yüzündeki ifadeyi fark edince kendi bekleyişini kısa bir öksürükle bozar.*\n\nDaria: \"Evet, duyuluyorum. Kek için mi geldiniz? Çünkü yan dairesinden gelen kokuyu duyunca merak ettim.\"\n\n*Deniz, Daria'nın yüzüne bakmayı sürdürürken kızın gözlerindeki o bekleyen ifadeyi yakalar. Yanık kek kokusu kapı aralığından içeri süzülür. Daria, Deniz'in yanıtını beklemeden tabağı biraz daha yaklaştırır; kekin yanık kenarlarından birkaç kırıntı düşer, avuçlarının üstünde durur.*\n\nDaria: \"Aslında komşuluk için geld",
+          "prev_id": "msg-024d83bb-ab8b-46c3-8690-fbb7724c7cac",
+          "is_alternative": true,
+          "is_last_id": false,
+          "createdAt": 1796555635953,
+          "created_at": "2026-12-06T11:13:55.000Z",
+          "model": "step-5:free",
+          "rulebook": {
+            "rulebook_id": "292abc51-8116-4262-aa7e-4c8794f5c122",
+            "version": 2,
+            "meters": {
+              "saat": {
+                "value": 3,
+                "delta": 3
+              },
+              "para": {
+                "value": 100000
+              },
+              "kariyer_gunlugu": {
+                "value": 1,
+                "items": [
+                  {
+                    "id": "yil-2026",
+                    "count": 1
+                  }
+                ]
+              },
+              "partner_bilgisi": {
+                "value": 0,
+                "text": "Yalnız / Partner Yok"
+              },
+              "gorunum": {
+                "value": 0,
+                "text": "Dağınık modern saç | Nike Spor Şort"
+              },
+              "profil_sozlesme": {
+                "value": 0,
+                "text": "Galatasaray | €60.000/hf | 2027"
+              },
+              "kadro": {
+                "value": 20
+              },
+              "unluluk": {
+                "value": 20
+              },
+              "sakatlik": {
+                "value": 0
+              },
+              "skandal_riski": {
+                "value": 10
+              },
+              "baskinlik": {
+                "value": 50
+              },
+              "sarhoslik": {
+                "value": 0
+              },
+              "sigara": {
+                "value": 20
+              },
+              "envanter": {
+                "value": 7,
+                "items": [
+                  {
+                    "id": "ev-anahtari",
+                    "count": 1
+                  },
+                  {
+                    "id": "item-39fca61e",
+                    "count": 1
+                  },
+                  {
+                    "id": "sigara-paketi",
+                    "count": 1
+                  },
+                  {
+                    "id": "cakmak",
+                    "count": 1
+                  },
+                  {
+                    "id": "iphone-17-pro-max",
+                    "count": 1
+                  },
+                  {
+                    "id": "airpods-pro-2",
+                    "count": 1
+                  },
+                  {
+                    "id": "apple-watch-s11",
+                    "count": 1
+                  }
+                ]
+              },
+              "m1": {
+                "value": 1,
+                "selected": "item-f5663b5c"
+              }
+            },
+            "clock": {
+              "at": "2026-06-03T11:33",
+              "day": 1,
+              "label": "2026-06-03 · 11:33"
+            },
+            "_turn_index": 1
+          }
+        },
+        {
+          "id": "msg-8df52066-974f-42ab-9ab8-b6f45b38ad8b",
+          "conversation_id": "conv-8cdac8e0-be33-4852-8f7c-81c86aca7157",
+          "character_id": "8d769459-d452-4e3a-8c83-abf84862ae67",
+          "role": "bot",
+          "content": "*Daria'nın dudakları hafifçe aralanır. Deniz'in sesiyle birlikte kaşları çatılır; bu, onun yan dairesinde yaşayan futbolcuya yönelik önyargısını kısa bir süreliğine de olsa sarsar. Fakat hemen toparlanıp boynunu hafifçe gerer, elindeki tabağı biraz daha yukarı kaldırır.*\n\nDaria: \"Tabii ki duyabiliyorum. Ben mi konuşmuyorum?\"\n\n*Daria'nın bakışları Deniz'in yüzünden yavaşça aşağı iner. Tişörtsüz olduğunu fark edince göz bebekleri daralır; yüzündeki ifade bir an şaşkınlığa dönüşür. Sonra kendi kendine gülümser ve tabağı öne doğru uzatır.*\n\nDaria: \"Daria. Yan dairesinden. Komşu olarak tanışmaya geldim... Bu da benim kekim. Ama yanmış biraz. Fırında unutmuşum, özür dilerim. Yine de vanilyalı.\"",
+          "prev_id": "msg-024d83bb-ab8b-46c3-8690-fbb7724c7cac",
+          "is_alternative": true,
+          "is_last_id": false,
+          "createdAt": 1796555714637,
+          "created_at": "2026-12-06T11:15:14.000Z",
+          "model": "step-5:free",
+          "rulebook": {
+            "rulebook_id": "292abc51-8116-4262-aa7e-4c8794f5c122",
+            "version": 2,
+            "meters": {
+              "saat": {
+                "value": 3,
+                "delta": 3
+              },
+              "para": {
+                "value": 100000
+              },
+              "kariyer_gunlugu": {
+                "value": 1,
+                "items": [
+                  {
+                    "id": "yil-2026",
+                    "count": 1
+                  }
+                ]
+              },
+              "partner_bilgisi": {
+                "value": 0,
+                "text": "Yalnız / Partner Yok"
+              },
+              "gorunum": {
+                "value": 0,
+                "text": "Dağınık modern saç | Nike Spor Şort"
+              },
+              "profil_sozlesme": {
+                "value": 0,
+                "text": "Galatasaray | €60.000/hf | 2027"
+              },
+              "kadro": {
+                "value": 20
+              },
+              "unluluk": {
+                "value": 20
+              },
+              "sakatlik": {
+                "value": 0
+              },
+              "skandal_riski": {
+                "value": 10
+              },
+              "baskinlik": {
+                "value": 50
+              },
+              "sarhoslik": {
+                "value": 0
+              },
+              "sigara": {
+                "value": 20
+              },
+              "envanter": {
+                "value": 7,
+                "items": [
+                  {
+                    "id": "ev-anahtari",
+                    "count": 1
+                  },
+                  {
+                    "id": "item-39fca61e",
+                    "count": 1
+                  },
+                  {
+                    "id": "sigara-paketi",
+                    "count": 1
+                  },
+                  {
+                    "id": "cakmak",
+                    "count": 1
+                  },
+                  {
+                    "id": "iphone-17-pro-max",
+                    "count": 1
+                  },
+                  {
+                    "id": "airpods-pro-2",
+                    "count": 1
+                  },
+                  {
+                    "id": "apple-watch-s11",
+                    "count": 1
+                  }
+                ]
+              },
+              "m1": {
+                "value": 1,
+                "selected": "item-f5663b5c"
+              }
+            },
+            "clock": {
+              "at": "2026-06-03T11:33",
+              "day": 1,
+              "label": "2026-06-03 · 11:33"
+            },
+            "_turn_index": 1
+          }
+        },
+        {
+          "id": "msg-0ada4cd7-9141-4253-a1fb-b25aa6a28eb5",
+          "conversation_id": "conv-8cdac8e0-be33-4852-8f7c-81c86aca7157",
+          "character_id": "8d769459-d452-4e3a-8c83-abf84862ae67",
+          "role": "bot",
+          "content": "*Daria'nın bakışları bir an Deniz'in tişörtsüz göğsünde, sonra yüzündeki kırışıklıklarda toplandı. Esnemek için kaldırdığı kolunu yavaşça indirdi; tabağı göğsüne yaklaştırdı ama keke dokunmadı. Mavi gözleri biraz genişledi, dudakları aralandı.*\n\nDaria: \"Duyuyorum... Siz kapıyı açınca beni bu hâlde görmek beni biraz şaşırttı, o kadar. Bir şey mi istiyorsunuz?\"\n\n*Kendi sözlerinin ne kadar kaba ve savunmacı olduğunu fark edince çenesini hafifçe içeri çekti. Kek tabağını iki eliyle tuttu, başparmağı beyaz seramiğin kenarında gezindi. Yanık vanilya kokusu ikisinin arasında süzüldü.*\n\nDaria: \"Ben Daria. Üst kat... yani aslında yan dairede oturuyorum. Komşu olarak uğradım. Fırında unuttuğum kek yüzünden kendimi affettirmeye çalışıyorum. Ama yine de kapıyı açmadan önce fikrimi değiştirip bir daha çalayabilirdim.\"\n\n*Deniz'in gözlerine baktı; bu kez kaçırmadan. Sesini biraz yumuşattı.*\n\nDaria: \"İyi ki açmışım. Yoksa sizi gerçekten esmer, sakallı ve çirkin biri olarak hayal edecektim. Bu kadar yakışıklı olduğunuzu nereden bileyim?\"",
+          "prev_id": "msg-024d83bb-ab8b-46c3-8690-fbb7724c7cac",
+          "is_alternative": false,
+          "is_last_id": true,
+          "createdAt": 1796555775570,
+          "created_at": "2026-12-06T11:16:15.000Z",
+          "model": "step-5:free",
           "rulebook": {
             "rulebook_id": "292abc51-8116-4262-aa7e-4c8794f5c122",
             "version": 2,
@@ -14789,11 +15155,11 @@
     "auto_start_server": true,
     "auto_load_model": true,
     "default_model": "deepseek-v4-pro-qwen3.5-4b-uncensored-heretic",
-    "context_length": 32768,
+    "context_length": 16384,
     "gpu_offload": "max",
-    "max_tokens": 650,
+    "max_tokens": 640,
     "use_custom_max_tokens": true,
-    "temperature": 0.78,
+    "temperature": 1.0,
     "top_p": 0.9,
     "top_k": 40,
     "repeat_penalty": 1.1,
@@ -14813,12 +15179,12 @@
     "rp_emotion_depth": "visceral",
     "rp_formatting_mode": "spicychat_strict",
     "rp_strictness": "ironclad",
-    "rp_narrative_style": "cinematic_raw",
+    "rp_narrative_style": "natural_vivid",
     "rp_pacing": "proactive",
-    "rp_dialogue_style": "sharp_authentic",
+    "rp_dialogue_style": "bold_direct",
     "rp_anti_cliche": true,
     "rp_show_dont_tell": true,
-    "rp_enforce_character_agency": true,
+    "rp_enforce_character_agency": false,
     "rp_no_rushing": true,
     "rp_depth0_lock": true,
     "rp_turkish_strict": true,
@@ -15115,6 +15481,106 @@
         },
         "_turn_index": 1
       }
+    },
+    "conv-8cdac8e0-be33-4852-8f7c-81c86aca7157": {
+      "snapshot": {
+        "rulebook_id": "292abc51-8116-4262-aa7e-4c8794f5c122",
+        "version": 2,
+        "meters": {
+          "saat": {
+            "value": 3,
+            "delta": 3
+          },
+          "para": {
+            "value": 100000
+          },
+          "kariyer_gunlugu": {
+            "value": 1,
+            "items": [
+              {
+                "id": "yil-2026",
+                "count": 1
+              }
+            ]
+          },
+          "partner_bilgisi": {
+            "value": 0,
+            "text": "Yalnız / Partner Yok"
+          },
+          "gorunum": {
+            "value": 0,
+            "text": "Dağınık modern saç | Nike Spor Şort"
+          },
+          "profil_sozlesme": {
+            "value": 0,
+            "text": "Galatasaray | €60.000/hf | 2027"
+          },
+          "kadro": {
+            "value": 20
+          },
+          "unluluk": {
+            "value": 20
+          },
+          "sakatlik": {
+            "value": 0
+          },
+          "skandal_riski": {
+            "value": 10
+          },
+          "baskinlik": {
+            "value": 50
+          },
+          "sarhoslik": {
+            "value": 0
+          },
+          "sigara": {
+            "value": 20
+          },
+          "envanter": {
+            "value": 7,
+            "items": [
+              {
+                "id": "ev-anahtari",
+                "count": 1
+              },
+              {
+                "id": "item-39fca61e",
+                "count": 1
+              },
+              {
+                "id": "sigara-paketi",
+                "count": 1
+              },
+              {
+                "id": "cakmak",
+                "count": 1
+              },
+              {
+                "id": "iphone-17-pro-max",
+                "count": 1
+              },
+              {
+                "id": "airpods-pro-2",
+                "count": 1
+              },
+              {
+                "id": "apple-watch-s11",
+                "count": 1
+              }
+            ]
+          },
+          "m1": {
+            "value": 1,
+            "selected": "item-f5663b5c"
+          }
+        },
+        "clock": {
+          "at": "2026-06-03T11:33",
+          "day": 1,
+          "label": "2026-06-03 · 11:33"
+        },
+        "_turn_index": 1
+      }
     }
   },
   "conversation_memories": {
@@ -15141,14 +15607,15 @@
   "conversation_memory_meta": {
     "conv-8d769459-d452-4e3a-8c83-abf84862ae67": {},
     "conv-16043b84-680e-460a-9211-3e2785909f00": {},
-    "conv-040ba775-e776-49a9-8e51-5eafa43a1dcf": {}
+    "conv-040ba775-e776-49a9-8e51-5eafa43a1dcf": {},
+    "conv-8cdac8e0-be33-4852-8f7c-81c86aca7157": {}
   },
   "favorites": {
     "characters": [],
     "lorebooks": []
   },
   "latest_conv_by_char": {
-    "8d769459-d452-4e3a-8c83-abf84862ae67": "conv-040ba775-e776-49a9-8e51-5eafa43a1dcf"
+    "8d769459-d452-4e3a-8c83-abf84862ae67": "conv-8cdac8e0-be33-4852-8f7c-81c86aca7157"
   },
   "aihorde_settings": {
     "api_key": "",
@@ -15161,8 +15628,8 @@
       "koboldcpp/Qwen3.5-35B-A3B-heretic-v2",
       "koboldcpp/gemma-4-31B-it-heretic"
     ],
-    "max_context_length": 32768,
-    "max_length": 650,
+    "max_context_length": 16384,
+    "max_length": 640,
     "trusted_workers": false,
     "slow_workers": true,
     "timeout_seconds": 120
@@ -15172,8 +15639,8 @@
     "api_key": "",
     "base_url": "https://api.groq.com/openai/v1",
     "selected_model": "openai/gpt-oss-120b",
-    "max_context_length": 32768,
-    "max_tokens": 650,
+    "max_context_length": 16384,
+    "max_tokens": 640,
     "timeout_seconds": 60
   },
   "openrouter_settings": {
@@ -15187,8 +15654,8 @@
       "google/gemma-4-26b-a4b-it:free",
       "openrouter/free"
     ],
-    "max_context_length": 32768,
-    "max_tokens": 650,
+    "max_context_length": 16384,
+    "max_tokens": 640,
     "timeout_seconds": 90
   },
   "favorite_collections": [],
@@ -15204,14 +15671,14 @@
       "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
       "nvidia/nemotron-3.5-bolt-e4b"
     ],
-    "max_context_length": 32768,
-    "max_tokens": 650,
+    "max_context_length": 16384,
+    "max_tokens": 640,
     "timeout_seconds": 60
   },
   "oneai_settings": {
     "api_key": "",
     "base_url": "https://api.oneaiapikey.com/v1",
-    "selected_model": "deepseek-v4-flash-0731-1:free",
+    "selected_model": "qwen3.8-27b-uncensored:free",
     "auto_fallback": true,
     "fallback_models": [
       "qwen-qwen3.8-27b:free",
@@ -15220,8 +15687,8 @@
       "qwen3.8-27b-uncensored:free",
       "laguna-xs-2.1:free"
     ],
-    "max_context_length": 32768,
-    "max_tokens": 650,
+    "max_context_length": 16384,
+    "max_tokens": 640,
     "timeout_seconds": 60
   },
   "inferway_settings": {
@@ -15236,8 +15703,8 @@
       "qwen/qwen4-35b-a3b",
       "openai/gpt-6-luna"
     ],
-    "max_context_length": 32768,
-    "max_tokens": 650,
+    "max_context_length": 16384,
+    "max_tokens": 640,
     "timeout_seconds": 60
   }
 }

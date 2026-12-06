@@ -1634,6 +1634,41 @@
     }
   }
 
+  function hideLegalFooters() {
+    try {
+      var anchors = document.querySelectorAll(
+        "[data-testid=\"Footer-ComplianceLink\"], [data-testid=\"Footer-ComplaintsLink\"], [data-testid=\"Footer-TermsLink\"], [data-testid=\"Footer-PrivacyLink\"]"
+      );
+      for (var i = 0; i < anchors.length; i++) {
+        var el = anchors[i];
+        var p = el.parentElement;
+        var depth = 0;
+        while (p && depth < 6) {
+          if (
+            p.tagName === "DIV" &&
+            p.classList &&
+            p.classList.contains("py-6") &&
+            p.classList.contains("gap-1.5") &&
+            !p.querySelector("main, form, textarea, [data-testid=\"CharacterForm\"]")
+          ) {
+            if (p.style.display !== "none") {
+              p.style.setProperty("display", "none", "important");
+            }
+            break;
+          }
+          p = p.parentElement;
+          depth++;
+        }
+      }
+      var direct = document.querySelectorAll("[data-testid=\"MinimalFooter\"], [data-testid=\"NavigationListFooter\"]");
+      for (var j = 0; j < direct.length; j++) {
+        if (direct[j].style.display !== "none") {
+          direct[j].style.setProperty("display", "none", "important");
+        }
+      }
+    } catch (e) {}
+  }
+
   function renderAll() {
     renderProviderBar();
     updateIndicators();
@@ -1645,11 +1680,13 @@
     injectChromeButtons();
     injectCharacterModeSelector();
     enhanceSpicyChatGenMenuLabels();
+    hideLegalFooters();
     refreshStatus(false);
     var obs = new MutationObserver(function () {
       injectChromeButtons();
       injectCharacterModeSelector();
       enhanceSpicyChatGenMenuLabels();
+      hideLegalFooters();
     });
     obs.observe(document.documentElement, { childList: true, subtree: true });
     document.addEventListener("keydown", function (ev) {
