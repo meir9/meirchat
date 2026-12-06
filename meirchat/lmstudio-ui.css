@@ -247,34 +247,90 @@
 
 /* Sidebar Nav Item */
 #mc-lms-sidebar-btn {
+  box-sizing: border-box;
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 10px;
-  width: calc(100% - 16px);
-  margin: 6px 8px;
-  padding: 9px 12px;
+  gap: 6px;
+  width: calc(100% - 14px);
+  min-height: 40px;
+  margin: 8px 7px 2px;
+  padding: 8px 9px;
   border-radius: 10px;
-  border: 1px solid rgba(99, 102, 241, 0.3);
-  background: linear-gradient(135deg, rgba(79, 70, 229, 0.16), rgba(249, 115, 22, 0.1));
+  border: 1px solid rgba(99, 102, 241, 0.34);
+  background: linear-gradient(135deg, rgba(79, 70, 229, 0.18), rgba(249, 115, 22, 0.11));
   color: #f3f4f6;
-  font-size: 13.5px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
   text-align: left;
+  overflow: hidden;
   transition: background 0.15s ease, border-color 0.15s ease;
   font-family: inherit;
 }
 #mc-lms-sidebar-btn:hover {
-  background: linear-gradient(135deg, rgba(79, 70, 229, 0.28), rgba(249, 115, 22, 0.18));
-  border-color: rgba(129, 140, 248, 0.65);
+  background: linear-gradient(135deg, rgba(79, 70, 229, 0.3), rgba(249, 115, 22, 0.2));
+  border-color: rgba(129, 140, 248, 0.72);
+}
+#mc-lms-sidebar-btn svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+#mc-lms-sidebar-btn .mc-lms-sb-label {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.2;
 }
 #mc-lms-sidebar-btn .mc-lms-sb-meta {
   margin-left: auto;
+  flex-shrink: 0;
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 11px;
+  gap: 4px;
+  font-size: 10px;
   color: #a1a1aa;
+  white-space: nowrap;
+}
+#mc-lms-sidebar-btn .mc-lms-sb-meta .mc-lms-dot {
+  width: 7px;
+  height: 7px;
+}
+/* Collapsed Sidebar Icon-Only Rail (40x40 centered square matching Ana Sayfa icon) */
+#mc-lms-sidebar-btn.mc-sb-compact {
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  margin: 6px auto;
+  padding: 0;
+  gap: 0;
+  justify-content: center;
+  border-radius: 10px;
+  overflow: visible;
+}
+#mc-lms-sidebar-btn.mc-sb-compact svg {
+  width: 19px;
+  height: 19px;
+}
+#mc-lms-sidebar-btn.mc-sb-compact .mc-lms-sb-label,
+#mc-lms-sidebar-btn.mc-sb-compact .mc-lms-sb-state {
+  display: none;
+}
+#mc-lms-sidebar-btn.mc-sb-compact .mc-lms-sb-meta {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  margin: 0;
+  gap: 0;
+  pointer-events: none;
+}
+#mc-lms-sidebar-btn.mc-sb-compact .mc-lms-dot {
+  width: 7px;
+  height: 7px;
+  box-shadow: 0 0 0 2px #14151f;
 }
 
 /* Backdrop & Drawer */

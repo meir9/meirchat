@@ -248,6 +248,9 @@
       var slbl = sb.querySelector(".mc-lms-sb-state");
       if (sdot) sdot.className = "mc-lms-dot " + sum.dot;
       if (slbl) slbl.textContent = sum.short;
+      var sbTitle = "Ba\u011flant\u0131 & \u00dcretim Ayarlar\u0131 (" + sum.text + ")";
+      sb.title = sbTitle;
+      sb.setAttribute("aria-label", sbTitle);
     }
     var subEl = document.getElementById("mc-lms-live-sub");
     if (subEl && state.status) {
@@ -259,31 +262,48 @@
     }
   }
 
+  function syncSidebarBtnCompact() {
+    var btn = document.getElementById("mc-lms-sidebar-btn");
+    if (!btn) return;
+    var navArea = btn.closest("[data-testid=\"NavigationScrollArea\"]") || document.querySelector("[data-testid=\"NavigationScrollArea\"]");
+    if (!navArea) return;
+    var w = navArea.getBoundingClientRect().width;
+    var isCompact = (w > 0 && w < 120) || (navArea.classList.contains("scrollbar-hide") && w > 0 && w < 150);
+    btn.classList.toggle("mc-sb-compact", Boolean(isCompact));
+  }
+
   function injectChromeButtons() {
-    if (!document.getElementById("mc-lms-sidebar-btn")) {
-      var navArea = document.querySelector("[data-testid=\"NavigationScrollArea\"]");
-      if (navArea) {
-        var btn = document.createElement("button");
-        btn.id = "mc-lms-sidebar-btn";
-        btn.type = "button";
-        btn.innerHTML =
-          "<svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\">" +
-          "<path d=\"M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z\"/>" +
-          "<circle cx=\"12\" cy=\"12\" r=\"3\"/></svg>" +
-          "<span>Ba\u011flant\u0131 &amp; \u00dcretim</span>" +
-          "<span class=\"mc-lms-sb-meta\"><span class=\"mc-lms-dot offline\"></span><span class=\"mc-lms-sb-state\">...</span></span>";
-        btn.addEventListener("click", function () {
-          openDrawer("connection");
-        });
-        var firstChild = navArea.firstElementChild;
-        if (firstChild) {
-          firstChild.insertBefore(btn, firstChild.firstChild);
-        } else {
-          navArea.appendChild(btn);
-        }
-        updateIndicators();
+    var navArea = document.querySelector("[data-testid=\"NavigationScrollArea\"]");
+    if (navArea && !document.getElementById("mc-lms-sidebar-btn")) {
+      var btn = document.createElement("button");
+      btn.id = "mc-lms-sidebar-btn";
+      btn.type = "button";
+      btn.title = "Ba\u011flant\u0131 & \u00dcretim Ayarlar\u0131";
+      btn.innerHTML =
+        "<svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\">" +
+        "<path d=\"M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z\"/>" +
+        "<circle cx=\"12\" cy=\"12\" r=\"3\"/></svg>" +
+        "<span class=\"mc-lms-sb-label\">Ba\u011flant\u0131 &amp; \u00dcretim</span>" +
+        "<span class=\"mc-lms-sb-meta\"><span class=\"mc-lms-dot offline\"></span><span class=\"mc-lms-sb-state\">...</span></span>";
+      btn.addEventListener("click", function () {
+        openDrawer("connection");
+      });
+      var firstChild = navArea.firstElementChild;
+      if (firstChild) {
+        firstChild.insertBefore(btn, firstChild.firstChild);
+      } else {
+        navArea.appendChild(btn);
       }
+      updateIndicators();
     }
+    if (navArea && typeof ResizeObserver === "function" && !navArea.__mcSbObserved) {
+      navArea.__mcSbObserved = true;
+      try {
+        var ro = new ResizeObserver(function () { syncSidebarBtnCompact(); });
+        ro.observe(navArea);
+      } catch (e) {}
+    }
+    syncSidebarBtnCompact();
 
     if (!document.getElementById("mc-lms-header-pill")) {
       var userLink = document.querySelector("[data-testid=\"UserAccountLink\"]");
@@ -389,7 +409,7 @@
       "      <div class=\"mc-lms-badge-logo\">AI</div>" +
       "      <div>" +
       "        <h2 class=\"mc-lms-title\">Ba\u011flant\u0131 &amp; \u00dcretim Ayarlar\u0131</h2>" +
-      "        <div class=\"mc-lms-sub\" id=\"mc-lms-live-sub\">Tek merkez: 6 AI Motoru \u00b7 Model \u00b7 \u00dcretim &amp; RP</div>" +
+      "        <div class=\"mc-lms-sub\" id=\"mc-lms-live-sub\">Tek merkez: 5 \u00dccretsiz AI Motoru \u00b7 Model \u00b7 \u00dcretim &amp; RP</div>" +
       "      </div>" +
       "    </div>" +
       "    <button type=\"button\" class=\"mc-lms-close\" id=\"mc-lms-close-btn\" aria-label=\"Kapat\">&times;</button>" +
