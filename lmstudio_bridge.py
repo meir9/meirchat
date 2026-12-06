@@ -82,7 +82,7 @@ DEFAULT_LMS_SETTINGS = {
     "auto_start_server": True,
     "auto_load_model": True,
     "default_model": "",
-    "context_length": 8192,
+    "context_length": 32768,
     "gpu_offload": "max",
     "max_tokens": 650,
     "use_custom_max_tokens": True,
@@ -571,7 +571,11 @@ class LMStudioBridge:
             "rp_enable_few_shot": True,
             "rp_few_shot_example": DEFAULT_FEW_SHOT_EXAMPLE,
             "rp_rules": copy.deepcopy(DEFAULT_RP_RULES),
+            "context_length": 32768,
             "temperature": 0.78,
+            "top_p": 0.9,
+            "top_k": 40,
+            "repeat_penalty": 1.1,
             "max_tokens": 650,
             "use_custom_max_tokens": True,
             "history_window_messages": 32,
@@ -598,11 +602,11 @@ class LMStudioBridge:
             cur["rp_formatting_mode"] = "spicychat_strict"
         cur["rp_few_shot_example"] = str(cur.get("rp_few_shot_example") or "")[:2400]
         try:
-            cur["context_length"] = max(512, min(262144, int(cur.get("context_length") or 8192)))
+            cur["context_length"] = max(2048, min(1048576, int(cur.get("context_length") or 32768)))
         except Exception:
-            cur["context_length"] = 8192
+            cur["context_length"] = 32768
         try:
-            cur["max_tokens"] = max(32, min(8192, int(cur.get("max_tokens") or 650)))
+            cur["max_tokens"] = max(64, min(8192, int(cur.get("max_tokens") or 650)))
         except Exception:
             cur["max_tokens"] = 650
         try:
@@ -634,6 +638,27 @@ class LMStudioBridge:
         except Exception:
             cur["timeout_seconds"] = 180
         store["lmstudio_settings"] = cur
+        # Propagate unified max_tokens & context_length to all 6 cloud provider buckets (single source of truth)
+        if isinstance(patch, dict) and ("max_tokens" in patch or "context_length" in patch):
+            u_tok = int(cur["max_tokens"])
+            u_ctx = int(cur["context_length"])
+            for kb, ctx_cap in (
+                ("groq_settings", 131072),
+                ("openrouter_settings", 1048576),
+                ("nvidia_settings", 262144),
+                ("oneai_settings", 262144),
+                ("inferway_settings", 1048576),
+            ):
+                if isinstance(store.get(kb), dict):
+                    if "max_tokens" in patch:
+                        store[kb]["max_tokens"] = max(64, min(8192, u_tok))
+                    if "context_length" in patch:
+                        store[kb]["max_context_length"] = max(4096, min(ctx_cap, u_ctx))
+            if isinstance(store.get("aihorde_settings"), dict):
+                if "max_tokens" in patch:
+                    store["aihorde_settings"]["max_length"] = max(64, min(1024, u_tok))
+                if "context_length" in patch:
+                    store["aihorde_settings"]["max_context_length"] = max(4096, min(32768, u_ctx))
         self._save_store()
         self._log("Uretim & RP ayarlari kaydedildi.")
         return cur
@@ -3297,30 +3322,17 @@ class LMStudioBridge:
         if not chat_msgs or all(m["role"] == "assistant" for m in chat_msgs):
             chat_msgs.append({"role": "user", "content": "Devam et." if is_tr else "Continue."})
 
-        ctx_limit = int((model_meta or {}).get("loaded_context_length") or settings.get("context_length") or 8192)
-        inf = inference_settings if isinstance(inference_settings, dict) else {}
-        if active_prov == "inferway" and self.inferway is not None:
-            iw_settings = self.inferway.get_settings()
-            max_toks = int(iw_settings.get("max_tokens") or settings.get("max_tokens") or 650)
-        elif active_prov == "oneai" and self.oneai is not None:
-            oa_settings = self.oneai.get_settings()
-            max_toks = int(oa_settings.get("max_tokens") or settings.get("max_tokens") or 650)
-        elif active_prov == "nvidia" and self.nvidia is not None:
-            nv_settings = self.nvidia.get_settings()
-            max_toks = int(nv_settings.get("max_tokens") or settings.get("max_tokens") or 650)
-        elif active_prov == "openrouter" and self.openrouter is not None:
-            or_settings = self.openrouter.get_settings()
-            max_toks = int(or_settings.get("max_tokens") or settings.get("max_tokens") or 650)
-        elif active_prov == "groq" and self.groq is not None:
-            g_settings = self.groq.get_settings()
-            max_toks = int(g_settings.get("max_tokens") or settings.get("max_tokens") or 600)
-        elif active_prov == "aihorde" and self.horde is not None:
-            h_settings = self.horde.get_settings()
-            max_toks = int(h_settings.get("max_length") or settings.get("max_tokens") or 480)
-        elif settings.get("use_custom_max_tokens", True):
-            max_toks = int(settings.get("max_tokens") or 600)
+        # Unified Generation Settings (single source of truth across all 6 cloud engines)
+        unified_ctx = int(settings.get("context_length") or 32768)
+        if active_prov == "aihorde":
+            ctx_limit = max(4096, min(unified_ctx, 32768))
+            max_toks = max(64, min(int(settings.get("max_tokens") or 650), 1024))
+        elif active_prov == "groq":
+            ctx_limit = max(4096, min(unified_ctx, 131072))
+            max_toks = max(64, min(int(settings.get("max_tokens") or 650), 8192))
         else:
-            max_toks = int(inf.get("max_new_tokens") or settings.get("max_tokens") or 300)
+            ctx_limit = max(4096, min(unified_ctx, 1048576))
+            max_toks = max(64, min(int(settings.get("max_tokens") or 650), 8192))
         max_toks = max(64, min(max_toks, max(256, ctx_limit // 2)))
 
         char_budget = max(4000, int((ctx_limit - max_toks - 128) * 3.2))
@@ -3442,9 +3454,9 @@ class LMStudioBridge:
             hide_thinking=hide_think,
         )
 
-        temp = float(inf.get("temperature") if inf.get("temperature") is not None else settings.get("temperature", 0.8))
-        top_p = float(inf.get("top_p") if inf.get("top_p") is not None else settings.get("top_p", 0.9))
-        top_k = int(inf.get("top_k") if inf.get("top_k") is not None else settings.get("top_k", 40))
+        temp = float(settings.get("temperature") if settings.get("temperature") is not None else 0.78)
+        top_p = float(settings.get("top_p") if settings.get("top_p") is not None else 0.9)
+        top_k = int(settings.get("top_k") if settings.get("top_k") is not None else 40)
         rep_pen = float(settings.get("repeat_penalty", 1.1))
 
         if mode == "regenerate":
