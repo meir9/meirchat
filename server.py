@@ -2585,7 +2585,7 @@ print(
 
 RUNTIME_SHIM = rb"""<meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Meirchat">
 <link rel="apple-touch-icon" sizes="180x180" href="/meirchat/meirchat-icon-180.png">
 <style id="meirchat-ui-overrides">
@@ -2906,8 +2906,8 @@ RUNTIME_SHIM = rb"""<meta name="apple-mobile-web-app-capable" content="yes">
   }
 })();
 </script>
-<link rel="stylesheet" href="/meirchat/lmstudio-ui.css?v=22">
-<script defer src="/meirchat/lmstudio-ui.js?v=22"></script>"""
+<link rel="stylesheet" href="/meirchat/lmstudio-ui.css?v=23">
+<script defer src="/meirchat/lmstudio-ui.js?v=23"></script>"""
 
 
 def run_typesense_search(search_req):
@@ -5756,6 +5756,11 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
             marker = b"<head>"
             if marker in html:
                 html = html.replace(marker, marker + b"\n" + RUNTIME_SHIM, 1)
+            html = html.replace(
+                b'content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content"',
+                b'content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content"',
+                1,
+            )
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Length", str(len(html)))
