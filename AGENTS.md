@@ -25,7 +25,7 @@
 
 ## 3. Architecture & Key Files
 - **`server.py`**:
-  - Serves the SPA, `meirchat/` assets, user `uploads/`, and injects `RUNTIME_SHIM` (currently loading `lmstudio-ui.css?v=21` and `lmstudio-ui.js?v=21`).
+  - Serves the SPA, `meirchat/` assets, user `uploads/`, self-unregistering `/sw.js`, Meirchat `/manifest.json`, and injects `RUNTIME_SHIM` (currently loading `lmstudio-ui.css?v=22` and `lmstudio-ui.js?v=22`).
   - Emulates SpicyChat endpoints under `/__local_api/...` (characters, conversations, messages, personas, lorebooks, rulebooks, memories, chat image uploads).
   - Exposes management endpoints: `/__local_lms/*` (status, settings, RP defaults reset, backup export/import/sync), plus per-provider endpoints `/__local_horde/*`, `/__local_groq/*`, `/__local_openrouter/*`, `/__local_nvidia/*`, `/__local_oneai/*`, `/__local_inferway/*`.
   - Optional 30-day cookie password gate when `MEIRCHAT_PASSWORD` is set.
@@ -54,12 +54,13 @@
 ---
 
 ## 4. Current Status (Latest Baseline)
-- **Asset Version:** `?v=21`
+- **Asset Version:** `?v=22`
 - **Completed & Deployed on `main`:**
   1. All 6 AI providers live & verified (RP + Vision).
   2. Unified 3-tab Connection & Generation Settings hub hooked into SpicyChat menus.
   3. Sharp, non-negotiable mandatory LLM directive engine (`MUTLAK SİSTEM PROTOKOLÜ`, Depth-0 lock, 8 style/strictness dropdowns, 4 presets, 5 compliance locks, mandatory custom directives).
   4. Global & sidebar SpicyChat/NextDay AI legal footers removed cleanly via CSS + React-safe JS fallback.
+  5. Fixed mobile black-screen-after-load bug (`[class*="announcekit"]` had matched `body.announcekit-booster-bar-...-body`; scoped to `:not(html):not(body)` + blocked `announcekit.app`/`announcekit.co`/`tapfiliate.com`/`trackjs.com` scripts) and neutralized stale SpicyChat Workbox `/sw.js` + served clean Meirchat `/manifest.json` on public auth paths.
 - **Note on Backup Import (`/__local_lms/backup/import`):** Currently performs a full store replace (preserving existing non-empty API keys). If the user asks to transfer a single chat without overwriting other cloud chats, add a merge-mode import or single-conversation export/import endpoint.
 
 ---

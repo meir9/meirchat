@@ -72,6 +72,11 @@ AUTH_PUBLIC_PATHS = {
     "/__local_health",
     "/__local_login",
     "/__local_logout",
+    "/__local_noop",
+    "/__local_noop.js",
+    "/sw.js",
+    "/manifest.json",
+    "/manifest.webmanifest",
     "/favicon.ico",
     "/meirchat/meirchat-icon.svg",
     "/meirchat/meirchat-icon-180.png",
@@ -2598,10 +2603,17 @@ RUNTIME_SHIM = rb"""<meta name="apple-mobile-web-app-capable" content="yes">
   [data-testid="CurrentPlan"],
   [data-testid="UserAccountLink"] > :not(:first-child),
   button[aria-label="notifications"],
-  [class*="announcekit"],
-  [id*="announcekit"],
-  .announcekit-widget {
+  :not(html):not(body)[class*="announcekit"],
+  :not(html):not(body)[id*="announcekit"],
+  .announcekit-widget,
+  .announcekit-booster-bar,
+  .announcekit-booster-modal,
+  .announcekit-frame-wrapper {
     display: none !important;
+  }
+  body[class*="announcekit"] {
+    padding-top: 0 !important;
+    margin-top: 0 !important;
   }
   [data-testid="UserAccountLink"] {
     border: none !important;
@@ -2682,12 +2694,31 @@ RUNTIME_SHIM = rb"""<meta name="apple-mobile-web-app-capable" content="yes">
         var cu = new URL(u);
         return window.location.origin + "/" + cu.pathname.slice("/_local/".length);
       }
-      if (u.indexOf("https://announcekit.co") === 0) {
-        return window.location.origin + "/__local_noop";
+      if (u.indexOf("announcekit.co") !== -1 || u.indexOf("announcekit.app") !== -1 || u.indexOf("tapfiliate.com") !== -1 || u.indexOf("trackjs.com") !== -1) {
+        return window.location.origin + "/__local_noop.js";
       }
     } catch (e) {}
     return u;
   }
+
+  try {
+    if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+      navigator.serviceWorker.getRegistrations().then(function(regs){
+        for (var i = 0; i < regs.length; i++) {
+          try { regs[i].unregister(); } catch (e) {}
+        }
+      }).catch(function(){});
+    }
+    if (window.caches && caches.keys) {
+      caches.keys().then(function(keys){
+        for (var i = 0; i < keys.length; i++) {
+          if (/workbox|pages|images|assets|boot-critical/i.test(keys[i])) {
+            try { caches.delete(keys[i]); } catch (e) {}
+          }
+        }
+      }).catch(function(){});
+    }
+  } catch (e) {}
 
   var origOpen = XMLHttpRequest.prototype.open;
   XMLHttpRequest.prototype.open = function(method, url){
@@ -2786,6 +2817,16 @@ RUNTIME_SHIM = rb"""<meta name="apple-mobile-web-app-capable" content="yes">
       });
     }
   }
+  if (typeof HTMLScriptElement !== "undefined") {
+    var scriptSrcDesc = Object.getOwnPropertyDescriptor(HTMLScriptElement.prototype, "src");
+    if (scriptSrcDesc && scriptSrcDesc.set) {
+      Object.defineProperty(HTMLScriptElement.prototype, "src", {
+        get: function(){ return scriptSrcDesc.get.call(this); },
+        set: function(v){ return scriptSrcDesc.set.call(this, rewriteUrl(v)); },
+        configurable: true
+      });
+    }
+  }
   var origSetAttr = Element.prototype.setAttribute;
   Element.prototype.setAttribute = function(name, value){
     if (name === "src" && typeof value === "string") {
@@ -2865,8 +2906,8 @@ RUNTIME_SHIM = rb"""<meta name="apple-mobile-web-app-capable" content="yes">
   }
 })();
 </script>
-<link rel="stylesheet" href="/meirchat/lmstudio-ui.css?v=21">
-<script defer src="/meirchat/lmstudio-ui.js?v=21"></script>"""
+<link rel="stylesheet" href="/meirchat/lmstudio-ui.css?v=22">
+<script defer src="/meirchat/lmstudio-ui.js?v=22"></script>"""
 
 
 def run_typesense_search(search_req):
@@ -3358,6 +3399,15 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
             self.send_response(302)
             self.send_header("Location", "/__local_login")
             self.end_headers()
+            return True
+
+        if p == "/__local_noop.js":
+            js_b = b"/* meirchat noop */\n"
+            self.send_response(200)
+            self.send_header("Content-Type", "application/javascript; charset=utf-8")
+            self.send_header("Content-Length", str(len(js_b)))
+            self.end_headers()
+            self.wfile.write(js_b)
             return True
 
         if p.startswith("/cdn-cgi/rum") or p.startswith("/__local_noop"):
@@ -5621,6 +5671,44 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
             return
 
         parsed = urllib.parse.urlsplit(self.path)
+        if parsed.path == "/sw.js":
+            sw_kill = (
+                b"self.addEventListener('install',function(){self.skipWaiting();});\n"
+                b"self.addEventListener('activate',function(e){\n"
+                b"  e.waitUntil((async function(){\n"
+                b"    try{var ks=await caches.keys();await Promise.all(ks.map(function(k){return caches.delete(k);}));}catch(err){}\n"
+                b"    try{await self.registration.unregister();}catch(err){}\n"
+                b"  })());\n"
+                b"});\n"
+            )
+            self.send_response(200)
+            self.send_header("Content-Type", "application/javascript; charset=utf-8")
+            self.send_header("Cache-Control", "no-store, no-cache, must-revalidate")
+            self.send_header("Content-Length", str(len(sw_kill)))
+            self.end_headers()
+            self.wfile.write(sw_kill)
+            return
+        if parsed.path in ("/manifest.json", "/manifest.webmanifest"):
+            mf_bytes = json.dumps({
+                "name": "Meirchat",
+                "short_name": "Meirchat",
+                "description": "Meirchat Yapay Zeka Karakter Sohbeti",
+                "start_url": "/tr",
+                "scope": "/",
+                "display": "standalone",
+                "background_color": "#000000",
+                "theme_color": "#000000",
+                "icons": [
+                    {"src": "/meirchat/meirchat-icon-180.png", "sizes": "180x180", "type": "image/png", "purpose": "any maskable"},
+                    {"src": "/meirchat/meirchat-icon.svg", "sizes": "any", "type": "image/svg+xml"},
+                ],
+            }, ensure_ascii=False).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/manifest+json; charset=utf-8")
+            self.send_header("Content-Length", str(len(mf_bytes)))
+            self.end_headers()
+            self.wfile.write(mf_bytes)
+            return
         if re.match(r"^/(?:[a-z]{2}/)?(?:create-image|image-create|gallery|my-gallery|media)(?:/.*)?$", parsed.path, re.I):
             self.send_response(302)
             self.send_header("Location", "/")
