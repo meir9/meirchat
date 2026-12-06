@@ -61,7 +61,8 @@
   3. Sharp, non-negotiable mandatory LLM directive engine (`MUTLAK SİSTEM PROTOKOLÜ`, Depth-0 lock, 8 style/strictness dropdowns, 4 presets, 5 compliance locks, mandatory custom directives).
   4. Global & sidebar SpicyChat/NextDay AI legal footers removed cleanly via CSS + React-safe JS fallback.
   5. Fixed mobile black-screen-after-load bug (`[class*="announcekit"]` had matched `body.announcekit-booster-bar-...-body`; scoped to `:not(html):not(body)` + blocked `announcekit.app`/`announcekit.co`/`tapfiliate.com`/`trackjs.com` scripts) and neutralized stale SpicyChat Workbox `/sw.js` + served clean Meirchat `/manifest.json` on public auth paths.
-  6. Mobile iPhone 14 Pro Max (`430x932`) & small-iPhone (`390x844`) responsive polish: 0px horizontal overflow in top header, collapsed ghost notification wrapper gap, solid black status bar + `viewport-fit=cover`, and full-width 1-column mobile dropdowns in settings drawer.
+  6. Mobile iPhone 14 Pro Max (`430x932`) & small-iPhone (`390x844`) responsive polish: 0px horizontal overflow in top header, collapsed ghost notification wrapper gap, Dynamic Island `env(safe-area-inset-top/bottom)` offsets on headers/drawers, and full-width 1-column mobile dropdowns.
+  7. `Sohbetler` list (`GET /v2/conversations`) deduplicates strictly to 1 active/latest conversation per chatbot; starting a new chat moves older conversations out of the main `Sohbetler` list into `Kayıtlı Sohbetleri Gör` (`GET /v2/characters/:id/conversations`).
 - **Note on Backup Import (`/__local_lms/backup/import`):** Currently performs a full store replace (preserving existing non-empty API keys). If the user asks to transfer a single chat without overwriting other cloud chats, add a merge-mode import or single-conversation export/import endpoint.
 
 ---

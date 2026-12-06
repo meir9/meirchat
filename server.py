@@ -4840,6 +4840,8 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
 
             conv["messages"].append(bot_msg)
             conv["updatedAt"] = now_ms + 1
+            if char_id:
+                LOCAL_STORE.setdefault("latest_conv_by_char", {})[char_id] = conv["conversation_id"]
 
             # Immediately persist any pivotal inline memories emitted by the LLM (<memory_add>)
             if chat_mode in ("normal", "continue") and gen.get("new_memories"):
@@ -4989,6 +4991,8 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                     mode=body.get("mode") or "chat",
                     custom_messages=body.get("messages"),
                 )
+                conv["started_new"] = True
+                save_local_store()
                 self._send_json({
                     "id": conv["conversation_id"],
                     "conversation_id": conv["conversation_id"],
@@ -5004,7 +5008,7 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
             char_convs = []
             seen_cids = set()
             for key_c, cdata in (LOCAL_STORE.get("conversations") or {}).items():
-                if not isinstance(cdata, dict) or not has_chat_history(cdata):
+                if not isinstance(cdata, dict) or not (has_chat_history(cdata) or cdata.get("started_new")):
                     continue
                 if cdata.get("character_id") == char_id or key_c == char_id:
                     cvid = cdata.get("conversation_id")
@@ -5564,15 +5568,30 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 body = self._read_json(raw_body)
                 del_ids = {str(x) for x in (body.get("conversation_ids") or [])}
                 convs_map = LOCAL_STORE.get("conversations") or {}
+                affected_chars = set()
                 for k in list(convs_map.keys()):
                     cobj = convs_map.get(k)
                     cvid = cobj.get("conversation_id") if isinstance(cobj, dict) else k
                     if k in del_ids or cvid in del_ids:
+                        if isinstance(cobj, dict) and cobj.get("character_id"):
+                            affected_chars.add(cobj.get("character_id"))
                         del convs_map[k]
                         LOCAL_STORE.setdefault("conversation_memories", {}).pop(cvid, None)
                         LOCAL_STORE.setdefault("conversation_summaries", {}).pop(cvid, None)
                         LOCAL_STORE.setdefault("conversation_memory_meta", {}).pop(cvid, None)
                         LOCAL_STORE.setdefault("conversation_rulebooks", {}).pop(cvid, None)
+                latest_map = LOCAL_STORE.setdefault("latest_conv_by_char", {})
+                for ac_id in affected_chars:
+                    if latest_map.get(ac_id) in del_ids:
+                        rem = [
+                            c for c in convs_map.values()
+                            if isinstance(c, dict) and c.get("character_id") == ac_id
+                        ]
+                        rem.sort(key=lambda x: x.get("updatedAt") or x.get("createdAt") or 0, reverse=True)
+                        if rem:
+                            latest_map[ac_id] = rem[0].get("conversation_id")
+                        else:
+                            latest_map.pop(ac_id, None)
                 save_local_store()
                 self._send_json({"deleted": True})
                 return True
@@ -5583,10 +5602,12 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
             if (qs.get("last_id") or [""])[0]:
                 self._send_json([])
                 return True
-            convs = []
+            search_q = ((qs.get("search") or qs.get("q") or [""])[0] or "").strip().lower()
+            latest_map = LOCAL_STORE.get("latest_conv_by_char") or {}
+            by_char = {}
             seen_cids = set()
             for key_c, cdata in LOCAL_STORE.get("conversations", {}).items():
-                if not isinstance(cdata, dict) or not has_chat_history(cdata):
+                if not isinstance(cdata, dict) or not (has_chat_history(cdata) or cdata.get("started_new")):
                     continue
                 cvid = cdata.get("conversation_id")
                 if not cvid or cvid in seen_cids:
@@ -5596,7 +5617,26 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 if not ch:
                     continue
                 seen_cids.add(cvid)
-                convs.append(serialize_conversation_summary(cdata, ch))
+                summary = serialize_conversation_summary(cdata, ch)
+                is_active = (latest_map.get(cid) == cvid)
+                prev = by_char.get(cid)
+                if prev is None:
+                    by_char[cid] = (is_active, summary)
+                else:
+                    prev_active, prev_sum = prev
+                    # Always prefer the chatbot's latest/active conversation; older chats remain in View Saved Chats
+                    if is_active and not prev_active:
+                        by_char[cid] = (True, summary)
+                    elif not prev_active and (summary.get("updated_at") or 0) > (prev_sum.get("updated_at") or 0):
+                        by_char[cid] = (False, summary)
+            convs = [pair[1] for pair in by_char.values()]
+            if search_q:
+                convs = [
+                    c for c in convs
+                    if search_q in str(c.get("label") or "").lower()
+                    or search_q in str((c.get("character") or {}).get("name") or "").lower()
+                    or search_q in str((c.get("last_text_message") or {}).get("content") or "").lower()
+                ]
             sort_conversations(convs, (qs.get("sort") or ["latest"])[0])
             self._send_json(convs)
             return True
