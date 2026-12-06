@@ -15638,7 +15638,7 @@
   "groq_settings": {
     "api_key": "",
     "base_url": "https://api.groq.com/openai/v1",
-    "selected_model": "openai/gpt-oss-120b",
+    "selected_model": "qwen/qwen3.8-27b",
     "max_context_length": 16384,
     "max_tokens": 640,
     "timeout_seconds": 60
@@ -15705,6 +15705,23 @@
     ],
     "max_context_length": 16384,
     "max_tokens": 640,
+    "timeout_seconds": 60
+  },
+  "nearai_settings": {
+    "api_key": "",
+    "base_url": "https://cloud-api.near.ai/v1",
+    "selected_model": "Qwen/Qwen3.8-27B-abliterated",
+    "auto_fallback": true,
+    "fallback_models": [
+      "deepseek-ai/DeepSeek-V4.1-Flash-1017-abliterated",
+      "Qwen/Qwen3.8-27B",
+      "deepseek/deepseek-v4.1-flash",
+      "x-ai/grok-4.7",
+      "z-ai/glm-5.3-flash",
+      "moonshotai/kimi-k3"
+    ],
+    "max_context_length": 32768,
+    "max_tokens": 650,
     "timeout_seconds": 60
   }
 }

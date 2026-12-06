@@ -348,12 +348,15 @@ class LMStudioBridge:
         self.nvidia = None
         self.oneai = None
         self.inferway = None
+        self.nearai = None
         self.lms_exe = None
-        self._log("Meirchat AI Motoru baslatildi (AI Horde · Console Groq · OpenRouter · NVIDIA · One AI · Inferway)")
+        self._log("Meirchat AI Motoru baslatildi (AI Horde · Console Groq · OpenRouter · NVIDIA · One AI · Inferway · NEAR AI)")
 
     def get_active_provider(self) -> str:
         store = self._get_store()
         prov = str(store.get("ai_provider") or "").lower()
+        if prov == "nearai" and self.nearai is not None:
+            return "nearai"
         if prov == "inferway" and self.inferway is not None:
             return "inferway"
         if prov == "oneai" and self.oneai is not None:
@@ -376,15 +379,19 @@ class LMStudioBridge:
             return "oneai"
         if self.inferway is not None:
             return "inferway"
+        if self.nearai is not None:
+            return "nearai"
         return "aihorde"
 
     def _stop_lmstudio_if_running(self) -> bool:
         return False
 
     def activate_provider(self, provider: str, auto_start_lms: bool = False) -> dict:
-        """Strictly activate ONE cloud API provider among ('aihorde', 'groq', 'openrouter', 'nvidia', 'oneai', 'inferway') and stop the other five."""
+        """Strictly activate ONE cloud API provider among ('aihorde', 'groq', 'openrouter', 'nvidia', 'oneai', 'inferway', 'nearai') and stop the others."""
         raw = str(provider or "").strip().lower()
-        if raw in ("inferway", "inferway_ai", "inferway-ai", "iw"):
+        if raw in ("nearai", "near_ai", "near-ai", "near"):
+            prov = "nearai" if self.nearai is not None else "openrouter"
+        elif raw in ("inferway", "inferway_ai", "inferway-ai", "iw"):
             prov = "inferway" if self.inferway is not None else "openrouter"
         elif raw in ("oneai", "one_ai", "one-ai", "oneaiapikey", "1ai"):
             prov = "oneai" if self.oneai is not None else "openrouter"
@@ -421,10 +428,16 @@ class LMStudioBridge:
             stopped_names.append("One AI")
         if prov != "inferway":
             stopped_names.append("Inferway")
+        if prov != "nearai":
+            stopped_names.append("NEAR AI")
 
         # Warm the newly activated provider's model catalog if empty
         try:
-            if prov == "inferway" and self.inferway is not None:
+            if prov == "nearai" and self.nearai is not None:
+                st_na = self.nearai.get_status(force_refresh=False, cached_only=True)
+                if not st_na.get("models"):
+                    self.nearai.fetch_models(force=True)
+            elif prov == "inferway" and self.inferway is not None:
                 st_iw = self.inferway.get_status(force_refresh=False, cached_only=True)
                 if not st_iw.get("models"):
                     self.inferway.fetch_models(force=True)
@@ -458,6 +471,7 @@ class LMStudioBridge:
             "nvidia": "NVIDIA",
             "oneai": "One AI",
             "inferway": "Inferway",
+            "nearai": "NEAR AI",
         }
         msg = f"{labels[prov]} etkinlestirildi. Diger motorlar durduruldu ({', '.join(stopped_names)})."
         self._log(msg)
@@ -496,7 +510,9 @@ class LMStudioBridge:
                     store["ai_provider"] = active
                     self._save_store()
                 self._log(f"Baslangic motoru kontrol ediliyor: {active}")
-                if active == "inferway" and self.inferway is not None:
+                if active == "nearai" and self.nearai is not None:
+                    self.nearai.get_status(force_refresh=True)
+                elif active == "inferway" and self.inferway is not None:
                     self.inferway.get_status(force_refresh=True)
                 elif active == "oneai" and self.oneai is not None:
                     self.oneai.get_status(force_refresh=True)
@@ -682,6 +698,7 @@ class LMStudioBridge:
                 ("nvidia_settings", 262144),
                 ("oneai_settings", 262144),
                 ("inferway_settings", 1048576),
+                ("nearai_settings", 1048576),
             ):
                 if isinstance(store.get(kb), dict):
                     if "max_tokens" in patch:
@@ -860,6 +877,15 @@ class LMStudioBridge:
             except Exception as exc:
                 inferway_status = {"connected": False, "error": str(exc), "models": [], "settings": self.inferway.get_settings()}
 
+        nearai_status = None
+        if self.nearai is not None:
+            try:
+                na_force = bool(force_refresh or refresh_target == "nearai")
+                na_cached_only = (active_prov != "nearai") and not na_force
+                nearai_status = self.nearai.get_status(force_refresh=na_force, cached_only=na_cached_only)
+            except Exception as exc:
+                nearai_status = {"connected": False, "error": str(exc), "models": [], "settings": self.nearai.get_settings()}
+
         provider_states = {
             "aihorde": {
                 "active": active_prov == "aihorde",
@@ -891,6 +917,11 @@ class LMStudioBridge:
                 "running": active_prov == "inferway",
                 "label": "Calisiyor" if active_prov == "inferway" else "Durduruldu",
             },
+            "nearai": {
+                "active": active_prov == "nearai",
+                "running": active_prov == "nearai",
+                "label": "Calisiyor" if active_prov == "nearai" else "Durduruldu",
+            },
         }
 
         return {
@@ -903,6 +934,7 @@ class LMStudioBridge:
             "nvidia": nvidia_status,
             "oneai": oneai_status,
             "inferway": inferway_status,
+            "nearai": nearai_status,
             "last_error": last_err,
             "logs": logs_copy,
         }
@@ -911,6 +943,7 @@ class LMStudioBridge:
         """Build SpicyChat/Meirchat APP_SETTINGS.inferenceModels ONLY from the currently active cloud provider."""
         status = self.get_models_and_status(force_refresh=False)
         active_prov = status.get("active_provider") or "openrouter"
+        nearai_st = status.get("nearai") or {}
         inferway_st = status.get("inferway") or {}
         oneai_st = status.get("oneai") or {}
         nvidia_st = status.get("nvidia") or {}
@@ -918,7 +951,13 @@ class LMStudioBridge:
         groq_st = status.get("groq") or {}
         horde_st = status.get("horde") or {}
 
-        if active_prov == "inferway" and inferway_st:
+        if active_prov == "nearai" and nearai_st:
+            na_sel = nearai_st.get("selected_model") or "Qwen/Qwen3.8-27B-abliterated"
+            def_name = f"NEAR AI ({na_sel[:34]})"
+            def_desc = f"Aktif NEAR AI modeli kullanilir ({na_sel})."
+            def_tag = "NEAR AI"
+            def_ctx = int((nearai_st.get("settings") or {}).get("max_context_length") or 32768)
+        elif active_prov == "inferway" and inferway_st:
             iw_sel = inferway_st.get("selected_model") or "qwen/qwen4-35b-a3b-uncensored"
             def_name = f"Inferway ({iw_sel[:34]})"
             def_desc = f"Aktif Inferway modeli kullanilir ({iw_sel})."
@@ -971,6 +1010,27 @@ class LMStudioBridge:
         ]
 
         # Mutual exclusion: expose ONLY the active provider's models in the chat selector
+        if active_prov == "nearai" and nearai_st and isinstance(nearai_st.get("models"), list):
+            chat_na = [m for m in nearai_st["models"] if m.get("is_chat")]
+            for idx_n, nm in enumerate(chat_na):
+                nid = nm.get("id") or ""
+                if not nid:
+                    continue
+                n_ctx = int(nm.get("context_window") or 131072)
+                tag_n = "Uncensored" if nm.get("uncensored") else "NEAR AI"
+                out.append({
+                    "id": f"nearai::{nid}",
+                    "name": nm.get("name") or nid,
+                    "description": f"NEAR AI · {nm.get('price_label', '')} · {_fmt_ctx(n_ctx)} ctx" + (" · Vision" if nm.get("vision") else ""),
+                    "tag": tag_n,
+                    "level": "free",
+                    "highlight": bool(nm.get("recommended") or nm.get("uncensored") or idx_n < 6),
+                    "isDefault": False,
+                    "isEnabled": True,
+                    "tokens": str(min(n_ctx, 32768)),
+                    "contextLength": n_ctx,
+                })
+            return out
         if active_prov == "inferway" and inferway_st and isinstance(inferway_st.get("models"), list):
             chat_iw = [m for m in inferway_st["models"] if m.get("is_chat")]
             for idx_i, im in enumerate(chat_iw):
@@ -2084,23 +2144,29 @@ class LMStudioBridge:
         )
         active = self.get_active_provider()
         order = []
-        if active == "inferway":
-            order = ["inferway", "nvidia", "oneai", "groq", "openrouter"]
+        if active == "nearai":
+            order = ["nearai", "inferway", "nvidia", "oneai", "groq", "openrouter"]
+        elif active == "inferway":
+            order = ["inferway", "nearai", "nvidia", "oneai", "groq", "openrouter"]
         elif active == "oneai":
-            order = ["oneai", "nvidia", "inferway", "groq", "openrouter"]
+            order = ["oneai", "nvidia", "inferway", "nearai", "groq", "openrouter"]
         elif active == "nvidia":
-            order = ["nvidia", "inferway", "oneai", "groq", "openrouter"]
+            order = ["nvidia", "inferway", "oneai", "nearai", "groq", "openrouter"]
         elif active == "groq":
-            order = ["groq", "nvidia", "inferway", "oneai", "openrouter"]
+            order = ["groq", "nvidia", "inferway", "oneai", "nearai", "openrouter"]
         elif active == "openrouter":
-            order = ["openrouter", "nvidia", "inferway", "oneai", "groq"]
+            order = ["openrouter", "nvidia", "inferway", "oneai", "nearai", "groq"]
         else:
             # AI Horde (KoboldCpp) is text-only; decode via fastest available vision API so AI Horde can still perceive images
-            order = ["nvidia", "inferway", "groq", "oneai", "openrouter"]
+            order = ["nvidia", "inferway", "groq", "oneai", "nearai", "openrouter"]
 
         for prov in order:
             try:
-                if prov == "inferway" and self.inferway is not None and (self.inferway.get_settings().get("api_key") or "").strip():
+                if prov == "nearai" and self.nearai is not None and (self.nearai.get_settings().get("api_key") or "").strip():
+                    ok_v, desc = self.nearai.describe_image(data_url, prompt, max_tokens=380)
+                    if ok_v and desc:
+                        return desc.strip()[:900]
+                elif prov == "inferway" and self.inferway is not None and (self.inferway.get_settings().get("api_key") or "").strip():
                     ok_v, desc = self.inferway.describe_image(data_url, prompt, max_tokens=380)
                     if ok_v and desc:
                         return desc.strip()[:900]
@@ -2309,6 +2375,19 @@ class LMStudioBridge:
     def _complete_utility_llm(self, sys_p: str, usr_p: str, max_tokens: int = 280, temperature: float = 0.25, allow_horde: bool = False):
         """Run a lightweight internal completion (memory extraction / summary) STRICTLY on the active provider."""
         active_prov = self.get_active_provider()
+        if active_prov == "nearai" and self.nearai is not None:
+            res = self.nearai.complete_messages(
+                messages=[
+                    {"role": "system", "content": sys_p},
+                    {"role": "user", "content": usr_p},
+                ],
+                max_tokens=max_tokens,
+                temperature=temperature,
+                hide_thinking=True,
+            )
+            if res.get("ok"):
+                return True, res.get("content") or ""
+            return False, ""
         if active_prov == "inferway" and self.inferway is not None:
             res = self.inferway.complete_messages(
                 messages=[
@@ -2781,6 +2860,8 @@ class LMStudioBridge:
         if not sc or sc in ("all", "*", "tumu", "tümü"):
             return True
         prov = (active_prov or "").strip().lower()
+        if sc in ("nearai", "near_ai", "near-ai", "near"):
+            return prov == "nearai"
         if sc in ("inferway", "inferway_ai", "inferway-ai", "iw"):
             return prov == "inferway"
         if sc in ("oneai", "one_ai", "one-ai", "oneaiapikey", "1ai"):
@@ -2796,7 +2877,7 @@ class LMStudioBridge:
         if sc in ("lmstudio", "lms", "lm_studio", "local"):
             return prov == "lmstudio"
         mid = (model_id or "").strip().lower()
-        for prefix in ("inferway::", "oneai::", "nvidia::", "openrouter::", "groq::", "horde::"):
+        for prefix in ("nearai::", "inferway::", "oneai::", "nvidia::", "openrouter::", "groq::", "horde::"):
             if mid.startswith(prefix):
                 mid = mid[len(prefix):]
         return (sc == mid) or (sc in mid)
@@ -3195,7 +3276,14 @@ class LMStudioBridge:
         active_prov = self.get_active_provider()
 
         # STRICT MUTUAL EXCLUSION: Only the currently active cloud provider may execute inference (LM Studio removed).
-        if active_prov == "inferway" and self.inferway is not None:
+        if active_prov == "nearai" and self.nearai is not None:
+            na_settings = self.nearai.get_settings()
+            model_id = req_m[len("nearai::"):] if req_m.startswith("nearai::") else na_settings["selected_model"]
+            model_meta = {
+                "loaded_context_length": int(na_settings.get("max_context_length") or 32768),
+                "vision": self.nearai.is_vision_model(model_id),
+            }
+        elif active_prov == "inferway" and self.inferway is not None:
             iw_settings = self.inferway.get_settings()
             model_id = req_m[len("inferway::"):] if req_m.startswith("inferway::") else iw_settings["selected_model"]
             model_meta = {
@@ -3235,7 +3323,7 @@ class LMStudioBridge:
             model_id = req_m[len("horde::"):] if req_m.startswith("horde::") else h_settings["selected_model"]
             model_meta = {"loaded_context_length": int(h_settings.get("max_context_length") or 8192), "vision": False}
         else:
-            return {"ok": False, "error": "Aktif bir API baglantisi (Inferway, One AI, NVIDIA, OpenRouter, Console Groq veya AI Horde) secili degil."}
+            return {"ok": False, "error": "Aktif bir API baglantisi (NEAR AI, Inferway, One AI, NVIDIA, OpenRouter, Console Groq veya AI Horde) secili degil."}
 
         active_char = sub_character if isinstance(sub_character, dict) else (character or {})
         char_name = str(active_char.get("name") or (character or {}).get("name") or "Karakter").strip() or "Karakter"
@@ -3703,6 +3791,20 @@ class LMStudioBridge:
             ]
 
         def _run_completion(msg_list, use_temp):
+            if active_prov == "nearai" and self.nearai is not None:
+                na_res = self.nearai.complete_messages(
+                    messages=msg_list,
+                    requested_model=model_id,
+                    max_tokens=max_toks,
+                    temperature=use_temp,
+                    top_p=top_p,
+                    stop_sequences=stop_seqs[:4],
+                    hide_thinking=hide_think,
+                )
+                if not na_res.get("ok"):
+                    return False, "", {}, na_res.get("model") or model_id, na_res.get("error") or "NEAR AI hatasi"
+                return True, na_res.get("content") or "", (na_res.get("usage") or {}), na_res.get("model") or model_id, ""
+
             if active_prov == "inferway" and self.inferway is not None:
                 iw_res = self.inferway.complete_messages(
                     messages=msg_list,

@@ -131,6 +131,28 @@
       fallbackLabel: "Model me\u015fgul veya yan\u0131ts\u0131zsa otomatik yedek sans\u00fcrs\u00fcz modele ge\u00e7",
       hasOtherToggle: true,
       otherLabel: "Sistem"
+    },
+    {
+      id: "nearai",
+      name: "NEAR AI",
+      short: "NEAR AI",
+      dot: "nearai",
+      btnClass: "nearai-btn",
+      activeBtnClass: "active-nearai",
+      bannerClass: "running-nearai",
+      cardClass: "nearai-active-card",
+      rowClass: "is-selected-nearai",
+      tagClass: "nearai",
+      statusKey: "nearai",
+      apiPrefix: "/__local_nearai",
+      defaultModel: "Qwen/Qwen3.8-27B-abliterated",
+      keyLabel: "NEAR AI API Anahtar\u0131 (cloud.near.ai)",
+      keyPlaceholder: "sk-...",
+      searchPlaceholder: "NEAR AI modellerinde ara (abliterated, qwen, deepseek, grok, claude, kimi, glm)...",
+      hasFallback: true,
+      fallbackLabel: "Model me\u015fgul veya yan\u0131ts\u0131zsa otomatik yedek modele ge\u00e7",
+      hasOtherToggle: true,
+      otherLabel: "Di\u011fer"
     }
   ];
 
@@ -624,6 +646,11 @@
         ? "<span class=\"mc-lms-tag inferway\">Ba\u011fl\u0131 \u00b7 " + esc(pd.chat_models_count || 0) + " LLM (" + esc(pd.uncensored_models_count || 0) + " Sans\u00fcrs\u00fcz)</span>"
         : "<span class=\"mc-lms-tag amber\">" + esc(pd.last_error || "Anahtar kontrol et") + "</span>";
     }
+    if (cfg.id === "nearai") {
+      return pd.connected
+        ? "<span class=\"mc-lms-tag nearai\">Ba\u011fl\u0131 \u00b7 " + esc(pd.chat_models_count || 0) + " LLM (" + esc(pd.uncensored_models_count || 0) + " Sans\u00fcrs\u00fcz)</span>"
+        : "<span class=\"mc-lms-tag amber\">" + esc(pd.last_error || "Anahtar kontrol et") + "</span>";
+    }
     return pd.connected
       ? "<span class=\"mc-lms-tag " + cfg.tagClass + "\">Ba\u011fl\u0131 \u00b7 " + esc(pd.chat_models_count || 0) + " LLM</span>"
       : "<span class=\"mc-lms-tag amber\">" + esc(pd.last_error || "Yenile ile do\u011frula") + "</span>";
@@ -648,7 +675,7 @@
       if (m.is_free) tags.push("<span class=\"mc-lms-tag green\">\u00dccretsiz</span>");
       else if (m.price_label) tags.push("<span class=\"mc-lms-tag amber\">" + esc(m.price_label) + "</span>");
       else if (m.is_chat) tags.push("<span class=\"mc-lms-tag amber\">Kredili</span>");
-    } else if (cfg.id === "inferway" && m.price_label) {
+    } else if ((cfg.id === "inferway" || cfg.id === "nearai") && m.price_label) {
       tags.push("<span class=\"mc-lms-tag green\">" + esc(m.price_label) + "</span>");
     } else if (m.recommended) {
       tags.push("<span class=\"mc-lms-tag green\">\u00d6nerilen</span>");
@@ -921,18 +948,20 @@
     if (scl === "nim") return "<span class=\"mc-lms-tag nvidia\">NVIDIA</span>";
     if (scl === "1ai") return "<span class=\"mc-lms-tag oneai\">One AI</span>";
     if (scl === "iw") return "<span class=\"mc-lms-tag inferway\">Inferway</span>";
+    if (scl === "near") return "<span class=\"mc-lms-tag nearai\">NEAR AI</span>";
     return "<span class=\"mc-lms-tag amber\">Model: " + esc(sc) + "</span>";
   }
 
   function renderScopeOptions(selectedVal, curModel) {
     var opts = [
-      ["all", "T\u00fcm Motorlar (T\u00fcm 6 Sa\u011flay\u0131c\u0131)"],
+      ["all", "T\u00fcm Motorlar (T\u00fcm 7 Sa\u011flay\u0131c\u0131)"],
       ["aihorde", "Yaln\u0131zca AI Horde"],
       ["groq", "Yaln\u0131zca Console Groq"],
       ["openrouter", "Yaln\u0131zca OpenRouter"],
       ["nvidia", "Yaln\u0131zca NVIDIA"],
       ["oneai", "Yaln\u0131zca One AI"],
-      ["inferway", "Yaln\u0131zca Inferway"]
+      ["inferway", "Yaln\u0131zca Inferway"],
+      ["nearai", "Yaln\u0131zca NEAR AI"]
     ];
     var known = opts.map(function (x) { return x[0]; });
     if (curModel) {
