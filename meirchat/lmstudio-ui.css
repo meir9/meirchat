@@ -1308,10 +1308,10 @@
 }
 
 /* Removed UI: Global SpicyChat / NextDay AI legal & social page footers */
-div.py-6.gap-1\.5:has(> div > [data-testid="Footer-ComplianceLink"]),
-div.py-6.gap-1\.5:has(> div > div > div > [data-testid="Footer-ComplaintsLink"]),
-div.py-6.gap-1\.5:has(> div > div > div > [data-testid="Footer-TermsLink"]),
-div.py-6.gap-1\.5:has(> div > div > div > [data-testid="Footer-PrivacyLink"]),
+div.py-6.gap-1\.5:has([data-testid="Footer-ComplianceLink"]),
+div.py-6.gap-1\.5:has([data-testid="Footer-ComplaintsLink"]),
+div.py-6.gap-1\.5:has([data-testid="Footer-TermsLink"]),
+div.py-6.gap-1\.5:has([data-testid="Footer-PrivacyLink"]),
 [data-testid="MinimalFooter"],
 [data-testid="NavigationListFooter"],
 footer:has(.footer-legal-wrapper),
