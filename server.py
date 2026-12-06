@@ -2585,7 +2585,7 @@ print(
 
 RUNTIME_SHIM = rb"""<meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Meirchat">
 <link rel="apple-touch-icon" sizes="180x180" href="/meirchat/meirchat-icon-180.png">
 <style id="meirchat-ui-overrides">
@@ -2906,8 +2906,8 @@ RUNTIME_SHIM = rb"""<meta name="apple-mobile-web-app-capable" content="yes">
   }
 })();
 </script>
-<link rel="stylesheet" href="/meirchat/lmstudio-ui.css?v=23">
-<script defer src="/meirchat/lmstudio-ui.js?v=23"></script>"""
+<link rel="stylesheet" href="/meirchat/lmstudio-ui.css?v=24">
+<script defer src="/meirchat/lmstudio-ui.js?v=24"></script>"""
 
 
 def run_typesense_search(search_req):
