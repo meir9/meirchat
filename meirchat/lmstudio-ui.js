@@ -1027,18 +1027,19 @@
 
       "<div class=\"mc-lms-card\">" +
       "  <div style=\"display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;\">" +
-      "    <div class=\"mc-lms-card-label\" style=\"margin:0;\">\u00dcretim Ayarlar\u0131 (T\u00fcm Motorlar)</div>" +
-      "    <span class=\"mc-lms-tag green\">Tek Merkez</span>" +
+      "    <div class=\"mc-lms-card-label\" style=\"margin:0;\">\u00dcretim &amp; Y\u00f6netmen Ayarlar\u0131 (T\u00fcm Motorlar)</div>" +
+      "    <span class=\"mc-lms-tag red\">Kesin Zorunluluk</span>" +
       "  </div>" +
       "  <div class=\"mc-rp-presets\">" +
-      "    <button type=\"button\" class=\"mc-rp-preset-btn\" id=\"rp-pre-default\">3. Ki\u015fi Sans\u00fcrs\u00fcz TR</button>" +
-      "    <button type=\"button\" class=\"mc-rp-preset-btn\" id=\"rp-pre-novel\">Edebi Roman (Uzun)</button>" +
-      "    <button type=\"button\" class=\"mc-rp-preset-btn\" id=\"rp-pre-fast\">H\u0131zl\u0131 &amp; K\u0131sa</button>" +
+      "    <button type=\"button\" class=\"mc-rp-preset-btn\" id=\"rp-pre-default\">Mutlak Sans\u00fcrs\u00fcz TR</button>" +
+      "    <button type=\"button\" class=\"mc-rp-preset-btn\" id=\"rp-pre-dark\">Karanl\u0131k &amp; Gerilim</button>" +
+      "    <button type=\"button\" class=\"mc-rp-preset-btn\" id=\"rp-pre-novel\">Edebi Roman</button>" +
+      "    <button type=\"button\" class=\"mc-rp-preset-btn\" id=\"rp-pre-fast\">H\u0131zl\u0131 &amp; Keskin</button>" +
       "  </div>" +
       "  <div class=\"mc-lms-grid2\">" +
       "    <div class=\"mc-lms-field\">" +
-      "      <label><span>Max Yan\u0131t (Token)</span><span id=\"v-maxtok\">" + esc(s.max_tokens || 650) + "</span></label>" +
-      "      <input type=\"range\" class=\"mc-lms-range\" id=\"f-maxtok\" min=\"128\" max=\"4096\" step=\"32\" value=\"" + esc(s.max_tokens || 650) + "\">" +
+      "      <label><span>Max Yan\u0131t (Token)</span><span id=\"v-maxtok\">" + esc(s.max_tokens || 700) + "</span></label>" +
+      "      <input type=\"range\" class=\"mc-lms-range\" id=\"f-maxtok\" min=\"128\" max=\"4096\" step=\"32\" value=\"" + esc(s.max_tokens || 700) + "\">" +
       "    </div>" +
       "    <div class=\"mc-lms-field\">" +
       "      <label>Ba\u011flam / Haf\u0131za (Context)</label>" +
@@ -1051,77 +1052,126 @@
       "  </div>" +
       "  <div class=\"mc-lms-grid2\">" +
       "    <div class=\"mc-lms-field\">" +
-      "      <label><span>Yarat\u0131c\u0131l\u0131k (Temp)</span><span id=\"v-temp\">" + esc(s.temperature != null ? s.temperature : 0.78) + "</span></label>" +
-      "      <input type=\"range\" class=\"mc-lms-range\" id=\"f-temp\" min=\"0.1\" max=\"1.5\" step=\"0.02\" value=\"" + esc(s.temperature != null ? s.temperature : 0.78) + "\">" +
+      "      <label><span>Yarat\u0131c\u0131l\u0131k (Temp)</span><span id=\"v-temp\">" + esc(s.temperature != null ? s.temperature : 0.8) + "</span></label>" +
+      "      <input type=\"range\" class=\"mc-lms-range\" id=\"f-temp\" min=\"0.1\" max=\"1.5\" step=\"0.02\" value=\"" + esc(s.temperature != null ? s.temperature : 0.8) + "\">" +
       "    </div>" +
       "    <div class=\"mc-lms-field\">" +
       "      <label><span>Top-P</span><span id=\"v-topp\">" + esc(s.top_p != null ? s.top_p : 0.9) + "</span></label>" +
       "      <input type=\"range\" class=\"mc-lms-range\" id=\"f-topp\" min=\"0.1\" max=\"1.0\" step=\"0.05\" value=\"" + esc(s.top_p != null ? s.top_p : 0.9) + "\">" +
       "    </div>" +
       "  </div>" +
+      "  <div class=\"mc-sec-divider\"><span>Y\u00f6netmen, Yarat\u0131c\u0131l\u0131k &amp; Kesin Kuralc\u0131l\u0131k</span></div>" +
       "  <div class=\"mc-lms-grid2\">" +
       "    <div class=\"mc-lms-field\">" +
-      "      <label>Bak\u0131\u015f A\u00e7\u0131s\u0131</label>" +
-      "      <select class=\"mc-lms-select\" id=\"f-pov\">" +
-      "        <option value=\"3rd_person\"" + ((s.rp_pov || "3rd_person") === "3rd_person" ? " selected" : "") + ">3. Ki\u015fi (Roman)</option>" +
-      "        <option value=\"1st_person\"" + (s.rp_pov === "1st_person" ? " selected" : "") + ">1. Ki\u015fi (Ben)</option>" +
-      "        <option value=\"script\"" + (s.rp_pov === "script" ? " selected" : "") + ">Senaryo</option>" +
+      "      <label>Emir Kesinli\u011fi</label>" +
+      "      <select class=\"mc-lms-select\" id=\"f-strictness\">" +
+      "        <option value=\"ironclad\"" + ((s.rp_strictness || "ironclad") === "ironclad" ? " selected" : "") + ">Mutlak Zorunluluk (S\u0131f\u0131r Esneklik)</option>" +
+      "        <option value=\"strict\"" + (s.rp_strictness === "strict" ? " selected" : "") + ">S\u0131k\u0131 Kuralc\u0131</option>" +
+      "        <option value=\"balanced\"" + (s.rp_strictness === "balanced" ? " selected" : "") + ">Standart</option>" +
       "      </select>" +
       "    </div>" +
       "    <div class=\"mc-lms-field\">" +
       "      <label>\u0130\u00e7erik Modu</label>" +
       "      <select class=\"mc-lms-select\" id=\"f-content\">" +
-      "        <option value=\"uncensored_nsfw\"" + ((s.rp_content_mode || "uncensored_nsfw") === "uncensored_nsfw" ? " selected" : "") + ">Sans\u00fcrs\u00fcz / NSFW (+18)</option>" +
-      "        <option value=\"mature_drama\"" + (s.rp_content_mode === "mature_drama" ? " selected" : "") + ">Yeti\u015fkin Drama</option>" +
+      "        <option value=\"uncensored_nsfw\"" + ((s.rp_content_mode || "uncensored_nsfw") === "uncensored_nsfw" ? " selected" : "") + ">Mutlak Sans\u00fcrs\u00fcz / NSFW (+18)</option>" +
+      "        <option value=\"mature_drama\"" + (s.rp_content_mode === "mature_drama" ? " selected" : "") + ">Yeti\u015fkin &amp; Sert Drama</option>" +
       "        <option value=\"sfw\"" + (s.rp_content_mode === "sfw" ? " selected" : "") + ">Standart (SFW)</option>" +
       "      </select>" +
       "    </div>" +
       "  </div>" +
       "  <div class=\"mc-lms-grid2\">" +
       "    <div class=\"mc-lms-field\">" +
-      "      <label>Duygu &amp; Atmosfer</label>" +
-      "      <select class=\"mc-lms-select\" id=\"f-emotion\">" +
-      "        <option value=\"high\"" + ((s.rp_emotion_depth || "high") === "high" ? " selected" : "") + ">Yo\u011fun Duygu</option>" +
-      "        <option value=\"balanced\"" + (s.rp_emotion_depth === "balanced" ? " selected" : "") + ">Dengeli</option>" +
-      "        <option value=\"concise\"" + (s.rp_emotion_depth === "concise" ? " selected" : "") + ">K\u0131sa &amp; Net</option>" +
+      "      <label>Bak\u0131\u015f A\u00e7\u0131s\u0131</label>" +
+      "      <select class=\"mc-lms-select\" id=\"f-pov\">" +
+      "        <option value=\"3rd_person\"" + ((s.rp_pov || "3rd_person") === "3rd_person" ? " selected" : "") + ">3. Ki\u015fi Roman (Zorunlu)</option>" +
+      "        <option value=\"1st_person\"" + (s.rp_pov === "1st_person" ? " selected" : "") + ">1. Ki\u015fi Ben Dili (Zorunlu)</option>" +
+      "        <option value=\"script\"" + (s.rp_pov === "script" ? " selected" : "") + ">Senaryo / Tiyatro</option>" +
       "      </select>" +
       "    </div>" +
       "    <div class=\"mc-lms-field\">" +
       "      <label>Bi\u00e7im (* ve \")</label>" +
       "      <select class=\"mc-lms-select\" id=\"f-fmt\">" +
-      "        <option value=\"spicychat_strict\"" + ((s.rp_formatting_mode || "spicychat_strict") === "spicychat_strict" ? " selected" : "") + ">SpicyChat (* ve \")</option>" +
+      "        <option value=\"spicychat_strict\"" + ((s.rp_formatting_mode || "spicychat_strict") === "spicychat_strict" ? " selected" : "") + ">Meirchat Kesin (* ve \")</option>" +
       "        <option value=\"free\"" + (s.rp_formatting_mode === "free" ? " selected" : "") + ">Serbest Bi\u00e7im</option>" +
       "      </select>" +
       "    </div>" +
       "  </div>" +
+      "  <div class=\"mc-lms-grid2\">" +
+      "    <div class=\"mc-lms-field\">" +
+      "      <label>Anlat\u0131m \u00dcslubu</label>" +
+      "      <select class=\"mc-lms-select\" id=\"f-style\">" +
+      "        <option value=\"cinematic_raw\"" + ((s.rp_narrative_style || "cinematic_raw") === "cinematic_raw" ? " selected" : "") + ">Sinematik &amp; Ham Ger\u00e7ek\u00e7i</option>" +
+      "        <option value=\"literary_deep\"" + (s.rp_narrative_style === "literary_deep" ? " selected" : "") + ">Edebi &amp; Psikolojik Derinlik</option>" +
+      "        <option value=\"dark_intense\"" + (s.rp_narrative_style === "dark_intense" ? " selected" : "") + ">Karanl\u0131k, Gerilimli &amp; Tutkulu</option>" +
+      "        <option value=\"natural_vivid\"" + (s.rp_narrative_style === "natural_vivid" ? " selected" : "") + ">Do\u011fal &amp; Canl\u0131 Ak\u0131\u015f</option>" +
+      "      </select>" +
+      "    </div>" +
+      "    <div class=\"mc-lms-field\">" +
+      "      <label>Duygu &amp; Duyu Yo\u011funlu\u011fu</label>" +
+      "      <select class=\"mc-lms-select\" id=\"f-emotion\">" +
+      "        <option value=\"visceral\"" + ((s.rp_emotion_depth || "visceral") === "visceral" ? " selected" : "") + ">\u00c7arp\u0131c\u0131 &amp; Ham Duyu</option>" +
+      "        <option value=\"high\"" + (s.rp_emotion_depth === "high" ? " selected" : "") + ">Yo\u011fun Duygu &amp; Beden Dili</option>" +
+      "        <option value=\"balanced\"" + (s.rp_emotion_depth === "balanced" ? " selected" : "") + ">Dengeli &amp; Ger\u00e7ek\u00e7i</option>" +
+      "        <option value=\"concise\"" + (s.rp_emotion_depth === "concise" ? " selected" : "") + ">Keskin &amp; \u00d6z</option>" +
+      "      </select>" +
+      "    </div>" +
+      "  </div>" +
+      "  <div class=\"mc-lms-grid2\">" +
+      "    <div class=\"mc-lms-field\">" +
+      "      <label>Sahne Temposu</label>" +
+      "      <select class=\"mc-lms-select\" id=\"f-pacing\">" +
+      "        <option value=\"proactive\"" + ((s.rp_pacing || "proactive") === "proactive" ? " selected" : "") + ">Proaktif (Hamle Yap &amp; \u0130lerlet)</option>" +
+      "        <option value=\"slow_burn\"" + (s.rp_pacing === "slow_burn" ? " selected" : "") + ">Derin T\u0131rman\u0131\u015f (Slow-Burn)</option>" +
+      "        <option value=\"dynamic_fast\"" + (s.rp_pacing === "dynamic_fast" ? " selected" : "") + ">H\u0131zl\u0131 &amp; \u00c7arp\u0131c\u0131 Tempo</option>" +
+      "      </select>" +
+      "    </div>" +
+      "    <div class=\"mc-lms-field\">" +
+      "      <label>Diyalog Keskinli\u011fi</label>" +
+      "      <select class=\"mc-lms-select\" id=\"f-dialogue\">" +
+      "        <option value=\"sharp_authentic\"" + ((s.rp_dialogue_style || "sharp_authentic") === "sharp_authentic" ? " selected" : "") + ">Keskin, \u00d6zg\u00fcn &amp; Ger\u00e7ek\u00e7i</option>" +
+      "        <option value=\"subtext_heavy\"" + (s.rp_dialogue_style === "subtext_heavy" ? " selected" : "") + ">Alt Metinli &amp; \u0130mal\u0131</option>" +
+      "        <option value=\"bold_direct\"" + (s.rp_dialogue_style === "bold_direct" ? " selected" : "") + ">Cesur, A\u00e7\u0131k &amp; Filtresiz</option>" +
+      "      </select>" +
+      "    </div>" +
+      "  </div>" +
       "  <div style=\"display:flex;gap:8px;margin-top:4px;\">" +
-      "    <button type=\"button\" class=\"mc-lms-btn primary\" id=\"mc-lms-save-settings\" style=\"flex:1;padding:9px;\">Ayarlar\u0131 Kaydet</button>" +
+      "    <button type=\"button\" class=\"mc-lms-btn primary\" id=\"mc-lms-save-settings\" style=\"flex:1;padding:9px;\">Kesin Emirleri Kaydet</button>" +
       "    <button type=\"button\" class=\"mc-lms-btn\" id=\"mc-rp-reset-btn\">S\u0131f\u0131rla</button>" +
       "  </div>" +
       "</div>" +
 
       "<details class=\"mc-rp-details\" id=\"mc-rules-details\"" + (rulesOpen ? " open" : "") + ">" +
-      "  <summary><span>LLM Kurallar\u0131 &amp; \u015eartlar</span><span class=\"mc-lms-tag blue\">" + esc(activeRuleCount) + "/" + esc(rules.length) + " Aktif</span></summary>" +
+      "  <summary><span>Zorunlu LLM Kurallar\u0131 &amp; \u015eartlar</span><span class=\"mc-lms-tag blue\">" + esc(activeRuleCount) + "/" + esc(rules.length) + " Zorunlu</span></summary>" +
       "  <div class=\"mc-rule-list\" style=\"margin-top:8px;\">" + (rulesHtml || "<div style=\"font-size:12px;color:#9ca3af;\">Hen\u00fcz kural yok.</div>") + "</div>" +
       "  " + addRuleHtml +
       "</details>" +
 
       "<details class=\"mc-rp-details\" id=\"mc-adv-details\"" + (state.advOpen ? " open" : "") + ">" +
-      "  <summary><span>Geli\u015fmi\u015f Ayarlar (Top-K, Haf\u0131za, Lorebook, Stil \u00d6rne\u011fi)</span><span style=\"font-size:11px;color:#9ca3af;\">A\u00e7 / Kapat</span></summary>" +
-      "  <div class=\"mc-lms-grid2\" style=\"margin-top:8px;\">" +
+      "  <summary><span>Geli\u015fmi\u015f Kuralc\u0131l\u0131k, Haf\u0131za &amp; Kesin Emirler</span><span style=\"font-size:11px;color:#9ca3af;\">A\u00e7 / Kapat</span></summary>" +
+      "  <div class=\"mc-sec-divider\" style=\"margin-top:10px;\"><span>\u00d6rnekleme &amp; Haf\u0131za Penceresi</span></div>" +
+      "  <div class=\"mc-lms-grid2\">" +
       "    <div class=\"mc-lms-field\">" +
       "      <label><span>Top-K (AI Horde)</span><span id=\"v-topk\">" + esc(s.top_k != null ? s.top_k : 40) + "</span></label>" +
       "      <input type=\"range\" class=\"mc-lms-range\" id=\"f-topk\" min=\"0\" max=\"150\" step=\"5\" value=\"" + esc(s.top_k != null ? s.top_k : 40) + "\">" +
       "    </div>" +
       "    <div class=\"mc-lms-field\">" +
-      "      <label><span>Tekrar Cezas\u0131</span><span id=\"v-rep\">" + esc(s.repeat_penalty != null ? s.repeat_penalty : 1.1) + "</span></label>" +
-      "      <input type=\"range\" class=\"mc-lms-range\" id=\"f-rep\" min=\"1.0\" max=\"1.5\" step=\"0.02\" value=\"" + esc(s.repeat_penalty != null ? s.repeat_penalty : 1.1) + "\">" +
+      "      <label><span>Tekrar Cezas\u0131</span><span id=\"v-rep\">" + esc(s.repeat_penalty != null ? s.repeat_penalty : 1.12) + "</span></label>" +
+      "      <input type=\"range\" class=\"mc-lms-range\" id=\"f-rep\" min=\"1.0\" max=\"1.5\" step=\"0.02\" value=\"" + esc(s.repeat_penalty != null ? s.repeat_penalty : 1.12) + "\">" +
       "    </div>" +
       "  </div>" +
       "  <div class=\"mc-lms-field\">" +
       "    <label><span>Aktif Sohbet Haf\u0131zas\u0131 (Son Mesaj)</span><span id=\"v-histwin\">" + esc(s.history_window_messages || 32) + "</span></label>" +
       "    <input type=\"range\" class=\"mc-lms-range\" id=\"f-histwin\" min=\"8\" max=\"64\" step=\"2\" value=\"" + esc(s.history_window_messages || 32) + "\">" +
       "  </div>" +
+      "  <div class=\"mc-sec-divider\"><span>Kesin Kuralc\u0131l\u0131k &amp; \u0130taat Kilitleri (Opsiyonsuz)</span></div>" +
+      "  <div class=\"mc-strict-box\">" +
+      "    <label class=\"mc-lms-check\"><input type=\"checkbox\" id=\"f-depth0\"" + (s.rp_depth0_lock !== false ? " checked" : "") + "> <span><strong>Her turda Depth-0 emir kilidi:</strong> Kesin kurallar\u0131 her mesaj\u0131n sonuna tekrar kilitler (sapmay\u0131 engeller)</span></label>" +
+      "    <label class=\"mc-lms-check\"><input type=\"checkbox\" id=\"f-anticliche\"" + (s.rp_anti_cliche !== false ? " checked" : "") + "> <span><strong>Kli\u015fe &amp; tekrar yasa\u011f\u0131:</strong> Bayat LLM kal\u0131plar\u0131n\u0131, papa\u011fan tekrar\u0131n\u0131 ve zorlama soru sonlar\u0131n\u0131 yasaklar</span></label>" +
+      "    <label class=\"mc-lms-check\"><input type=\"checkbox\" id=\"f-showdont\"" + (s.rp_show_dont_tell !== false ? " checked" : "") + "> <span><strong>G\u00f6ster, s\u00f6yleme (Show Don\u0027t Tell):</strong> Kuru duygu etiketi yerine somut bak\u0131\u015f, nefes ve beden dili zorunlulu\u011fu</span></label>" +
+      "    <label class=\"mc-lms-check\"><input type=\"checkbox\" id=\"f-agency\"" + (s.rp_enforce_character_agency !== false ? " checked" : "") + "> <span><strong>Karakter iradesi &amp; \u00e7at\u0131\u015fma:</strong> Pasif/itaatkar asistan tavr\u0131n\u0131 yasaklar; karakter kendi s\u0131n\u0131r ve arzular\u0131yla hareket eder</span></label>" +
+      "    <label class=\"mc-lms-check\" style=\"margin-bottom:0;\"><input type=\"checkbox\" id=\"f-norush\"" + (s.rp_no_rushing !== false ? " checked" : "") + "> <span><strong>Sahne atlamama:</strong> \u0130zinsiz zaman s\u0131\u00e7ramas\u0131 ve sahne \u00f6zetlemeyi kesinlikle yasaklar</span></label>" +
+      "  </div>" +
+      "  <div class=\"mc-sec-divider\"><span>Dil, Haf\u0131za &amp; D\u00fcnya Sistemleri</span></div>" +
       "  <label class=\"mc-lms-check\"><input type=\"checkbox\" id=\"f-tr-strict\"" + (s.rp_turkish_strict !== false ? " checked" : "") + "> <span>Kusursuz ve saf T\u00fcrk\u00e7e zorunlulu\u011fu</span></label>" +
       "  <label class=\"mc-lms-check\"><input type=\"checkbox\" id=\"f-norm-fmt\"" + (s.rp_normalize_formatting !== false ? " checked" : "") + "> <span>Otomatik * ve \" bi\u00e7im d\u00fczenleyici</span></label>" +
       "  <label class=\"mc-lms-check\"><input type=\"checkbox\" id=\"f-hidethink\"" + (s.hide_thinking !== false ? " checked" : "") + "> <span>Model d\u00fc\u015f\u00fcnme bloklar\u0131n\u0131 (&lt;think&gt;) gizle</span></label>" +
@@ -1131,16 +1181,20 @@
       "  <label class=\"mc-lms-check\"><input type=\"checkbox\" id=\"f-lore\"" + (s.enable_lorebook !== false ? " checked" : "") + "> <span>Lorebook kay\u0131tlar\u0131n\u0131 otomatik enjekte et</span></label>" +
       "  <label class=\"mc-lms-check\"><input type=\"checkbox\" id=\"f-rb\"" + (s.enable_rulebook !== false ? " checked" : "") + "> <span>Rulebook kurallar\u0131n\u0131 ve saya\u00e7lar\u0131n\u0131 aktar</span></label>" +
       "  <label class=\"mc-lms-check\"><input type=\"checkbox\" id=\"f-rbupd\"" + (s.rulebook_auto_update !== false ? " checked" : "") + "> <span>Her turda Rulebook saya\u00e7lar\u0131n\u0131 canl\u0131 g\u00fcncelle</span></label>" +
-      "  <label class=\"mc-lms-check\"><input type=\"checkbox\" id=\"f-fewshot-en\"" + (s.rp_enable_few_shot !== false ? " checked" : "") + "> <span>Stil &amp; duygu \u00f6rne\u011fini (Few-Shot) referans olarak g\u00f6nder</span></label>" +
+      "  <label class=\"mc-lms-check\"><input type=\"checkbox\" id=\"f-fewshot-en\"" + (s.rp_enable_few_shot !== false ? " checked" : "") + "> <span>Zorunlu \u00fcslup &amp; bi\u00e7im referans\u0131n\u0131 (Few-Shot) uygula</span></label>" +
       "  <div class=\"mc-lms-field\">" +
-      "    <label>Stil \u00d6rne\u011fi (Few-Shot)</label>" +
+      "    <label>Zorunlu \u00dcslup Referans\u0131 (Few-Shot)</label>" +
       "    <textarea class=\"mc-lms-textarea\" id=\"f-fewshot-txt\" style=\"min-height:86px;font-size:12px;\">" + esc(s.rp_few_shot_example || "") + "</textarea>" +
       "  </div>" +
-      "  <div class=\"mc-lms-field\" style=\"margin-bottom:0;\">" +
-      "    <label>Ek Serbest Sistem Notu (Opsiyonel)</label>" +
-      "    <textarea class=\"mc-lms-textarea\" id=\"f-sysprompt\" style=\"min-height:56px;\" placeholder=\"Ekstra \u00f6zel talimat...\">" + esc(s.custom_system_prompt || "") + "</textarea>" +
+      "  <div class=\"mc-lms-field\">" +
+      "    <label><span>Kesin Zorunlu \u00d6zel Emirler</span><span class=\"mc-lms-tag red\">Opsiyonsuz</span></label>" +
+      "    <textarea class=\"mc-lms-textarea\" id=\"f-sysprompt\" style=\"min-height:68px;\" placeholder=\"Buraya yazd\u0131\u011f\u0131n\u0131z her emir LLM\u0027e mutlak zorunluluk olarak iletilir...\"></textarea>" +
       "  </div>" +
+      "  <button type=\"button\" class=\"mc-lms-btn primary\" id=\"mc-lms-save-adv\" style=\"width:100%;padding:8px;\">Geli\u015fmi\u015f Emirleri Kaydet</button>" +
       "</details>";
+
+    var sysPromptEl = document.getElementById("f-sysprompt");
+    if (sysPromptEl) sysPromptEl.value = s.custom_system_prompt || "";
 
     document.getElementById("gen-goto-conn").addEventListener("click", function () { setActiveTab("connection"); });
 
@@ -1165,17 +1219,26 @@
     function collectSettingsPatch() {
       return {
         context_length: parseInt(document.getElementById("f-ctx").value, 10) || 32768,
-        max_tokens: parseInt(document.getElementById("f-maxtok").value, 10) || 650,
+        max_tokens: parseInt(document.getElementById("f-maxtok").value, 10) || 700,
         use_custom_max_tokens: true,
         temperature: parseFloat(document.getElementById("f-temp").value),
         top_p: parseFloat(document.getElementById("f-topp").value),
         top_k: parseInt(document.getElementById("f-topk").value, 10),
         repeat_penalty: parseFloat(document.getElementById("f-rep").value),
         history_window_messages: parseInt(document.getElementById("f-histwin").value, 10) || 32,
+        rp_strictness: document.getElementById("f-strictness").value,
+        rp_narrative_style: document.getElementById("f-style").value,
+        rp_pacing: document.getElementById("f-pacing").value,
+        rp_dialogue_style: document.getElementById("f-dialogue").value,
         rp_pov: document.getElementById("f-pov").value,
         rp_content_mode: document.getElementById("f-content").value,
         rp_emotion_depth: document.getElementById("f-emotion").value,
         rp_formatting_mode: document.getElementById("f-fmt").value,
+        rp_depth0_lock: document.getElementById("f-depth0").checked,
+        rp_anti_cliche: document.getElementById("f-anticliche").checked,
+        rp_show_dont_tell: document.getElementById("f-showdont").checked,
+        rp_enforce_character_agency: document.getElementById("f-agency").checked,
+        rp_no_rushing: document.getElementById("f-norush").checked,
         rp_turkish_strict: document.getElementById("f-tr-strict").checked,
         rp_normalize_formatting: document.getElementById("f-norm-fmt").checked,
         rp_enable_few_shot: document.getElementById("f-fewshot-en").checked,
@@ -1195,7 +1258,7 @@
       try {
         var saved = await lmsApi("/settings", "POST", patch);
         syncLocalInferenceStorage(saved);
-        showToast(okMsg || "Ayarlar kaydedildi!", "ok");
+        showToast(okMsg || "Kesin emirler t\u00fcm motorlar i\u00e7in kaydedildi!", "ok");
         await refreshStatus(false);
       } catch (e) {
         showToast("Kaydetme hatas\u0131: " + e.message, "err");
@@ -1204,14 +1267,19 @@
 
     document.getElementById("mc-lms-save-settings").addEventListener("click", function () {
       var patch = collectSettingsPatch();
-      saveGenPatch(patch, "\u00dcretim & RP ayarlar\u0131 t\u00fcm motorlar i\u00e7in kaydedildi!");
+      saveGenPatch(patch, "Kesin emirler & RP ayarlar\u0131 t\u00fcm 6 motor i\u00e7in kaydedildi!");
+    });
+
+    document.getElementById("mc-lms-save-adv").addEventListener("click", function () {
+      var patch = collectSettingsPatch();
+      saveGenPatch(patch, "Geli\u015fmi\u015f kuralc\u0131l\u0131k ve kesin emirler kaydedildi!");
     });
 
     document.getElementById("mc-rp-reset-btn").addEventListener("click", async function () {
       try {
         var saved = await lmsApi("/rp/reset", "POST", {});
         syncLocalInferenceStorage(saved);
-        showToast("Varsay\u0131lan \u00fcretim & RP ayarlar\u0131na d\u00f6n\u00fcld\u00fc.", "ok");
+        showToast("Varsay\u0131lan mutlak zorunlu RP ayarlar\u0131na d\u00f6n\u00fcld\u00fc.", "ok");
         await refreshStatus(false);
       } catch (e) {
         showToast("S\u0131f\u0131rlama hatas\u0131: " + e.message, "err");
@@ -1220,26 +1288,46 @@
 
     document.getElementById("rp-pre-default").addEventListener("click", function () {
       saveGenPatch({
-        rp_pov: "3rd_person", rp_content_mode: "uncensored_nsfw", rp_emotion_depth: "high",
-        rp_formatting_mode: "spicychat_strict", rp_turkish_strict: true, rp_normalize_formatting: true,
-        rp_enable_few_shot: true, temperature: 0.78, top_p: 0.9, max_tokens: 650, context_length: 32768
-      }, "Profil uyguland\u0131: 3. Ki\u015fi Sans\u00fcrs\u00fcz TR!");
+        rp_strictness: "ironclad", rp_narrative_style: "cinematic_raw", rp_pacing: "proactive", rp_dialogue_style: "sharp_authentic",
+        rp_pov: "3rd_person", rp_content_mode: "uncensored_nsfw", rp_emotion_depth: "visceral",
+        rp_formatting_mode: "spicychat_strict", rp_anti_cliche: true, rp_show_dont_tell: true,
+        rp_enforce_character_agency: true, rp_no_rushing: true, rp_depth0_lock: true,
+        rp_turkish_strict: true, rp_normalize_formatting: true, rp_enable_few_shot: true,
+        temperature: 0.8, top_p: 0.9, repeat_penalty: 1.12, max_tokens: 700, context_length: 32768
+      }, "Profil uyguland\u0131: Mutlak Sans\u00fcrs\u00fcz TR!");
+    });
+
+    document.getElementById("rp-pre-dark").addEventListener("click", function () {
+      saveGenPatch({
+        rp_strictness: "ironclad", rp_narrative_style: "dark_intense", rp_pacing: "slow_burn", rp_dialogue_style: "subtext_heavy",
+        rp_pov: "3rd_person", rp_content_mode: "uncensored_nsfw", rp_emotion_depth: "visceral",
+        rp_formatting_mode: "spicychat_strict", rp_anti_cliche: true, rp_show_dont_tell: true,
+        rp_enforce_character_agency: true, rp_no_rushing: true, rp_depth0_lock: true,
+        rp_turkish_strict: true, rp_normalize_formatting: true, rp_enable_few_shot: true,
+        temperature: 0.86, top_p: 0.92, repeat_penalty: 1.14, max_tokens: 900, context_length: 65536
+      }, "Profil uyguland\u0131: Karanl\u0131k & Gerilim!");
     });
 
     document.getElementById("rp-pre-novel").addEventListener("click", function () {
       saveGenPatch({
-        rp_pov: "3rd_person", rp_content_mode: "uncensored_nsfw", rp_emotion_depth: "high",
-        rp_formatting_mode: "spicychat_strict", rp_turkish_strict: true, rp_normalize_formatting: true,
-        rp_enable_few_shot: true, temperature: 0.84, top_p: 0.92, max_tokens: 1100, context_length: 65536
-      }, "Profil uyguland\u0131: Edebi Roman (Uzun)!");
+        rp_strictness: "ironclad", rp_narrative_style: "literary_deep", rp_pacing: "slow_burn", rp_dialogue_style: "sharp_authentic",
+        rp_pov: "3rd_person", rp_content_mode: "uncensored_nsfw", rp_emotion_depth: "visceral",
+        rp_formatting_mode: "spicychat_strict", rp_anti_cliche: true, rp_show_dont_tell: true,
+        rp_enforce_character_agency: true, rp_no_rushing: true, rp_depth0_lock: true,
+        rp_turkish_strict: true, rp_normalize_formatting: true, rp_enable_few_shot: true,
+        temperature: 0.85, top_p: 0.92, repeat_penalty: 1.12, max_tokens: 1200, context_length: 65536
+      }, "Profil uyguland\u0131: Edebi Roman (Derin)!");
     });
 
     document.getElementById("rp-pre-fast").addEventListener("click", function () {
       saveGenPatch({
+        rp_strictness: "ironclad", rp_narrative_style: "natural_vivid", rp_pacing: "dynamic_fast", rp_dialogue_style: "bold_direct",
         rp_pov: "3rd_person", rp_content_mode: "uncensored_nsfw", rp_emotion_depth: "concise",
-        rp_formatting_mode: "spicychat_strict", rp_turkish_strict: true, rp_normalize_formatting: true,
-        rp_enable_few_shot: false, temperature: 0.7, top_p: 0.85, max_tokens: 320, context_length: 16384
-      }, "Profil uyguland\u0131: H\u0131zl\u0131 & K\u0131sa!");
+        rp_formatting_mode: "spicychat_strict", rp_anti_cliche: true, rp_show_dont_tell: true,
+        rp_enforce_character_agency: true, rp_no_rushing: true, rp_depth0_lock: true,
+        rp_turkish_strict: true, rp_normalize_formatting: true, rp_enable_few_shot: false,
+        temperature: 0.74, top_p: 0.88, repeat_penalty: 1.1, max_tokens: 420, context_length: 32768
+      }, "Profil uyguland\u0131: H\u0131zl\u0131 & Keskin!");
     });
 
     async function saveRulesArray(nextRules, msg) {

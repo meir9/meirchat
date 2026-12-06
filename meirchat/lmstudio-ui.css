@@ -642,6 +642,37 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.mc-sec-divider {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0 9px;
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #a5b4fc;
+}
+.mc-sec-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: rgba(129, 140, 248, 0.22);
+}
+.mc-strict-box {
+  padding: 10px 11px;
+  border-radius: 9px;
+  background: rgba(239, 68, 68, 0.06);
+  border: 1px solid rgba(239, 68, 68, 0.24);
+  margin-bottom: 10px;
+}
+.mc-strict-box .mc-lms-check {
+  font-size: 12px;
+  line-height: 1.4;
+}
+.mc-strict-box .mc-lms-check strong {
+  color: #fca5a5;
+}
 .mc-lms-tab[data-tab="lmstudio"].active {
   border-bottom-color: #10b981;
 }

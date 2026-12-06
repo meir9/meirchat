@@ -14810,8 +14810,17 @@
     "timeout_seconds": 180,
     "rp_pov": "3rd_person",
     "rp_content_mode": "uncensored_nsfw",
-    "rp_emotion_depth": "high",
+    "rp_emotion_depth": "visceral",
     "rp_formatting_mode": "spicychat_strict",
+    "rp_strictness": "ironclad",
+    "rp_narrative_style": "cinematic_raw",
+    "rp_pacing": "proactive",
+    "rp_dialogue_style": "sharp_authentic",
+    "rp_anti_cliche": true,
+    "rp_show_dont_tell": true,
+    "rp_enforce_character_agency": true,
+    "rp_no_rushing": true,
+    "rp_depth0_lock": true,
     "rp_turkish_strict": true,
     "rp_normalize_formatting": true,
     "rp_enable_few_shot": true,
@@ -15158,7 +15167,7 @@
     "slow_workers": true,
     "timeout_seconds": 120
   },
-  "ai_provider": "inferway",
+  "ai_provider": "oneai",
   "groq_settings": {
     "api_key": "",
     "base_url": "https://api.groq.com/openai/v1",
@@ -15202,7 +15211,7 @@
   "oneai_settings": {
     "api_key": "",
     "base_url": "https://api.oneaiapikey.com/v1",
-    "selected_model": "qwen4-35b-abliterated:free",
+    "selected_model": "deepseek-v4-flash-0731-1:free",
     "auto_fallback": true,
     "fallback_models": [
       "qwen-qwen3.8-27b:free",
