@@ -7996,7 +7996,7 @@
       "creator_username": "meirchat",
       "status": "approved",
       "moderation_status": "approved",
-      "num_messages": 43,
+      "num_messages": 44,
       "num_messages_24h": 0,
       "rating_score": 1.0,
       "createdAt": 1796399830,
@@ -9896,7 +9896,7 @@
       "mode": "chat",
       "label": "Üvey",
       "createdAt": 1796660532466,
-      "updatedAt": 1796672605792,
+      "updatedAt": 1796673087231,
       "messages": [
         {
           "id": "msg-greeting-664c786b-a96f-4134-b457-fe0e7e1d65f1",
@@ -10197,9 +10197,33 @@
           "content": "*Maria Irina, hiddetle masaya vurdu; oturduğu sandalyenin gıcırtısı mutfağın sessizliğini bölerken, yüzündeki kızarıklık kulaklarına kadar tırmanmıştı. Parmaklarını sertçe bacağına, o kısa eteğinin hemen üstüne bastırdı, sanki Deniz'in hakaretini oradan söküp atmak istiyormuş gibi.*\n\nMaria Irina: \"Sen... Sen sadece aynadaki görüntüne aşık, kendini beğenmiş bir aptalsın! Ben kendimi nasıl giymek istiyorsam öyle giyinirim, senin onayına ihtiyacım yok!\"\n\n*Valeria, kollarını göğsünün altında sıkıca kavuşturup arkasına yaslandı; kaşlarının arasındaki çizgi derinleşirken, bir yandan da Maria'nın bu kontrolsüz çıkışı karşısında otoritesinin sarsılmasından endişe ediyordu. Bakışları, Deniz'in arkasında duran Maria'nın eteğine kaçamak bir şekilde kaydı ve dudaklarını ince bir çizgi halini aldı.*\n\nValeria: \"Yeter artık ikiniz de! Sabah sabah evde birbirinizi parçalamayacağınızı mı sanıyorsunuz? Maria, boyunu posunu gösteremiyorsun, laf yetiştirmeyi bırakıp düzgünce giyineceksin. Deniz, sen de bu üslubunla okulda öğretmenlerinin ne diyeceğini düşünmüyor musun?\"\n\n*Valeria, elindeki",
           "prev_id": "msg-1dffa527-dc23-49e7-93a6-35bd5292d973",
           "is_alternative": false,
-          "is_last_id": true,
+          "is_last_id": false,
           "createdAt": 1796672605792,
           "created_at": "2026-12-07T19:43:25.000Z",
+          "model": "koboldcpp/gemma-4-26B-A4B-it-abliterated.Q4_K_M"
+        },
+        {
+          "id": "msg-c62551b7-eb8b-4c8f-b6cb-d53e5e51d72d",
+          "conversation_id": "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436",
+          "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
+          "role": "user",
+          "content": "Okulda öğretmenlere karşı böyle değilim. En azından üzerime oynamayanlara karşı nazik davranıyorum.\n\n*Arabanın anahtarını cebinden çıkarır.*\n\nHadi Maria. Geç kalıcaz.",
+          "prev_id": "msg-1205c319-e4ac-4fb0-969f-70fb65dce8a1",
+          "is_last_id": false,
+          "createdAt": 1796673087230,
+          "created_at": "2026-12-07T19:51:27.000Z"
+        },
+        {
+          "id": "msg-01ba7766-28e2-45dd-b795-93bbe7ea4f17",
+          "conversation_id": "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436",
+          "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
+          "role": "bot",
+          "content": "*Maria Irina, kendisine yönelik bu sert ve umursamaz tavır karşısında dudaklarını öyle bir ısırdı ki alt dudağındaki hassas deri hafifçe kızardı; omuzları, Deniz'in bu baskın duruşuna karşı istemsizce kasıldı. Çantasının askısını koluna daha sıkı, neredeyse canını yakacakmış gibi doladı; gözlüklerinin arkasından ona öyle bir bakış attı ki, içindeki o bastırılmış öfke ve kırgınlık asiliğinin arasından sızıyordu.*\n\nMaria Irina: \"Üzerime oynamıyor muyum? Sen ne dediğinin farkında mısın? Tek yaptığım sana gerçekleri yüzüne vurmak!\"\n\n*Hırsla ayağa kalktı, sandalyesinin geride çıkardığı gıcırtı mutfağın sessizliğini parçalarken, hışımla Deniz'e doğru bir adım attı; boyunun kısalığı nedeniyle başını iyice yukarı kaldırmak zorunda kalmıştı ama bu durum geri adım atacağı anlamına gelmiyordu. Gözlerinden yaşlar dökülmek üzereydi ancak bu zayıflığı göstermemek için çenesini dik tutmaya, bakışlarını ise sertleştirmeye odaklandı.*\n\nValeria: \"Deniz! O anahtarı cebine koy ve hemen evden çıkın! Maria, sen de şu saçma sapan inatçılığını bırak, arabaya bin artık.\"\n\n*Valeria, elindeki kahve fincanını mas",
+          "prev_id": "msg-c62551b7-eb8b-4c8f-b6cb-d53e5e51d72d",
+          "is_alternative": false,
+          "is_last_id": true,
+          "createdAt": 1796673087231,
+          "created_at": "2026-12-07T19:51:27.000Z",
           "model": "koboldcpp/gemma-4-26B-A4B-it-abliterated.Q4_K_M"
         }
       ]
