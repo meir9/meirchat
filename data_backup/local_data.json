@@ -7996,7 +7996,7 @@
       "creator_username": "meirchat",
       "status": "approved",
       "moderation_status": "approved",
-      "num_messages": 26,
+      "num_messages": 27,
       "num_messages_24h": 0,
       "rating_score": 1.0,
       "createdAt": 1796399830,
@@ -9896,7 +9896,7 @@
       "mode": "chat",
       "label": "Üvey",
       "createdAt": 1796660532466,
-      "updatedAt": 1796661137851,
+      "updatedAt": 1796661664511,
       "messages": [
         {
           "id": "msg-greeting-664c786b-a96f-4134-b457-fe0e7e1d65f1",
@@ -9940,10 +9940,23 @@
           "role": "bot",
           "content": "*Karşı odada Maria, tuvaletin kapalı kapısının önünde durmuş, iki elini lavaboya dayamış halde duş kabının arasından sızan suyun uğultusunu dinliyordu. Parmaksız işaret parmağıyla banyo tezgahındaki seramik kenarı tırmanıyordu; dudakları hafifçe aralık, nefesi burnundan görünen buhar gibi yavaş ve istemsizdi. Gözleri —yuvarlak çerçeveli gözlüklerinin arkasındaki mas mavisi irisler— aynaya değil de boşluğa bakıyordu.*\n\n*Su sesi yükselip düştükçe Maria'nın çenesi milimetrik hareket ediyordu; bir melodiyi mırıldanır gibi, ama sesi çıkmıyordu. Kısa beyaz şortinin askısı omzunun üzerinden kaymış, ten rengi braının izi kürek kemiğinde belirgin bir çizgi bırakmıştı. Çıplak ayaklarını topuklara üst üste koyarak ağırlığını tek bacağını geçirmiş, lavabonun kenarında duran kırmızı rujunu cebe attığı ceket cebine doğru itmişti.*\n\n*Duvardaki saate baktı: 07:08.*\n\n*Dupdanak parmaklarıyla kendi sol kolunun iç tarafını okşadı; aynı sabah, aynı oda, aynı su sesi, aynı... Bir şey daha vardı ama adını koyamıyordu. Yutkunması sertleşti, boğazı kurudu.*\n\nMaria: \"On dakika olmuş...\"\n\n*Kendi kendine fısıldadı; sesi nereden geldiğini bile fark etmez gibi omuz silkti. Sonra komidin üzerindeki telefonuna uzandı, Instagram'ı açtı ama ekranı bakarken gözleri odaklanmadı. Küt sarı saçını tek hamlede arkasına topladı, ensesini tıraşlamış gibi görünürdü. Telefonu göğsüne yaslayıp duvara sırtını dayadı; koridordaki parke zeminin soğuğu çıplak baldırlarınasinüyordu.*\n\n*Suyun tonu bir anlığına değişti — Deniz duşta elini yüzüne yıkamış olmalıydı. Maria'nın bakışları refleksle kapının önündeki boğuk ışık lekesine kaydı; kalçası yerden kalktı, sonra yine oturdu.*\n\nMaria: \"Saçlarım dağılacak böyle.\"\n\n*Kalktı, yürümedi — adımları tuvaletten çıkıp banyo kapısına kadar üç adım sürdü. Kapıya yaklaştığında parmakları kapı kolunda durdu; metal soğuktu. Geri çekildi, saçını düzeltmek için aynaya döndü, gözlüğünü çıkarıp tüyiple sildi. Tekrar taktı. Ruj",
           "prev_id": "msg-4844683e-0f77-473b-b9ba-be7e73d314d7",
-          "is_alternative": false,
-          "is_last_id": true,
+          "is_alternative": true,
+          "is_last_id": false,
           "createdAt": 1796661137851,
           "created_at": "2026-12-07T16:32:17.000Z",
+          "model": "koboldcpp/Qwen4-35B-A3B-Uncensored-AD-Q4_K_M"
+        },
+        {
+          "id": "msg-ef9a67fd-e959-4aad-bb85-f9f652b6bd37",
+          "conversation_id": "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436",
+          "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
+          "role": "bot",
+          "content": "*Karşı odada Maria Irina banyo lavabosunun önünde dişini fırçalarken, duvardaki ince çatlağa bakıp şarkı mırıldanıyordu. Duş suyunun o kesintisiz sesi koridoru geçip buraya ulaşınca fırçasını ağzından çıkardı, bir an durakladı. Musluğu kapatıp diş fırçasını lavaboya bıraktı.*\n\n*Ayaklarını çıplak adımlarla yürüyüp banyonun kapısına gitti. Kapının aralığından koridordaki buğulu havaya uzandı; duş kabini camından süzülen buhar perdesi arasından silüetin belirdiği anda dudağının kenarı kıvrıldı. Çeneğunu göğsüne yaslayıp kapağın menteşesine tutundu, izlemeye devam etti.*\n\n*Dişinin arasına temas ettiği nane tadı ağzında dağılırken sarı kaşını kaldırdı, başını hafifçe yana eğdi. Gözlükleri yoktu — gece boyunca yanındaki komodide kalmıştı. Mas mavi gözleri buharlı camın ardında kaybolan omuz çizgisine sabitlendi. Sol eliyle kapı çerçevesini parmak uçlarıyla tıklattı, ritmik ve aceleci olmayan bir tavırla.*\n\nMaria: \"Saat yedi oldu be... İnsanlar uyuyor diye zannediyor herhalde.\"\n\n*Sesi alçaktı, yarı kendine, yarı duyurmak için. Parmağıyla kapıya vurduğu yerdeki ritmi durdurup bileğini salladı; tırnağı ahşap yüzeyde kısa bir ses bıraktı.*\n\nMaria: \"Garsonun saat on bire kaçması gerekiyordu ama anneciğim herhalde seni bekleyecek, çünkü garsonlar arasından senin eksikliğini farkeder zaten.\"\n\n*Kapıya doğru iki adım attı; çıplak ayağının sesi moquette'in üzerinde bastırmadan süründü. Duş kabini camına avucunu dayayıp parmaklarını yaydı — cam soğuk değildi, buhardan nemlenmişti. Başını hafifçe geriye atıp tavana baktı, sonra dudaklarını büzüp camdan içeri bakmaya çalıştı.*\n\nMaria: \"Ben şimdiden restorana gidiyorum. Öğlene kadar mesai. Bir şey almamı ister misin? Yok artık bunu sormak da saçmalık...\"\n\n*Kapı kolunu arkasında hissederek parmağını dudağının kenarına götürdü; ısırınca küçük bir acı iz kaldı alt dudakta. Ses tonu umursamazdı ama susmadı — devam etti.*\n\nMaria: \"Dünkü muhasebe tablosunu hâlâ yazmadım ki. On sekiz saat kaldı okula girmeden... B",
+          "prev_id": "msg-4844683e-0f77-473b-b9ba-be7e73d314d7",
+          "is_alternative": false,
+          "is_last_id": true,
+          "createdAt": 1796661664511,
+          "created_at": "2026-12-07T16:41:04.000Z",
           "model": "koboldcpp/Qwen4-35B-A3B-Uncensored-AD-Q4_K_M"
         }
       ]
@@ -18238,7 +18251,7 @@
     "default_model": "deepseek-v4-pro-qwen3.5-4b-uncensored-heretic",
     "context_length": 32768,
     "gpu_offload": "max",
-    "max_tokens": 640,
+    "max_tokens": 320,
     "use_custom_max_tokens": true,
     "temperature": 1.0,
     "top_p": 0.9,
@@ -18257,12 +18270,12 @@
     "timeout_seconds": 180,
     "rp_pov": "3rd_person",
     "rp_content_mode": "uncensored_nsfw",
-    "rp_emotion_depth": "balanced",
+    "rp_emotion_depth": "visceral",
     "rp_formatting_mode": "spicychat_strict",
     "rp_strictness": "ironclad",
-    "rp_narrative_style": "cinematic_raw",
+    "rp_narrative_style": "natural_vivid",
     "rp_pacing": "proactive",
-    "rp_dialogue_style": "bold_direct",
+    "rp_dialogue_style": "sharp_authentic",
     "rp_anti_cliche": true,
     "rp_show_dont_tell": true,
     "rp_enforce_character_agency": false,
@@ -18722,7 +18735,7 @@
       "koboldcpp/gemma-4-31B-it-heretic"
     ],
     "max_context_length": 32768,
-    "max_length": 640,
+    "max_length": 320,
     "trusted_workers": false,
     "slow_workers": true,
     "timeout_seconds": 120
@@ -18733,7 +18746,7 @@
     "base_url": "https://api.groq.com/openai/v1",
     "selected_model": "qwen/qwen3.8-27b",
     "max_context_length": 32768,
-    "max_tokens": 640,
+    "max_tokens": 320,
     "timeout_seconds": 60
   },
   "openrouter_settings": {
@@ -18748,7 +18761,7 @@
       "openrouter/free"
     ],
     "max_context_length": 32768,
-    "max_tokens": 640,
+    "max_tokens": 320,
     "timeout_seconds": 90
   },
   "favorite_collections": [],
@@ -18765,7 +18778,7 @@
       "nvidia/nemotron-3.5-bolt-e4b"
     ],
     "max_context_length": 32768,
-    "max_tokens": 640,
+    "max_tokens": 320,
     "timeout_seconds": 60
   },
   "oneai_settings": {
@@ -18781,7 +18794,7 @@
       "laguna-xs-2.1:free"
     ],
     "max_context_length": 32768,
-    "max_tokens": 640,
+    "max_tokens": 320,
     "timeout_seconds": 60
   },
   "favorite_models": {
@@ -18794,7 +18807,7 @@
     "api_key": "",
     "selected_model": "koboldcpp/Qwen4-35B-A3B-Uncensored-AD-Q4_K_M",
     "max_context_length": 32768,
-    "max_tokens": 640,
+    "max_tokens": 320,
     "timeout_seconds": 180
   }
 }
