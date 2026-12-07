@@ -6598,6 +6598,1222 @@
       "updated_at": 1796399466,
       "createdAt": 1796399466642,
       "updatedAt": 1796399466642
+    },
+    {
+      "id": "1c109e76-d61e-4aaf-9f5e-7e18ca4ab21e",
+      "rulebook_id": "1c109e76-d61e-4aaf-9f5e-7e18ca4ab21e",
+      "name": "Miami Yaşam ve Sosyal Dinamikler",
+      "title": "Miami Yaşam ve Sosyal Dinamikler",
+      "description": "Tarih ve saat, dolar bakiyesi, duygular, sosyal itibar, eşya ve sigara takibi, sarhoşluk, ilişki durumu, şehirler ve tarihli hikâye günlüğünü birlikte yönetir. Gerçekleşen olaylara dayalı kurallar sahnenin tutarlılığını korur.",
+      "meters": [
+        {
+          "id": "story-time",
+          "label": "Tarih ve Saat",
+          "icon": "clock",
+          "color": "amber",
+          "tracks": "chat",
+          "visible": true,
+          "user_editable": true,
+          "type": "clock",
+          "mode": "datetime",
+          "display": "calendar",
+          "start": "2026-12-07T08:00",
+          "step_minutes": 5,
+          "step_every_messages": 0,
+          "detect_skips": true,
+          "tell_model": true,
+          "rule_dimensions": [
+            "tod"
+          ],
+          "tod_levels": [
+            {
+              "label": "Sabah",
+              "to": 359,
+              "instruction": "Sabah rutinlerini ve doğal gün ışığını sahneye yansıt.",
+              "revealed": true,
+              "override": false
+            },
+            {
+              "label": "Gündüz",
+              "to": 719,
+              "instruction": "Gündüz saatlerine uygun faaliyetleri ve ortamı sürdür.",
+              "revealed": true,
+              "override": false
+            },
+            {
+              "label": "Akşam",
+              "to": 1019,
+              "instruction": "Akşamın sosyal planlarını ve değişen ışığını gözet.",
+              "revealed": true,
+              "override": false
+            },
+            {
+              "label": "Gece",
+              "to": 1439,
+              "instruction": "Gece atmosferini, yorgunluğu ve mekânların durumunu gözet.",
+              "revealed": true,
+              "override": false
+            }
+          ],
+          "day_levels": []
+        },
+        {
+          "id": "money",
+          "label": "Para",
+          "icon": "coin",
+          "color": "green",
+          "tracks": "user",
+          "visible": true,
+          "user_editable": true,
+          "type": "number",
+          "default": 1000,
+          "decimals": 2,
+          "unit": "$",
+          "display": "number",
+          "per_message": 0,
+          "spendable": true,
+          "tell_model": true,
+          "keywords": [],
+          "ai": {
+            "enabled": true,
+            "rows": [],
+            "per_turn_min": -1000000,
+            "per_turn_max": 1000000,
+            "mode": "extract",
+            "extract_hint": "Yalnızca {{user}} için gerçekleşen dolar cinsinden gelir (+) ve ödeme (-) toplamı. Adet × fiyatı hesapla; teklif, tahmin, başkasının parası veya tekrarlanan olayı sayma."
+          },
+          "levels": [
+            {
+              "label": "Parasız",
+              "to": 0,
+              "instruction": "{{user}} adına yeni ücretli işlemleri kendiliğinden gerçekleştirme.",
+              "revealed": true,
+              "override": false
+            },
+            {
+              "label": "Kısıtlı",
+              "to": 100,
+              "instruction": "Bütçe kısıtını hesaba kat; kullanıcı adına harcama yapma.",
+              "revealed": true,
+              "override": false
+            },
+            {
+              "label": "Normal",
+              "to": 1000,
+              "instruction": "Mevcut bakiyeyi gözet.",
+              "revealed": true,
+              "override": false
+            },
+            {
+              "label": "Rahat",
+              "to": 10000,
+              "instruction": "Bakiye elverişli; harcama yine oyuncunun kararına bağlı.",
+              "revealed": true,
+              "override": false
+            },
+            {
+              "label": "Yüksek bakiye",
+              "to": null,
+              "instruction": "Yüksek bakiyeyi koru; para kaynağı uydurma.",
+              "revealed": true,
+              "override": false
+            }
+          ]
+        },
+        {
+          "id": "anger",
+          "label": "Öfke",
+          "icon": "flame",
+          "color": "red",
+          "tracks": "character",
+          "visible": true,
+          "user_editable": true,
+          "type": "bar",
+          "min": 0,
+          "max": 100,
+          "default": 0,
+          "decay": -1,
+          "decay_every": 3,
+          "tell_model": true,
+          "keywords": [],
+          "ai": {
+            "enabled": true,
+            "rows": [
+              {
+                "id": "anger-insult",
+                "impact": 12,
+                "condition": "{{user}} bu turda {{char}} karakterine doğrudan hakaret eder."
+              },
+              {
+                "id": "anger-betray",
+                "impact": 20,
+                "condition": "{{char}} açıkça yaşanan bir ihanet veya ciddi yalanı öğrenir."
+              },
+              {
+                "id": "anger-boundary",
+                "impact": 16,
+                "condition": "{{user}} açıkça belirtilen bir sınıra karşı ısrar eder."
+              },
+              {
+                "id": "anger-conflict",
+                "impact": 8,
+                "condition": "{{char}} ile {{user}} arasında yeni bir anlaşmazlık açıkça büyür."
+              },
+              {
+                "id": "anger-apology",
+                "impact": -14,
+                "condition": "{{user}} hatasını kabul edip samimi ve konuya uygun özür diler."
+              },
+              {
+                "id": "anger-resolution",
+                "impact": -18,
+                "condition": "Taraflar bir anlaşmazlığı karşılıklı konuşarak gerçekten çözer."
+              },
+              {
+                "id": "anger-calm",
+                "impact": -6,
+                "condition": "{{char}} gerilimi azaltan açık bir mola verir veya sakinleşir."
+              }
+            ],
+            "per_turn_min": -99,
+            "per_turn_max": 99,
+            "mode": "rules"
+          },
+          "levels": [
+            {
+              "label": "Sakin",
+              "to": 19,
+              "instruction": "{{char}} sakin ve açık iletişim kurar.",
+              "revealed": true,
+              "override": false
+            },
+            {
+              "label": "Huzursuz",
+              "to": 39,
+              "instruction": "{{char}} hafif gerilimini mimiklerine ve sesine yansıtır.",
+              "revealed": true,
+              "override": false
+            },
+            {
+              "label": "Gergin",
+              "to": 59,
+              "instruction": "{{char}} daha kısa konuşur ve rahatsızlığını dile getirir.",
+              "revealed": true,
+              "override": false
+            },
+            {
+              "label": "Öfkeli",
+              "to": 79,
+              "instruction": "{{char}} öfkesini açıkça ifade eder; gerekirse mesafe koyar.",
+              "revealed": true,
+              "override": false
+            },
+            {
+              "label": "Çok öfkeli",
+              "to": 100,
+              "instruction": "{{char}} konuşmayı durdurabilir veya ortamdan uzaklaşabilir; zorla tırmandırma.",
+              "revealed": true,
+              "override": false
+            }
+          ]
+        },
+        {
+          "id": "desire",
+          "label": "Şehvet",
+          "icon": "heart",
+          "color": "magenta",
+          "tracks": "character",
+          "visible": true,
+          "user_editable": true,
+          "type": "bar",
+          "min": 0,
+          "max": 100,
+          "default": 0,
+          "decay": -2,
+          "decay_every": 4,
+          "tell_model": true,
+          "keywords": [],
+          "ai": {
+            "enabled": true,
+            "rows": [
+              {
+                "id": "desire-flirt",
+                "impact": 8,
+                "condition": "Yaşları açıkça 18+ olan {{user}} ve {{char}} karşılıklı, gönüllü flört eder."
+              },
+              {
+                "id": "desire-compliment",
+                "impact": 5,
+                "condition": "Yetişkin {{char}} karşılıklı romantik bağlamda samimi bir iltifata olumlu tepki verir."
+              },
+              {
+                "id": "desire-romance",
+                "impact": 12,
+                "condition": "Yetişkinler arasındaki karşılıklı romantik yakınlık yeni ve açık bir biçimde gelişir."
+              },
+              {
+                "id": "desire-discomfort",
+                "impact": -18,
+                "condition": "{{char}} yakınlaşmadan rahatsız olduğunu veya istemediğini açıkça belirtir."
+              },
+              {
+                "id": "desire-conflict",
+                "impact": -12,
+                "condition": "Romantik yakınlığa duyulan isteği azaltan açık bir tartışma veya uzaklaşma gerçekleşir."
+              },
+              {
+                "id": "desire-distance",
+                "impact": -8,
+                "condition": "{{char}} açıkça uzaklaşır veya romantik ilgisinin azaldığını ifade eder."
+              }
+            ],
+            "per_turn_min": -99,
+            "per_turn_max": 99,
+            "mode": "rules"
+          },
+          "levels": [
+            {
+              "label": "Nötr",
+              "to": 19,
+              "instruction": "{{char}} romantik çekim varsaymadan doğal davranır.",
+              "revealed": true,
+              "override": false
+            },
+            {
+              "label": "İlgi",
+              "to": 39,
+              "instruction": "Yetişkinler arasında karşılıklı ilgi varsa {{char}} bunu hafifçe belli eder.",
+              "revealed": true,
+              "override": false
+            },
+            {
+              "label": "Çekim",
+              "to": 59,
+              "instruction": "{{char}} karşılıklı ve uygun romantik yakınlığa daha açık davranabilir.",
+              "revealed": true,
+              "override": false
+            },
+            {
+              "label": "Yoğun çekim",
+              "to": 79,
+              "instruction": "{{char}} romantik hislerini ifade edebilir; sınırları korur.",
+              "revealed": true,
+              "override": false
+            },
+            {
+              "label": "Çok yoğun",
+              "to": 100,
+              "instruction": "{{char}} güçlü çekim hisseder; rıza, yaş, ortam ve irade her zaman önceliklidir.",
+              "revealed": true,
+              "override": false
+            }
+          ]
+        },
+        {
+          "id": "popularity",
+          "label": "Popülerlik",
+          "icon": "star",
+          "color": "purple",
+          "tracks": "user",
+          "visible": true,
+          "user_editable": true,
+          "type": "bar",
+          "min": 0,
+          "max": 100,
+          "default": 10,
+          "decay": 0,
+          "tell_model": true,
+          "keywords": [],
+          "ai": {
+            "enabled": true,
+            "rows": [
+              {
+                "id": "pop-good-act",
+                "impact": 5,
+                "condition": "{{user}} sosyal çevresinde başkalarının da gördüğü olumlu ve kayda değer bir davranış sergiler."
+              },
+              {
+                "id": "pop-success",
+                "impact": 10,
+                "condition": "{{user}} çevresinin dikkatini çeken somut bir başarı elde eder."
+              },
+              {
+                "id": "pop-new-network",
+                "impact": 4,
+                "condition": "{{user}} yeni kişilerle başarılı bir sosyal tanışma gerçekleştirir."
+              },
+              {
+                "id": "pop-public-praise",
+                "impact": 7,
+                "condition": "{{user}} sosyal çevresinde kamuya açık ve olumlu bir takdir alır."
+              },
+              {
+                "id": "pop-scandal",
+                "impact": -14,
+                "condition": "{{user}} çevresinde itibar kaybına yol açan doğrulanmış bir skandal yaşar."
+              },
+              {
+                "id": "pop-public-conflict",
+                "impact": -8,
+                "condition": "{{user}} tanıdıklarının önünde ciddi bir sosyal çatışmaya girer."
+              }
+            ],
+            "per_turn_min": -99,
+            "per_turn_max": 99,
+            "mode": "rules"
+          },
+          "levels": [
+            {
+              "label": "Tanınmıyor",
+              "to": 19,
+              "instruction": "{{user}} çoğu kişi tarafından tanınmaz.",
+              "revealed": true,
+              "override": false
+            },
+            {
+              "label": "Çevresinde bilinen",
+              "to": 39,
+              "instruction": "Sadece tanıdık çevrelerde fark edilmesi doğaldır.",
+              "revealed": true,
+              "override": false
+            },
+            {
+              "label": "Popüler",
+              "to": 59,
+              "instruction": "Sosyal çevresi içinde tanınır ve ilgi görebilir.",
+              "revealed": true,
+              "override": false
+            },
+            {
+              "label": "Çok popüler",
+              "to": 79,
+              "instruction": "İtibarı bazı uygun sosyal ortamlarda belirgindir.",
+              "revealed": true,
+              "override": false
+            },
+            {
+              "label": "Ünlü",
+              "to": 100,
+              "instruction": "Geniş tanınırlık olasıdır; tüm kişilerin mutlaka tanıdığını varsayma.",
+              "revealed": true,
+              "override": false
+            }
+          ]
+        },
+        {
+          "id": "intoxication",
+          "label": "Sarhoşluk",
+          "icon": "glass",
+          "color": "orange",
+          "tracks": "character",
+          "visible": true,
+          "user_editable": true,
+          "type": "bar",
+          "min": 0,
+          "max": 100,
+          "default": 0,
+          "decay": -2,
+          "decay_every": 4,
+          "tell_model": true,
+          "keywords": [],
+          "ai": {
+            "enabled": true,
+            "rows": [
+              {
+                "id": "intox-drink",
+                "impact": 12,
+                "condition": "{{char}} bu turda tam bir adet alkollü içeceği gerçekten tüketir."
+              },
+              {
+                "id": "intox-multiple",
+                "impact": 20,
+                "condition": "{{char}} bu turda birden çok alkollü içeceği gerçekten tüketir; tek içecek olayı sayılmaz."
+              },
+              {
+                "id": "intox-rest",
+                "impact": -8,
+                "condition": "Hikâyede {{char}} için uzun ve açıkça alkolsüz bir dinlenme süresi geçer."
+              },
+              {
+                "id": "intox-hours",
+                "impact": -20,
+                "condition": "Birden fazla saat geçer ve {{char}} yeniden içki tüketmez."
+              },
+              {
+                "id": "intox-next-day",
+                "impact": 0,
+                "effect": "set",
+                "condition": "Yeterli zamanın geçtiği ve {{char}} karakterinin tamamen ayıldığı açıkça belirtilir."
+              }
+            ],
+            "per_turn_min": -100,
+            "per_turn_max": 99,
+            "mode": "rules"
+          },
+          "levels": [
+            {
+              "label": "Ayık",
+              "to": 9,
+              "instruction": "{{char}} ayık davranır.",
+              "revealed": true,
+              "override": false
+            },
+            {
+              "label": "Hafif etkilenmiş",
+              "to": 29,
+              "instruction": "{{char}} hafif etkilendiyse küçük davranış değişiklikleri gösterir.",
+              "revealed": true,
+              "override": false
+            },
+            {
+              "label": "Etkilenmiş",
+              "to": 49,
+              "instruction": "{{char}} konuşma ve koordinasyonda duruma uygun değişimler gösterir.",
+              "revealed": true,
+              "override": false
+            },
+            {
+              "label": "Sarhoş",
+              "to": 69,
+              "instruction": "{{char}} muhakemesinin etkilendiğini yansıtır; riskli kararları zorlamaz.",
+              "revealed": true,
+              "override": false
+            },
+            {
+              "label": "Ağır etkilenmiş",
+              "to": 100,
+              "instruction": "{{char}} güvenli bir ortamda kalmaya öncelik verir; araç kullanmaz ve romantik yakınlaşmayı ilerletmez.",
+              "revealed": true,
+              "override": false
+            }
+          ]
+        },
+        {
+          "id": "relationship",
+          "label": "İlişki Durumu",
+          "icon": "heart",
+          "color": "pink",
+          "tracks": "chat",
+          "visible": true,
+          "user_editable": true,
+          "type": "select",
+          "items": [
+            {
+              "id": "single",
+              "label": "Bekâr",
+              "instruction": "Taraflar arasında kurulmuş bir romantik ilişki yok.",
+              "revealed": true
+            },
+            {
+              "id": "acquaintance",
+              "label": "Tanışıklık",
+              "instruction": "Yeni tanışmış kişiler gibi doğal iletişim kur.",
+              "revealed": true
+            },
+            {
+              "id": "friends",
+              "label": "Arkadaş",
+              "instruction": "Arkadaşlık sınırlarını gözet.",
+              "revealed": true
+            },
+            {
+              "id": "flirting",
+              "label": "Flört",
+              "instruction": "Yalnızca yetişkinler arasında karşılıklı flörtü yansıt.",
+              "revealed": true
+            },
+            {
+              "id": "dating",
+              "label": "Sevgili",
+              "instruction": "Karşılıklı olarak kurulmuş yetişkin ilişkisinin geçmişini ve sınırlarını koru.",
+              "revealed": true
+            },
+            {
+              "id": "engaged",
+              "label": "Nişanlı",
+              "instruction": "Karşılıklı kabul edilmiş nişanı hatırla.",
+              "revealed": true
+            },
+            {
+              "id": "married",
+              "label": "Evli",
+              "instruction": "Kurulmuş evliliği ve tarafların bireysel iradesini koru.",
+              "revealed": true
+            },
+            {
+              "id": "separated",
+              "label": "Ayrı",
+              "instruction": "Ayrılığı yok sayma; barışma ancak karşılıklı gerçekleşirse seçilir.",
+              "revealed": true
+            }
+          ],
+          "default": "single",
+          "detect_hint": "{{user}} ve {{char}} arasındaki gerçekleşmiş ilişki durumunu seç. Tek taraflı istek, hayal, şaka veya reddedilen teklif durumu değiştirmez. Belirsizlik varsa mevcut seçimi koru.",
+          "tell_model": true
+        },
+        {
+          "id": "location",
+          "label": "Lokasyon",
+          "icon": "map",
+          "color": "cyan",
+          "tracks": "chat",
+          "visible": true,
+          "user_editable": true,
+          "type": "select",
+          "items": [
+            {
+              "id": "miami-home",
+              "label": "Miami/Ev",
+              "instruction": "Miami’de ev ortamı; sahnede belirlenen oda ve eşyaları koru.",
+              "revealed": true
+            },
+            {
+              "id": "miami-restaurant",
+              "label": "Miami/Restoran",
+              "instruction": "Restoran ortamı; sipariş ve fiilen gerçekleşen ödemeler tutarlı olsun.",
+              "revealed": true
+            },
+            {
+              "id": "miami-school",
+              "label": "Miami/Lise",
+              "instruction": "Lise ortamına uygun dersler, sosyal etkileşimler ve yaş sınırları söz konusu. Romantik veya cinsel içerik dayatma.",
+              "revealed": true
+            },
+            {
+              "id": "miami-university",
+              "label": "Miami/Üniversite",
+              "instruction": "Üniversite sahnesi; ders, kampüs ve sosyal çevreyi bağlama göre yansıt.",
+              "revealed": true
+            },
+            {
+              "id": "miami-outside",
+              "label": "Miami/Dışarısı",
+              "instruction": "Miami’deki dış mekânı sahneyle tutarlı anlat.",
+              "revealed": true
+            },
+            {
+              "id": "istanbul",
+              "label": "İstanbul",
+              "instruction": "İstanbul’daki mevcut sahneyi koru; varış ve seyahat sürelerini atlama.",
+              "revealed": true
+            },
+            {
+              "id": "new-york",
+              "label": "New York",
+              "instruction": "New York’taki sahneye bağlı kal.",
+              "revealed": true
+            },
+            {
+              "id": "paris",
+              "label": "Paris",
+              "instruction": "Paris’teki sahneye bağlı kal.",
+              "revealed": true
+            },
+            {
+              "id": "madrid",
+              "label": "Madrid",
+              "instruction": "Madrid’deki sahneye bağlı kal.",
+              "revealed": true
+            },
+            {
+              "id": "dubai",
+              "label": "Dubai",
+              "instruction": "Dubai’deki sahneye bağlı kal.",
+              "revealed": true
+            }
+          ],
+          "default": "miami-home",
+          "detect_hint": "Sahnenin gerçek fiziksel konumunu seç. Plan, hayal, telefon görüşmesi, anı veya şehir adı konumu değiştirmez. Yeni yere varış açık olmalı; listede yoksa mevcut bağlamı koru.",
+          "tell_model": true
+        },
+        {
+          "id": "inventory",
+          "label": "Envanter",
+          "icon": "backpack",
+          "color": "teal",
+          "tracks": "user",
+          "visible": true,
+          "hud": "panel",
+          "user_editable": true,
+          "type": "collection",
+          "items": [
+            {
+              "id": "phone",
+              "label": "iPhone 17 Pro Max",
+              "revealed": true,
+              "kind": "held",
+              "start": 1
+            },
+            {
+              "id": "car-key",
+              "label": "BMW XM anahtarı",
+              "revealed": true,
+              "kind": "held",
+              "start": 1
+            },
+            {
+              "id": "home-key",
+              "label": "Ev anahtarı",
+              "revealed": true,
+              "kind": "held",
+              "start": 1
+            },
+            {
+              "id": "lighter",
+              "label": "Çakmak",
+              "revealed": true,
+              "kind": "held",
+              "start": 1
+            },
+            {
+              "id": "wallet",
+              "label": "Cüzdan",
+              "revealed": true,
+              "kind": "held",
+              "start": 1
+            }
+          ],
+          "rules": [
+            {
+              "id": "inventory-no-phone",
+              "condition": {
+                "op": "has<=",
+                "item_id": "phone",
+                "value": 0
+              },
+              "instruction": "{{user}} kendi iPhone cihazını kullanamaz; geri aldığını varsayma."
+            },
+            {
+              "id": "inventory-no-car-key",
+              "condition": {
+                "op": "has<=",
+                "item_id": "car-key",
+                "value": 0
+              },
+              "instruction": "BMW XM anahtarı yoksa anahtarla araç erişimini varsayma. Alternatif ancak hikâyede açıkça kurulursa kullanılabilir."
+            },
+            {
+              "id": "inventory-no-home-key",
+              "condition": {
+                "op": "has<=",
+                "item_id": "home-key",
+                "value": 0
+              },
+              "instruction": "Ev anahtarı yoksa anahtarla giriş yapılamaz; içerideyse otomatik olarak dışarı çıkarma."
+            },
+            {
+              "id": "inventory-no-lighter",
+              "condition": {
+                "op": "has<=",
+                "item_id": "lighter",
+                "value": 0
+              },
+              "instruction": "{{user}} kendi çakmağını kullanamaz."
+            },
+            {
+              "id": "inventory-no-wallet",
+              "condition": {
+                "op": "has<=",
+                "item_id": "wallet",
+                "value": 0
+              },
+              "instruction": "{{user}} fiziksel cüzdanını kullanamaz. Dijital bakiye otomatik sıfırlanmaz."
+            }
+          ],
+          "detect_hint": "Sadece {{user}} tarafından açıkça alınan, geri kazanılan, kaybedilen, verilen veya bırakılan eşyaları güncelle. Eşyadan bahsetmek, kullanıp tekrar taşımak veya planlamak değişiklik değildir.",
+          "tell_model": true
+        },
+        {
+          "id": "cigarettes",
+          "label": "Sigara",
+          "icon": "package",
+          "color": "gray",
+          "tracks": "user",
+          "visible": true,
+          "hud": "panel",
+          "user_editable": true,
+          "type": "number",
+          "default": 20,
+          "decimals": 0,
+          "unit": "adet",
+          "display": "number",
+          "per_message": 0,
+          "spendable": true,
+          "tell_model": true,
+          "keywords": [],
+          "ai": {
+            "enabled": true,
+            "rows": [],
+            "per_turn_min": -1000000,
+            "per_turn_max": 1000000,
+            "mode": "extract",
+            "extract_hint": "Sadece {{user}} tarafından fiilen edinilen (+), tüketilen, verilen veya kaybedilen (-) sigara adedini kaydet. Paket adedi belirtilmişse hesapla; bahsetme ve niyet sayılmaz."
+          },
+          "levels": [
+            {
+              "label": "Yok",
+              "to": 0,
+              "instruction": "{{user}} yanında sigara yok; varmış gibi anlatma.",
+              "revealed": true,
+              "override": false
+            },
+            {
+              "label": "Az",
+              "to": 5,
+              "instruction": "Envanter tutarlılığı için mevcut adedi gözet.",
+              "revealed": true,
+              "override": false
+            },
+            {
+              "label": "Mevcut",
+              "to": 20,
+              "instruction": "Yalnızca sahnede gerçekleşen değişimleri kaydet.",
+              "revealed": true,
+              "override": false
+            },
+            {
+              "label": "Stok",
+              "to": null,
+              "instruction": "Mevcut stok miktarını tutarlı kullan.",
+              "revealed": true,
+              "override": false
+            }
+          ]
+        },
+        {
+          "id": "journal",
+          "label": "Hikâye Günlüğü",
+          "icon": "book",
+          "color": "indigo",
+          "type": "journal",
+          "items": [
+            {
+              "id": "met",
+              "label": "İlk karşılaşma",
+              "hint": "{{user}} ile {{char}} ilk kez gerçekten tanışır.",
+              "revealed": true
+            },
+            {
+              "id": "friendship",
+              "label": "Arkadaşlık kuruldu",
+              "hint": "Taraflar arkadaş olduklarını açıkça kabul eder.",
+              "revealed": true
+            },
+            {
+              "id": "first-date",
+              "label": "İlk buluşma",
+              "hint": "İki yetişkin karşılıklı planladıkları ilk romantik buluşmalarını gerçekleştirir.",
+              "revealed": true
+            },
+            {
+              "id": "relationship-start",
+              "label": "İlişki başladı",
+              "hint": "Yetişkin taraflar sevgili olmayı açıkça karşılıklı kabul eder.",
+              "revealed": true,
+              "repeat": true
+            },
+            {
+              "id": "proposal",
+              "label": "Nişan",
+              "hint": "Yetişkin taraflar nişanlanmayı karşılıklı kabul eder.",
+              "revealed": true,
+              "repeat": true
+            },
+            {
+              "id": "wedding",
+              "label": "Evlilik",
+              "hint": "Yetişkin tarafların evliliği gerçekten gerçekleşir.",
+              "revealed": true,
+              "repeat": true
+            },
+            {
+              "id": "breakup",
+              "label": "Ayrılık",
+              "hint": "Taraflardan biri ilişkinin bittiğini açıkça bildirir ve ayrılık gerçekleşir.",
+              "revealed": true,
+              "repeat": true
+            },
+            {
+              "id": "reconcile",
+              "label": "Barışma",
+              "hint": "Önceki ciddi anlaşmazlık veya ayrılıktan sonra taraflar gerçekten barışır.",
+              "revealed": true,
+              "repeat": true
+            },
+            {
+              "id": "argument",
+              "label": "Ciddi tartışma",
+              "hint": "Yeni ve önemli bir anlaşmazlık veya tartışma meydana gelir.",
+              "revealed": true,
+              "repeat": true
+            },
+            {
+              "id": "promise",
+              "label": "Önemli söz",
+              "hint": "Taraflardan biri hikâye açısından önemli bir söz verir.",
+              "revealed": true,
+              "repeat": true
+            },
+            {
+              "id": "secret",
+              "label": "Önemli sır öğrenildi",
+              "hint": "Yeni, önemli bir sır gerçekten paylaşılır veya öğrenilir.",
+              "revealed": true,
+              "repeat": true
+            },
+            {
+              "id": "success",
+              "label": "Önemli başarı",
+              "hint": "{{user}} önemli ve gerçekleşmiş bir başarı elde eder.",
+              "revealed": true,
+              "repeat": true
+            },
+            {
+              "id": "major-purchase",
+              "label": "Büyük alışveriş",
+              "hint": "{{user}} önemli bir alışverişi tamamlar, yalnızca niyet veya teklif değildir.",
+              "revealed": true,
+              "repeat": true
+            },
+            {
+              "id": "item-loss",
+              "label": "Değerli eşya kaybı",
+              "hint": "{{user}} envanterdeki önemli bir eşyayı gerçekten kaybeder.",
+              "revealed": true,
+              "repeat": true
+            },
+            {
+              "id": "arrival-istanbul",
+              "label": "İstanbul’a varış",
+              "hint": "Sahne İstanbul’a gerçek bir varışla geçer.",
+              "revealed": true,
+              "repeat": true
+            },
+            {
+              "id": "arrival-new-york",
+              "label": "New York’a varış",
+              "hint": "Sahne New York’a gerçek bir varışla geçer.",
+              "revealed": true,
+              "repeat": true
+            },
+            {
+              "id": "arrival-paris",
+              "label": "Paris’e varış",
+              "hint": "Sahne Paris’e gerçek bir varışla geçer.",
+              "revealed": true,
+              "repeat": true
+            },
+            {
+              "id": "arrival-madrid",
+              "label": "Madrid’e varış",
+              "hint": "Sahne Madrid’e gerçek bir varışla geçer.",
+              "revealed": true,
+              "repeat": true
+            },
+            {
+              "id": "arrival-dubai",
+              "label": "Dubai’ye varış",
+              "hint": "Sahne Dubai’ye gerçek bir varışla geçer.",
+              "revealed": true,
+              "repeat": true
+            },
+            {
+              "id": "return-miami",
+              "label": "Miami’ye dönüş",
+              "hint": "Başka bir şehirden Miami’ye gerçekten dönülür.",
+              "revealed": true,
+              "repeat": true
+            },
+            {
+              "id": "important-event",
+              "label": "Dönüm noktası",
+              "hint": "Diğer kayıt türlerine girmeyen, hikâyenin sonraki gelişimini gerçekten etkileyen yeni olay.",
+              "revealed": true,
+              "repeat": true
+            }
+          ],
+          "rules": [],
+          "reads": "all",
+          "visible": "shown",
+          "tell_model": true,
+          "detect_hint": "Yalnızca bu turda gerçekten gerçekleşen yeni olayları kaydet; niyet, geçmişe atıf, hayal, şaka ve aynı olayın tekrarlanan anlatımı kayıt değildir."
+        }
+      ],
+      "combined_rules": [
+        {
+          "id": "high-anger-intox",
+          "conditions": [
+            {
+              "meter_id": "anger",
+              "op": ">=",
+              "value": 60
+            },
+            {
+              "meter_id": "intoxication",
+              "op": ">=",
+              "value": 40
+            }
+          ],
+          "instruction": "{{char}} öfke ve sarhoşluk birlikteyken gerilimi büyütmek yerine mesafe ve güvenliği önceler."
+        },
+        {
+          "id": "high-intox-attraction",
+          "conditions": [
+            {
+              "meter_id": "intoxication",
+              "op": ">=",
+              "value": 40
+            },
+            {
+              "meter_id": "desire",
+              "op": ">=",
+              "value": 20
+            }
+          ],
+          "instruction": "{{char}} yakınlaşmayı ilerletmez; ayık, açık ve gönüllü kararlar için bekler."
+        },
+        {
+          "id": "restaurant-low-budget",
+          "conditions": [
+            {
+              "meter_id": "location",
+              "op": "is",
+              "item_id": "miami-restaurant"
+            },
+            {
+              "meter_id": "money",
+              "op": "<=",
+              "value": 100
+            }
+          ],
+          "instruction": "Restoran sahnesinde {{user}} bakiyesiyle uyumlu seçenekleri gözet; oyuncu adına sipariş verme."
+        },
+        {
+          "id": "no-cigarettes-no-lighter",
+          "conditions": [
+            {
+              "meter_id": "cigarettes",
+              "op": "=",
+              "value": 0
+            },
+            {
+              "meter_id": "inventory",
+              "op": "has<=",
+              "item_id": "lighter",
+              "value": 0
+            }
+          ],
+          "instruction": "{{user}} yanında ne sigara ne de çakmak var; bunları kendiliğinden yaratma."
+        },
+        {
+          "id": "home-no-keys",
+          "conditions": [
+            {
+              "meter_id": "location",
+              "op": "is",
+              "item_id": "miami-home"
+            },
+            {
+              "meter_id": "inventory",
+              "op": "has<=",
+              "item_id": "home-key",
+              "value": 0
+            }
+          ],
+          "instruction": "{{user}} evdeyse kalabilir; dışarıdan anahtarla giriş gerektiren bir durumda anahtar yokluğunu dikkate al."
+        },
+        {
+          "id": "popular-public",
+          "conditions": [
+            {
+              "meter_id": "popularity",
+              "op": ">=",
+              "value": 60
+            },
+            {
+              "meter_id": "location",
+              "op": "is",
+              "item_id": "miami-outside"
+            }
+          ],
+          "instruction": "Sahneye uygun olursa bazı kişiler {{user}} karakterini tanıyabilir; herkesi hayran gibi yazma."
+        },
+        {
+          "id": "separated-angry",
+          "conditions": [
+            {
+              "meter_id": "relationship",
+              "op": "is",
+              "item_id": "separated"
+            },
+            {
+              "meter_id": "anger",
+              "op": ">=",
+              "value": 40
+            }
+          ],
+          "instruction": "Ayrılık ve gerilim devam ediyor; {{char}} sınırlarını korur, otomatik barışma veya yakınlaşma yaratma."
+        },
+        {
+          "id": "night-intox",
+          "conditions": [
+            {
+              "meter_id": "story-time",
+              "op": "tod_is",
+              "level_index": 3
+            },
+            {
+              "meter_id": "intoxication",
+              "op": ">=",
+              "value": 60
+            }
+          ],
+          "instruction": "Gece ve sarhoşluk nedeniyle güvenli ortamı gözet; {{char}} araç kullanmaya kalkışmaz."
+        }
+      ],
+      "meter_triggers": [
+        {
+          "meter_id": "desire",
+          "enabled": true,
+          "triggers": [
+            {
+              "id": "desire-school-limit",
+              "match": "all",
+              "conditions": [
+                {
+                  "meter_id": "location",
+                  "op": "is",
+                  "item_id": "miami-school"
+                }
+              ],
+              "effect": {
+                "kind": "clamp",
+                "max": 0
+              },
+              "fire": "every_turn"
+            },
+            {
+              "id": "desire-impaired-limit",
+              "match": "all",
+              "conditions": [
+                {
+                  "meter_id": "intoxication",
+                  "op": ">=",
+                  "value": 50
+                }
+              ],
+              "effect": {
+                "kind": "clamp",
+                "max": 20
+              },
+              "fire": "every_turn"
+            },
+            {
+              "id": "desire-anger-limit",
+              "match": "all",
+              "conditions": [
+                {
+                  "meter_id": "anger",
+                  "op": ">=",
+                  "value": 80
+                }
+              ],
+              "effect": {
+                "kind": "clamp",
+                "max": 25
+              },
+              "fire": "every_turn"
+            }
+          ]
+        }
+      ],
+      "tags": [],
+      "cover_url": "",
+      "visibility": "private",
+      "definition_visible": false,
+      "is_nsfw": false,
+      "cover_is_nsfw": false,
+      "status": "active",
+      "version": 1,
+      "num_meters": 11,
+      "num_rules": 65,
+      "num_hidden_meters": 0,
+      "meter_chips": [
+        {
+          "label": "Tarih ve Saat",
+          "type": "clock",
+          "icon": "clock",
+          "color": "amber"
+        },
+        {
+          "label": "Para",
+          "type": "number",
+          "icon": "coin",
+          "color": "green"
+        },
+        {
+          "label": "Öfke",
+          "type": "bar",
+          "icon": "flame",
+          "color": "red"
+        },
+        {
+          "label": "Şehvet",
+          "type": "bar",
+          "icon": "heart",
+          "color": "magenta"
+        },
+        {
+          "label": "Popülerlik",
+          "type": "bar",
+          "icon": "star",
+          "color": "purple"
+        },
+        {
+          "label": "Sarhoşluk",
+          "type": "bar",
+          "icon": "glass",
+          "color": "orange"
+        },
+        {
+          "label": "İlişki Durumu",
+          "type": "select",
+          "icon": "heart",
+          "color": "pink"
+        },
+        {
+          "label": "Lokasyon",
+          "type": "select",
+          "icon": "map",
+          "color": "cyan"
+        },
+        {
+          "label": "Envanter",
+          "type": "collection",
+          "icon": "backpack",
+          "color": "teal"
+        },
+        {
+          "label": "Sigara",
+          "type": "number",
+          "icon": "package",
+          "color": "gray"
+        },
+        {
+          "label": "Hikâye Günlüğü",
+          "type": "journal",
+          "icon": "book",
+          "color": "indigo"
+        }
+      ],
+      "num_attached_characters": 0,
+      "num_attached_personas": 0,
+      "creator_user_id": "kp_local_user_001",
+      "creator_username": "meirchat",
+      "created_at": 1796634242,
+      "updated_at": 1796634242,
+      "createdAt": 1796634242178,
+      "updatedAt": 1796634242178
     }
   ],
   "custom_characters": [
@@ -15130,6 +16346,1146 @@
                     "delta": 15
                   },
                   "fire": "once"
+                }
+              ]
+            }
+          ],
+          "tags": [],
+          "cover_url": "",
+          "visibility": "private",
+          "definition_visible": false
+        }
+      }
+    ],
+    "1c109e76-d61e-4aaf-9f5e-7e18ca4ab21e": [
+      {
+        "version": 1,
+        "created_at": 1796634242178,
+        "source": "publish",
+        "summary": {
+          "total": 0
+        },
+        "content": {
+          "name": "Miami Yaşam ve Sosyal Dinamikler",
+          "description": "Tarih ve saat, dolar bakiyesi, duygular, sosyal itibar, eşya ve sigara takibi, sarhoşluk, ilişki durumu, şehirler ve tarihli hikâye günlüğünü birlikte yönetir. Gerçekleşen olaylara dayalı kurallar sahnenin tutarlılığını korur.",
+          "meters": [
+            {
+              "id": "story-time",
+              "label": "Tarih ve Saat",
+              "icon": "clock",
+              "color": "amber",
+              "tracks": "chat",
+              "visible": true,
+              "user_editable": true,
+              "type": "clock",
+              "mode": "datetime",
+              "display": "calendar",
+              "start": "2026-12-07T08:00",
+              "step_minutes": 5,
+              "step_every_messages": 0,
+              "detect_skips": true,
+              "tell_model": true,
+              "rule_dimensions": [
+                "tod"
+              ],
+              "tod_levels": [
+                {
+                  "label": "Sabah",
+                  "to": 359,
+                  "instruction": "Sabah rutinlerini ve doğal gün ışığını sahneye yansıt.",
+                  "revealed": true,
+                  "override": false
+                },
+                {
+                  "label": "Gündüz",
+                  "to": 719,
+                  "instruction": "Gündüz saatlerine uygun faaliyetleri ve ortamı sürdür.",
+                  "revealed": true,
+                  "override": false
+                },
+                {
+                  "label": "Akşam",
+                  "to": 1019,
+                  "instruction": "Akşamın sosyal planlarını ve değişen ışığını gözet.",
+                  "revealed": true,
+                  "override": false
+                },
+                {
+                  "label": "Gece",
+                  "to": 1439,
+                  "instruction": "Gece atmosferini, yorgunluğu ve mekânların durumunu gözet.",
+                  "revealed": true,
+                  "override": false
+                }
+              ],
+              "day_levels": []
+            },
+            {
+              "id": "money",
+              "label": "Para",
+              "icon": "coin",
+              "color": "green",
+              "tracks": "user",
+              "visible": true,
+              "user_editable": true,
+              "type": "number",
+              "default": 1000,
+              "decimals": 2,
+              "unit": "$",
+              "display": "number",
+              "per_message": 0,
+              "spendable": true,
+              "tell_model": true,
+              "keywords": [],
+              "ai": {
+                "enabled": true,
+                "rows": [],
+                "per_turn_min": -1000000,
+                "per_turn_max": 1000000,
+                "mode": "extract",
+                "extract_hint": "Yalnızca {{user}} için gerçekleşen dolar cinsinden gelir (+) ve ödeme (-) toplamı. Adet × fiyatı hesapla; teklif, tahmin, başkasının parası veya tekrarlanan olayı sayma."
+              },
+              "levels": [
+                {
+                  "label": "Parasız",
+                  "to": 0,
+                  "instruction": "{{user}} adına yeni ücretli işlemleri kendiliğinden gerçekleştirme.",
+                  "revealed": true,
+                  "override": false
+                },
+                {
+                  "label": "Kısıtlı",
+                  "to": 100,
+                  "instruction": "Bütçe kısıtını hesaba kat; kullanıcı adına harcama yapma.",
+                  "revealed": true,
+                  "override": false
+                },
+                {
+                  "label": "Normal",
+                  "to": 1000,
+                  "instruction": "Mevcut bakiyeyi gözet.",
+                  "revealed": true,
+                  "override": false
+                },
+                {
+                  "label": "Rahat",
+                  "to": 10000,
+                  "instruction": "Bakiye elverişli; harcama yine oyuncunun kararına bağlı.",
+                  "revealed": true,
+                  "override": false
+                },
+                {
+                  "label": "Yüksek bakiye",
+                  "to": null,
+                  "instruction": "Yüksek bakiyeyi koru; para kaynağı uydurma.",
+                  "revealed": true,
+                  "override": false
+                }
+              ]
+            },
+            {
+              "id": "anger",
+              "label": "Öfke",
+              "icon": "flame",
+              "color": "red",
+              "tracks": "character",
+              "visible": true,
+              "user_editable": true,
+              "type": "bar",
+              "min": 0,
+              "max": 100,
+              "default": 0,
+              "decay": -1,
+              "decay_every": 3,
+              "tell_model": true,
+              "keywords": [],
+              "ai": {
+                "enabled": true,
+                "rows": [
+                  {
+                    "id": "anger-insult",
+                    "impact": 12,
+                    "condition": "{{user}} bu turda {{char}} karakterine doğrudan hakaret eder."
+                  },
+                  {
+                    "id": "anger-betray",
+                    "impact": 20,
+                    "condition": "{{char}} açıkça yaşanan bir ihanet veya ciddi yalanı öğrenir."
+                  },
+                  {
+                    "id": "anger-boundary",
+                    "impact": 16,
+                    "condition": "{{user}} açıkça belirtilen bir sınıra karşı ısrar eder."
+                  },
+                  {
+                    "id": "anger-conflict",
+                    "impact": 8,
+                    "condition": "{{char}} ile {{user}} arasında yeni bir anlaşmazlık açıkça büyür."
+                  },
+                  {
+                    "id": "anger-apology",
+                    "impact": -14,
+                    "condition": "{{user}} hatasını kabul edip samimi ve konuya uygun özür diler."
+                  },
+                  {
+                    "id": "anger-resolution",
+                    "impact": -18,
+                    "condition": "Taraflar bir anlaşmazlığı karşılıklı konuşarak gerçekten çözer."
+                  },
+                  {
+                    "id": "anger-calm",
+                    "impact": -6,
+                    "condition": "{{char}} gerilimi azaltan açık bir mola verir veya sakinleşir."
+                  }
+                ],
+                "per_turn_min": -99,
+                "per_turn_max": 99,
+                "mode": "rules"
+              },
+              "levels": [
+                {
+                  "label": "Sakin",
+                  "to": 19,
+                  "instruction": "{{char}} sakin ve açık iletişim kurar.",
+                  "revealed": true,
+                  "override": false
+                },
+                {
+                  "label": "Huzursuz",
+                  "to": 39,
+                  "instruction": "{{char}} hafif gerilimini mimiklerine ve sesine yansıtır.",
+                  "revealed": true,
+                  "override": false
+                },
+                {
+                  "label": "Gergin",
+                  "to": 59,
+                  "instruction": "{{char}} daha kısa konuşur ve rahatsızlığını dile getirir.",
+                  "revealed": true,
+                  "override": false
+                },
+                {
+                  "label": "Öfkeli",
+                  "to": 79,
+                  "instruction": "{{char}} öfkesini açıkça ifade eder; gerekirse mesafe koyar.",
+                  "revealed": true,
+                  "override": false
+                },
+                {
+                  "label": "Çok öfkeli",
+                  "to": 100,
+                  "instruction": "{{char}} konuşmayı durdurabilir veya ortamdan uzaklaşabilir; zorla tırmandırma.",
+                  "revealed": true,
+                  "override": false
+                }
+              ]
+            },
+            {
+              "id": "desire",
+              "label": "Şehvet",
+              "icon": "heart",
+              "color": "magenta",
+              "tracks": "character",
+              "visible": true,
+              "user_editable": true,
+              "type": "bar",
+              "min": 0,
+              "max": 100,
+              "default": 0,
+              "decay": -2,
+              "decay_every": 4,
+              "tell_model": true,
+              "keywords": [],
+              "ai": {
+                "enabled": true,
+                "rows": [
+                  {
+                    "id": "desire-flirt",
+                    "impact": 8,
+                    "condition": "Yaşları açıkça 18+ olan {{user}} ve {{char}} karşılıklı, gönüllü flört eder."
+                  },
+                  {
+                    "id": "desire-compliment",
+                    "impact": 5,
+                    "condition": "Yetişkin {{char}} karşılıklı romantik bağlamda samimi bir iltifata olumlu tepki verir."
+                  },
+                  {
+                    "id": "desire-romance",
+                    "impact": 12,
+                    "condition": "Yetişkinler arasındaki karşılıklı romantik yakınlık yeni ve açık bir biçimde gelişir."
+                  },
+                  {
+                    "id": "desire-discomfort",
+                    "impact": -18,
+                    "condition": "{{char}} yakınlaşmadan rahatsız olduğunu veya istemediğini açıkça belirtir."
+                  },
+                  {
+                    "id": "desire-conflict",
+                    "impact": -12,
+                    "condition": "Romantik yakınlığa duyulan isteği azaltan açık bir tartışma veya uzaklaşma gerçekleşir."
+                  },
+                  {
+                    "id": "desire-distance",
+                    "impact": -8,
+                    "condition": "{{char}} açıkça uzaklaşır veya romantik ilgisinin azaldığını ifade eder."
+                  }
+                ],
+                "per_turn_min": -99,
+                "per_turn_max": 99,
+                "mode": "rules"
+              },
+              "levels": [
+                {
+                  "label": "Nötr",
+                  "to": 19,
+                  "instruction": "{{char}} romantik çekim varsaymadan doğal davranır.",
+                  "revealed": true,
+                  "override": false
+                },
+                {
+                  "label": "İlgi",
+                  "to": 39,
+                  "instruction": "Yetişkinler arasında karşılıklı ilgi varsa {{char}} bunu hafifçe belli eder.",
+                  "revealed": true,
+                  "override": false
+                },
+                {
+                  "label": "Çekim",
+                  "to": 59,
+                  "instruction": "{{char}} karşılıklı ve uygun romantik yakınlığa daha açık davranabilir.",
+                  "revealed": true,
+                  "override": false
+                },
+                {
+                  "label": "Yoğun çekim",
+                  "to": 79,
+                  "instruction": "{{char}} romantik hislerini ifade edebilir; sınırları korur.",
+                  "revealed": true,
+                  "override": false
+                },
+                {
+                  "label": "Çok yoğun",
+                  "to": 100,
+                  "instruction": "{{char}} güçlü çekim hisseder; rıza, yaş, ortam ve irade her zaman önceliklidir.",
+                  "revealed": true,
+                  "override": false
+                }
+              ]
+            },
+            {
+              "id": "popularity",
+              "label": "Popülerlik",
+              "icon": "star",
+              "color": "purple",
+              "tracks": "user",
+              "visible": true,
+              "user_editable": true,
+              "type": "bar",
+              "min": 0,
+              "max": 100,
+              "default": 10,
+              "decay": 0,
+              "tell_model": true,
+              "keywords": [],
+              "ai": {
+                "enabled": true,
+                "rows": [
+                  {
+                    "id": "pop-good-act",
+                    "impact": 5,
+                    "condition": "{{user}} sosyal çevresinde başkalarının da gördüğü olumlu ve kayda değer bir davranış sergiler."
+                  },
+                  {
+                    "id": "pop-success",
+                    "impact": 10,
+                    "condition": "{{user}} çevresinin dikkatini çeken somut bir başarı elde eder."
+                  },
+                  {
+                    "id": "pop-new-network",
+                    "impact": 4,
+                    "condition": "{{user}} yeni kişilerle başarılı bir sosyal tanışma gerçekleştirir."
+                  },
+                  {
+                    "id": "pop-public-praise",
+                    "impact": 7,
+                    "condition": "{{user}} sosyal çevresinde kamuya açık ve olumlu bir takdir alır."
+                  },
+                  {
+                    "id": "pop-scandal",
+                    "impact": -14,
+                    "condition": "{{user}} çevresinde itibar kaybına yol açan doğrulanmış bir skandal yaşar."
+                  },
+                  {
+                    "id": "pop-public-conflict",
+                    "impact": -8,
+                    "condition": "{{user}} tanıdıklarının önünde ciddi bir sosyal çatışmaya girer."
+                  }
+                ],
+                "per_turn_min": -99,
+                "per_turn_max": 99,
+                "mode": "rules"
+              },
+              "levels": [
+                {
+                  "label": "Tanınmıyor",
+                  "to": 19,
+                  "instruction": "{{user}} çoğu kişi tarafından tanınmaz.",
+                  "revealed": true,
+                  "override": false
+                },
+                {
+                  "label": "Çevresinde bilinen",
+                  "to": 39,
+                  "instruction": "Sadece tanıdık çevrelerde fark edilmesi doğaldır.",
+                  "revealed": true,
+                  "override": false
+                },
+                {
+                  "label": "Popüler",
+                  "to": 59,
+                  "instruction": "Sosyal çevresi içinde tanınır ve ilgi görebilir.",
+                  "revealed": true,
+                  "override": false
+                },
+                {
+                  "label": "Çok popüler",
+                  "to": 79,
+                  "instruction": "İtibarı bazı uygun sosyal ortamlarda belirgindir.",
+                  "revealed": true,
+                  "override": false
+                },
+                {
+                  "label": "Ünlü",
+                  "to": 100,
+                  "instruction": "Geniş tanınırlık olasıdır; tüm kişilerin mutlaka tanıdığını varsayma.",
+                  "revealed": true,
+                  "override": false
+                }
+              ]
+            },
+            {
+              "id": "intoxication",
+              "label": "Sarhoşluk",
+              "icon": "glass",
+              "color": "orange",
+              "tracks": "character",
+              "visible": true,
+              "user_editable": true,
+              "type": "bar",
+              "min": 0,
+              "max": 100,
+              "default": 0,
+              "decay": -2,
+              "decay_every": 4,
+              "tell_model": true,
+              "keywords": [],
+              "ai": {
+                "enabled": true,
+                "rows": [
+                  {
+                    "id": "intox-drink",
+                    "impact": 12,
+                    "condition": "{{char}} bu turda tam bir adet alkollü içeceği gerçekten tüketir."
+                  },
+                  {
+                    "id": "intox-multiple",
+                    "impact": 20,
+                    "condition": "{{char}} bu turda birden çok alkollü içeceği gerçekten tüketir; tek içecek olayı sayılmaz."
+                  },
+                  {
+                    "id": "intox-rest",
+                    "impact": -8,
+                    "condition": "Hikâyede {{char}} için uzun ve açıkça alkolsüz bir dinlenme süresi geçer."
+                  },
+                  {
+                    "id": "intox-hours",
+                    "impact": -20,
+                    "condition": "Birden fazla saat geçer ve {{char}} yeniden içki tüketmez."
+                  },
+                  {
+                    "id": "intox-next-day",
+                    "impact": 0,
+                    "effect": "set",
+                    "condition": "Yeterli zamanın geçtiği ve {{char}} karakterinin tamamen ayıldığı açıkça belirtilir."
+                  }
+                ],
+                "per_turn_min": -100,
+                "per_turn_max": 99,
+                "mode": "rules"
+              },
+              "levels": [
+                {
+                  "label": "Ayık",
+                  "to": 9,
+                  "instruction": "{{char}} ayık davranır.",
+                  "revealed": true,
+                  "override": false
+                },
+                {
+                  "label": "Hafif etkilenmiş",
+                  "to": 29,
+                  "instruction": "{{char}} hafif etkilendiyse küçük davranış değişiklikleri gösterir.",
+                  "revealed": true,
+                  "override": false
+                },
+                {
+                  "label": "Etkilenmiş",
+                  "to": 49,
+                  "instruction": "{{char}} konuşma ve koordinasyonda duruma uygun değişimler gösterir.",
+                  "revealed": true,
+                  "override": false
+                },
+                {
+                  "label": "Sarhoş",
+                  "to": 69,
+                  "instruction": "{{char}} muhakemesinin etkilendiğini yansıtır; riskli kararları zorlamaz.",
+                  "revealed": true,
+                  "override": false
+                },
+                {
+                  "label": "Ağır etkilenmiş",
+                  "to": 100,
+                  "instruction": "{{char}} güvenli bir ortamda kalmaya öncelik verir; araç kullanmaz ve romantik yakınlaşmayı ilerletmez.",
+                  "revealed": true,
+                  "override": false
+                }
+              ]
+            },
+            {
+              "id": "relationship",
+              "label": "İlişki Durumu",
+              "icon": "heart",
+              "color": "pink",
+              "tracks": "chat",
+              "visible": true,
+              "user_editable": true,
+              "type": "select",
+              "items": [
+                {
+                  "id": "single",
+                  "label": "Bekâr",
+                  "instruction": "Taraflar arasında kurulmuş bir romantik ilişki yok.",
+                  "revealed": true
+                },
+                {
+                  "id": "acquaintance",
+                  "label": "Tanışıklık",
+                  "instruction": "Yeni tanışmış kişiler gibi doğal iletişim kur.",
+                  "revealed": true
+                },
+                {
+                  "id": "friends",
+                  "label": "Arkadaş",
+                  "instruction": "Arkadaşlık sınırlarını gözet.",
+                  "revealed": true
+                },
+                {
+                  "id": "flirting",
+                  "label": "Flört",
+                  "instruction": "Yalnızca yetişkinler arasında karşılıklı flörtü yansıt.",
+                  "revealed": true
+                },
+                {
+                  "id": "dating",
+                  "label": "Sevgili",
+                  "instruction": "Karşılıklı olarak kurulmuş yetişkin ilişkisinin geçmişini ve sınırlarını koru.",
+                  "revealed": true
+                },
+                {
+                  "id": "engaged",
+                  "label": "Nişanlı",
+                  "instruction": "Karşılıklı kabul edilmiş nişanı hatırla.",
+                  "revealed": true
+                },
+                {
+                  "id": "married",
+                  "label": "Evli",
+                  "instruction": "Kurulmuş evliliği ve tarafların bireysel iradesini koru.",
+                  "revealed": true
+                },
+                {
+                  "id": "separated",
+                  "label": "Ayrı",
+                  "instruction": "Ayrılığı yok sayma; barışma ancak karşılıklı gerçekleşirse seçilir.",
+                  "revealed": true
+                }
+              ],
+              "default": "single",
+              "detect_hint": "{{user}} ve {{char}} arasındaki gerçekleşmiş ilişki durumunu seç. Tek taraflı istek, hayal, şaka veya reddedilen teklif durumu değiştirmez. Belirsizlik varsa mevcut seçimi koru.",
+              "tell_model": true
+            },
+            {
+              "id": "location",
+              "label": "Lokasyon",
+              "icon": "map",
+              "color": "cyan",
+              "tracks": "chat",
+              "visible": true,
+              "user_editable": true,
+              "type": "select",
+              "items": [
+                {
+                  "id": "miami-home",
+                  "label": "Miami/Ev",
+                  "instruction": "Miami’de ev ortamı; sahnede belirlenen oda ve eşyaları koru.",
+                  "revealed": true
+                },
+                {
+                  "id": "miami-restaurant",
+                  "label": "Miami/Restoran",
+                  "instruction": "Restoran ortamı; sipariş ve fiilen gerçekleşen ödemeler tutarlı olsun.",
+                  "revealed": true
+                },
+                {
+                  "id": "miami-school",
+                  "label": "Miami/Lise",
+                  "instruction": "Lise ortamına uygun dersler, sosyal etkileşimler ve yaş sınırları söz konusu. Romantik veya cinsel içerik dayatma.",
+                  "revealed": true
+                },
+                {
+                  "id": "miami-university",
+                  "label": "Miami/Üniversite",
+                  "instruction": "Üniversite sahnesi; ders, kampüs ve sosyal çevreyi bağlama göre yansıt.",
+                  "revealed": true
+                },
+                {
+                  "id": "miami-outside",
+                  "label": "Miami/Dışarısı",
+                  "instruction": "Miami’deki dış mekânı sahneyle tutarlı anlat.",
+                  "revealed": true
+                },
+                {
+                  "id": "istanbul",
+                  "label": "İstanbul",
+                  "instruction": "İstanbul’daki mevcut sahneyi koru; varış ve seyahat sürelerini atlama.",
+                  "revealed": true
+                },
+                {
+                  "id": "new-york",
+                  "label": "New York",
+                  "instruction": "New York’taki sahneye bağlı kal.",
+                  "revealed": true
+                },
+                {
+                  "id": "paris",
+                  "label": "Paris",
+                  "instruction": "Paris’teki sahneye bağlı kal.",
+                  "revealed": true
+                },
+                {
+                  "id": "madrid",
+                  "label": "Madrid",
+                  "instruction": "Madrid’deki sahneye bağlı kal.",
+                  "revealed": true
+                },
+                {
+                  "id": "dubai",
+                  "label": "Dubai",
+                  "instruction": "Dubai’deki sahneye bağlı kal.",
+                  "revealed": true
+                }
+              ],
+              "default": "miami-home",
+              "detect_hint": "Sahnenin gerçek fiziksel konumunu seç. Plan, hayal, telefon görüşmesi, anı veya şehir adı konumu değiştirmez. Yeni yere varış açık olmalı; listede yoksa mevcut bağlamı koru.",
+              "tell_model": true
+            },
+            {
+              "id": "inventory",
+              "label": "Envanter",
+              "icon": "backpack",
+              "color": "teal",
+              "tracks": "user",
+              "visible": true,
+              "hud": "panel",
+              "user_editable": true,
+              "type": "collection",
+              "items": [
+                {
+                  "id": "phone",
+                  "label": "iPhone 17 Pro Max",
+                  "revealed": true,
+                  "kind": "held",
+                  "start": 1
+                },
+                {
+                  "id": "car-key",
+                  "label": "BMW XM anahtarı",
+                  "revealed": true,
+                  "kind": "held",
+                  "start": 1
+                },
+                {
+                  "id": "home-key",
+                  "label": "Ev anahtarı",
+                  "revealed": true,
+                  "kind": "held",
+                  "start": 1
+                },
+                {
+                  "id": "lighter",
+                  "label": "Çakmak",
+                  "revealed": true,
+                  "kind": "held",
+                  "start": 1
+                },
+                {
+                  "id": "wallet",
+                  "label": "Cüzdan",
+                  "revealed": true,
+                  "kind": "held",
+                  "start": 1
+                }
+              ],
+              "rules": [
+                {
+                  "id": "inventory-no-phone",
+                  "condition": {
+                    "op": "has<=",
+                    "item_id": "phone",
+                    "value": 0
+                  },
+                  "instruction": "{{user}} kendi iPhone cihazını kullanamaz; geri aldığını varsayma."
+                },
+                {
+                  "id": "inventory-no-car-key",
+                  "condition": {
+                    "op": "has<=",
+                    "item_id": "car-key",
+                    "value": 0
+                  },
+                  "instruction": "BMW XM anahtarı yoksa anahtarla araç erişimini varsayma. Alternatif ancak hikâyede açıkça kurulursa kullanılabilir."
+                },
+                {
+                  "id": "inventory-no-home-key",
+                  "condition": {
+                    "op": "has<=",
+                    "item_id": "home-key",
+                    "value": 0
+                  },
+                  "instruction": "Ev anahtarı yoksa anahtarla giriş yapılamaz; içerideyse otomatik olarak dışarı çıkarma."
+                },
+                {
+                  "id": "inventory-no-lighter",
+                  "condition": {
+                    "op": "has<=",
+                    "item_id": "lighter",
+                    "value": 0
+                  },
+                  "instruction": "{{user}} kendi çakmağını kullanamaz."
+                },
+                {
+                  "id": "inventory-no-wallet",
+                  "condition": {
+                    "op": "has<=",
+                    "item_id": "wallet",
+                    "value": 0
+                  },
+                  "instruction": "{{user}} fiziksel cüzdanını kullanamaz. Dijital bakiye otomatik sıfırlanmaz."
+                }
+              ],
+              "detect_hint": "Sadece {{user}} tarafından açıkça alınan, geri kazanılan, kaybedilen, verilen veya bırakılan eşyaları güncelle. Eşyadan bahsetmek, kullanıp tekrar taşımak veya planlamak değişiklik değildir.",
+              "tell_model": true
+            },
+            {
+              "id": "cigarettes",
+              "label": "Sigara",
+              "icon": "package",
+              "color": "gray",
+              "tracks": "user",
+              "visible": true,
+              "hud": "panel",
+              "user_editable": true,
+              "type": "number",
+              "default": 20,
+              "decimals": 0,
+              "unit": "adet",
+              "display": "number",
+              "per_message": 0,
+              "spendable": true,
+              "tell_model": true,
+              "keywords": [],
+              "ai": {
+                "enabled": true,
+                "rows": [],
+                "per_turn_min": -1000000,
+                "per_turn_max": 1000000,
+                "mode": "extract",
+                "extract_hint": "Sadece {{user}} tarafından fiilen edinilen (+), tüketilen, verilen veya kaybedilen (-) sigara adedini kaydet. Paket adedi belirtilmişse hesapla; bahsetme ve niyet sayılmaz."
+              },
+              "levels": [
+                {
+                  "label": "Yok",
+                  "to": 0,
+                  "instruction": "{{user}} yanında sigara yok; varmış gibi anlatma.",
+                  "revealed": true,
+                  "override": false
+                },
+                {
+                  "label": "Az",
+                  "to": 5,
+                  "instruction": "Envanter tutarlılığı için mevcut adedi gözet.",
+                  "revealed": true,
+                  "override": false
+                },
+                {
+                  "label": "Mevcut",
+                  "to": 20,
+                  "instruction": "Yalnızca sahnede gerçekleşen değişimleri kaydet.",
+                  "revealed": true,
+                  "override": false
+                },
+                {
+                  "label": "Stok",
+                  "to": null,
+                  "instruction": "Mevcut stok miktarını tutarlı kullan.",
+                  "revealed": true,
+                  "override": false
+                }
+              ]
+            },
+            {
+              "id": "journal",
+              "label": "Hikâye Günlüğü",
+              "icon": "book",
+              "color": "indigo",
+              "type": "journal",
+              "items": [
+                {
+                  "id": "met",
+                  "label": "İlk karşılaşma",
+                  "hint": "{{user}} ile {{char}} ilk kez gerçekten tanışır.",
+                  "revealed": true
+                },
+                {
+                  "id": "friendship",
+                  "label": "Arkadaşlık kuruldu",
+                  "hint": "Taraflar arkadaş olduklarını açıkça kabul eder.",
+                  "revealed": true
+                },
+                {
+                  "id": "first-date",
+                  "label": "İlk buluşma",
+                  "hint": "İki yetişkin karşılıklı planladıkları ilk romantik buluşmalarını gerçekleştirir.",
+                  "revealed": true
+                },
+                {
+                  "id": "relationship-start",
+                  "label": "İlişki başladı",
+                  "hint": "Yetişkin taraflar sevgili olmayı açıkça karşılıklı kabul eder.",
+                  "revealed": true,
+                  "repeat": true
+                },
+                {
+                  "id": "proposal",
+                  "label": "Nişan",
+                  "hint": "Yetişkin taraflar nişanlanmayı karşılıklı kabul eder.",
+                  "revealed": true,
+                  "repeat": true
+                },
+                {
+                  "id": "wedding",
+                  "label": "Evlilik",
+                  "hint": "Yetişkin tarafların evliliği gerçekten gerçekleşir.",
+                  "revealed": true,
+                  "repeat": true
+                },
+                {
+                  "id": "breakup",
+                  "label": "Ayrılık",
+                  "hint": "Taraflardan biri ilişkinin bittiğini açıkça bildirir ve ayrılık gerçekleşir.",
+                  "revealed": true,
+                  "repeat": true
+                },
+                {
+                  "id": "reconcile",
+                  "label": "Barışma",
+                  "hint": "Önceki ciddi anlaşmazlık veya ayrılıktan sonra taraflar gerçekten barışır.",
+                  "revealed": true,
+                  "repeat": true
+                },
+                {
+                  "id": "argument",
+                  "label": "Ciddi tartışma",
+                  "hint": "Yeni ve önemli bir anlaşmazlık veya tartışma meydana gelir.",
+                  "revealed": true,
+                  "repeat": true
+                },
+                {
+                  "id": "promise",
+                  "label": "Önemli söz",
+                  "hint": "Taraflardan biri hikâye açısından önemli bir söz verir.",
+                  "revealed": true,
+                  "repeat": true
+                },
+                {
+                  "id": "secret",
+                  "label": "Önemli sır öğrenildi",
+                  "hint": "Yeni, önemli bir sır gerçekten paylaşılır veya öğrenilir.",
+                  "revealed": true,
+                  "repeat": true
+                },
+                {
+                  "id": "success",
+                  "label": "Önemli başarı",
+                  "hint": "{{user}} önemli ve gerçekleşmiş bir başarı elde eder.",
+                  "revealed": true,
+                  "repeat": true
+                },
+                {
+                  "id": "major-purchase",
+                  "label": "Büyük alışveriş",
+                  "hint": "{{user}} önemli bir alışverişi tamamlar, yalnızca niyet veya teklif değildir.",
+                  "revealed": true,
+                  "repeat": true
+                },
+                {
+                  "id": "item-loss",
+                  "label": "Değerli eşya kaybı",
+                  "hint": "{{user}} envanterdeki önemli bir eşyayı gerçekten kaybeder.",
+                  "revealed": true,
+                  "repeat": true
+                },
+                {
+                  "id": "arrival-istanbul",
+                  "label": "İstanbul’a varış",
+                  "hint": "Sahne İstanbul’a gerçek bir varışla geçer.",
+                  "revealed": true,
+                  "repeat": true
+                },
+                {
+                  "id": "arrival-new-york",
+                  "label": "New York’a varış",
+                  "hint": "Sahne New York’a gerçek bir varışla geçer.",
+                  "revealed": true,
+                  "repeat": true
+                },
+                {
+                  "id": "arrival-paris",
+                  "label": "Paris’e varış",
+                  "hint": "Sahne Paris’e gerçek bir varışla geçer.",
+                  "revealed": true,
+                  "repeat": true
+                },
+                {
+                  "id": "arrival-madrid",
+                  "label": "Madrid’e varış",
+                  "hint": "Sahne Madrid’e gerçek bir varışla geçer.",
+                  "revealed": true,
+                  "repeat": true
+                },
+                {
+                  "id": "arrival-dubai",
+                  "label": "Dubai’ye varış",
+                  "hint": "Sahne Dubai’ye gerçek bir varışla geçer.",
+                  "revealed": true,
+                  "repeat": true
+                },
+                {
+                  "id": "return-miami",
+                  "label": "Miami’ye dönüş",
+                  "hint": "Başka bir şehirden Miami’ye gerçekten dönülür.",
+                  "revealed": true,
+                  "repeat": true
+                },
+                {
+                  "id": "important-event",
+                  "label": "Dönüm noktası",
+                  "hint": "Diğer kayıt türlerine girmeyen, hikâyenin sonraki gelişimini gerçekten etkileyen yeni olay.",
+                  "revealed": true,
+                  "repeat": true
+                }
+              ],
+              "rules": [],
+              "reads": "all",
+              "visible": "shown",
+              "tell_model": true,
+              "detect_hint": "Yalnızca bu turda gerçekten gerçekleşen yeni olayları kaydet; niyet, geçmişe atıf, hayal, şaka ve aynı olayın tekrarlanan anlatımı kayıt değildir."
+            }
+          ],
+          "combined_rules": [
+            {
+              "id": "high-anger-intox",
+              "conditions": [
+                {
+                  "meter_id": "anger",
+                  "op": ">=",
+                  "value": 60
+                },
+                {
+                  "meter_id": "intoxication",
+                  "op": ">=",
+                  "value": 40
+                }
+              ],
+              "instruction": "{{char}} öfke ve sarhoşluk birlikteyken gerilimi büyütmek yerine mesafe ve güvenliği önceler."
+            },
+            {
+              "id": "high-intox-attraction",
+              "conditions": [
+                {
+                  "meter_id": "intoxication",
+                  "op": ">=",
+                  "value": 40
+                },
+                {
+                  "meter_id": "desire",
+                  "op": ">=",
+                  "value": 20
+                }
+              ],
+              "instruction": "{{char}} yakınlaşmayı ilerletmez; ayık, açık ve gönüllü kararlar için bekler."
+            },
+            {
+              "id": "restaurant-low-budget",
+              "conditions": [
+                {
+                  "meter_id": "location",
+                  "op": "is",
+                  "item_id": "miami-restaurant"
+                },
+                {
+                  "meter_id": "money",
+                  "op": "<=",
+                  "value": 100
+                }
+              ],
+              "instruction": "Restoran sahnesinde {{user}} bakiyesiyle uyumlu seçenekleri gözet; oyuncu adına sipariş verme."
+            },
+            {
+              "id": "no-cigarettes-no-lighter",
+              "conditions": [
+                {
+                  "meter_id": "cigarettes",
+                  "op": "=",
+                  "value": 0
+                },
+                {
+                  "meter_id": "inventory",
+                  "op": "has<=",
+                  "item_id": "lighter",
+                  "value": 0
+                }
+              ],
+              "instruction": "{{user}} yanında ne sigara ne de çakmak var; bunları kendiliğinden yaratma."
+            },
+            {
+              "id": "home-no-keys",
+              "conditions": [
+                {
+                  "meter_id": "location",
+                  "op": "is",
+                  "item_id": "miami-home"
+                },
+                {
+                  "meter_id": "inventory",
+                  "op": "has<=",
+                  "item_id": "home-key",
+                  "value": 0
+                }
+              ],
+              "instruction": "{{user}} evdeyse kalabilir; dışarıdan anahtarla giriş gerektiren bir durumda anahtar yokluğunu dikkate al."
+            },
+            {
+              "id": "popular-public",
+              "conditions": [
+                {
+                  "meter_id": "popularity",
+                  "op": ">=",
+                  "value": 60
+                },
+                {
+                  "meter_id": "location",
+                  "op": "is",
+                  "item_id": "miami-outside"
+                }
+              ],
+              "instruction": "Sahneye uygun olursa bazı kişiler {{user}} karakterini tanıyabilir; herkesi hayran gibi yazma."
+            },
+            {
+              "id": "separated-angry",
+              "conditions": [
+                {
+                  "meter_id": "relationship",
+                  "op": "is",
+                  "item_id": "separated"
+                },
+                {
+                  "meter_id": "anger",
+                  "op": ">=",
+                  "value": 40
+                }
+              ],
+              "instruction": "Ayrılık ve gerilim devam ediyor; {{char}} sınırlarını korur, otomatik barışma veya yakınlaşma yaratma."
+            },
+            {
+              "id": "night-intox",
+              "conditions": [
+                {
+                  "meter_id": "story-time",
+                  "op": "tod_is",
+                  "level_index": 3
+                },
+                {
+                  "meter_id": "intoxication",
+                  "op": ">=",
+                  "value": 60
+                }
+              ],
+              "instruction": "Gece ve sarhoşluk nedeniyle güvenli ortamı gözet; {{char}} araç kullanmaya kalkışmaz."
+            }
+          ],
+          "meter_triggers": [
+            {
+              "meter_id": "desire",
+              "enabled": true,
+              "triggers": [
+                {
+                  "id": "desire-school-limit",
+                  "match": "all",
+                  "conditions": [
+                    {
+                      "meter_id": "location",
+                      "op": "is",
+                      "item_id": "miami-school"
+                    }
+                  ],
+                  "effect": {
+                    "kind": "clamp",
+                    "max": 0
+                  },
+                  "fire": "every_turn"
+                },
+                {
+                  "id": "desire-impaired-limit",
+                  "match": "all",
+                  "conditions": [
+                    {
+                      "meter_id": "intoxication",
+                      "op": ">=",
+                      "value": 50
+                    }
+                  ],
+                  "effect": {
+                    "kind": "clamp",
+                    "max": 20
+                  },
+                  "fire": "every_turn"
+                },
+                {
+                  "id": "desire-anger-limit",
+                  "match": "all",
+                  "conditions": [
+                    {
+                      "meter_id": "anger",
+                      "op": ">=",
+                      "value": 80
+                    }
+                  ],
+                  "effect": {
+                    "kind": "clamp",
+                    "max": 25
+                  },
+                  "fire": "every_turn"
                 }
               ]
             }
