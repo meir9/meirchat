@@ -18644,7 +18644,7 @@
   "colab_settings": {
     "base_url": "https://ourselves-triumph-surrounded-fitted.trycloudflare.com/v1",
     "api_key": "",
-    "selected_model": "koboldcpp/Cydonia-24B-v4j-Q4_K_M",
+    "selected_model": "koboldcpp/Qwen4-35B-A3B-Uncensored-AD-Q4_K_M",
     "max_context_length": 32768,
     "max_tokens": 700,
     "timeout_seconds": 180
