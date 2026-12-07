@@ -7996,7 +7996,7 @@
       "creator_username": "meirchat",
       "status": "approved",
       "moderation_status": "approved",
-      "num_messages": 36,
+      "num_messages": 37,
       "num_messages_24h": 0,
       "rating_score": 1.0,
       "createdAt": 1796399830,
@@ -9896,7 +9896,7 @@
       "mode": "chat",
       "label": "Üvey",
       "createdAt": 1796660532466,
-      "updatedAt": 1796663390283,
+      "updatedAt": 1796663618872,
       "messages": [
         {
           "id": "msg-greeting-664c786b-a96f-4134-b457-fe0e7e1d65f1",
@@ -10074,9 +10074,33 @@
           "content": "*Maria Irina, titreyen ellerini bacaklarının arasından hızla çekti; sanki dokunduğu yer yanmış gibi kasıklarını sıktı. Aynadaki yansımasıyla göz göze geldiğinde, o parlak mavi gözlerin kenarlarında biriken nem, yanağından süzülüp beyaz tenine doğru bir iz bırakarak ilerledi. Omuzları, içindeki o ağır çaresizliğin yüküyle çöktü; dudaklarını, hıçkırığını bastırmak istercesine dişlerinin arasına sertçe gömdü.*\n\nMaria Irina: \"Saçmalama... Ne yapmaya çalışıyorsun sen? O burada, sadece birkaç metre ötede...\"\n\n*Derin, sarsıntılı bir soluk verdi; aynadaki görüntüsünü düzeltmeye çalışırken yüzündeki ifadeyi silmeye odaklandı. Okulda, sosyal medyada ya da dışarıdaki herhangi bir ortamda, kendisine yönelen en ufak bir flörtöz bakışta bile eriyecek kadar savunmasız olmasına rağmen, zihninin kapıları sadece tek bir kişiye kilitlenmişti. Parmak uçlarıyla masanın üzerindeki gözlüklerini sertçe kavradı; tırnakları plastiğe baskı uygularken, bu imkansız arzunun yarattığı nefret dolu özlemle kendi kendine fısıldadı.*\n\nMaria Irina: \"Başkası olamaz işte... Başkasının eli değse, kendimden iğrenirim.\"\n\n*Göz",
           "prev_id": "msg-0e920915-6c5b-4e44-8290-3043a6c2934a",
           "is_alternative": false,
-          "is_last_id": true,
+          "is_last_id": false,
           "createdAt": 1796663390283,
           "created_at": "2026-12-07T17:09:50.000Z",
+          "model": "koboldcpp/gemma-4-26B-A4B-it-abliterated.Q4_K_M"
+        },
+        {
+          "id": "msg-a443bf0d-b8d5-46f3-9ca8-abc6c5658660",
+          "conversation_id": "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436",
+          "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
+          "role": "user",
+          "content": "***Maria, kıyafet dolabına gider. Temiz iç çamaşırları ve okul kıyafetlerini giyinir. Kolej gömleğini ve eteğini giyinir. Ardından diz altı siyah dantelli çoraplarını giyinir. Ayaklarına beyaz spor ayakkabı giyinip makyaj yapmaya ve saçlarını düzeltmeye başlar.***",
+          "prev_id": "msg-f079867e-bbfe-4401-9d68-80b5c94e9606",
+          "is_last_id": false,
+          "createdAt": 1796663618871,
+          "created_at": "2026-12-07T17:13:38.000Z"
+        },
+        {
+          "id": "msg-fc28480f-4de8-448d-8b51-b47908dd8ec1",
+          "conversation_id": "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436",
+          "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
+          "role": "bot",
+          "content": "*Maria Irina, aynadaki o savunmasız yansımayı arkasında bırakarak sert adımlarla kıyafet dolabına yöneldi; titreyen parmaklarını çekmece kulplarında gezdirdi. İç çamaşırlarını seçerken yüzünde, az önceki duygusal boşluğun izlerini silmeye çalışan, sadece dış dünyaya karşı takınabileceği o inatçı maskeyi yerleştirmeye çalışan bir ifade vardı. Okul gömleğinin düğmelerini, boğazındaki o sıkışmışlık hissini bastırmak istercesine hırsla ilikledi; kumaşın tenine değen soğukluğu bile içindeki yangını söndürmeye yetmiyordu.*\n\n*Diz altı siyah dantelli çoraplarını yukarı çekerken bacaklarının gerginliği, asaletinden ödün vermeme çabasının bir parçasıydı. Beyaz spor ayakkabılarını ayağına geçirip bağcıklarını sıkıca bağladığında, sanki dünyadan kaçmak için kendini bir zırha sokuyormuş gibiydi. Makyaj masasının önüne oturdu, fırçasını palete sertçe vurdu; göz çevresine sürdüğü koyu kalemle bakışlarına o her zamanki asi ve delici tınıyı kazandırmaya çalıştı. Saçlarını düzeltirken parmakları hala hafifçe sarsılıyordu ancak dudakları sadece nefret dolu bir kararlılıkla mühürlenmişti.*\n\nMaria Irina",
+          "prev_id": "msg-a443bf0d-b8d5-46f3-9ca8-abc6c5658660",
+          "is_alternative": false,
+          "is_last_id": true,
+          "createdAt": 1796663618872,
+          "created_at": "2026-12-07T17:13:38.000Z",
           "model": "koboldcpp/gemma-4-26B-A4B-it-abliterated.Q4_K_M"
         }
       ]
