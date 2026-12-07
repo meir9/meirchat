@@ -18920,6 +18920,37 @@
         "corrected": false,
         "createdAt": 1796663236480,
         "is_last_id": false
+      },
+      {
+        "id": "mem-74f898d6-2dda-4330-b39f-c038093cad0e",
+        "conversation_id": "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436",
+        "content": "Maria Irina, Deniz'e olan bastırılmış arzusu ve karşılık bulamayan aşkı nedeniyle aynada kendiyle yüzleşirken duygusal bir çöküş yaşadı.",
+        "is_pinned": false,
+        "memory_type": "auto",
+        "owners": [
+          "Maria Irina",
+          "Deniz"
+        ],
+        "rating": null,
+        "reason": null,
+        "corrected": false,
+        "createdAt": 1796663625072,
+        "is_last_id": false
+      },
+      {
+        "id": "mem-4260b648-f96b-49ee-b983-755ae22038a4",
+        "conversation_id": "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436",
+        "content": "Maria Irina, yaşadığı duygusal boşluğu bastırmak amacıyla okul kıyafetlerini giyerek hazırlanmaya başladı.",
+        "is_pinned": false,
+        "memory_type": "auto",
+        "owners": [
+          "Maria Irina"
+        ],
+        "rating": null,
+        "reason": null,
+        "corrected": false,
+        "createdAt": 1796663625073,
+        "is_last_id": false
       }
     ]
   },
@@ -18941,8 +18972,8 @@
     "conv-e53ba599-e3bc-4daf-8776-62b378368bd0": {},
     "conv-10ad4ab8-7478-4e7b-8b99-cb79cf1c5542": {},
     "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436": {
-      "last_utility_llm_ts": 1796663236.4790926,
-      "last_auto_memory_count": 13,
+      "last_utility_llm_ts": 1796663625.0727565,
+      "last_auto_memory_count": 17,
       "last_summary_msg_count": 10
     }
   },
