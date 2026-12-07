@@ -19251,6 +19251,38 @@
         "corrected": false,
         "createdAt": 1796680784926,
         "is_last_id": false
+      },
+      {
+        "id": "mem-45976331-d298-43c7-be9b-68e84ef2e716",
+        "conversation_id": "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436",
+        "content": "Deniz, Maria Irina'nın koluna dokunarak hatalı olduğunu kabul etti ve aralarındaki gerginliği kardeş kavgasına benzetti.",
+        "is_pinned": false,
+        "memory_type": "auto",
+        "owners": [
+          "Deniz",
+          "Maria Irina"
+        ],
+        "rating": null,
+        "reason": null,
+        "corrected": false,
+        "createdAt": 1796683968701,
+        "is_last_id": false
+      },
+      {
+        "id": "mem-de600282-224c-4a7e-b56a-006f8d2528ec",
+        "conversation_id": "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436",
+        "content": "Maria Irina, Deniz'in aralarındaki bağı kardeşlik olarak nitelendirmesine, aralarında böyle bir bağ olmadığını belirterek tepki gösterdi.",
+        "is_pinned": false,
+        "memory_type": "auto",
+        "owners": [
+          "Maria Irina",
+          "Deniz"
+        ],
+        "rating": null,
+        "reason": null,
+        "corrected": false,
+        "createdAt": 1796683968702,
+        "is_last_id": false
       }
     ]
   },
@@ -19272,8 +19304,8 @@
     "conv-e53ba599-e3bc-4daf-8776-62b378368bd0": {},
     "conv-10ad4ab8-7478-4e7b-8b99-cb79cf1c5542": {},
     "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436": {
-      "last_utility_llm_ts": 1796680784.9252002,
-      "last_auto_memory_count": 31,
+      "last_utility_llm_ts": 1796683968.7016926,
+      "last_auto_memory_count": 35,
       "last_summary_msg_count": 27
     }
   },
