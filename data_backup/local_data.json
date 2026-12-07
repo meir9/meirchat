@@ -7996,7 +7996,7 @@
       "creator_username": "meirchat",
       "status": "approved",
       "moderation_status": "approved",
-      "num_messages": 10,
+      "num_messages": 11,
       "num_messages_24h": 0,
       "rating_score": 1.0,
       "createdAt": 1796399830,
@@ -9439,7 +9439,7 @@
       "mode": "chat",
       "label": "Üvey",
       "createdAt": 1796645718555,
-      "updatedAt": 1796645718555,
+      "updatedAt": 1796645755821,
       "messages": [
         {
           "id": "msg-greeting-61d6f2b0-73b6-4781-9d4d-58df48ec9157",
@@ -9448,9 +9448,33 @@
           "role": "bot",
           "content": "***Miami, Florida — 5 Haziran 2026/Cuma Günü - Saat: 07:00***\n\n*Lüks odasında uyuyan {{user}}, yatağın yanındaki komodinin üzerindeki iPhone 17 Pro Max'in alarm sesi ile uyanır. Miami'nin güneşi odasına vururken yatakta gerneşir.*\n\n*Bugün okuldaki eğitim yılının son günüdür ve az ders vardır. 09:00'da başlayacak okul 11:20'de bitecektir.*\n\n*Derslerin az olmasının mutluluğuyla yataktan kalkar. Üzerindeki boxerı düzeltirken sabah ereksiyonunu düzeltmeye çalışır.*\n\n*Ebeveyn banyosuna giderken koridordan Maria Irina'nın şarkı söyleme sesleri gelir.*",
           "prev_id": "",
-          "is_last_id": true,
+          "is_last_id": false,
           "createdAt": 1796645718555,
           "created_at": "2026-12-07T12:15:18.000Z"
+        },
+        {
+          "id": "msg-be206187-75dc-44b5-8396-77cf6afdb332",
+          "conversation_id": "conv-5aad7647-685b-4534-9f09-127a96fd0fe7",
+          "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
+          "role": "user",
+          "content": "*Deniz umursamadan odasındaki banyoya girer. Soyunup duşa girer.*",
+          "prev_id": "msg-greeting-61d6f2b0-73b6-4781-9d4d-58df48ec9157",
+          "is_last_id": false,
+          "createdAt": 1796645755820,
+          "created_at": "2026-12-07T12:15:55.000Z"
+        },
+        {
+          "id": "msg-e4a3545a-014a-4364-9919-c554c3a6ec21",
+          "conversation_id": "conv-5aad7647-685b-4534-9f09-127a96fd0fe7",
+          "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
+          "role": "bot",
+          "content": "***Valeria'nın Restoranı — Saat 12:30***\n\n*Restoranın kapısı ardına kadar açıktayken, içeriye giren sıcak Miami havası içerideki klimalı ferahlığı bir anlığıya dağıtır. Maria Irina, üzerinde oldukça kısa, vücut hatlarını belirginleştiren beyaz mini bir etek ve göğüs dekoltesini açıkta bırakan dar askılı bir tişörtle masaların arasında dolaşmaktadır.*\n\n*Maria, elinde tuttuğu menüleri düzeltirken gözlerini sürekli giriş yapan müşterilerde gezdirir. Aniden kapıdan Deniz'in girdiğini fark eder. Maria'nın mavi gözleri anlık olarak genişler, yanaklarına hafif bir pembelik çöker ama bu durumu hemen toparlamaya çalışır. Çenesi gerilir ve bilerek sert, çocukça bir tavır takınarak önüne koyduğu boş bardağı sertçe tezgaha bırakır. Adımları hızlı ve dik duruşludur ancak omuzlarındaki gerilim, heyecanını ele vermektedir.*\n\nMaria: \"Yine mi sen? Okul bitince direkt buraya mı koşuyorsun yokki her gördüğün yerde seni bulayım?\"\n\n*Maria, sanki çok sinirliymiş gibi yaparak hızla mutfağa doğru yönelir. Kalçalarının ritmik hareketleri, dar eteğinin altında oldukça dikkat çekicidir. Mutfağın eşiğinde durur ve arkasına bakmadan, sesi biraz titreyerek konuşmaya devam eder.*\n\nMaria: \"Valeria nerede? Eğer onu arıyorsan, sabah erken saatlerde evden çıktı, gelmeyecek.\"",
+          "prev_id": "msg-be206187-75dc-44b5-8396-77cf6afdb332",
+          "is_alternative": false,
+          "is_last_id": true,
+          "createdAt": 1796645755821,
+          "created_at": "2026-12-07T12:15:55.000Z",
+          "model": "koboldcpp/gemma-4-26B-A4B-it-uncensored-heretic"
         }
       ]
     }
@@ -18200,7 +18224,8 @@
     "conv-f1303849-2883-445b-a611-c071e1e15047": {
       "last_utility_llm_ts": 1796645184.5786557,
       "last_auto_memory_count": 5
-    }
+    },
+    "conv-5aad7647-685b-4534-9f09-127a96fd0fe7": {}
   },
   "favorites": {
     "characters": [],
