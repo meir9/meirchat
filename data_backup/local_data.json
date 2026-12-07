@@ -18406,7 +18406,7 @@
   "aihorde_settings": {
     "api_key": "",
     "base_url": "https://aihorde.net/api/v2",
-    "selected_model": "koboldcpp/gemma-4-26B-A4B-it-uncensored-heretic",
+    "selected_model": "koboldcpp/Qwen3.5-35B-A3B-heretic-v2",
     "auto_fallback": true,
     "fallback_models": [
       "Qwen/Qwen3.8-Flash-Next",
