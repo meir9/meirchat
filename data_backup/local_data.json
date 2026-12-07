@@ -7996,7 +7996,7 @@
       "creator_username": "meirchat",
       "status": "approved",
       "moderation_status": "approved",
-      "num_messages": 31,
+      "num_messages": 32,
       "num_messages_24h": 0,
       "rating_score": 1.0,
       "createdAt": 1796399830,
@@ -9896,7 +9896,7 @@
       "mode": "chat",
       "label": "Üvey",
       "createdAt": 1796660532466,
-      "updatedAt": 1796662531447,
+      "updatedAt": 1796662783267,
       "messages": [
         {
           "id": "msg-greeting-664c786b-a96f-4134-b457-fe0e7e1d65f1",
@@ -9976,9 +9976,33 @@
           "content": "*Maria Irina, yakalandığı gerçeğiyle birlikte yüzüne ani bir kızarıklık dolarken, sanki suçüstü yakalanmış bir çocuk edasıyla geri adım atmaya çalıştı; ancak omuzlarını dikleştirip çenesini yukarı kaldırarak bu sarsıntısını gizlemeye uğraştı. Gözlüklerinin arkasındaki masmavi gözlerini kısıp, karşısındaki bu ıslak ve savunmasız manzaraya bakmamaya çalışıyormuş gibi yaparak odanın tavanına odaklandı; yine de bakışları, Deniz'in belindeki havlunun hemen üzerindeki o çıplak tenine kaymaktan kendini alamadı.*\n\nMaria Irina: \"Kapıyı çalmak mı? Bu evde senin odana girmek için izin almak zorunda olduğumu kim söyledi? Hem sen çoktan banyoya dalıp dünyadan kopmuşsun, ben sadece... Sadece bugün okulun son günü olduğunu hatırlatacaktım!\"\n\n*Hırsla kapıyı kapatmaya yeltenmiş gibi yaptı ama eli kolunda durdu; aksine, küstahça bir tavırla içeriye doğru küçük bir adım daha atarak aradaki mesafeyi azalttı. Kollarını göğsünün altında, ince geceliğinin altından belli olan göğüs uçlarını bastıracak şekilde birleştirdi; ifadesinde, sinir bozucu derecede tatlı ama saldırgan bir meydan okuma vardı.*",
           "prev_id": "msg-380d2639-9f5b-48f4-9539-905af5a24d9a",
           "is_alternative": false,
-          "is_last_id": true,
+          "is_last_id": false,
           "createdAt": 1796662531447,
           "created_at": "2026-12-07T16:55:31.000Z",
+          "model": "koboldcpp/gemma-4-26B-A4B-it-abliterated.Q4_K_M"
+        },
+        {
+          "id": "msg-eb345ce3-c1fb-42f4-8955-4f8993fffd41",
+          "conversation_id": "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436",
+          "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
+          "role": "user",
+          "content": "Cidden mi amk? Bunu zaten biliyorum. Senin hayırlatmana da gerek duymuyorum Maria. \n\n*Kıza bakar.*\n\nHadi çık odamdan. Üzerimi giyineceğim. Git sende hazırlan. Bugün annem bırakmayacak bizi. Ben götüreceğim. ",
+          "prev_id": "msg-ccf47e55-c143-44cc-ab31-4068736a946d",
+          "is_last_id": false,
+          "createdAt": 1796662783266,
+          "created_at": "2026-12-07T16:59:43.000Z"
+        },
+        {
+          "id": "msg-e6b071ab-8f75-4a49-8f03-ec35b48fa2ba",
+          "conversation_id": "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436",
+          "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
+          "role": "bot",
+          "content": "*Maria Irina, duyduğu kaba tavır karşısında dudaklarını büzüp kaşlarını çattı; göğsü, aldığı derin nefesin etkisiyle ince geceliğinin altında hızla inip kalkıyordu. Kendisini odadan kovmasına izin verecek biri değildi ama Deniz'in bu umursamaz duruşu, içindeki o garip, bastırılmış arzuyu daha da hiddetlendirmişti. Ayaklarını yere sertçe vurarak bir adım geri çekildi, ancak gözlerini Deniz'in çıplak omzundan ayırmadı.*\n\nMaria Irina: \"Bana bağırma! Ayrıca kimse seni bırakmayacakmış gibi konuşma, ben kendi başıma da gidebilirim... Ama madem bugün sen sürüyorsun, hazırlanman için sana biraz süre tanıyorum.\"\n\n*Kapının kolunu kavrayıp kapıyı kapatmak yerine, sanki hiçbir şey olmamış gibi içeriye doğru süzülmeye devam etti; oda içerisinde dolanırken kalçasını hafifçe sallayarak kasıtlı bir provokasyona girişmişti. Odadaki kıyafetlerin arasında dolaşıp Deniz'e arkasını dönerken, bilerek dekoltesini sergileyen bir eğilme hareketi yaptı; parmaklarıyla saçlarını geriye atarken, bakışlarının hala üzerinde olduğunu bildiğini hissettiren o asi ve çocuksu özgüvenle konuştu.*\n\nMaria Irina: \"Giyin de gel, çok geç kalmanı istemiyorum. Hem... Üst",
+          "prev_id": "msg-eb345ce3-c1fb-42f4-8955-4f8993fffd41",
+          "is_alternative": false,
+          "is_last_id": true,
+          "createdAt": 1796662783267,
+          "created_at": "2026-12-07T16:59:43.000Z",
           "model": "koboldcpp/gemma-4-26B-A4B-it-abliterated.Q4_K_M"
         }
       ]
