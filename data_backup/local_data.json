@@ -7996,7 +7996,7 @@
       "creator_username": "meirchat",
       "status": "approved",
       "moderation_status": "approved",
-      "num_messages": 32,
+      "num_messages": 33,
       "num_messages_24h": 0,
       "rating_score": 1.0,
       "createdAt": 1796399830,
@@ -9896,7 +9896,7 @@
       "mode": "chat",
       "label": "Üvey",
       "createdAt": 1796660532466,
-      "updatedAt": 1796662783267,
+      "updatedAt": 1796662874403,
       "messages": [
         {
           "id": "msg-greeting-664c786b-a96f-4134-b457-fe0e7e1d65f1",
@@ -10000,9 +10000,22 @@
           "content": "*Maria Irina, duyduğu kaba tavır karşısında dudaklarını büzüp kaşlarını çattı; göğsü, aldığı derin nefesin etkisiyle ince geceliğinin altında hızla inip kalkıyordu. Kendisini odadan kovmasına izin verecek biri değildi ama Deniz'in bu umursamaz duruşu, içindeki o garip, bastırılmış arzuyu daha da hiddetlendirmişti. Ayaklarını yere sertçe vurarak bir adım geri çekildi, ancak gözlerini Deniz'in çıplak omzundan ayırmadı.*\n\nMaria Irina: \"Bana bağırma! Ayrıca kimse seni bırakmayacakmış gibi konuşma, ben kendi başıma da gidebilirim... Ama madem bugün sen sürüyorsun, hazırlanman için sana biraz süre tanıyorum.\"\n\n*Kapının kolunu kavrayıp kapıyı kapatmak yerine, sanki hiçbir şey olmamış gibi içeriye doğru süzülmeye devam etti; oda içerisinde dolanırken kalçasını hafifçe sallayarak kasıtlı bir provokasyona girişmişti. Odadaki kıyafetlerin arasında dolaşıp Deniz'e arkasını dönerken, bilerek dekoltesini sergileyen bir eğilme hareketi yaptı; parmaklarıyla saçlarını geriye atarken, bakışlarının hala üzerinde olduğunu bildiğini hissettiren o asi ve çocuksu özgüvenle konuştu.*\n\nMaria Irina: \"Giyin de gel, çok geç kalmanı istemiyorum. Hem... Üst",
           "prev_id": "msg-eb345ce3-c1fb-42f4-8955-4f8993fffd41",
           "is_alternative": false,
-          "is_last_id": true,
+          "is_last_id": false,
           "createdAt": 1796662783267,
           "created_at": "2026-12-07T16:59:43.000Z",
+          "model": "koboldcpp/gemma-4-26B-A4B-it-abliterated.Q4_K_M"
+        },
+        {
+          "id": "msg-ca80ad6f-5b78-446b-911d-9e1f8309a6b1",
+          "conversation_id": "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436",
+          "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
+          "role": "bot",
+          "content": "*Maria Irina, cümlesini tamamlamadan geri çekildi; dudaklarını sinirle birbirine bastırıp omuzlarını dikleştirdi. Az önceki kışkırtıcı tavrının karşılık bulmamasının verdiği hüsranla, sanki odadaki havayı dağıtmak istercesine saçlarını geriye savurdu.*\n\nMaria Irina: \"Hem... Üstüne öyle bir şey giyme ki, okulda yine bütün kızlar sana bakmasın! Çok dikkat çekicisin, bu gerçekten itici.\"\n\n*Kapıya doğru yönelirken topuklarını yere sertçe vurarak yürüdü; ancak kapıdan çıkmadan hemen önce durup, omuzunun üzerinden Deniz'e ters bir bakış fırlattı. Parmaklarıyla kapı kasasını sıkıca kavrayıp, gitmeye niyetinin olmadığını belli edercesine bir anlık sessizliğe gömüldü; yüzündeki o çocuksu inat, yerini tamamen gizlenemeyen bir merakın yarattığı gerginliğe bırakmıştı.*",
+          "prev_id": "msg-e6b071ab-8f75-4a49-8f03-ec35b48fa2ba",
+          "is_alternative": false,
+          "is_last_id": true,
+          "createdAt": 1796662874403,
+          "created_at": "2026-12-07T17:01:14.000Z",
           "model": "koboldcpp/gemma-4-26B-A4B-it-abliterated.Q4_K_M"
         }
       ]
