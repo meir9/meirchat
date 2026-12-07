@@ -18506,7 +18506,7 @@
     "slow_workers": true,
     "timeout_seconds": 120
   },
-  "ai_provider": "aihorde",
+  "ai_provider": "colab",
   "groq_settings": {
     "api_key": "",
     "base_url": "https://api.groq.com/openai/v1",
@@ -18567,5 +18567,8 @@
     "aihorde": [
       "koboldcpp/G4-MeroMero-26B-A4B-it-uncensored-heretic"
     ]
+  },
+  "colab_settings": {
+    "api_key": ""
   }
 }
