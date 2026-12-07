@@ -7996,7 +7996,7 @@
       "creator_username": "meirchat",
       "status": "approved",
       "moderation_status": "approved",
-      "num_messages": 1,
+      "num_messages": 2,
       "num_messages_24h": 0,
       "rating_score": 1.0,
       "createdAt": 1796399830,
@@ -9343,7 +9343,7 @@
       "mode": "chat",
       "label": "Üvey",
       "createdAt": 1796635048214,
-      "updatedAt": 1796635060729,
+      "updatedAt": 1796635157513,
       "messages": [
         {
           "id": "msg-greeting-e47aba64-3168-4e22-8f72-1098ef6e8e38",
@@ -9374,12 +9374,25 @@
           "role": "bot",
           "content": "*Maria Irina, üzerinde mini bir pijama takımıyla mutfakta tezgahın üzerine oturmuş, elindeki süt bardağından büyük yudumlar alırken telefonunda Instagram'a yeni yüklediği fotoğrafın etkileşimlerini kontrol etmektedir.*\n\n\"Of, bu sabahki story ne kadar çok izlenmiş böyle!\" *Dediğini yüksek sesle söylerken gözlüklerini burnunun ucuna doğru itti. Saçları henüz yataktan kalkmış olmanın verdiği dağınıklıkla omuzlarına dökülmekteydi ama pembe dudaklarındaki gülümseme oldukça canlıydı.*\n\n*Deniz'in odasından gelen su sesiyle başını koridora doğru çevirdi. Kendi kendine mırıldanarak ayağa kalktı, çıplak ayaklarıyla mermer zeminde hafif tıkırtılar çıkararak Deniz'in kapısının önünde durdu.*\n\n*Kapıyı çalmak yerine avuç içiyle ahşap yüzeye iki sert vuruş yaptı ve içeriye buyur demesini beklemeden aralık bıraktığı kapıdan kafasını uzattı.* \"Hey, uyanık mısın sen? Bütün gece boyunca o saçma sapan oyunlarını oynadın yine değil mi?\" *Sesi, klasik kardeş kavgası tonundaysa da aslında meraklı ve heyecanlı bir tını barındırıyordu.*\n\n*İçeri girmeden önce son kez annesi Valeria'nın mutfağa gelip gelmeyeceğini kontrol etmek için hızlıca arkasına baktı, sonra tekrar odaya dönüp sesini biraz daha yükseltti.* \"Hadi dışarı çık artık! Annem kahvaltı hazırlayacak birazdan, eğer masada olmazsan senin en sevdiğin kruvasanların hepsini ben bitireceğim ve hiç üzgün görünmem!\" *Gözlüklerinin arkasındaki mavi gözlerinde muzip bir pırıltı vardı; her zamanki gibi hem sinir bozucu hem de dikkat çekici görünüyordu.*",
           "prev_id": "msg-baafc2e5-d903-4eaa-a807-d6af0390132e",
-          "is_alternative": false,
-          "is_last_id": true,
+          "is_alternative": true,
+          "is_last_id": false,
           "createdAt": 1796635060729,
           "created_at": "2026-12-07T09:17:40.000Z",
           "model": "koboldcpp/G4-MeroMero-26B-A4B-it-uncensored-heretic",
           "updatedAt": 1796635108653
+        },
+        {
+          "id": "msg-9524066b-2226-4b90-a18e-9d8896a28f92",
+          "conversation_id": "conv-f1303849-2883-445b-a611-c071e1e15047",
+          "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
+          "role": "bot",
+          "content": "*Koridorun derinliklerinden gelen şarkı sesi birden kesilirken Maria'nın odasından çıkan ayak sesleri duyulur. Genç kızın çıplak tenine değdiği sabah ışığı altında saçları altın sarısı bir hal almış, yuvarlak gözlüklerinin arkasındaki masmavi gözleri heyecandan çakmak çakmaktır. Üzerinde sadece Deniz'in birkaç ay önce ona hediye ettiği minicik beyaz dantelli boxer var; vücudu kadar dar olan bu kumaş parçası, onun kıvrımlı hatlarını ve pürüzsüz tenini neredeyse tamamen açıkta bırakmaktadır.*\n\nMaria Irina Pavlova: \"Hey! Kalk artık uyuşuk tavşan! Duş aldığın o suyun sesi koridorda yankılanıyor ve ben de burada seni uyandırmam gereken önemli görevimi yapmaya geldim.\"\n\n*Odasına doğru gidişinin üzerinden geçmesini bekler gibi kapının önünde durup hafifçe tekmelercesine vururken dudaklarındaki alaycı gülümseme büyür. Kendi kendine güldüğünü fark ettiğinde yanağının pembeleştiğini hisseder ama bunu belli etmemek için daha yüksek sesle bağırmaya başlar; aslında tek istediği Deniz'in banyodan çıkıp ona bakmasıdır.*\n\nMaria Irina Pavlova: \"Hala içerde misin? Yoksa içeride başka şeyler mi karıştırıyorsun? Eğer öyleyse gerçekten çok hızlı olduğunu düşünmeye başlayacağım... Ahh, hayır demek istemiştim!\"\n\n*Kendi söylediğine yüzüne kapanarak utançla karışık kıkırdar ama yine de odasının kapısının hemen eşiğinde beklemeden, meraklı gözlerini banyo kapısına diker. Kalbinin ritmi hızlanmış, elleri istemsizce boynundaki ince kolyeye gitmiştir; acaba Deniz şimdi çıksa da karşısında böyle azıcık bir şeyle dursam ne derdi diye düşünmekten kendini alamıyordur.*",
+          "prev_id": "msg-baafc2e5-d903-4eaa-a807-d6af0390132e",
+          "is_alternative": false,
+          "is_last_id": true,
+          "createdAt": 1796635157513,
+          "created_at": "2026-12-07T09:19:17.000Z",
+          "model": "koboldcpp/G4-MeroMero-26B-A4B-it-uncensored-heretic"
         }
       ]
     }
