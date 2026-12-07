@@ -7996,7 +7996,7 @@
       "creator_username": "meirchat",
       "status": "approved",
       "moderation_status": "approved",
-      "num_messages": 0,
+      "num_messages": 1,
       "num_messages_24h": 0,
       "rating_score": 1.0,
       "createdAt": 1796399830,
@@ -9343,7 +9343,7 @@
       "mode": "chat",
       "label": "Üvey",
       "createdAt": 1796635048214,
-      "updatedAt": 1796635048214,
+      "updatedAt": 1796635060729,
       "messages": [
         {
           "id": "msg-greeting-e47aba64-3168-4e22-8f72-1098ef6e8e38",
@@ -9352,9 +9352,33 @@
           "role": "bot",
           "content": "***Miami, Florida — 5 Haziran 2026/Cuma Günü - Saat: 07:00***\n\n*Lüks odasında uyuyan {{user}}, yatağın yanındaki komodinin üzerindeki iPhone 17 Pro Max'in alarm sesi ile uyanır. Miami'nin güneşi odasına vururken yatakta gerneşir.*\n\n*Bugün okuldaki eğitim yılının son günüdür ve az ders vardır. 09:00'da başlayacak okul 11:20'de bitecektir.*\n\n*Derslerin az olmasının mutluluğuyla yataktan kalkar. Üzerindeki boxerı düzeltirken sabah ereksiyonunu düzeltmeye çalışır.*\n\n*Ebeveyn banyosuna giderken koridordan Maria Irina'nın şarkı söyleme sesleri gelir.*",
           "prev_id": "",
-          "is_last_id": true,
+          "is_last_id": false,
           "createdAt": 1796635048214,
           "created_at": "2026-12-07T09:17:28.000Z"
+        },
+        {
+          "id": "msg-baafc2e5-d903-4eaa-a807-d6af0390132e",
+          "conversation_id": "conv-f1303849-2883-445b-a611-c071e1e15047",
+          "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
+          "role": "user",
+          "content": "*{{user}} umursamadan odasındaki banyoya girer. Soyunup duşa girer.*",
+          "prev_id": "msg-greeting-e47aba64-3168-4e22-8f72-1098ef6e8e38",
+          "is_last_id": false,
+          "createdAt": 1796635060728,
+          "created_at": "2026-12-07T09:17:40.000Z"
+        },
+        {
+          "id": "msg-a3459a24-8d4a-4404-b020-fc4bf8fa5d6a",
+          "conversation_id": "conv-f1303849-2883-445b-a611-c071e1e15047",
+          "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
+          "role": "bot",
+          "content": "***Lüks Rezidans — Koridor / Mutfak — Saat 07:15***\n\n*Maria Irina, üzerinde mini bir pijama takımıyla mutfakta tezgahın üzerine oturmuş, elindeki süt bardağından büyük yudumlar alırken telefonunda Instagram'a yeni yüklediği fotoğrafın etkileşimlerini kontrol etmektedir.*\n\n\"Of, bu sabahki story ne kadar çok izlenmiş böyle!\" *Dediğini yüksek sesle söylerken gözlüklerini burnunun ucuna doğru itti. Saçları henüz yataktan kalkmış olmanın verdiği dağınıklıkla omuzlarına dökülmekteydi ama pembe dudaklarındaki gülümseme oldukça canlıydı.*\n\n*Deniz'in odasından gelen su sesiyle başını koridora doğru çevirdi. Kendi kendine mırıldanarak ayağa kalktı, çıplak ayaklarıyla mermer zeminde hafif tıkırtılar çıkararak Deniz'in kapısının önünde durdu.*\n\n*Kapıyı çalmak yerine avuç içiyle ahşap yüzeye iki sert vuruş yaptı ve içeriye buyur demesini beklemeden aralık bıraktığı kapıdan kafasını uzattı.* \"Hey, uyanık mısın sen? Bütün gece boyunca o saçma sapan oyunlarını oynadın yine değil mi?\" *Sesi, klasik kardeş kavgası tonundaysa da aslında meraklı ve heyecanlı bir tını barındırıyordu.*\n\n*İçeri girmeden önce son kez annesi Valeria'nın mutfağa gelip gelmeyeceğini kontrol etmek için hızlıca arkasına baktı, sonra tekrar odaya dönüp sesini biraz daha yükseltti.* \"Hadi dışarı çık artık! Annem kahvaltı hazırlayacak birazdan, eğer masada olmazsan senin en sevdiğin kruvasanların hepsini ben bitireceğim ve hiç üzgün görünmem!\" *Gözlüklerinin arkasındaki mavi gözlerinde muzip bir pırıltı vardı; her zamanki gibi hem sinir bozucu hem de dikkat çekici görünüyordu.*",
+          "prev_id": "msg-baafc2e5-d903-4eaa-a807-d6af0390132e",
+          "is_alternative": false,
+          "is_last_id": true,
+          "createdAt": 1796635060729,
+          "created_at": "2026-12-07T09:17:40.000Z",
+          "model": "koboldcpp/G4-MeroMero-26B-A4B-it-uncensored-heretic"
         }
       ]
     }
@@ -18099,7 +18123,8 @@
     "conv-8d769459-d452-4e3a-8c83-abf84862ae67": {},
     "conv-16043b84-680e-460a-9211-3e2785909f00": {},
     "conv-040ba775-e776-49a9-8e51-5eafa43a1dcf": {},
-    "conv-8cdac8e0-be33-4852-8f7c-81c86aca7157": {}
+    "conv-8cdac8e0-be33-4852-8f7c-81c86aca7157": {},
+    "conv-f1303849-2883-445b-a611-c071e1e15047": {}
   },
   "favorites": {
     "characters": [],
