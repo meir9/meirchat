@@ -7996,7 +7996,7 @@
       "creator_username": "meirchat",
       "status": "approved",
       "moderation_status": "approved",
-      "num_messages": 54,
+      "num_messages": 55,
       "num_messages_24h": 0,
       "rating_score": 1.0,
       "createdAt": 1796399830,
@@ -9896,7 +9896,7 @@
       "mode": "chat",
       "label": "Üvey",
       "createdAt": 1796660532466,
-      "updatedAt": 1796685129779,
+      "updatedAt": 1796685206916,
       "messages": [
         {
           "id": "msg-greeting-664c786b-a96f-4134-b457-fe0e7e1d65f1",
@@ -10389,10 +10389,23 @@
           "role": "bot",
           "content": "*Maria Irina, dudağının kenarından süzülen yaşların üzerine inen o sıcak, ıslak dokunuşla birlikte nefesini tamamen tuttu; bedeni, bir elektrik çarpmasına uğramışçasına kaskatı kesildi. Deniz'in ona bu kadar yakınlaşması, kokusunun ve varlığının arabanın dar alanını kaplaması karşısında göz kapakları kontrolsüzce titredi; hıçkırığı boğazında asılı kaldı, sadece göğüs kafesinin hızlanan iniş çıkışları duyulabiliyordu. Parmak uçlarını, az önce temas ettiği yanağına, sanki o izi orada saklamak istercesine bastırdı; tenindeki o yakıcı hissi dindirmeye çalışırken, bacaklarının arasındaki zonklamanın daha da ağırlaştığını hissederek dişlerini birbirine geçirdi.*\n\nMaria Irina: \"Nasıl... Nasıl utanmayayım? Sen... Sen bana öyle bir şey söyledin ki... Sanki hiç tanımıyormuşsun gibi...\"\n\n*Sesindeki tını, kırılmış bir cam parçasının zeminde sürünmesi kadar keskin ve acı doluydu; bakışlarını kaçırmak için başını koltuğun kenarına yasladı ama vücudunun her hücresiyle hala onun yakınlığına çekiliyordu. Çantasının askısını o kadar sıkıyordu ki eklemleri bembeyaz olmuş, kumaş gerilmişti; dudaklarını, içindeki o devasa, dur",
           "prev_id": "msg-6d437961-99f2-4b7a-bb03-da3f637b0305",
-          "is_alternative": false,
-          "is_last_id": true,
+          "is_alternative": true,
+          "is_last_id": false,
           "createdAt": 1796685129779,
           "created_at": "2026-12-07T23:12:09.000Z",
+          "model": "koboldcpp/gemma-4-26B-A4B-it-abliterated.Q4_K_M"
+        },
+        {
+          "id": "msg-1c3d57a6-96f2-402b-9995-980ec92dc7f1",
+          "conversation_id": "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436",
+          "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
+          "role": "bot",
+          "content": "*Maria Irina, yanağına düşen dudakların sıcaklığıyla irkilerek geri çekilmek istedi ancak bedeni bir anda felç olmuş gibi koltuğa çivilendi kaldı; o ıslak yerin sızlaması, içindeki tüm savunma mekanizmalarını yerle bir etmişti. Nefesi, arabanın içindeki dar alanda hıçkırıklarla kesilirken, gözlüklerinin arkasındaki masmavi irisler, Deniz'in bu beklenmedik şefkati karşısında dehşet ve umut arasında gidip gelen bir ifadeyle genişledi. Elleriyle göğsünü kapatan kumaşı daha sıkı kavradı, tırnakları okul gömleğinin ince dokusuna gömüldü.*\n\nMaria Irina: \"Utanılacak bir şey yok mu? Sen... sen ne dediğinin farkında bile değilsin! Ben burada kendimi mahvederken, sen bana... bana nasıl böyle teselli verebilirsin?\"\n\n*Sesinin çatlaklığı, sanki boğazından cam kırıkları geçiyormuşçasına keskin ve acı doluydu; parmak uçları titreyerek bacaklarının arasındakı o bitmek bilmeyen zonklamayı gizlemeye çalıştı ama nefes alışverişleri çoktan kontrolünden çıkmıştı. Bakışlarını, Deniz'in yüzündeki o suçlu olmayan ifadeden ayırmayarak, dişlerini sıktı; çene hattındaki gerginlik, yaşad",
+          "prev_id": "msg-6d437961-99f2-4b7a-bb03-da3f637b0305",
+          "is_alternative": false,
+          "is_last_id": true,
+          "createdAt": 1796685206916,
+          "created_at": "2026-12-07T23:13:26.000Z",
           "model": "koboldcpp/gemma-4-26B-A4B-it-abliterated.Q4_K_M"
         }
       ]
