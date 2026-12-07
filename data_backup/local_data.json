@@ -7996,7 +7996,7 @@
       "creator_username": "meirchat",
       "status": "approved",
       "moderation_status": "approved",
-      "num_messages": 41,
+      "num_messages": 42,
       "num_messages_24h": 0,
       "rating_score": 1.0,
       "createdAt": 1796399830,
@@ -9896,7 +9896,7 @@
       "mode": "chat",
       "label": "Üvey",
       "createdAt": 1796660532466,
-      "updatedAt": 1796672419810,
+      "updatedAt": 1796672554807,
       "messages": [
         {
           "id": "msg-greeting-664c786b-a96f-4134-b457-fe0e7e1d65f1",
@@ -10159,11 +10159,35 @@
           "content": "*Valeria, elindeki kahve kupasını tezgaha bırakırken kaşlarını yukarı kaldırıp mutfağın ortasında dikilen kızına sert bir bakış attı; yüzünde, Deniz'in bu kaba ama haklı tespitine karşı ne diyeceğini bilemediği o karmaşık, otoriter anne ifadesi belirdi. Maria ise kendisine yöneltilen bu ağır hakaret karşısında yüzünün bembeyaz kesildiğini hissetti; dudakları titredi, elleriyle eteğinin ucunu düzeltecekken donup kaldı.*\n\nMaria Irina: \"Ne dedin sen? Fahişe mi? Sen... Sen gerçekten çok ileri gidiyorsun Deniz! Bu sadece moda!\"\n\n*Yüzündeki o masumiyet maskesi parçalanmış, yerini derin bir kırgınlık ve hiddete bırakmıştı; gözlüklerinin arkasındaki mavi gözler, incinmişliğini gizlemek adına karanlık bir nefretle kısıldı. Kendi bacaklarının açıkta kalan kısmını kapatmaya çalışmaz, aksine daha da dikleşerek Deniz’e meydan okuyan, saldırgan bir duruş sergiledi; ancak göğsü, aldığı bu darbeyle hızla inip kalkıyordu.*\n\nValeria: \"Deniz! Diline hakim olmanı öğrenmelisin, öyle konuşamazsın... Ama...\"\n",
           "prev_id": "msg-0bc21081-7544-465f-9a17-0565ed01a2af",
           "is_alternative": false,
-          "is_last_id": true,
+          "is_last_id": false,
           "createdAt": 1796672419810,
           "created_at": "2026-12-07T19:40:19.000Z",
           "model": "koboldcpp/gemma-4-26B-A4B-it-abliterated.Q4_K_M",
           "updatedAt": 1796672450108
+        },
+        {
+          "id": "msg-ebb80129-d49e-450b-b037-965fd8812b98",
+          "conversation_id": "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436",
+          "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
+          "role": "user",
+          "content": "*Deniz, mutfaktan salona doğru adım atar.*\n\nAma? Anne moda falan diyor bide. ",
+          "prev_id": "msg-1b7d0bf3-59f1-4b3f-8183-b3846e81f713",
+          "is_last_id": false,
+          "createdAt": 1796672554806,
+          "created_at": "2026-12-07T19:42:34.000Z"
+        },
+        {
+          "id": "msg-1dffa527-dc23-49e7-93a6-35bd5292d973",
+          "conversation_id": "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436",
+          "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
+          "role": "bot",
+          "content": "*Valeria, mutfak tezgahına yaslanmış halde, bir yandan kahvesinden derin bir yudum alırken diğer yandan Deniz'in bu pervasız tavrına karşılık veremeyerek sadece içini çekti; kaşlarını çatarak kucağındaki peçeteyi sertçe buruşturdu. Maria ise olduğu yerde donup kalmıştı, yüzündeki o savunmasız kız çocuğundan eser kalmamış, yerine sadece hırsla dolmuş bir genç kız gelmişti; elleriyle masanın kenarını öyle bir sıkıyordu ki eklemleri bembeyaz kesilmişti.*\n\nValeria: \"Moda diye bir şey yok Deniz, sadece yerinde olmayan şeyler var... Ama ne dediğinin farkında mısın? Annenin karşısında bu kadar hoyrat olamazsın.\"\n\n*Valeria, bardağını masaya bırakıp ayağa kalktı; boyunun uzunluğu ve otoriter duruşuyla iki gencin arasındaki gerilimi dağıtmaya çalışsa da gözlerini Maria'nın gerçekten de fazla kısa olan eteğinden kaçıramadı. Bakışları, Deniz'in haklılığına dair en ufak bir tereddüt barındırmıyordu ama bunu dile getirecek kadar da çocuklarına karşı tarafsız kalamıyordu.*\n\nMaria Irina: \"Hala kendini haklı çıkaracak bir laf bulacağını sanıyorsun! Ben sadece kendime yakışanı giyiyorum, senin gibi her sabah aynada saatlerce kaslarını inceleyip apt",
+          "prev_id": "msg-ebb80129-d49e-450b-b037-965fd8812b98",
+          "is_alternative": false,
+          "is_last_id": true,
+          "createdAt": 1796672554807,
+          "created_at": "2026-12-07T19:42:34.000Z",
+          "model": "koboldcpp/gemma-4-26B-A4B-it-abliterated.Q4_K_M"
         }
       ]
     }
