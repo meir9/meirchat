@@ -18694,7 +18694,25 @@
         "is_last_id": false
       }
     ],
-    "conv-f1303849-2883-445b-a611-c071e1e15047": []
+    "conv-f1303849-2883-445b-a611-c071e1e15047": [],
+    "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436": [
+      {
+        "id": "mem-9b68977e-b83c-4115-a33a-197a7582b3aa",
+        "conversation_id": "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436",
+        "content": "Maria Irina, Deniz'in duş sesini dinlerken ona karşı gizli bir merak ve ilgi duyduğunu fark etti.",
+        "is_pinned": false,
+        "memory_type": "auto",
+        "owners": [
+          "Deniz",
+          "Maria Irina"
+        ],
+        "rating": null,
+        "reason": null,
+        "corrected": false,
+        "createdAt": 1796662406114,
+        "is_last_id": false
+      }
+    ]
   },
   "conversation_summaries": {},
   "conversation_memory_meta": {
@@ -18711,7 +18729,10 @@
     "conv-b5b605f5-33db-44a7-b02c-88992ee25ae8": {},
     "conv-e53ba599-e3bc-4daf-8776-62b378368bd0": {},
     "conv-10ad4ab8-7478-4e7b-8b99-cb79cf1c5542": {},
-    "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436": {}
+    "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436": {
+      "last_utility_llm_ts": 1796662406.114925,
+      "last_auto_memory_count": 5
+    }
   },
   "favorites": {
     "characters": [],
