@@ -18458,7 +18458,7 @@
   "openrouter_settings": {
     "api_key": "",
     "base_url": "https://openrouter.ai/api/v1",
-    "selected_model": "particle-ai/particle-1:free",
+    "selected_model": "recursive/flint-v1.1:free",
     "auto_fallback": true,
     "fallback_models": [
       "nvidia/nemotron-3.5-lightning:free",
