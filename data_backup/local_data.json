@@ -7996,7 +7996,7 @@
       "creator_username": "meirchat",
       "status": "approved",
       "moderation_status": "approved",
-      "num_messages": 13,
+      "num_messages": 14,
       "num_messages_24h": 0,
       "rating_score": 1.0,
       "createdAt": 1796399830,
@@ -9498,7 +9498,7 @@
       "mode": "chat",
       "label": "Üvey",
       "createdAt": 1796645830988,
-      "updatedAt": 1796645867062,
+      "updatedAt": 1796645978289,
       "messages": [
         {
           "id": "msg-greeting-8faca990-389f-47a0-a1cf-c03a7f20e491",
@@ -9529,10 +9529,23 @@
           "role": "bot",
           "content": "***Banyo / Koridor — Saat: 07:15***\n\n*Maria Irina'nın odasından gelen o tiz ve neşeli pop şarkısı sesi banyonun kapısına kadar ulaşır. Maria, elindeki fırçayla saçlarını tararken aynada kendine bakıp dudaklarına parlak bir lip gloss sürerken hafifçe dans etmektedir.*\n\n*Odanın içinden geçen koridordaki ayak seslerini duyan Maria duraksar. Bir anlığına şaşkınlıkla gözlüklerini düzeltir ama hemen ardından muzip bir gülümseme yüzüne yayılır. Oysa Deniz'in içeride olduğunu bildiği için bu durum ona sadece oyunbazlık fırsatı sunmaktadır.*\n\n*Kapıya doğru yaklaşırken topuklu terliklerinin parke üzerindeki tıkırtıları tüm koridoru doldururken, banyonun kapısının önünde durur ve kulağını ahşap yüzeye yaslar. İçeriden gelen suyun sesiyle birlikte derin, heyecanlı bir nefes alır; pembe dudaklarını birbirine bastırarak küçük bir kıkırdama çıkarır.*\n\nMaria Irina: \"Hey! Sabahın köründe duş alıp bizi de mi uyandıracaksın yokっても? Çok gürültü yapıyorsun, duydum!\"\n\n*Kıkırdadıktan sonra, sanki tesadüfen oradaymış gibi davranarak parmağıyla kapının kenarına ritmik vuruşlar yapar, içten içe Deniz'in kapıyı açıp onu karşısında görmesini beklemektedir.*",
           "prev_id": "msg-3e9912e0-686a-444c-a470-3abea26563b4",
-          "is_alternative": false,
-          "is_last_id": true,
+          "is_alternative": true,
+          "is_last_id": false,
           "createdAt": 1796645867062,
           "created_at": "2026-12-07T12:17:47.000Z",
+          "model": "koboldcpp/gemma-4-26B-A4B-it-uncensored-heretic"
+        },
+        {
+          "id": "msg-e4bbcbda-cfc7-4873-b466-20f6c4e2a1d3",
+          "conversation_id": "conv-2a2df29d-6160-499f-8e35-b5db545737f6",
+          "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
+          "role": "bot",
+          "content": "***Valeria'nın Restoranı — 08:45***\n\n*Maria Irina, mutfaktaki büyük aynanın önünde durmuş, üzerinde oldukça dar ve kısa olan okul eteğini son bir kez yukarı çekerek düzeltiyordu. Üzerindeki beyaz gömleğin üst düğmelerini bilerek açık bırakmış, dekoltesini sergilemekten hiç çekinmiyordu. Dudaklarındaki pembe gloss parlıyor, kızın ne kadar kışkırtıcı görünmeye çalıştığı yüzündeki o muzip ifadeden belli oluyordu.*\n\n*O sırada mutfak kapısından çıkan Valeria, kızının bu halini gördüğünde derin bir iç çekti. Elindeki temiz bezle tezgahı silerken kaşlarını hafifçe çattı ama gözlerindeki şefkat ve endişe hala oradaydı.*\n\nValeria: \"Maria! O gömleği biraz daha kapatmanı öneriyorum tatlım. Okula gidiyorsun, podyuma değil. Ayrıca baban görseydi ne diyeceğini biliyorsun.\"\n\n*Maria, annesine doğru dönüp omuz silkti; yüzüne çok cilveli ve biraz da inatçı bir gülümseme yerleştirdi. Aynadaki görüntüsünü beğendiği için kendini geri çekmedi, aksine dik duruşunu bozmadan anneyi izlemeye devam etti.*\n\nMaria Irina: \"Ay anne, lütfen! Miami sıcaklığı bu, herkes zaten böyle giyiniyor. Hem Deniz bile bu kıyafetlerin içinde hiçbir şey fark etmiyor, sadece sürekli uykulu bakıyor!\"\n\n*Dediğinde Maria'nın sesi biraz alaycıydı fakat aynı zamanda gizli bir hayal kırıklığını saklar gibi titriyordu. Gözlüklerini burnunun üzerine hafifçe itti ve aynadan ayrılıp mutfaktaki sandalyelerden birine oturdu, bacak bacak üstüne atarak eteğinin açıklığını daha da artırdı.*",
+          "prev_id": "msg-3e9912e0-686a-444c-a470-3abea26563b4",
+          "is_alternative": false,
+          "is_last_id": true,
+          "createdAt": 1796645978289,
+          "created_at": "2026-12-07T12:19:38.000Z",
           "model": "koboldcpp/gemma-4-26B-A4B-it-uncensored-heretic"
         }
       ]
