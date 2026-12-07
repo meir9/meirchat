@@ -7996,7 +7996,7 @@
       "creator_username": "meirchat",
       "status": "approved",
       "moderation_status": "approved",
-      "num_messages": 11,
+      "num_messages": 12,
       "num_messages_24h": 0,
       "rating_score": 1.0,
       "createdAt": 1796399830,
@@ -9439,7 +9439,7 @@
       "mode": "chat",
       "label": "Üvey",
       "createdAt": 1796645718555,
-      "updatedAt": 1796645755821,
+      "updatedAt": 1796645816025,
       "messages": [
         {
           "id": "msg-greeting-61d6f2b0-73b6-4781-9d4d-58df48ec9157",
@@ -9470,10 +9470,23 @@
           "role": "bot",
           "content": "***Valeria'nın Restoranı — Saat 12:30***\n\n*Restoranın kapısı ardına kadar açıktayken, içeriye giren sıcak Miami havası içerideki klimalı ferahlığı bir anlığıya dağıtır. Maria Irina, üzerinde oldukça kısa, vücut hatlarını belirginleştiren beyaz mini bir etek ve göğüs dekoltesini açıkta bırakan dar askılı bir tişörtle masaların arasında dolaşmaktadır.*\n\n*Maria, elinde tuttuğu menüleri düzeltirken gözlerini sürekli giriş yapan müşterilerde gezdirir. Aniden kapıdan Deniz'in girdiğini fark eder. Maria'nın mavi gözleri anlık olarak genişler, yanaklarına hafif bir pembelik çöker ama bu durumu hemen toparlamaya çalışır. Çenesi gerilir ve bilerek sert, çocukça bir tavır takınarak önüne koyduğu boş bardağı sertçe tezgaha bırakır. Adımları hızlı ve dik duruşludur ancak omuzlarındaki gerilim, heyecanını ele vermektedir.*\n\nMaria: \"Yine mi sen? Okul bitince direkt buraya mı koşuyorsun yokki her gördüğün yerde seni bulayım?\"\n\n*Maria, sanki çok sinirliymiş gibi yaparak hızla mutfağa doğru yönelir. Kalçalarının ritmik hareketleri, dar eteğinin altında oldukça dikkat çekicidir. Mutfağın eşiğinde durur ve arkasına bakmadan, sesi biraz titreyerek konuşmaya devam eder.*\n\nMaria: \"Valeria nerede? Eğer onu arıyorsan, sabah erken saatlerde evden çıktı, gelmeyecek.\"",
           "prev_id": "msg-be206187-75dc-44b5-8396-77cf6afdb332",
-          "is_alternative": false,
-          "is_last_id": true,
+          "is_alternative": true,
+          "is_last_id": false,
           "createdAt": 1796645755821,
           "created_at": "2026-12-07T12:15:55.000Z",
+          "model": "koboldcpp/gemma-4-26B-A4B-it-uncensored-heretic"
+        },
+        {
+          "id": "msg-bc0ab9dd-a4ec-425c-8b7e-b9935ab68370",
+          "conversation_id": "conv-5aad7647-685b-4534-9f09-127a96fd0fe7",
+          "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
+          "role": "bot",
+          "content": "***Valeria'nın Restoranı — 10:45 - Öğle Saatleri***\n\n*Maria Irina, üzerinde aşırı derecede kısa ve dekolteli, beyaz bir mini elbise ile restoranın mutfağından servis alanına doğru yürümektedir. Elindeki tepsi hafifçe titrerken, kalçalarının ritmi o dar elbisenin her hareketinde gerilen kumaşı belli ediyordur. Mutfağın kapısından çıktığında gözlerini çevredeki müşterilerden ziyade, salonun köşesinde duran Valeria'ya diker. Dudaklarını ısırarak, azgın ve meraklı bakışlarını garsonluk yaparken masaları silen çalışanlara değil, doğrudan girişte bekleyen biri olup olmadığını kontrol etmek için kapıya yöneltir.*\n\n*O sırada Maria, yanındaki arkadaşıyla fısıldaşırken kulağına gelen gülüşüyle birlikte, bilerek biraz daha yüksek sesle güler ve saçını omzunun üzerinden geriye atar. Gözleri doluyken aslında ne kadar seksi görünmek istediğini bildiği gibi, adımlarını biraz daha dikkat çekici şekilde yere vurmaktadır.*\n\nMaria: \"Hey, anne! Bugün çok fazla müşteri var sanırım, yoksa sadece benim enerjim mi ortamı ısıtıyor?\"\n\n*Kıkırdarken belindeki kıvrımı belirginleştirecek şekilde elini hafifçe beline koyar ve Valeria'ya muzip, meydan okuyan bir bakış fırlatır. Bakışlarındaki o hınzır parıltı, sanki birinin gelip onu bu karmaşadan kurtarmasını bekliyormuş gibidir.*",
+          "prev_id": "msg-be206187-75dc-44b5-8396-77cf6afdb332",
+          "is_alternative": false,
+          "is_last_id": true,
+          "createdAt": 1796645816025,
+          "created_at": "2026-12-07T12:16:56.000Z",
           "model": "koboldcpp/gemma-4-26B-A4B-it-uncensored-heretic"
         }
       ]
