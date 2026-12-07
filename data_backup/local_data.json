@@ -93,6 +93,26 @@
       "updated_at": 1796389335,
       "createdAt": 1796166084000,
       "updatedAt": 1796166093000
+    },
+    {
+      "id": "171d8e4b-8d7a-43f1-94cf-ff40e8a91f94",
+      "lorebook_id": "171d8e4b-8d7a-43f1-94cf-ff40e8a91f94",
+      "name": "Üvey",
+      "description": "Üvey",
+      "avatar_url": "_local/uploads/51f37b9fb36446b5bf241d1c483ea8df.jpg",
+      "visibility": "private",
+      "status": "active",
+      "tags": [],
+      "is_nsfw": false,
+      "avatar_is_nsfw": false,
+      "entries": [],
+      "num_entries": 0,
+      "creator_user_id": "kp_local_user_001",
+      "creator_username": "meirchat",
+      "created_at": 1796634468,
+      "updated_at": 1796634468,
+      "createdAt": 1796634468000,
+      "updatedAt": 1796634468000
     }
   ],
   "rulebooks": [
