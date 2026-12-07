@@ -7996,7 +7996,7 @@
       "creator_username": "meirchat",
       "status": "approved",
       "moderation_status": "approved",
-      "num_messages": 37,
+      "num_messages": 38,
       "num_messages_24h": 0,
       "rating_score": 1.0,
       "createdAt": 1796399830,
@@ -9896,7 +9896,7 @@
       "mode": "chat",
       "label": "Üvey",
       "createdAt": 1796660532466,
-      "updatedAt": 1796663618872,
+      "updatedAt": 1796663782716,
       "messages": [
         {
           "id": "msg-greeting-664c786b-a96f-4134-b457-fe0e7e1d65f1",
@@ -10098,9 +10098,22 @@
           "content": "*Maria Irina, aynadaki o savunmasız yansımayı arkasında bırakarak sert adımlarla kıyafet dolabına yöneldi; titreyen parmaklarını çekmece kulplarında gezdirdi. İç çamaşırlarını seçerken yüzünde, az önceki duygusal boşluğun izlerini silmeye çalışan, sadece dış dünyaya karşı takınabileceği o inatçı maskeyi yerleştirmeye çalışan bir ifade vardı. Okul gömleğinin düğmelerini, boğazındaki o sıkışmışlık hissini bastırmak istercesine hırsla ilikledi; kumaşın tenine değen soğukluğu bile içindeki yangını söndürmeye yetmiyordu.*\n\n*Diz altı siyah dantelli çoraplarını yukarı çekerken bacaklarının gerginliği, asaletinden ödün vermeme çabasının bir parçasıydı. Beyaz spor ayakkabılarını ayağına geçirip bağcıklarını sıkıca bağladığında, sanki dünyadan kaçmak için kendini bir zırha sokuyormuş gibiydi. Makyaj masasının önüne oturdu, fırçasını palete sertçe vurdu; göz çevresine sürdüğü koyu kalemle bakışlarına o her zamanki asi ve delici tınıyı kazandırmaya çalıştı. Saçlarını düzeltirken parmakları hala hafifçe sarsılıyordu ancak dudakları sadece nefret dolu bir kararlılıkla mühürlenmişti.*\n\nMaria Irina",
           "prev_id": "msg-a443bf0d-b8d5-46f3-9ca8-abc6c5658660",
           "is_alternative": false,
-          "is_last_id": true,
+          "is_last_id": false,
           "createdAt": 1796663618872,
           "created_at": "2026-12-07T17:13:38.000Z",
+          "model": "koboldcpp/gemma-4-26B-A4B-it-abliterated.Q4_K_M"
+        },
+        {
+          "id": "msg-b77f7657-0219-496d-bc9e-1bfd4becbce8",
+          "conversation_id": "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436",
+          "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
+          "role": "bot",
+          "content": "*Maria Irina, elindeki saç fırçasını masaya sertçe bırakıp aynadaki kusursuz görüntüsünü son kez kontrol etti; dudaklarındaki parlattığı kırmızı rujun ıslaklığı, az önceki ağlamanın izlerini tamamen örtmüştü. Omuzlarını dikleştirdi, gömleğinin yakasını düzeltti ve kendinden emin, hiçbir şeyden çekinmeyen o asi ifademizi yüzüne yerleştirdi; ellerini eteğinin üzerine indirip kıvrımlarını yoklarken, odadan çıkmadan önce derin bir nefes alarak kendini topladı.*\n\nMaria Irina: \"Hazırım işte... Ne kadar da abartılı davranıyorsun sen.\"\n\n*Kapıyı hırsla açıp koridora adım attığında, topuklarının sesi boşlukta yankılanıyordu. Deniz'in odasına doğru ilerlerken, içindeki o karmaşık hislerin —öfke, arzu ve çaresizlik— dışarıya sızmaması için dişlerini sıktı; ancak adımlarının ritmindeki o gerginlik, kapının eşiğine geldiğinde duraksamasına neden oldu. Elini kapı koluna yaslayıp içeriye, ona bakmayan o figüre doğru yöneldi.*\n\nMaria Irina: \"Hâlâ mı giyiniyorsun? Gerçekten çok yavaşsın, okulda geç kalacağız diye ödüm kopuyor!\"\n\n*Kollarını göğsünün altında birleştirip kaşlarını yukarı kaldırdı; bakışları",
+          "prev_id": "msg-fc28480f-4de8-448d-8b51-b47908dd8ec1",
+          "is_alternative": false,
+          "is_last_id": true,
+          "createdAt": 1796663782716,
+          "created_at": "2026-12-07T17:16:22.000Z",
           "model": "koboldcpp/gemma-4-26B-A4B-it-abliterated.Q4_K_M"
         }
       ]
