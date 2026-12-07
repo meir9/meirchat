@@ -19287,7 +19287,7 @@
     ]
   },
   "conversation_summaries": {
-    "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436": "5 Haziran 2026 sabahı Miami’de, Deniz duştayken üvey annesi Maria Irina’nın onu gizlice dikizlemesiyle gergin bir gün başladı. Deniz, bu kaba tavra karşılık vererek Maria Irina’yı odasından kovdu ve okula kendisinin gideceğini belirtti.\n\nMaria Irina, odasına çekildiğinde Deniz’e duyduğu yasak aşkın ve bastırılmış arzularının yarattığı yoğun duygusal çöküşle baş başa kaldı. Aynadaki yansımasına bakarken yaşadığı mahrem savaş ve gözyaşları, yerini dış dünyaya karşı ördüğü kusursuz maskeye bıraktı. Kendini toparlayıp okul kıyafetlerini giyerek, duygularını gizleyen mesafeli bir tavırla odadan çıktı.\n\nMutfakta bir araya gelen ikili arasında gerilim tırmandı. Deniz, Maria Irina’nın giyimini sert bir dille eleştirerek, anneleri Valeria’nın yanında; \"Sanki 16 yaşında değil de 26 yaşında fahişelik yapıyor gibi,\" dedi. Bu ağır hakaret karşısında Maria Irina sarsılsa da, Deniz’in pervasızca saldırması üzerine hiddetle masaya vurarak ona karşılık verdi. Deniz, öğretmenlerine karşı bu kadar kaba olmadığını belirterek araba anahtarını çıkardı ve Maria Irina’yı gitmeleri için uyardı. Maria Irina ise içindeki öfke ve kırgınlıkla, Deniz’in bu baskın tutumuna karşı sessiz bir asilikle eşlik etti."
+    "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436": "5 Haziran 2026 Cuma sabahı, saat 07:00’de Miami’de güneşin odaya vurduğu lüks evinde, Deniz iPhone 17 Pro Max’inin alarmıyla uyandı. Eğitim yılının son günü olması sebebiyle derslerinin az olmasının verdiği rahatlıkla yataktan kalktı.\n\nDeniz duşa girdiğinde, üvey annesi Maria Irina karşı odadan gelen su sesini dinlemeye başladı; bu sırada Deniz’i gizlice dikizleyerek ona karşı duyduğu yasak arzuları ve bastırılmış duyguları besledi. Deniz, bu kaba tavrı fark edince Maria Irina’yı odasından kovdu ve okula kendisinin gideceğini belirterek sert bir tavır sergiledi.\n\nMaria Irina, yaşadığı mahrem duygusal çöküş ve gözyaşlarının ardından, dış dünyaya karşı ördüğü kusursuz maskeyi takarak odadan çıktı. Mutfakta bir araya gelen ikili arasında gerilim tırmandı. Deniz, Maria Irina’nın giyimini, \"Sanki 16 yaşında değil de 26 yaşında fahişelik yapıyor gibi,\" diyerek ağır bir dille eleştirdi. Bu hakaret karşısında sarsılan Maria Irina, masaya vurarak karşılık verdi. Deniz, öğretmenlerine karşı bu kadar kaba olmadığını hatırlatarak araba anahtarını çıkardı ve Maria Irina’yı gitmeleri için uyardı. Maria Irina ise içindeki öfke ve kırgınlıkla, Deniz’in bu baskın tutumuna sessiz bir asilikle eşlik etti."
   },
   "conversation_memory_meta": {
     "conv-8d769459-d452-4e3a-8c83-abf84862ae67": {},
@@ -19304,9 +19304,10 @@
     "conv-e53ba599-e3bc-4daf-8776-62b378368bd0": {},
     "conv-10ad4ab8-7478-4e7b-8b99-cb79cf1c5542": {},
     "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436": {
-      "last_utility_llm_ts": 1796683968.7016926,
+      "last_utility_llm_ts": 1796683995.7492418,
       "last_auto_memory_count": 35,
-      "last_summary_msg_count": 27
+      "last_summary_msg_count": 35,
+      "last_summarized_msg_id": "msg-4844683e-0f77-473b-b9ba-be7e73d314d7"
     }
   },
   "favorites": {
