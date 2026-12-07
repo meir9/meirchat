@@ -19091,6 +19091,38 @@
         "corrected": false,
         "createdAt": 1796672426726,
         "is_last_id": false
+      },
+      {
+        "id": "mem-34238cb9-26b5-467e-8c14-358abca5a7f9",
+        "conversation_id": "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436",
+        "content": "Deniz, Maria Irina'nın giyim tarzını ağır bir şekilde eleştirerek ona fahişelikle suçlamada bulundu.",
+        "is_pinned": false,
+        "memory_type": "auto",
+        "owners": [
+          "Deniz",
+          "Maria Irina"
+        ],
+        "rating": null,
+        "reason": null,
+        "corrected": false,
+        "createdAt": 1796673096761,
+        "is_last_id": false
+      },
+      {
+        "id": "mem-acbf9601-6faa-44c0-9c4a-cecf84351480",
+        "conversation_id": "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436",
+        "content": "Maria Irina, Deniz'in kendisine yönelik kaba tavırlarına ve hakaretlerine karşı öfkeyle karşılık vererek ona meydan okudu.",
+        "is_pinned": false,
+        "memory_type": "auto",
+        "owners": [
+          "Maria Irina",
+          "Deniz"
+        ],
+        "rating": null,
+        "reason": null,
+        "corrected": false,
+        "createdAt": 1796673096762,
+        "is_last_id": false
       }
     ]
   },
@@ -19112,8 +19144,8 @@
     "conv-e53ba599-e3bc-4daf-8776-62b378368bd0": {},
     "conv-10ad4ab8-7478-4e7b-8b99-cb79cf1c5542": {},
     "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436": {
-      "last_utility_llm_ts": 1796672426.7263572,
-      "last_auto_memory_count": 22,
+      "last_utility_llm_ts": 1796673096.76176,
+      "last_auto_memory_count": 27,
       "last_summary_msg_count": 18
     }
   },
