@@ -158,10 +158,10 @@ class ColabLLMBridge:
         self._log(f"Ayarlar kaydedildi (URL: {cur['base_url'] or 'bos'}, Model: {cur['selected_model'] or 'otomatik'}).")
         return cur
 
-    def _headers(self, api_key: str = None) -> dict:
+    def _headers(self, api_key: str = None, accept: str = "application/json") -> dict:
         key = api_key if api_key is not None else self.get_settings()["api_key"]
         h = {
-            "Accept": "application/json",
+            "Accept": accept or "application/json",
             "Content-Type": "application/json",
             "User-Agent": "Meirchat/1.0",
             "ngrok-skip-browser-warning": "true",
@@ -170,6 +170,174 @@ class ColabLLMBridge:
             h["Authorization"] = f"Bearer {key}"
             h["X-Api-Key"] = key
         return h
+
+    def _consume_sse_or_json(self, resp, content_type: str = "") -> tuple:
+        """Consume an OpenAI SSE stream incrementally (keeping Cloudflare tunnels alive) or parse plain JSON fallback."""
+        ct = (content_type or "").lower()
+        if "text/event-stream" not in ct:
+            raw = resp.read().decode("utf-8", errors="replace")
+            if raw.lstrip().startswith("data:"):
+                lines = [ln.encode("utf-8") for ln in raw.splitlines(True)]
+            else:
+                try:
+                    return True, json.loads(raw) if raw.strip() else {}
+                except Exception:
+                    return False, {"error": {"message": f"Gecersiz JSON yanit: {raw[:240]}"}}
+        else:
+            lines = None
+
+        content_parts = []
+        reasoning_parts = []
+        model_name = ""
+        usage = {}
+        finish_reason = ""
+        chunk_count = 0
+
+        def _iter_lines():
+            if lines is not None:
+                for item in lines:
+                    yield item
+                return
+            while True:
+                ln = resp.readline()
+                if not ln:
+                    break
+                yield ln
+
+        for raw_ln in _iter_lines():
+            s = raw_ln.decode("utf-8", errors="replace").strip()
+            if not s or s.startswith(":"):
+                continue
+            if not s.startswith("data:"):
+                continue
+            data_s = s[5:].strip()
+            if not data_s or data_s == "[DONE]":
+                if data_s == "[DONE]":
+                    break
+                continue
+            try:
+                obj = json.loads(data_s)
+            except Exception:
+                continue
+            if not isinstance(obj, dict):
+                continue
+            if obj.get("error"):
+                return False, obj
+            if obj.get("model"):
+                model_name = str(obj["model"])
+            if isinstance(obj.get("usage"), dict) and obj["usage"]:
+                usage = obj["usage"]
+            choices = obj.get("choices") or []
+            if choices and isinstance(choices[0], dict):
+                ch0 = choices[0]
+                if ch0.get("finish_reason"):
+                    finish_reason = str(ch0["finish_reason"])
+                delta = ch0.get("delta")
+                if isinstance(delta, dict):
+                    c_val = delta.get("content")
+                    if c_val:
+                        content_parts.append(str(c_val))
+                        chunk_count += 1
+                    r_val = delta.get("reasoning_content") or delta.get("reasoning")
+                    if r_val:
+                        reasoning_parts.append(str(r_val))
+                        chunk_count += 1
+                elif isinstance(ch0.get("message"), dict):
+                    msg_d = ch0["message"]
+                    if msg_d.get("content"):
+                        content_parts.append(str(msg_d["content"]))
+                    r_val = msg_d.get("reasoning_content") or msg_d.get("reasoning")
+                    if r_val:
+                        reasoning_parts.append(str(r_val))
+
+        if not usage and chunk_count > 0:
+            usage = {"completion_tokens": chunk_count}
+
+        return True, {
+            "model": model_name,
+            "usage": usage,
+            "choices": [
+                {
+                    "index": 0,
+                    "message": {
+                        "role": "assistant",
+                        "content": "".join(content_parts),
+                        "reasoning_content": "".join(reasoning_parts),
+                    },
+                    "finish_reason": finish_reason or "stop",
+                }
+            ],
+        }
+
+    def _http_chat_stream_via_ip(self, url: str, ip: str, data: bytes, headers: dict, timeout: float):
+        parsed = urllib.parse.urlsplit(url)
+        host = parsed.hostname or ""
+        port = parsed.port or (443 if parsed.scheme == "https" else 80)
+        path = parsed.path or "/"
+        if parsed.query:
+            path += "?" + parsed.query
+        req_headers = dict(headers)
+        req_headers["Host"] = parsed.netloc
+        conn = None
+        try:
+            if parsed.scheme == "https":
+                ctx = ssl.create_default_context()
+                raw_sock = socket.create_connection((ip, port), timeout=timeout)
+                tls_sock = ctx.wrap_socket(raw_sock, server_hostname=host)
+                conn = http.client.HTTPSConnection(host, port=port, timeout=timeout, context=ctx)
+                conn.sock = tls_sock
+            else:
+                conn = http.client.HTTPConnection(ip, port=port, timeout=timeout)
+            conn.request("POST", path, body=data, headers=req_headers)
+            resp = conn.getresponse()
+            status = resp.status
+            if 200 <= status < 300:
+                ct = resp.getheader("Content-Type") or ""
+                ok_s, obj = self._consume_sse_or_json(resp, ct)
+                return ok_s, obj, status
+            raw = resp.read().decode("utf-8", errors="replace")
+            try:
+                err_obj = json.loads(raw)
+            except Exception:
+                err_obj = {"error": {"message": raw[:300]}}
+            return False, err_obj, status
+        except Exception as exc:
+            return False, {"error": {"message": str(exc)}}, 0
+        finally:
+            if conn is not None:
+                try:
+                    conn.close()
+                except Exception:
+                    pass
+
+    def _http_chat_stream(self, url: str, payload: dict, timeout: float = 180.0, api_key: str = None):
+        data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        headers = self._headers(api_key, accept="text/event-stream, application/json")
+        req = urllib.request.Request(url, data=data, headers=headers, method="POST")
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                ct = resp.headers.get("Content-Type") or ""
+                ok_s, obj = self._consume_sse_or_json(resp, ct)
+                return ok_s, obj, resp.status
+        except urllib.error.HTTPError as e:
+            try:
+                err_raw = e.read().decode("utf-8", errors="replace")
+                try:
+                    err_obj = json.loads(err_raw)
+                except Exception:
+                    err_obj = {"error": {"message": err_raw[:300]}}
+            except Exception:
+                err_obj = {"error": {"message": str(e)}}
+            return False, err_obj, e.code
+        except Exception as e:
+            err_s = str(e)
+            if any(k in err_s.lower() for k in ("name or service not known", "getaddrinfo failed", "nodename nor servname", "temporary failure in name resolution")):
+                host = urllib.parse.urlsplit(url).hostname or ""
+                if host:
+                    ip = self._doh_resolve_a(host)
+                    if ip:
+                        return self._http_chat_stream_via_ip(url, ip, data, headers, timeout)
+            return False, {"error": {"message": err_s}}, 0
 
     def _doh_resolve_a(self, hostname: str) -> str:
         """Resolve hostname via Cloudflare 1.1.1.1 DoH when container DNS caches an early NXDOMAIN for fresh trycloudflare.com tunnels."""
@@ -493,8 +661,13 @@ class ColabLLMBridge:
             "max_tokens": max(180, min(int(max_tokens or 380), 800)),
             "temperature": 0.2,
             "stream": False,
+            "reasoning_effort": "none",
+            "chat_template_kwargs": {"enable_thinking": False},
         }
-        ok, data, _ = self._http_json(base_url + "/chat/completions", method="POST", payload=payload, timeout=45.0)
+        ok, data, code = self._http_json(base_url + "/chat/completions", method="POST", payload=payload, timeout=45.0)
+        if not ok and code in (400, 422):
+            p2 = {k: v for k, v in payload.items() if k not in ("reasoning_effort", "chat_template_kwargs")}
+            ok, data, _ = self._http_json(base_url + "/chat/completions", method="POST", payload=p2, timeout=45.0)
         if ok and isinstance(data, dict):
             choices = data.get("choices") or []
             if choices:
@@ -505,14 +678,28 @@ class ColabLLMBridge:
                     return True, txt
         return False, ""
 
-    def _single_completion(self, base_url: str, model_id: str, clean_msgs: list, gen_max: int, temperature: float, top_p: float, top_k, repeat_penalty, stops: list, timeout: float):
+    def _single_completion(
+        self,
+        base_url: str,
+        model_id: str,
+        clean_msgs: list,
+        gen_max: int,
+        temperature: float,
+        top_p: float,
+        top_k,
+        repeat_penalty,
+        stops: list,
+        timeout: float,
+        hide_thinking: bool = True,
+        use_stream: bool = True,
+    ):
         payload = {
             "model": model_id or "default",
             "messages": clean_msgs,
             "max_tokens": gen_max,
             "temperature": float(max(0.0, min(2.0, temperature))),
             "top_p": float(max(0.05, min(1.0, top_p))),
-            "stream": False,
+            "stream": bool(use_stream),
         }
         if stops:
             payload["stop"] = stops[:4]
@@ -530,12 +717,32 @@ class ColabLLMBridge:
                     payload["repeat_penalty"] = rp
             except Exception:
                 pass
+        if hide_thinking:
+            # KoboldCpp natively honors reasoning_effort="none" (skips <think> waste immediately);
+            # llama.cpp/vLLM/SGLang honor chat_template_kwargs.enable_thinking=False.
+            payload["reasoning_effort"] = "none"
+            payload["chat_template_kwargs"] = {"enable_thinking": False}
 
-        ok, data, code = self._http_json(base_url + "/chat/completions", method="POST", payload=payload, timeout=timeout)
+        def _send(p_obj):
+            if p_obj.get("stream"):
+                return self._http_chat_stream(base_url + "/chat/completions", payload=p_obj, timeout=timeout)
+            return self._http_json(base_url + "/chat/completions", method="POST", payload=p_obj, timeout=timeout)
+
+        ok, data, code = _send(payload)
+        last_payload = payload
         if not ok and code in (400, 422):
-            p2 = {k: v for k, v in payload.items() if k not in ("top_k", "repeat_penalty")}
+            p2 = {
+                k: v
+                for k, v in payload.items()
+                if k not in ("top_k", "repeat_penalty", "reasoning_effort", "chat_template_kwargs")
+            }
             if len(p2) != len(payload):
-                ok, data, code = self._http_json(base_url + "/chat/completions", method="POST", payload=p2, timeout=timeout)
+                last_payload = p2
+                ok, data, code = _send(p2)
+        if not ok and use_stream and code in (400, 405, 422, 501):
+            p3 = dict(last_payload)
+            p3["stream"] = False
+            ok, data, code = self._http_json(base_url + "/chat/completions", method="POST", payload=p3, timeout=timeout)
         return ok, data, code
 
     def complete_messages(
@@ -574,11 +781,13 @@ class ColabLLMBridge:
 
         t0 = time.time()
         ok, data, code = self._single_completion(
-            base_url, primary, cand_msgs, gen_max, temperature, top_p, top_k, repeat_penalty, stops, timeout
+            base_url, primary, cand_msgs, gen_max, temperature, top_p, top_k, repeat_penalty, stops, timeout,
+            hide_thinking=hide_thinking, use_stream=True,
         )
         if not ok and cand_vision and code in (400, 404, 422):
             ok, data, code = self._single_completion(
-                base_url, primary, clean_msgs_text, gen_max, temperature, top_p, top_k, repeat_penalty, stops, timeout
+                base_url, primary, clean_msgs_text, gen_max, temperature, top_p, top_k, repeat_penalty, stops, timeout,
+                hide_thinking=hide_thinking, use_stream=True,
             )
         # If Colab restarted with a different model, refresh /models once and retry automatically
         if not ok and code in (400, 404):
@@ -586,40 +795,68 @@ class ColabLLMBridge:
             if fresh and fresh[0]["id"].lower() != primary.lower():
                 primary = fresh[0]["id"]
                 ok, data, code = self._single_completion(
-                    base_url, primary, clean_msgs_text, gen_max, temperature, top_p, top_k, repeat_penalty, stops, timeout
+                    base_url, primary, clean_msgs_text, gen_max, temperature, top_p, top_k, repeat_penalty, stops, timeout,
+                    hide_thinking=hide_thinking, use_stream=True,
                 )
 
+        def _extract_reply(resp_data):
+            if not isinstance(resp_data, dict):
+                return "", "", ""
+            choices = resp_data.get("choices") or []
+            if not choices:
+                return "", "", ""
+            msg_obj = choices[0].get("message") or {}
+            raw_c = str(msg_obj.get("content") or "")
+            raw_r = str(msg_obj.get("reasoning_content") or msg_obj.get("reasoning") or "")
+            if not raw_c.strip() and not hide_thinking and raw_r.strip():
+                raw_c = raw_r
+            return raw_c, raw_r, self._strip_thinking(raw_c, hide_thinking=hide_thinking)
+
         if ok and isinstance(data, dict):
-            choices = data.get("choices") or []
-            if choices:
-                msg_obj = choices[0].get("message") or {}
-                raw_content = str(msg_obj.get("content") or "")
-                if not raw_content.strip() and not hide_thinking and (msg_obj.get("reasoning_content") or msg_obj.get("reasoning")):
-                    raw_content = str(msg_obj.get("reasoning_content") or msg_obj.get("reasoning") or "")
-                cleaned = self._strip_thinking(raw_content, hide_thinking=hide_thinking)
-                if cleaned.strip():
-                    dt = time.time() - t0
-                    used_model = str(data.get("model") or primary or "Colab LLM")
-                    usage = data.get("usage") or {}
-                    ctok = int(usage.get("completion_tokens") or 0)
-                    tps = round(ctok / max(0.01, dt), 1) if ctok > 0 else 0
-                    with self._lock:
-                        self._connected = True
-                        self._last_used_model = used_model
-                        self._last_error = ""
-                    self._log(
-                        f"Yanit uretildi: {_clean_model_display(used_model)} | {ctok} tok | {dt:.2f}s"
-                        + (f" ({tps} tok/s)" if tps else "")
-                    )
-                    return {
-                        "ok": True,
-                        "content": cleaned,
-                        "model": used_model,
-                        "usage": usage,
-                        "latency_ms": int(dt * 1000),
-                        "tokens_per_sec": tps,
-                    }
-            err_msg = "Colab LLM bos yanit dondurdu."
+            raw_content, raw_reasoning, cleaned = _extract_reply(data)
+
+            # Safety net: if an older server ignored reasoning_effort/chat_template_kwargs and spent
+            # all max_tokens inside <think> / reasoning_content, retry once with closed <think> prefill!
+            if not cleaned.strip() and hide_thinking and ("<think>" in raw_content.lower() or raw_reasoning.strip()):
+                self._log(
+                    f"Model dusunme blogunda token tuketti ({_clean_model_display(primary)}); <think> atlanarak tekrar deneniyor...",
+                    "warn",
+                )
+                prefill_msgs = list(clean_msgs_text) + [{"role": "assistant", "content": "<think>\n</think>\n"}]
+                ok2, data2, code2 = self._single_completion(
+                    base_url, primary, prefill_msgs, gen_max, temperature, top_p, top_k, repeat_penalty, stops, timeout,
+                    hide_thinking=True, use_stream=True,
+                )
+                if ok2 and isinstance(data2, dict):
+                    ok, data, code = ok2, data2, code2
+                    raw_content, raw_reasoning, cleaned = _extract_reply(data)
+
+            if cleaned.strip():
+                dt = time.time() - t0
+                used_model = str(data.get("model") or primary or "Colab LLM")
+                usage = data.get("usage") or {}
+                ctok = int(usage.get("completion_tokens") or 0)
+                tps = round(ctok / max(0.01, dt), 1) if ctok > 0 else 0
+                with self._lock:
+                    self._connected = True
+                    self._last_used_model = used_model
+                    self._last_error = ""
+                self._log(
+                    f"Yanit uretildi: {_clean_model_display(used_model)} | {ctok} tok | {dt:.2f}s"
+                    + (f" ({tps} tok/s)" if tps else "")
+                )
+                return {
+                    "ok": True,
+                    "content": cleaned,
+                    "model": used_model,
+                    "usage": usage,
+                    "latency_ms": int(dt * 1000),
+                    "tokens_per_sec": tps,
+                }
+            if "<think>" in raw_content.lower() or raw_reasoning.strip():
+                err_msg = "Model tum token limitini dusunme (thinking) blogunda tuketti. Ayarlardan 'Maks. Yanit Tokeni'ni artirin veya dusunmeyen bir model secin."
+            else:
+                err_msg = "Colab LLM bos yanit dondurdu."
         else:
             err_msg = self._extract_error(data, code)
 
