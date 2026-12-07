@@ -18841,6 +18841,37 @@
         "corrected": false,
         "createdAt": 1796662789104,
         "is_last_id": false
+      },
+      {
+        "id": "mem-d9422e40-2766-4f9c-a2a1-ebaa80b36b3f",
+        "conversation_id": "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436",
+        "content": "Maria Irina, Deniz'in odasından kovulmasına sinirlenerek ona okulda dikkat çekici giyinmemesi konusunda tepki gösterdi.",
+        "is_pinned": false,
+        "memory_type": "auto",
+        "owners": [
+          "Maria Irina",
+          "Deniz"
+        ],
+        "rating": null,
+        "reason": null,
+        "corrected": false,
+        "createdAt": 1796663236479,
+        "is_last_id": false
+      },
+      {
+        "id": "mem-1e0b74e5-d55b-497a-a8d2-d8fcaa2f1da2",
+        "conversation_id": "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436",
+        "content": "Maria Irina, odasına çekildikten sonra aynanın karşısında kendi çıplaklığıyla baş başa kalarak bastırılmış arzularıyla yüzleşti.",
+        "is_pinned": false,
+        "memory_type": "auto",
+        "owners": [
+          "Maria Irina"
+        ],
+        "rating": null,
+        "reason": null,
+        "corrected": false,
+        "createdAt": 1796663236480,
+        "is_last_id": false
       }
     ]
   },
@@ -18862,8 +18893,8 @@
     "conv-e53ba599-e3bc-4daf-8776-62b378368bd0": {},
     "conv-10ad4ab8-7478-4e7b-8b99-cb79cf1c5542": {},
     "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436": {
-      "last_utility_llm_ts": 1796662886.0146298,
-      "last_auto_memory_count": 9,
+      "last_utility_llm_ts": 1796663236.4790926,
+      "last_auto_memory_count": 13,
       "last_summary_msg_count": 10
     }
   },
