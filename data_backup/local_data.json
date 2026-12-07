@@ -10238,19 +10238,6 @@
           "created_at": "2026-12-07T20:39:27.000Z"
         },
         {
-          "id": "msg-8d3a4198-ff3a-4196-abfa-c5eab44fed61",
-          "conversation_id": "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436",
-          "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
-          "role": "bot",
-          "content": "*Maria Irina, bahçenin sıcak havasını yüzünde hissederken hışımla Deniz'in peşinden yürümeye devam etti; topuklarının beton zemindeki sert vuruşları, içindeki öfkeyi bastırmaya yetmiyordu. Arabanın kapısının açılmasıyla birlikte duraksadı, çantasını kucağına yerleştirirken omuzlarını dikleştirip camdan içeriye, şoför koltuğundaki o umursamaz duruşa odaklandı; dudaklarını öyle bir büzdü ki, az önceki tartışmanın yarattığı kırgınlık gözlerindeki ifadeyi bulanıklaştırıyordu.*\n\nMaria Irina: \"Hâlâ bana emir veriyorsun! Sanki babam değilmişsin gibi davranmaktan hiç vazgeçmeyeceksin.\"\n\n*Arabanın yolcu koltuğuna otururken, eteğinin kısalığını kasten düzeltmeyerek bacaklarının sergilenmesine izin verdi; kollarını göğsünün altında sıkıca kavuşturup camdan dışarıya, boşluğa doğru baktı. Nefes alışverişleri hâlâ düzensizdi ancak çenesini yukarıda tutarak, Deniz'in ona bakmasını engellemeye çalışıyormuş gibi yaparken, aslında her hareketinin onun dikkatini çekmesi için ne kadar tetikte olduğunu gizleyemiyordu. Parmaklarıyla dizinin üzerindeki kumaşı çekiştirirken, motorun gürültüsüyle birlikte arabanın içindeki gerginliğin daha da",
-          "prev_id": "msg-1a1724b9-2e2c-4aee-a157-ffddbddbc613",
-          "is_alternative": true,
-          "is_last_id": false,
-          "createdAt": 1796675967773,
-          "created_at": "2026-12-07T20:39:27.000Z",
-          "model": "koboldcpp/gemma-4-26B-A4B-it-abliterated.Q4_K_M"
-        },
-        {
           "id": "msg-7d88abf3-13b0-4c3f-ab79-19f4f3b4876e",
           "conversation_id": "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436",
           "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
@@ -19274,7 +19261,7 @@
     ]
   },
   "colab_settings": {
-    "base_url": "https://article-coated-qty-makers.trycloudflare.com/v1",
+    "base_url": "https://promised-but-worker-buyers.trycloudflare.com/v1",
     "api_key": "",
     "selected_model": "koboldcpp/gemma-4-26B-A4B-it-abliterated.Q4_K_M",
     "max_context_length": 32768,
