@@ -42,7 +42,7 @@ def sanitize_store_for_cloud(store: dict) -> dict:
         out.pop(removed_bucket, None)
     if str(out.get("ai_provider") or "").lower() in ("inferway", "nearai", "uncensored"):
         out["ai_provider"] = "oneai"
-    for key_bucket in ("groq_settings", "openrouter_settings", "aihorde_settings", "nvidia_settings", "oneai_settings"):
+    for key_bucket in ("groq_settings", "openrouter_settings", "aihorde_settings", "nvidia_settings", "oneai_settings", "colab_settings"):
         if isinstance(out.get(key_bucket), dict):
             out[key_bucket]["api_key"] = ""
     if isinstance(out.get("lmstudio_settings"), dict):
@@ -262,7 +262,7 @@ class GitHubCloudSync:
                             if os.path.isfile(self.data_file):
                                 try:
                                     local_old = json.load(open(self.data_file, encoding="utf-8"))
-                                    for kb in ("groq_settings", "openrouter_settings", "aihorde_settings", "nvidia_settings", "oneai_settings"):
+                                    for kb in ("groq_settings", "openrouter_settings", "aihorde_settings", "nvidia_settings", "oneai_settings", "colab_settings"):
                                         old_k = ((local_old.get(kb) or {}).get("api_key") or "").strip()
                                         rem_b = remote_store.setdefault(kb, {})
                                         if old_k and not (rem_b.get("api_key") or "").strip():

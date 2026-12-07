@@ -108,6 +108,27 @@
       fallbackLabel: "Model me\u015fgul veya yan\u0131ts\u0131zsa otomatik yedek \u00fccretsiz modele ge\u00e7",
       hasOtherToggle: true,
       otherLabel: "Ara\u00e7 & TTS"
+    },
+    {
+      id: "colab",
+      name: "Colab LLM",
+      short: "Colab",
+      dot: "colab",
+      btnClass: "colab-btn",
+      activeBtnClass: "active-colab",
+      bannerClass: "running-colab",
+      cardClass: "colab-active-card",
+      rowClass: "is-selected-colab",
+      tagClass: "colab",
+      statusKey: "colab",
+      apiPrefix: "/__local_colab",
+      defaultModel: "",
+      isTunnel: true,
+      keyLabel: "G\u00fcvenlik \u015eifresi / API Anahtar\u0131 (Opsiyonel \u2014 Colab notebook\u0027ta belirlediysen)",
+      keyPlaceholder: "Bo\u015f b\u0131rak\u0131labilir",
+      searchPlaceholder: "Y\u00fckl\u00fc Colab / \u00d6zel modellerde ara...",
+      hasFallback: false,
+      hasOtherToggle: false
     }
   ];
 
@@ -212,11 +233,14 @@
     var cfg = getActiveProvCfg(st);
     var pd = getProvData(st, cfg.id);
     var sel = getActiveModelIdentifier(st);
-    var hasKey = Boolean(pd.settings && pd.settings.api_key);
-    var dot = (pd.connected || hasKey) ? cfg.dot : "idle";
+    var hasCred = cfg.isTunnel
+      ? Boolean(pd.settings && pd.settings.base_url)
+      : Boolean(pd.settings && pd.settings.api_key);
+    var dot = (pd.connected || hasCred) ? cfg.dot : "idle";
+    var cleanSel = sel ? shortModelName(sel) : (cfg.isTunnel ? "URL gir" : "");
     return {
       dot: dot,
-      text: cfg.short + " \u00b7 " + shortModelName(sel),
+      text: cfg.short + (cleanSel ? (" \u00b7 " + cleanSel) : ""),
       short: cfg.short
     };
   }
@@ -409,7 +433,7 @@
       "      <div class=\"mc-lms-badge-logo\">AI</div>" +
       "      <div>" +
       "        <h2 class=\"mc-lms-title\">Ba\u011flant\u0131 &amp; \u00dcretim Ayarlar\u0131</h2>" +
-      "        <div class=\"mc-lms-sub\" id=\"mc-lms-live-sub\">Tek merkez: 5 \u00dccretsiz AI Motoru \u00b7 Model \u00b7 \u00dcretim &amp; RP</div>" +
+      "        <div class=\"mc-lms-sub\" id=\"mc-lms-live-sub\">Tek merkez: 6 AI Motoru \u00b7 Model \u00b7 \u00dcretim &amp; RP</div>" +
       "      </div>" +
       "    </div>" +
       "    <button type=\"button\" class=\"mc-lms-close\" id=\"mc-lms-close-btn\" aria-label=\"Kapat\">&times;</button>" +
@@ -612,9 +636,27 @@
       if (oki.valid) {
         return "<span class=\"mc-lms-tag oneai\">Ba\u011fl\u0131 \u00b7 " + esc(pd.free_models_count || 0) + " \u00dccretsiz</span>";
       }
-      return pd.connected
+      if (cfg.id === "colab") {
+      var hasUrl = Boolean(pd.settings && pd.settings.base_url);
+      if (pd.connected) {
+        return "<span class=\"mc-lms-tag colab\">Ba\u011fl\u0131 \u00b7 Colab GPU</span>";
+      }
+      return hasUrl
+        ? "<span class=\"mc-lms-tag amber\">Ba\u011flant\u0131 bekleniyor</span>"
+        : "<span class=\"mc-lms-tag amber\">T\u00fcnel URL girin</span>";
+    }
+    return pd.connected
         ? "<span class=\"mc-lms-tag oneai\">Ba\u011fl\u0131 \u00b7 " + esc(pd.free_models_count || pd.chat_models_count || 0) + " \u00dccretsiz</span>"
         : "<span class=\"mc-lms-tag amber\">" + esc(oki.error || pd.last_error || "Anahtar kontrol et") + "</span>";
+    }
+    if (cfg.id === "colab") {
+      var hasUrl = Boolean(pd.settings && pd.settings.base_url);
+      if (pd.connected) {
+        return "<span class=\"mc-lms-tag colab\">Ba\u011fl\u0131 \u00b7 Colab GPU</span>";
+      }
+      return hasUrl
+        ? "<span class=\"mc-lms-tag amber\">Ba\u011flant\u0131 bekleniyor</span>"
+        : "<span class=\"mc-lms-tag amber\">T\u00fcnel URL girin</span>";
     }
     return pd.connected
       ? "<span class=\"mc-lms-tag " + cfg.tagClass + "\">Ba\u011fl\u0131 \u00b7 " + esc(pd.chat_models_count || 0) + " LLM</span>"
@@ -640,6 +682,8 @@
     } else if (cfg.id === "nvidia") {
       tags.push("<span class=\"mc-lms-tag green\">\u00dccretsiz</span>");
       if (m.recommended) tags.push("<span class=\"mc-lms-tag nvidia\">\u00d6nerilen</span>");
+    } else if (cfg.id === "colab") {
+      tags.push("<span class=\"mc-lms-tag colab\">Colab GPU</span>");
     } else if (m.recommended) {
       tags.push("<span class=\"mc-lms-tag green\">\u00d6nerilen</span>");
     }
@@ -657,7 +701,10 @@
     var ps = pd.settings || {};
     var sel = pd.selected_model || ps.selected_model || cfg.defaultModel;
     var hasKey = Boolean(ps.api_key && String(ps.api_key).trim());
-    var keyOpen = state.keyBoxOpen[cfg.id] !== undefined ? state.keyBoxOpen[cfg.id] : (!hasKey || (!pd.connected && Boolean(pd.last_error)));
+    var hasColabUrl = Boolean(ps.base_url && String(ps.base_url).trim());
+    var keyOpen = state.keyBoxOpen[cfg.id] !== undefined
+      ? state.keyBoxOpen[cfg.id]
+      : (cfg.isTunnel ? false : (!hasKey || (!pd.connected && Boolean(pd.last_error))));
     var showKey = Boolean(state.showKeyByProv[cfg.id]);
     var searchVal = state.searchByProv[cfg.id] || "";
     var showOther = Boolean(state.showOtherByProv[cfg.id]);
@@ -725,8 +772,8 @@
       var isSel = mid.toLowerCase() === sel.toLowerCase();
       var isFav = Boolean(favMap[mid.toLowerCase()]);
       var canPick = cfg.id === "aihorde" ? true : Boolean(m.is_chat);
-      var displayTitle = (cfg.id === "openrouter" && m.name && m.name !== mid) ? m.name : mid;
-      var subIdHtml = (cfg.id === "openrouter" && m.name && m.name !== mid)
+      var displayTitle = ((cfg.id === "openrouter" || cfg.id === "colab") && m.name && m.name !== mid) ? m.name : mid;
+      var subIdHtml = ((cfg.id === "openrouter" || cfg.id === "colab") && m.name && m.name !== mid)
         ? "<div class=\"mc-lms-model-key\" title=\"" + esc(mid) + "\">" + esc(mid) + "</div>"
         : "";
       var starSvg = isFav
@@ -758,10 +805,26 @@
     if (!rowsHtml) {
       rowsHtml = favOnly
         ? "<div class=\"mc-lms-card\" style=\"color:#9ca3af;font-size:12px;\">Bu sa\u011flay\u0131c\u0131da hen\u00fcz favori model yok. Modellerin yan\u0131ndaki y\u0131ld\u0131z simgesine basarak favori ekleyebilirsiniz.</div>"
-        : "<div class=\"mc-lms-card\" style=\"color:#9ca3af;font-size:12px;\">Model listesi y\u00fckleniyor veya e\u015fle\u015fme yok. Yenile butonuna bas\u0131n.</div>";
+        : (cfg.isTunnel
+            ? "<div class=\"mc-lms-card\" style=\"color:#a1a1aa;font-size:12px;line-height:1.5;\"><strong>Colab GPU ba\u011fl\u0131 de\u011fil.</strong><br>1. Yukar\u0131dan <strong>Colab Notebook \u0130ndir (.ipynb)</strong> butonuna bas\u0131p <a href=\"https://colab.research.google.com\" target=\"_blank\" rel=\"noopener\" style=\"color:#fbbf24;text-decoration:underline;\">colab.research.google.com</a> \u00fczerine y\u00fckleyin.<br>2. GPU (T4 / L4 / A100) se\u00e7ip h\u00fccreyi ba\u015flat\u0131n.<br>3. \u00c7\u0131kan <code>https://...trycloudflare.com</code> adresini yukar\u0131ya yap\u0131\u015ft\u0131r\u0131p <strong>Ba\u011flan</strong>&apos;a bas\u0131n.</div>"
+            : "<div class=\"mc-lms-card\" style=\"color:#9ca3af;font-size:12px;\">Model listesi y\u00fckleniyor veya e\u015fle\u015fme yok. Yenile butonuna bas\u0131n.</div>");
     }
 
     var filterBarHtml = "";
+    var colabQuickHtml = cfg.isTunnel
+      ? ("<div class=\"mc-colab-url-box\">" +
+         "  <label style=\"display:block;font-size:11px;font-weight:700;color:#fde68a;margin-bottom:5px;\">Colab / T\u00fcnel Sunucu URL&apos;si (Cloudflare, ngrok, Tailscale veya KoboldCpp/Ollama)</label>" +
+         "  <div class=\"mc-lms-key-row\">" +
+         "    <input type=\"text\" class=\"mc-lms-input\" id=\"conn-colab-url\" value=\"" + esc(ps.base_url || "") + "\" placeholder=\"https://xxxx-yyyy.trycloudflare.com\">" +
+         "    <button type=\"button\" class=\"mc-lms-btn colab-btn\" id=\"conn-colab-connect\"" + (state.busy ? " disabled" : "") + ">Ba\u011flan</button>" +
+         "  </div>" +
+         "  <div class=\"mc-colab-quick-row\">" +
+         "    <button type=\"button\" class=\"mc-lms-btn\" id=\"conn-colab-download-nb\">&#128211; Colab Notebook \u0130ndir (.ipynb)</button>" +
+         "    <a class=\"mc-lms-btn\" href=\"https://colab.research.google.com/\" target=\"_blank\" rel=\"noopener\" style=\"text-decoration:none;\">Google Colab&apos;\u0131 A\u00e7 &#8599;</a>" +
+         "  </div>" +
+         (pd.last_error && !pd.connected ? "<div style=\"margin-top:7px;font-size:11px;color:#fca5a5;\">" + esc(pd.last_error) + "</div>" : "") +
+         "</div>")
+      : "";
 
     body.innerHTML =
       toastHtml +
@@ -769,20 +832,21 @@
       "  <div class=\"mc-conn-top\">" +
       "    <div style=\"min-width:0;\">" +
       "      <div class=\"mc-engine-banner-title\"><span class=\"mc-lms-dot " + cfg.dot + "\"></span>" + esc(cfg.name) + " " + buildProviderStatusBadge(cfg, pd) + "</div>" +
-      "      <div class=\"mc-conn-active-model\" title=\"" + esc(sel) + "\">Model: <strong>" + esc(sel) + "</strong></div>" +
+      "      <div class=\"mc-conn-active-model\" title=\"" + esc(sel) + "\">Model: <strong>" + esc(sel || (cfg.isTunnel ? "Ba\u011flan\u0131nca otomatik y\u00fcklenir" : "-")) + "</strong></div>" +
       "    </div>" +
       "    <div class=\"mc-conn-actions\">" +
       "      <button type=\"button\" class=\"mc-lms-btn success\" id=\"conn-test-btn\"" + (state.busy ? " disabled" : "") + ">Test</button>" +
       "      <button type=\"button\" class=\"mc-lms-btn\" id=\"conn-refresh-btn\"" + (state.busy ? " disabled" : "") + ">Yenile</button>" +
       "    </div>" +
       "  </div>" +
+      colabQuickHtml +
       "  <div class=\"mc-conn-gen-link\">" +
       "    <span>Yan\u0131t uzunlu\u011fu (" + esc((st.settings && st.settings.max_tokens) || 650) + " tok), ba\u011flam (" + esc(fmtCtx((st.settings && st.settings.context_length) || 32768)) + ") ve s\u0131cakl\u0131k tek merkezden y\u00f6netilir.</span>" +
       "    <button type=\"button\" class=\"mc-link-btn\" id=\"conn-goto-gen\">\u00dcretim &amp; RP &rarr;</button>" +
       "  </div>" +
       testHtml +
       "  <details class=\"mc-inline-details\" id=\"conn-key-details\"" + (keyOpen ? " open" : "") + ">" +
-      "    <summary><span>API Anahtar\u0131 &amp; Geli\u015fmi\u015f Ba\u011flant\u0131</span><span class=\"mc-lms-tag " + (hasKey ? "green" : "amber") + "\">" + (hasKey ? "Kay\u0131tl\u0131" : "Eksik") + "</span></summary>" +
+      "    <summary><span>" + (cfg.isTunnel ? "G\u00fcvenlik \u015eifresi &amp; \u00d6zel Model Ayar\u0131 (Opsiyonel)" : "API Anahtar\u0131 &amp; Geli\u015fmi\u015f Ba\u011flant\u0131") + "</span><span class=\"mc-lms-tag " + (cfg.isTunnel ? (hasColabUrl ? "green" : "amber") : (hasKey ? "green" : "amber")) + "\">" + (cfg.isTunnel ? (hasKey ? "\u015eifreli" : "Opsiyonel") : (hasKey ? "Kay\u0131tl\u0131" : "Eksik")) + "</span></summary>" +
       "    <div style=\"margin-top:10px;\">" +
       "      <div class=\"mc-lms-field\">" +
       "        <label>" + esc(cfg.keyLabel) + "</label>" +
@@ -864,12 +928,54 @@
       });
     }
 
+    var colabConnectBtn = document.getElementById("conn-colab-connect");
+    if (colabConnectBtn) {
+      colabConnectBtn.addEventListener("click", async function () {
+        var urlInp = document.getElementById("conn-colab-url");
+        var rawUrl = urlInp ? urlInp.value.trim() : "";
+        if (!rawUrl) { showToast("L\u00fctfen Colab t\u00fcnel URL'sini yap\u0131\u015ft\u0131r\u0131n.", "err"); return; }
+        var keyInp = document.getElementById("conn-apikey");
+        state.busy = true;
+        showToast("Colab GPU sunucusuna ba\u011flan\u0131l\u0131yor...", "info");
+        try {
+          var res = await provApi("colab", "/settings", "POST", {
+            base_url: rawUrl,
+            api_key: keyInp ? keyInp.value.trim() : undefined,
+            activate_provider: true
+          });
+          syncLocalInferenceStorage(null, "default");
+          var stRes = (res && res.status) || {};
+          if (stRes.connected) {
+            showToast("Colab GPU ba\u011fland\u0131! Model: " + (stRes.selected_model || "Haz\u0131r"), "ok");
+          } else {
+            showToast("URL kaydedildi ama hen\u00fcz yan\u0131t yok: " + (stRes.last_error || "Colab h\u00fccresinin a\u00e7\u0131k oldu\u011fundan emin olun."), "err");
+          }
+        } catch (e) {
+          showToast("Ba\u011flant\u0131 hatas\u0131: " + e.message, "err");
+        } finally {
+          state.busy = false;
+          await refreshStatus(false);
+        }
+      });
+    }
+
+    var colabNbBtn = document.getElementById("conn-colab-download-nb");
+    if (colabNbBtn) {
+      colabNbBtn.addEventListener("click", function () {
+        window.location.href = "/__local_colab/notebook";
+      });
+    }
+
     document.getElementById("conn-save-btn").addEventListener("click", async function () {
       var patch = {
         api_key: document.getElementById("conn-apikey").value.trim(),
         selected_model: document.getElementById("conn-model").value.trim() || cfg.defaultModel,
         activate_provider: true
       };
+      if (cfg.isTunnel) {
+        var cUrlEl = document.getElementById("conn-colab-url");
+        if (cUrlEl) patch.base_url = cUrlEl.value.trim();
+      }
       var fbEl = document.getElementById("conn-fallback");
       if (fbEl) patch.auto_fallback = fbEl.checked;
       state.busy = true;
@@ -975,17 +1081,19 @@
     if (scl === "horde") return "<span class=\"mc-lms-tag purple\">AI Horde</span>";
     if (scl === "nim") return "<span class=\"mc-lms-tag nvidia\">NVIDIA</span>";
     if (scl === "1ai") return "<span class=\"mc-lms-tag oneai\">One AI</span>";
+    if (scl === "colab" || scl === "custom" || scl === "tunnel") return "<span class=\"mc-lms-tag colab\">Colab</span>";
     return "<span class=\"mc-lms-tag amber\">Model: " + esc(sc) + "</span>";
   }
 
   function renderScopeOptions(selectedVal, curModel) {
     var opts = [
-      ["all", "T\u00fcm Motorlar (5 \u00dccretsiz Sa\u011flay\u0131c\u0131)"],
+      ["all", "T\u00fcm Motorlar (6 Sa\u011flay\u0131c\u0131)"],
       ["aihorde", "Yaln\u0131zca AI Horde"],
       ["groq", "Yaln\u0131zca Console Groq"],
       ["openrouter", "Yaln\u0131zca OpenRouter"],
       ["nvidia", "Yaln\u0131zca NVIDIA"],
-      ["oneai", "Yaln\u0131zca One AI"]
+      ["oneai", "Yaln\u0131zca One AI"],
+      ["colab", "Yaln\u0131zca Colab LLM"]
     ];
     var known = opts.map(function (x) { return x[0]; });
     if (curModel) {

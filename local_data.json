@@ -15691,5 +15691,13 @@
     "max_tokens": 640,
     "timeout_seconds": 60
   },
-  "favorite_models": {}
+  "favorite_models": {},
+  "colab_settings": {
+    "base_url": "",
+    "api_key": "",
+    "selected_model": "",
+    "max_context_length": 32768,
+    "max_tokens": 700,
+    "timeout_seconds": 180
+  }
 }

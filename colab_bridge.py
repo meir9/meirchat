@@ -1,0 +1,596 @@
+import json
+import os
+import re
+import threading
+import time
+import urllib.error
+import urllib.request
+
+DEFAULT_COLAB_SETTINGS = {
+    "base_url": "",
+    "api_key": "",
+    "selected_model": "",
+    "max_context_length": 32768,
+    "max_tokens": 700,
+    "timeout_seconds": 180,
+}
+
+
+def normalize_colab_base_url(raw: str) -> str:
+    """Normalize a Colab tunnel / KoboldCpp / Ollama / LM Studio / OpenAI-compatible URL to .../v1."""
+    s = str(raw or "").strip()
+    if not s:
+        return ""
+    if not re.match(r"^https?://", s, flags=re.I):
+        if re.match(r"^(localhost|127\.|10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.)", s, flags=re.I):
+            s = "http://" + s
+        else:
+            s = "https://" + s
+    s = s.rstrip("/")
+    for suffix in ("/chat/completions", "/completions", "/models"):
+        if s.lower().endswith(suffix):
+            s = s[: -len(suffix)].rstrip("/")
+    if s.lower().endswith("/api/v1/model"):
+        s = s[: -len("/api/v1/model")].rstrip("/")
+    if not s.lower().endswith("/v1"):
+        s = s + "/v1"
+    return s
+
+
+def _strip_v1_root(base_url: str) -> str:
+    u = str(base_url or "").rstrip("/")
+    if u.lower().endswith("/v1"):
+        return u[:-3].rstrip("/")
+    return u
+
+
+def _clean_model_display(mid: str) -> str:
+    s = str(mid or "").strip()
+    if s.lower().startswith("koboldcpp/"):
+        s = s[len("koboldcpp/"):]
+    if "/" in s and s.lower().endswith(".gguf"):
+        s = os.path.basename(s)
+    if s.lower().endswith(".gguf"):
+        s = s[:-5]
+    return s or str(mid or "")
+
+
+def _classify_colab_model(model_id: str) -> tuple:
+    ml = (model_id or "").strip().lower()
+    uncensored = any(
+        k in ml
+        for k in (
+            "abliterated", "uncensored", "cydonia", "rocinante", "skyfall",
+            "valkyrie", "anubis", "darkidol", "wayfarer", "behemoth", "magnum",
+            "dolphin", "lorablated", "nsfw", "rp",
+        )
+    )
+    vision = any(k in ml for k in ("-vl", "/vl", "vlm", "vision", "llava", "pixtral", "mmproj"))
+    return uncensored, vision
+
+
+class ColabLLMBridge:
+    """OpenAI-compatible bridge for Google Colab Pro (KoboldCpp/llama.cpp/Ollama via Cloudflare/ngrok/Tailscale tunnel) or any custom local/cloud server."""
+
+    def __init__(self, get_store_fn, save_store_fn, log_fn=None):
+        self._get_store = get_store_fn
+        self._save_store = save_store_fn
+        self._external_log = log_fn
+        self._lock = threading.RLock()
+        self._models_cache = []
+        self._models_cache_ts = 0.0
+        self._connected = False
+        self._last_used_model = ""
+        self._last_error = ""
+        self._logs = []
+
+        store = self._get_store()
+        if "colab_settings" not in store:
+            store["colab_settings"] = dict(DEFAULT_COLAB_SETTINGS)
+            self._save_store()
+
+    def _log(self, msg: str, level: str = "info"):
+        ts = time.strftime("%H:%M:%S")
+        entry = {"time": ts, "level": level, "message": f"[Colab LLM] {msg}"}
+        with self._lock:
+            self._logs.append(entry)
+            if len(self._logs) > 50:
+                self._logs = self._logs[-50:]
+            if level == "error":
+                self._last_error = str(msg)
+        if self._external_log:
+            try:
+                self._external_log(f"[Colab LLM] {msg}", level)
+                return
+            except Exception:
+                pass
+        print(f"[ColabLLM:{level.upper()}] {msg}", flush=True)
+
+    def get_settings(self) -> dict:
+        store = self._get_store()
+        saved = store.get("colab_settings")
+        out = dict(DEFAULT_COLAB_SETTINGS)
+        if isinstance(saved, dict):
+            out.update({k: v for k, v in saved.items() if v is not None})
+        raw_url = str(out.get("base_url") or "").strip() or str(os.environ.get("COLAB_LLM_URL") or "").strip()
+        out["base_url"] = normalize_colab_base_url(raw_url) if raw_url else ""
+        out["api_key"] = str(out.get("api_key") or "").strip() or str(os.environ.get("COLAB_LLM_API_KEY") or "").strip()
+        out["selected_model"] = str(out.get("selected_model") or "").strip()
+        return out
+
+    def update_settings(self, patch: dict) -> dict:
+        store = self._get_store()
+        cur = self.get_settings()
+        old_url = cur.get("base_url")
+        old_key = cur.get("api_key")
+        if isinstance(patch, dict):
+            for k, v in patch.items():
+                if k in DEFAULT_COLAB_SETTINGS and v is not None:
+                    cur[k] = v
+        raw_url = str(cur.get("base_url") or "").strip()
+        cur["base_url"] = normalize_colab_base_url(raw_url) if raw_url else ""
+        cur["api_key"] = str(cur.get("api_key") or "").strip()
+        cur["selected_model"] = str(cur.get("selected_model") or "").strip()
+        try:
+            cur["max_context_length"] = max(2048, min(262144, int(cur.get("max_context_length") or 32768)))
+        except Exception:
+            cur["max_context_length"] = 32768
+        try:
+            cur["max_tokens"] = max(32, min(8192, int(cur.get("max_tokens") or 700)))
+        except Exception:
+            cur["max_tokens"] = 700
+        try:
+            cur["timeout_seconds"] = max(20, min(300, int(cur.get("timeout_seconds") or 180)))
+        except Exception:
+            cur["timeout_seconds"] = 180
+        store["colab_settings"] = cur
+        self._save_store()
+        if cur["base_url"] != old_url or cur["api_key"] != old_key:
+            with self._lock:
+                self._models_cache = []
+                self._models_cache_ts = 0.0
+                self._connected = False
+                self._last_error = ""
+        self._log(f"Ayarlar kaydedildi (URL: {cur['base_url'] or 'bos'}, Model: {cur['selected_model'] or 'otomatik'}).")
+        return cur
+
+    def _headers(self, api_key: str = None) -> dict:
+        key = api_key if api_key is not None else self.get_settings()["api_key"]
+        h = {
+            "Accept": "application/json",
+            "Content-Type": "application/json",
+            "User-Agent": "Meirchat/1.0",
+            "ngrok-skip-browser-warning": "true",
+        }
+        if key:
+            h["Authorization"] = f"Bearer {key}"
+            h["X-Api-Key"] = key
+        return h
+
+    def _http_json(self, url: str, method: str = "GET", payload: dict = None, timeout: float = 25.0, api_key: str = None):
+        data = json.dumps(payload, ensure_ascii=False).encode("utf-8") if payload is not None else None
+        req = urllib.request.Request(url, data=data, headers=self._headers(api_key), method=method)
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                raw = resp.read().decode("utf-8", errors="replace")
+                return True, json.loads(raw) if raw.strip() else {}, resp.status
+        except urllib.error.HTTPError as e:
+            try:
+                err_raw = e.read().decode("utf-8", errors="replace")
+                try:
+                    err_obj = json.loads(err_raw)
+                except Exception:
+                    err_obj = {"error": {"message": err_raw[:300]}}
+            except Exception:
+                err_obj = {"error": {"message": str(e)}}
+            return False, err_obj, e.code
+        except Exception as e:
+            return False, {"error": {"message": str(e)}}, 0
+
+    def _extract_error(self, data, code: int) -> str:
+        if isinstance(data, dict):
+            err = data.get("error")
+            if isinstance(err, dict):
+                msg = err.get("message") or err.get("detail") or str(err)
+            elif err:
+                msg = str(err)
+            else:
+                msg = data.get("detail") or data.get("message") or str(data)
+        else:
+            msg = str(data)
+        return f"HTTP {code}: {msg}" if code else str(msg)
+
+    def fetch_models(self, force: bool = False) -> list:
+        now = time.time()
+        with self._lock:
+            if not force and self._models_cache and (now - self._models_cache_ts) < 60.0:
+                return list(self._models_cache)
+
+        settings = self.get_settings()
+        base_url = settings.get("base_url") or ""
+        if not base_url:
+            with self._lock:
+                self._connected = False
+                self._models_cache = []
+                self._last_error = "Colab tunel URL'si girilmemis. Notebook'u calistirip cikan adresi yapistirin."
+            return []
+
+        ok, data, code = self._http_json(base_url + "/models", method="GET", timeout=18.0)
+        raw_items = []
+        if ok and isinstance(data, dict):
+            raw_items = data.get("data") or data.get("models") or []
+        elif ok and isinstance(data, list):
+            raw_items = data
+
+        # KoboldCpp fallback: GET /api/v1/model
+        if not raw_items:
+            root_u = _strip_v1_root(base_url)
+            ok_k, data_k, code_k = self._http_json(root_u + "/api/v1/model", method="GET", timeout=12.0)
+            if ok_k and isinstance(data_k, dict) and data_k.get("result"):
+                raw_items = [{"id": str(data_k["result"]), "owned_by": "KoboldCpp"}]
+                ok = True
+            elif not ok:
+                err_msg = self._extract_error(data, code)
+                with self._lock:
+                    self._connected = False
+                    self._last_error = err_msg
+                self._log(f"Sunucuya baglanilamadi: {err_msg}", "error")
+                return list(self._models_cache)
+
+        # Also query KoboldCpp true max context length if available
+        detected_ctx = int(settings.get("max_context_length") or 32768)
+        try:
+            root_u = _strip_v1_root(base_url)
+            ok_c, data_c, _ = self._http_json(root_u + "/api/extra/true_max_context_length", method="GET", timeout=5.0)
+            if ok_c and isinstance(data_c, dict) and int(data_c.get("value") or 0) >= 2048:
+                detected_ctx = int(data_c["value"])
+        except Exception:
+            pass
+
+        models = []
+        seen = set()
+        for item in raw_items:
+            if isinstance(item, str):
+                mid = item.strip()
+                item_d = {}
+            elif isinstance(item, dict):
+                mid = str(item.get("id") or item.get("name") or item.get("model") or "").strip()
+                item_d = item
+            else:
+                continue
+            if not mid or mid.lower() in seen:
+                continue
+            seen.add(mid.lower())
+            uncensored, vision = _classify_colab_model(mid)
+            ctx = int(item_d.get("context_window") or item_d.get("context_length") or item_d.get("max_model_len") or detected_ctx)
+            max_out = int(item_d.get("max_completion_tokens") or min(ctx, 8192))
+            owner = str(item_d.get("owned_by") or "Colab GPU")
+            models.append({
+                "id": mid,
+                "name": _clean_model_display(mid),
+                "owned_by": owner,
+                "context_window": ctx,
+                "max_completion_tokens": max_out,
+                "category": "llm",
+                "is_chat": True,
+                "is_free": True,
+                "uncensored": uncensored,
+                "vision": vision,
+                "recommended": True,
+            })
+
+        # Auto-select the loaded model when switching GGUFs on Colab (single loaded model) or when none selected
+        cur_sel = settings.get("selected_model") or ""
+        if models and (not cur_sel or (len(models) == 1 and cur_sel.lower() != models[0]["id"].lower())):
+            store = self._get_store()
+            cs = store.setdefault("colab_settings", dict(DEFAULT_COLAB_SETTINGS))
+            cs["selected_model"] = models[0]["id"]
+            self._save_store()
+            cur_sel = models[0]["id"]
+
+        sel_l = cur_sel.lower()
+        models.sort(key=lambda x: (0 if x["id"].lower() == sel_l else 1, x["name"].lower()))
+
+        with self._lock:
+            self._models_cache = models
+            self._models_cache_ts = time.time()
+            self._connected = True
+            self._last_error = ""
+        return list(models)
+
+    def get_status(self, force_refresh: bool = False, cached_only: bool = False) -> dict:
+        settings = self.get_settings()
+        if cached_only and not force_refresh:
+            with self._lock:
+                models = list(self._models_cache)
+                connected = bool(self._connected and settings.get("base_url"))
+        else:
+            models = self.fetch_models(force=force_refresh)
+            with self._lock:
+                connected = bool(self._connected)
+
+        sel = settings.get("selected_model") or (models[0]["id"] if models else "")
+        sel_obj = next((m for m in models if m["id"].lower() == sel.lower()), None)
+        with self._lock:
+            logs_copy = list(self._logs[-25:])
+            last_used = self._last_used_model
+            last_err = self._last_error
+
+        return {
+            "connected": connected,
+            "base_url": settings.get("base_url") or "",
+            "selected_model": sel,
+            "selected_model_status": sel_obj,
+            "last_used_model": last_used,
+            "chat_models_count": len(models),
+            "total_models_count": len(models),
+            "models": models,
+            "settings": settings,
+            "last_error": last_err,
+            "logs": logs_copy,
+        }
+
+    def is_vision_model(self, model_id: str) -> bool:
+        mid = str(model_id or "").strip().lower()
+        if not mid:
+            return False
+        with self._lock:
+            for m in self._models_cache:
+                if str(m.get("id") or "").lower() == mid:
+                    return bool(m.get("vision"))
+        _, vision = _classify_colab_model(mid)
+        return vision
+
+    def _clean_messages(self, messages: list, allow_vision: bool = False) -> list:
+        cleaned = []
+        for m in (messages or []):
+            if not isinstance(m, dict):
+                continue
+            role = str(m.get("role") or "user").strip()
+            if role not in ("system", "user", "assistant"):
+                role = "user"
+            content = m.get("content")
+            if isinstance(content, list):
+                has_img = allow_vision and role == "user" and any(
+                    isinstance(p, dict) and p.get("type") == "image_url" and (p.get("image_url") or {}).get("url")
+                    for p in content
+                )
+                if has_img:
+                    parts = []
+                    for p in content:
+                        if not isinstance(p, dict):
+                            continue
+                        if p.get("type") == "text":
+                            t_val = str(p.get("text") or "").strip()
+                            if t_val:
+                                parts.append({"type": "text", "text": t_val})
+                        elif p.get("type") == "image_url":
+                            u_val = str((p.get("image_url") or {}).get("url") or "").strip()
+                            if u_val:
+                                parts.append({"type": "image_url", "image_url": {"url": u_val}})
+                    if parts:
+                        if not any(p.get("type") == "text" for p in parts):
+                            parts.insert(0, {"type": "text", "text": "(Gorsel eklendi)"})
+                        cleaned.append({"role": role, "content": parts})
+                    continue
+                txt = "\n".join(str(p.get("text") or "") for p in content if isinstance(p, dict) and p.get("type") == "text").strip()
+            else:
+                txt = str(content or "")
+            if role == "assistant" and txt.strip() in ("<think>\n</think>", "<think></think>"):
+                continue
+            if not txt.strip():
+                continue
+            if cleaned and cleaned[-1]["role"] == role and role != "system":
+                if isinstance(cleaned[-1]["content"], list):
+                    cleaned[-1]["content"].append({"type": "text", "text": txt})
+                else:
+                    cleaned[-1]["content"] = (cleaned[-1]["content"] + "\n\n" + txt).strip()
+            else:
+                cleaned.append({"role": role, "content": txt})
+
+        if not cleaned or cleaned[-1]["role"] != "user":
+            cleaned.append({"role": "user", "content": "Devam et."})
+        return cleaned
+
+    def _strip_thinking(self, text: str, hide_thinking: bool = True) -> str:
+        if not text:
+            return ""
+        out = str(text)
+        if hide_thinking:
+            out = re.sub(r"<think>.*?</think>", "", out, flags=re.S | re.I)
+            if "<think>" in out.lower() and "</think>" not in out.lower():
+                out = re.sub(r"<think>.*$", "", out, flags=re.S | re.I)
+            if "</think>" in out.lower():
+                out = out.rsplit("</think>", 1)[-1]
+        return out.strip()
+
+    def describe_image(self, data_url: str, prompt: str, max_tokens: int = 380) -> tuple:
+        settings = self.get_settings()
+        base_url = settings.get("base_url") or ""
+        sel = settings.get("selected_model") or ""
+        if not base_url or not data_url or not self.is_vision_model(sel):
+            return False, ""
+        payload = {
+            "model": sel,
+            "messages": [
+                {
+                    "role": "user",
+                    "content": [
+                        {"type": "text", "text": prompt},
+                        {"type": "image_url", "image_url": {"url": data_url}},
+                    ],
+                }
+            ],
+            "max_tokens": max(180, min(int(max_tokens or 380), 800)),
+            "temperature": 0.2,
+            "stream": False,
+        }
+        ok, data, _ = self._http_json(base_url + "/chat/completions", method="POST", payload=payload, timeout=45.0)
+        if ok and isinstance(data, dict):
+            choices = data.get("choices") or []
+            if choices:
+                msg_obj = choices[0].get("message") or {}
+                txt = self._strip_thinking(str(msg_obj.get("content") or ""), hide_thinking=True)
+                if txt and len(txt) >= 12:
+                    self._log(f"Gorsel analiz edildi ({_clean_model_display(sel)}, {len(txt)} karakter).")
+                    return True, txt
+        return False, ""
+
+    def _single_completion(self, base_url: str, model_id: str, clean_msgs: list, gen_max: int, temperature: float, top_p: float, top_k, repeat_penalty, stops: list, timeout: float):
+        payload = {
+            "model": model_id or "default",
+            "messages": clean_msgs,
+            "max_tokens": gen_max,
+            "temperature": float(max(0.0, min(2.0, temperature))),
+            "top_p": float(max(0.05, min(1.0, top_p))),
+            "stream": False,
+        }
+        if stops:
+            payload["stop"] = stops[:4]
+        if top_k is not None:
+            try:
+                tk = int(top_k)
+                if tk > 0:
+                    payload["top_k"] = tk
+            except Exception:
+                pass
+        if repeat_penalty is not None:
+            try:
+                rp = float(repeat_penalty)
+                if 1.0 <= rp <= 2.0:
+                    payload["repeat_penalty"] = rp
+            except Exception:
+                pass
+
+        ok, data, code = self._http_json(base_url + "/chat/completions", method="POST", payload=payload, timeout=timeout)
+        if not ok and code in (400, 422):
+            p2 = {k: v for k, v in payload.items() if k not in ("top_k", "repeat_penalty")}
+            if len(p2) != len(payload):
+                ok, data, code = self._http_json(base_url + "/chat/completions", method="POST", payload=p2, timeout=timeout)
+        return ok, data, code
+
+    def complete_messages(
+        self,
+        messages: list,
+        requested_model: str = None,
+        max_tokens: int = None,
+        temperature: float = 0.78,
+        top_p: float = 0.9,
+        top_k: int = None,
+        repeat_penalty: float = None,
+        stop_sequences: list = None,
+        hide_thinking: bool = True,
+    ) -> dict:
+        settings = self.get_settings()
+        base_url = settings.get("base_url") or ""
+        if not base_url:
+            return {"ok": False, "error": "Colab LLM tunel URL'si girilmemis. Notebook'u calistirip adresi kaydedin."}
+
+        primary = (requested_model or "").strip()
+        if primary.startswith("colab::"):
+            primary = primary[len("colab::"):]
+        if not primary or primary in ("default", "colab"):
+            primary = settings.get("selected_model") or ""
+        if not primary:
+            loaded = self.fetch_models(force=False)
+            if loaded:
+                primary = loaded[0]["id"]
+
+        cand_vision = self.is_vision_model(primary)
+        clean_msgs_text = self._clean_messages(messages, allow_vision=False)
+        cand_msgs = self._clean_messages(messages, allow_vision=True) if cand_vision else clean_msgs_text
+        gen_max = max(32, min(int(max_tokens or settings.get("max_tokens") or 700), 8192))
+        stops = [s for s in (stop_sequences or []) if isinstance(s, str) and s][:4]
+        timeout = float(settings.get("timeout_seconds") or 180)
+
+        t0 = time.time()
+        ok, data, code = self._single_completion(
+            base_url, primary, cand_msgs, gen_max, temperature, top_p, top_k, repeat_penalty, stops, timeout
+        )
+        if not ok and cand_vision and code in (400, 404, 422):
+            ok, data, code = self._single_completion(
+                base_url, primary, clean_msgs_text, gen_max, temperature, top_p, top_k, repeat_penalty, stops, timeout
+            )
+        # If Colab restarted with a different model, refresh /models once and retry automatically
+        if not ok and code in (400, 404):
+            fresh = self.fetch_models(force=True)
+            if fresh and fresh[0]["id"].lower() != primary.lower():
+                primary = fresh[0]["id"]
+                ok, data, code = self._single_completion(
+                    base_url, primary, clean_msgs_text, gen_max, temperature, top_p, top_k, repeat_penalty, stops, timeout
+                )
+
+        if ok and isinstance(data, dict):
+            choices = data.get("choices") or []
+            if choices:
+                msg_obj = choices[0].get("message") or {}
+                raw_content = str(msg_obj.get("content") or "")
+                if not raw_content.strip() and not hide_thinking and (msg_obj.get("reasoning_content") or msg_obj.get("reasoning")):
+                    raw_content = str(msg_obj.get("reasoning_content") or msg_obj.get("reasoning") or "")
+                cleaned = self._strip_thinking(raw_content, hide_thinking=hide_thinking)
+                if cleaned.strip():
+                    dt = time.time() - t0
+                    used_model = str(data.get("model") or primary or "Colab LLM")
+                    usage = data.get("usage") or {}
+                    ctok = int(usage.get("completion_tokens") or 0)
+                    tps = round(ctok / max(0.01, dt), 1) if ctok > 0 else 0
+                    with self._lock:
+                        self._connected = True
+                        self._last_used_model = used_model
+                        self._last_error = ""
+                    self._log(
+                        f"Yanit uretildi: {_clean_model_display(used_model)} | {ctok} tok | {dt:.2f}s"
+                        + (f" ({tps} tok/s)" if tps else "")
+                    )
+                    return {
+                        "ok": True,
+                        "content": cleaned,
+                        "model": used_model,
+                        "usage": usage,
+                        "latency_ms": int(dt * 1000),
+                        "tokens_per_sec": tps,
+                    }
+            err_msg = "Colab LLM bos yanit dondurdu."
+        else:
+            err_msg = self._extract_error(data, code)
+
+        self._log(f"Uretim hatasi ({primary or 'default'}): {err_msg[:260]}", "error")
+        return {"ok": False, "model": primary, "error": f"Colab LLM hatasi: {err_msg}"}
+
+    def test_connection(self) -> dict:
+        settings = self.get_settings()
+        models = self.fetch_models(force=True)
+        if not settings.get("base_url"):
+            return {"ok": False, "error": "Once Colab tunel URL'sini girip kaydedin."}
+        if not models and self._last_error:
+            return {"ok": False, "error": f"Sunucuya erisilemedi: {self._last_error}"}
+        target = settings.get("selected_model") or (models[0]["id"] if models else "default")
+        res = self.complete_messages(
+            messages=[
+                {"role": "system", "content": "Kisa ve net Turkce yanit ver."},
+                {"role": "user", "content": "Merhaba! Baglanti testi icin tek kisa cumleyle kendini tanit."},
+            ],
+            requested_model=target,
+            max_tokens=120,
+            temperature=0.4,
+            hide_thinking=True,
+        )
+        if not res.get("ok"):
+            return {
+                "ok": False,
+                "model": target,
+                "chat_models_count": len(models),
+                "total_models_count": len(models),
+                "error": res.get("error") or "Colab LLM testi basarisiz.",
+            }
+        usage = res.get("usage") or {}
+        return {
+            "ok": True,
+            "model": _clean_model_display(res.get("model") or target),
+            "reply": res.get("content") or "",
+            "latency_ms": res.get("latency_ms", 0),
+            "completion_tokens": int(usage.get("completion_tokens") or 0),
+            "tokens_per_sec": res.get("tokens_per_sec", 0),
+            "chat_models_count": len(models),
+            "total_models_count": len(models),
+        }

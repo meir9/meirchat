@@ -30,6 +30,7 @@ except Exception:
 import lmstudio_bridge
 from aihorde_bridge import AIHordeBridge
 from cloud_sync import GitHubCloudSync
+from colab_bridge import ColabLLMBridge
 from groq_bridge import GroqBridge
 from lmstudio_bridge import LMStudioBridge
 from nvidia_bridge import NvidiaBridge
@@ -1997,11 +1998,13 @@ GROQ_BRIDGE = GroqBridge(lambda: LOCAL_STORE, save_local_store, log_fn=LMS_BRIDG
 OPENROUTER_BRIDGE = OpenRouterBridge(lambda: LOCAL_STORE, save_local_store, log_fn=LMS_BRIDGE._log)
 NVIDIA_BRIDGE = NvidiaBridge(lambda: LOCAL_STORE, save_local_store, log_fn=LMS_BRIDGE._log)
 ONEAI_BRIDGE = OneAIBridge(lambda: LOCAL_STORE, save_local_store, log_fn=LMS_BRIDGE._log)
+COLAB_BRIDGE = ColabLLMBridge(lambda: LOCAL_STORE, save_local_store, log_fn=LMS_BRIDGE._log)
 LMS_BRIDGE.horde = HORDE_BRIDGE
 LMS_BRIDGE.groq = GROQ_BRIDGE
 LMS_BRIDGE.openrouter = OPENROUTER_BRIDGE
 LMS_BRIDGE.nvidia = NVIDIA_BRIDGE
 LMS_BRIDGE.oneai = ONEAI_BRIDGE
+LMS_BRIDGE.colab = COLAB_BRIDGE
 CLOUD_SYNC.attach_logger(LMS_BRIDGE._log)
 
 
@@ -2903,8 +2906,8 @@ RUNTIME_SHIM = rb"""<meta name="apple-mobile-web-app-capable" content="yes">
   }
 })();
 </script>
-<link rel="stylesheet" href="/meirchat/lmstudio-ui.css?v=31">
-<script defer src="/meirchat/lmstudio-ui.js?v=31"></script>"""
+<link rel="stylesheet" href="/meirchat/lmstudio-ui.css?v=32">
+<script defer src="/meirchat/lmstudio-ui.js?v=32"></script>"""
 
 
 def run_typesense_search(search_req):
@@ -3567,7 +3570,52 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
             self._send_json({"error": "Unknown AI Horde endpoint"}, 404)
             return True
 
-        # Unified AI Engine Management API (AI Horde · Console Groq · OpenRouter · NVIDIA · One AI; LM Studio removed)
+        # Google Colab / Custom OpenAI-compatible Tunnel LLM Management
+        if p.startswith("/__local_colab"):
+            cp = p[len("/__local_colab"):] or "/"
+            if cp == "/status":
+                self._send_json(COLAB_BRIDGE.get_status(force_refresh=False))
+                return True
+            if cp == "/models/refresh":
+                self._send_json(COLAB_BRIDGE.get_status(force_refresh=True))
+                return True
+            if cp == "/settings":
+                if method in ("POST", "PUT", "PATCH"):
+                    body = self._read_json(raw_body)
+                    saved = COLAB_BRIDGE.update_settings(body)
+                    act_res = None
+                    if body.get("activate_provider"):
+                        act_res = LMS_BRIDGE.activate_provider("colab")
+                    self._send_json({
+                        "ok": True,
+                        "settings": saved,
+                        "activation": act_res,
+                        "status": COLAB_BRIDGE.get_status(force_refresh=bool(saved.get("base_url"))),
+                    })
+                    return True
+                self._send_json(COLAB_BRIDGE.get_settings())
+                return True
+            if cp == "/test" and method == "POST":
+                self._send_json(COLAB_BRIDGE.test_connection())
+                return True
+            if cp == "/notebook":
+                nb_path = os.path.join(BASE_DIR, "Meirchat_Colab_LLM.ipynb")
+                if os.path.isfile(nb_path):
+                    with open(nb_path, "rb") as nf:
+                        nb_bytes = nf.read()
+                    self.send_response(200)
+                    self.send_header("Content-Type", "application/x-ipynb+json; charset=utf-8")
+                    self.send_header("Content-Disposition", 'attachment; filename="Meirchat_Colab_LLM.ipynb"')
+                    self.send_header("Content-Length", str(len(nb_bytes)))
+                    self.end_headers()
+                    self.wfile.write(nb_bytes)
+                    return True
+                self._send_json({"error": "Colab notebook dosyasi bulunamadi."}, 404)
+                return True
+            self._send_json({"error": "Unknown Colab LLM endpoint"}, 404)
+            return True
+
+        # Unified AI Engine Management API (AI Horde · Console Groq · OpenRouter · NVIDIA · One AI · Colab LLM)
         if p.startswith("/__local_lms"):
             lms_path = p[len("/__local_lms"):] or "/"
             if lms_path == "/provider" and method == "POST":
@@ -3618,7 +3666,7 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 # Preserve existing non-empty API keys if imported backup has blank keys
                 old_keys = {
                     kb: str((LOCAL_STORE.get(kb) or {}).get("api_key") or "").strip()
-                    for kb in ("groq_settings", "openrouter_settings", "aihorde_settings", "nvidia_settings", "oneai_settings")
+                    for kb in ("groq_settings", "openrouter_settings", "aihorde_settings", "nvidia_settings", "oneai_settings", "colab_settings")
                 }
                 LOCAL_STORE.clear()
                 LOCAL_STORE.update(body)
@@ -3637,7 +3685,7 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
             if lms_path == "/models/refresh":
                 body = self._read_json(raw_body) if method in ("POST", "PUT", "PATCH") else {}
                 target = str((body or {}).get("target") or "").strip().lower()
-                if target in ("aihorde", "groq", "openrouter", "nvidia", "oneai"):
+                if target in ("aihorde", "groq", "openrouter", "nvidia", "oneai", "colab"):
                     st_out = LMS_BRIDGE.get_models_and_status(force_refresh=False, refresh_target=target)
                 else:
                     st_out = LMS_BRIDGE.get_models_and_status(force_refresh=True)

@@ -349,12 +349,15 @@ class LMStudioBridge:
         self.openrouter = None
         self.nvidia = None
         self.oneai = None
+        self.colab = None
         self.lms_exe = None
-        self._log("Meirchat AI Motoru baslatildi (AI Horde · Console Groq · OpenRouter · NVIDIA · One AI)")
+        self._log("Meirchat AI Motoru baslatildi (AI Horde · Console Groq · OpenRouter · NVIDIA · One AI · Colab LLM)")
 
     def get_active_provider(self) -> str:
         store = self._get_store()
         prov = str(store.get("ai_provider") or "").lower()
+        if prov == "colab" and self.colab is not None:
+            return "colab"
         if prov == "oneai" and self.oneai is not None:
             return "oneai"
         if prov == "nvidia" and self.nvidia is not None:
@@ -379,9 +382,11 @@ class LMStudioBridge:
         return False
 
     def activate_provider(self, provider: str, auto_start_lms: bool = False) -> dict:
-        """Strictly activate ONE free cloud API provider among ('aihorde', 'groq', 'openrouter', 'nvidia', 'oneai') and stop the others."""
+        """Strictly activate ONE provider among ('aihorde', 'groq', 'openrouter', 'nvidia', 'oneai', 'colab') and stop the others."""
         raw = str(provider or "").strip().lower()
-        if raw in ("oneai", "one_ai", "one-ai", "oneaiapikey", "1ai"):
+        if raw in ("colab", "colab_llm", "colab-llm", "custom", "tunnel", "kobold", "koboldcpp", "ollama"):
+            prov = "colab" if self.colab is not None else "nvidia"
+        elif raw in ("oneai", "one_ai", "one-ai", "oneaiapikey", "1ai"):
             prov = "oneai" if self.oneai is not None else "openrouter"
         elif raw in ("nvidia", "nvidia_nim", "nvidia-nim", "nim", "nv"):
             prov = "nvidia" if self.nvidia is not None else "openrouter"
@@ -414,10 +419,15 @@ class LMStudioBridge:
             stopped_names.append("NVIDIA")
         if prov != "oneai":
             stopped_names.append("One AI")
+        if prov != "colab":
+            stopped_names.append("Colab LLM")
 
         # Warm the newly activated provider's model catalog if empty
         try:
-            if prov == "oneai" and self.oneai is not None:
+            if prov == "colab" and self.colab is not None:
+                if (self.colab.get_settings().get("base_url") or "").strip():
+                    self.colab.fetch_models(force=True)
+            elif prov == "oneai" and self.oneai is not None:
                 st_oa = self.oneai.get_status(force_refresh=False, cached_only=True)
                 if not st_oa.get("models"):
                     self.oneai.get_status(force_refresh=True)
@@ -446,6 +456,7 @@ class LMStudioBridge:
             "openrouter": "OpenRouter",
             "nvidia": "NVIDIA",
             "oneai": "One AI",
+            "colab": "Colab LLM",
         }
         msg = f"{labels[prov]} etkinlestirildi. Diger motorlar durduruldu ({', '.join(stopped_names)})."
         self._log(msg)
@@ -484,7 +495,10 @@ class LMStudioBridge:
                     store["ai_provider"] = active
                     self._save_store()
                 self._log(f"Baslangic motoru kontrol ediliyor: {active}")
-                if active == "oneai" and self.oneai is not None:
+                if active == "colab" and self.colab is not None:
+                    if (self.colab.get_settings().get("base_url") or "").strip():
+                        self.colab.get_status(force_refresh=True)
+                elif active == "oneai" and self.oneai is not None:
                     self.oneai.get_status(force_refresh=True)
                 elif active == "nvidia" and self.nvidia is not None:
                     self.nvidia.get_status(force_refresh=True)
@@ -667,6 +681,7 @@ class LMStudioBridge:
                 ("openrouter_settings", 1048576),
                 ("nvidia_settings", 262144),
                 ("oneai_settings", 262144),
+                ("colab_settings", 262144),
             ):
                 if isinstance(store.get(kb), dict):
                     if "max_tokens" in patch:
@@ -836,6 +851,15 @@ class LMStudioBridge:
             except Exception as exc:
                 oneai_status = {"connected": False, "error": str(exc), "models": [], "settings": self.oneai.get_settings()}
 
+        colab_status = None
+        if self.colab is not None:
+            try:
+                cb_force = bool(force_refresh or refresh_target == "colab")
+                cb_cached_only = (active_prov != "colab") and not cb_force
+                colab_status = self.colab.get_status(force_refresh=cb_force, cached_only=cb_cached_only)
+            except Exception as exc:
+                colab_status = {"connected": False, "error": str(exc), "models": [], "settings": self.colab.get_settings()}
+
         provider_states = {
             "aihorde": {
                 "active": active_prov == "aihorde",
@@ -862,6 +886,11 @@ class LMStudioBridge:
                 "running": active_prov == "oneai",
                 "label": "Calisiyor" if active_prov == "oneai" else "Durduruldu",
             },
+            "colab": {
+                "active": active_prov == "colab",
+                "running": active_prov == "colab",
+                "label": "Calisiyor" if active_prov == "colab" else "Durduruldu",
+            },
         }
 
         return {
@@ -874,6 +903,7 @@ class LMStudioBridge:
             "openrouter": openrouter_status,
             "nvidia": nvidia_status,
             "oneai": oneai_status,
+            "colab": colab_status,
             "last_error": last_err,
             "logs": logs_copy,
         }
@@ -908,8 +938,10 @@ class LMStudioBridge:
             prov = "nvidia"
         elif prov in ("one_ai", "oneaiapikey"):
             prov = "oneai"
+        elif prov in ("colab_llm", "custom", "tunnel", "koboldcpp"):
+            prov = "colab"
         mid = str(model_id or "").strip()
-        if prov not in ("aihorde", "groq", "openrouter", "nvidia", "oneai") or not mid:
+        if prov not in ("aihorde", "groq", "openrouter", "nvidia", "oneai", "colab") or not mid:
             return {"ok": False, "error": "Gecersiz saglayici veya model ID."}
         store = self._get_store()
         favs = self.get_favorite_models()
@@ -943,13 +975,20 @@ class LMStudioBridge:
         """Build SpicyChat/Meirchat APP_SETTINGS.inferenceModels ONLY from the currently active cloud provider."""
         status = self.get_models_and_status(force_refresh=False)
         active_prov = status.get("active_provider") or "openrouter"
+        colab_st = status.get("colab") or {}
         oneai_st = status.get("oneai") or {}
         nvidia_st = status.get("nvidia") or {}
         openrouter_st = status.get("openrouter") or {}
         groq_st = status.get("groq") or {}
         horde_st = status.get("horde") or {}
 
-        if active_prov == "oneai" and oneai_st:
+        if active_prov == "colab" and colab_st:
+            cb_sel = colab_st.get("selected_model") or "Colab GPU"
+            def_name = f"Colab LLM ({cb_sel[:34]})"
+            def_desc = f"Aktif Colab GPU modeli kullanilir ({cb_sel})."
+            def_tag = "Colab"
+            def_ctx = int((colab_st.get("settings") or {}).get("max_context_length") or 32768)
+        elif active_prov == "oneai" and oneai_st:
             oa_sel = oneai_st.get("selected_model") or "qwen4-35b-abliterated:free"
             def_name = f"One AI ({oa_sel[:34]})"
             def_desc = f"Aktif One AI modeli kullanilir ({oa_sel})."
@@ -997,6 +1036,30 @@ class LMStudioBridge:
 
         # Mutual exclusion: expose ONLY the active provider's models in the chat selector
         fav_set = {m.lower() for m in ((status.get("favorite_models") or {}).get(active_prov) or [])}
+
+        if active_prov == "colab" and colab_st and isinstance(colab_st.get("models"), list):
+            chat_cb = list(colab_st["models"])
+            chat_cb.sort(key=lambda m: (0 if str(m.get("id") or "").lower() in fav_set else 1))
+            for idx_c, cm in enumerate(chat_cb):
+                cid = cm.get("id") or ""
+                if not cid:
+                    continue
+                is_fav = cid.lower() in fav_set
+                c_ctx = int(cm.get("context_window") or 32768)
+                tag_c = "Favori" if is_fav else ("Uncensored" if cm.get("uncensored") else "Colab")
+                out.append({
+                    "id": f"colab::{cid}",
+                    "name": ("★ " if is_fav else "") + (cm.get("name") or cid),
+                    "description": f"Colab GPU · {_fmt_ctx(c_ctx)} ctx" + (" · Vision" if cm.get("vision") else ""),
+                    "tag": tag_c,
+                    "level": "free",
+                    "highlight": True,
+                    "isDefault": False,
+                    "isEnabled": True,
+                    "tokens": str(min(c_ctx, 32768)),
+                    "contextLength": c_ctx,
+                })
+            return out
 
         if active_prov == "oneai" and oneai_st and isinstance(oneai_st.get("models"), list):
             chat_oa = [m for m in oneai_st["models"] if m.get("is_chat") and m.get("is_free")]
@@ -2098,7 +2161,9 @@ class LMStudioBridge:
         )
         active = self.get_active_provider()
         order = []
-        if active == "oneai":
+        if active == "colab":
+            order = ["colab", "nvidia", "groq", "openrouter", "oneai"]
+        elif active == "oneai":
             order = ["oneai", "nvidia", "groq", "openrouter"]
         elif active == "nvidia":
             order = ["nvidia", "oneai", "groq", "openrouter"]
@@ -2112,7 +2177,11 @@ class LMStudioBridge:
 
         for prov in order:
             try:
-                if prov == "oneai" and self.oneai is not None and (self.oneai.get_settings().get("api_key") or "").strip():
+                if prov == "colab" and self.colab is not None and (self.colab.get_settings().get("base_url") or "").strip():
+                    ok_v, desc = self.colab.describe_image(data_url, prompt, max_tokens=380)
+                    if ok_v and desc:
+                        return desc.strip()[:900]
+                elif prov == "oneai" and self.oneai is not None and (self.oneai.get_settings().get("api_key") or "").strip():
                     ok_v, desc = self.oneai.describe_image(data_url, prompt, max_tokens=380)
                     if ok_v and desc:
                         return desc.strip()[:900]
@@ -2317,6 +2386,19 @@ class LMStudioBridge:
     def _complete_utility_llm(self, sys_p: str, usr_p: str, max_tokens: int = 280, temperature: float = 0.25, allow_horde: bool = False):
         """Run a lightweight internal completion (memory extraction / summary) STRICTLY on the active provider."""
         active_prov = self.get_active_provider()
+        if active_prov == "colab" and self.colab is not None:
+            res = self.colab.complete_messages(
+                messages=[
+                    {"role": "system", "content": sys_p},
+                    {"role": "user", "content": usr_p},
+                ],
+                max_tokens=max_tokens,
+                temperature=temperature,
+                hide_thinking=True,
+            )
+            if res.get("ok"):
+                return True, res.get("content") or ""
+            return False, ""
         if active_prov == "oneai" and self.oneai is not None:
             res = self.oneai.complete_messages(
                 messages=[
@@ -2776,6 +2858,8 @@ class LMStudioBridge:
         if not sc or sc in ("all", "*", "tumu", "tümü"):
             return True
         prov = (active_prov or "").strip().lower()
+        if sc in ("colab", "colab_llm", "colab-llm", "custom", "tunnel", "koboldcpp"):
+            return prov == "colab"
         if sc in ("oneai", "one_ai", "one-ai", "oneaiapikey", "1ai"):
             return prov == "oneai"
         if sc in ("nvidia", "nvidia_nim", "nvidia-nim", "nim", "nv"):
@@ -2789,7 +2873,7 @@ class LMStudioBridge:
         if sc in ("lmstudio", "lms", "lm_studio", "local"):
             return prov == "lmstudio"
         mid = (model_id or "").strip().lower()
-        for prefix in ("oneai::", "nvidia::", "openrouter::", "groq::", "horde::"):
+        for prefix in ("colab::", "oneai::", "nvidia::", "openrouter::", "groq::", "horde::"):
             if mid.startswith(prefix):
                 mid = mid[len(prefix):]
         return (sc == mid) or (sc in mid)
@@ -3187,8 +3271,15 @@ class LMStudioBridge:
         req_m = (inference_model or "").strip()
         active_prov = self.get_active_provider()
 
-        # STRICT MUTUAL EXCLUSION: Only the currently active cloud provider may execute inference (LM Studio removed).
-        if active_prov == "oneai" and self.oneai is not None:
+        # STRICT MUTUAL EXCLUSION: Only the currently active provider may execute inference.
+        if active_prov == "colab" and self.colab is not None:
+            cb_settings = self.colab.get_settings()
+            model_id = req_m[len("colab::"):] if req_m.startswith("colab::") else (cb_settings.get("selected_model") or "")
+            model_meta = {
+                "loaded_context_length": int(cb_settings.get("max_context_length") or 32768),
+                "vision": self.colab.is_vision_model(model_id),
+            }
+        elif active_prov == "oneai" and self.oneai is not None:
             oa_settings = self.oneai.get_settings()
             model_id = req_m[len("oneai::"):] if req_m.startswith("oneai::") else oa_settings["selected_model"]
             model_meta = {
@@ -3689,6 +3780,22 @@ class LMStudioBridge:
             ]
 
         def _run_completion(msg_list, use_temp):
+            if active_prov == "colab" and self.colab is not None:
+                cb_res = self.colab.complete_messages(
+                    messages=msg_list,
+                    requested_model=model_id,
+                    max_tokens=max_toks,
+                    temperature=use_temp,
+                    top_p=top_p,
+                    top_k=top_k,
+                    repeat_penalty=rep_pen,
+                    stop_sequences=stop_seqs[:4],
+                    hide_thinking=hide_think,
+                )
+                if not cb_res.get("ok"):
+                    return False, "", {}, cb_res.get("model") or model_id, cb_res.get("error") or "Colab LLM hatasi"
+                return True, cb_res.get("content") or "", (cb_res.get("usage") or {}), cb_res.get("model") or model_id, ""
+
             if active_prov == "oneai" and self.oneai is not None:
                 oa_res = self.oneai.complete_messages(
                     messages=msg_list,
