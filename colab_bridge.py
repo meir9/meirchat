@@ -1,9 +1,13 @@
+import http.client
 import json
 import os
 import re
+import socket
+import ssl
 import threading
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 
 DEFAULT_COLAB_SETTINGS = {
@@ -167,9 +171,66 @@ class ColabLLMBridge:
             h["X-Api-Key"] = key
         return h
 
+    def _doh_resolve_a(self, hostname: str) -> str:
+        """Resolve hostname via Cloudflare 1.1.1.1 DoH when container DNS caches an early NXDOMAIN for fresh trycloudflare.com tunnels."""
+        try:
+            q = urllib.parse.urlencode({"name": hostname, "type": "A"})
+            req = urllib.request.Request(
+                f"https://1.1.1.1/dns-query?{q}",
+                headers={"Accept": "application/dns-json", "User-Agent": "Meirchat/1.0"},
+            )
+            with urllib.request.urlopen(req, timeout=6.0) as resp:
+                obj = json.loads(resp.read().decode("utf-8", errors="replace"))
+            for ans in (obj.get("Answer") or []):
+                if ans.get("type") == 1 and ans.get("data"):
+                    return str(ans["data"]).strip()
+        except Exception:
+            pass
+        return ""
+
+    def _http_json_via_ip(self, url: str, ip: str, method: str, data: bytes, headers: dict, timeout: float):
+        parsed = urllib.parse.urlsplit(url)
+        host = parsed.hostname or ""
+        port = parsed.port or (443 if parsed.scheme == "https" else 80)
+        path = parsed.path or "/"
+        if parsed.query:
+            path += "?" + parsed.query
+        req_headers = dict(headers)
+        req_headers["Host"] = parsed.netloc
+        conn = None
+        try:
+            if parsed.scheme == "https":
+                ctx = ssl.create_default_context()
+                raw_sock = socket.create_connection((ip, port), timeout=timeout)
+                tls_sock = ctx.wrap_socket(raw_sock, server_hostname=host)
+                conn = http.client.HTTPSConnection(host, port=port, timeout=timeout, context=ctx)
+                conn.sock = tls_sock
+            else:
+                conn = http.client.HTTPConnection(ip, port=port, timeout=timeout)
+            conn.request(method, path, body=data, headers=req_headers)
+            resp = conn.getresponse()
+            raw = resp.read().decode("utf-8", errors="replace")
+            status = resp.status
+            if 200 <= status < 300:
+                return True, json.loads(raw) if raw.strip() else {}, status
+            try:
+                err_obj = json.loads(raw)
+            except Exception:
+                err_obj = {"error": {"message": raw[:300]}}
+            return False, err_obj, status
+        except Exception as exc:
+            return False, {"error": {"message": str(exc)}}, 0
+        finally:
+            if conn is not None:
+                try:
+                    conn.close()
+                except Exception:
+                    pass
+
     def _http_json(self, url: str, method: str = "GET", payload: dict = None, timeout: float = 25.0, api_key: str = None):
         data = json.dumps(payload, ensure_ascii=False).encode("utf-8") if payload is not None else None
-        req = urllib.request.Request(url, data=data, headers=self._headers(api_key), method=method)
+        headers = self._headers(api_key)
+        req = urllib.request.Request(url, data=data, headers=headers, method=method)
         try:
             with urllib.request.urlopen(req, timeout=timeout) as resp:
                 raw = resp.read().decode("utf-8", errors="replace")
@@ -185,7 +246,15 @@ class ColabLLMBridge:
                 err_obj = {"error": {"message": str(e)}}
             return False, err_obj, e.code
         except Exception as e:
-            return False, {"error": {"message": str(e)}}, 0
+            err_s = str(e)
+            # If container DNS has a stale NXDOMAIN for a freshly created trycloudflare.com tunnel, resolve via 1.1.1.1 DoH!
+            if any(k in err_s.lower() for k in ("name or service not known", "getaddrinfo failed", "nodename nor servname", "temporary failure in name resolution")):
+                host = urllib.parse.urlsplit(url).hostname or ""
+                if host:
+                    ip = self._doh_resolve_a(host)
+                    if ip:
+                        return self._http_json_via_ip(url, ip, method, data, headers, timeout)
+            return False, {"error": {"message": err_s}}, 0
 
     def _extract_error(self, data, code: int) -> str:
         if isinstance(data, dict):
