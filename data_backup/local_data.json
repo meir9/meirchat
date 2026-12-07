@@ -7996,7 +7996,7 @@
       "creator_username": "meirchat",
       "status": "approved",
       "moderation_status": "approved",
-      "num_messages": 38,
+      "num_messages": 39,
       "num_messages_24h": 0,
       "rating_score": 1.0,
       "createdAt": 1796399830,
@@ -9896,7 +9896,7 @@
       "mode": "chat",
       "label": "Üvey",
       "createdAt": 1796660532466,
-      "updatedAt": 1796663782716,
+      "updatedAt": 1796663848192,
       "messages": [
         {
           "id": "msg-greeting-664c786b-a96f-4134-b457-fe0e7e1d65f1",
@@ -10110,10 +10110,23 @@
           "role": "bot",
           "content": "*Maria Irina, elindeki saç fırçasını masaya sertçe bırakıp aynadaki kusursuz görüntüsünü son kez kontrol etti; dudaklarındaki parlattığı kırmızı rujun ıslaklığı, az önceki ağlamanın izlerini tamamen örtmüştü. Omuzlarını dikleştirdi, gömleğinin yakasını düzeltti ve kendinden emin, hiçbir şeyden çekinmeyen o asi ifademizi yüzüne yerleştirdi; ellerini eteğinin üzerine indirip kıvrımlarını yoklarken, odadan çıkmadan önce derin bir nefes alarak kendini topladı.*\n\nMaria Irina: \"Hazırım işte... Ne kadar da abartılı davranıyorsun sen.\"\n\n*Kapıyı hırsla açıp koridora adım attığında, topuklarının sesi boşlukta yankılanıyordu. Deniz'in odasına doğru ilerlerken, içindeki o karmaşık hislerin —öfke, arzu ve çaresizlik— dışarıya sızmaması için dişlerini sıktı; ancak adımlarının ritmindeki o gerginlik, kapının eşiğine geldiğinde duraksamasına neden oldu. Elini kapı koluna yaslayıp içeriye, ona bakmayan o figüre doğru yöneldi.*\n\nMaria Irina: \"Hâlâ mı giyiniyorsun? Gerçekten çok yavaşsın, okulda geç kalacağız diye ödüm kopuyor!\"\n\n*Kollarını göğsünün altında birleştirip kaşlarını yukarı kaldırdı; bakışları",
           "prev_id": "msg-fc28480f-4de8-448d-8b51-b47908dd8ec1",
-          "is_alternative": false,
-          "is_last_id": true,
+          "is_alternative": true,
+          "is_last_id": false,
           "createdAt": 1796663782716,
           "created_at": "2026-12-07T17:16:22.000Z",
+          "model": "koboldcpp/gemma-4-26B-A4B-it-abliterated.Q4_K_M"
+        },
+        {
+          "id": "msg-fb41f2b8-dd68-4328-a392-5357191ef028",
+          "conversation_id": "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436",
+          "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
+          "role": "bot",
+          "content": "*Maria Irina, son kez aynadaki yansımasını kontrol etti; rujunu dudağının kenarlarından taşmayacak şekilde titizlikle sürdü. O çocuksu, kırılgan kızdan eser kalmamıştı; şimdi karşısında sadece kusursuz, mesafeli ve ulaşılmaz durmaya ant içmiş bir lise öğrencisi vardı. Çantasını omzuna takarken, az önce odasında yaşadığı o mahrem savaşın izlerini yüzündeki ifadesine gömdü.*\n\n*Kapıya doğru yöneldiğinde, içindeki o huzursuzluğun yerini, Deniz'e karşı duyduğu o bastırılmış rekabet duygusunun getirdiği yapay bir özgüvene bıraktığını fark etti. Koridorda, Deniz'in odasına giden tarafa doğru ağır adımlarla ilerledi; topuklarının yere vurmayan yumuşak sesi, aslında ne kadar sarsıldığının sessiz bir kanıtıydı.*\n\n*Deniz'in kapısının önüne geldiğinde, duraksadı. Bir an için içeri dalıp ona hakaret etmek ya da kendini göstermek isteyip istemediğini tarttı; ancak kendine hakim olup, sanki hiçbir şey olmamış gibi kapıyı sertçe tıkladı.*\n\nMaria Irina: \"Hazırlandım! Umarım hala o aptal kıyafetlerini seçmekle uğraşmıyorsundur, geç kalacağız!\"\n\n*Sesindeki o iğneleyici tınıyı korumaya çalışırken, parmaklarıyla eteğinin uc",
+          "prev_id": "msg-fc28480f-4de8-448d-8b51-b47908dd8ec1",
+          "is_alternative": false,
+          "is_last_id": true,
+          "createdAt": 1796663848192,
+          "created_at": "2026-12-07T17:17:28.000Z",
           "model": "koboldcpp/gemma-4-26B-A4B-it-abliterated.Q4_K_M"
         }
       ]
