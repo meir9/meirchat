@@ -18234,5 +18234,10 @@
     "max_context_length": 16384,
     "max_tokens": 640,
     "timeout_seconds": 60
+  },
+  "favorite_models": {
+    "aihorde": [
+      "koboldcpp/G4-MeroMero-26B-A4B-it-uncensored-heretic"
+    ]
   }
 }
