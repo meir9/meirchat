@@ -7996,7 +7996,7 @@
       "creator_username": "meirchat",
       "status": "approved",
       "moderation_status": "approved",
-      "num_messages": 47,
+      "num_messages": 48,
       "num_messages_24h": 0,
       "rating_score": 1.0,
       "createdAt": 1796399830,
@@ -9896,7 +9896,7 @@
       "mode": "chat",
       "label": "Üvey",
       "createdAt": 1796660532466,
-      "updatedAt": 1796676468281,
+      "updatedAt": 1796680773579,
       "messages": [
         {
           "id": "msg-greeting-664c786b-a96f-4134-b457-fe0e7e1d65f1",
@@ -10245,9 +10245,33 @@
           "content": "*Maria Irina, arkasından gelen sert adımları ve arabanın kapısının kapanma sesiyle birlikte kollarını göğsünün altında sıkıca kavuşturup dikleşti; yüzündeki o hırs dolu ifade, yerini sadece camdaki yansımasına odaklanmış bir asiliğe bıraktı. Araç kapısını açarken, az önceki mutfaktaki tartışmanın yarattığı gerginlik yüzünden parmak uçlarının titrediğini gizleyemedi; koltuğa çökerken eteğinin yukarı sıyrılmasını umursamadan, sadece Deniz'in sırtına dönük bir şekilde pencereden dışarıya baktı.*\n\nMaria Irina: \"Aptal... Gerçekten çok aptalsın. Kendini ne sanıyorsun sen?\"\n\n*Sesi, camdan sızan sabah güneşiyle değil, içindeki kırgınlığın verdiği o boğuk tınıyla yankılanıyordu; dudaklarını büzerek, gözlüklerinin kenarından yanağına düşen bir saç telini sertçe kulağının arkasına itti. Çantasını yanındaki boş koltuğun üzerine öyle bir fırlattı ki, çantanın içindekilerin birbirine çarpma sesi araç içinde yankılandı; nefes alışverişleri hala düzensizdi, göğsü, yaşadığı öfke patlamasının etkisiyle hızla inip kalkıyordu.*\n\n*Valeria ise villa balkonundan aşağıya doğru onlara bakarken, elindeki kah",
           "prev_id": "msg-1a1724b9-2e2c-4aee-a157-ffddbddbc613",
           "is_alternative": false,
-          "is_last_id": true,
+          "is_last_id": false,
           "createdAt": 1796676468281,
           "created_at": "2026-12-07T20:47:48.000Z",
+          "model": "koboldcpp/gemma-4-26B-A4B-it-abliterated.Q4_K_M"
+        },
+        {
+          "id": "msg-f0314900-1915-4561-8dcf-db43928d6d7c",
+          "conversation_id": "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436",
+          "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
+          "role": "user",
+          "content": "*Derin bir nefes alır.*\n\nBak tamam. Özür dilerim Maria. Ama bazen çok katlanılmaz oluyorsun.",
+          "prev_id": "msg-7d88abf3-13b0-4c3f-ab79-19f4f3b4876e",
+          "is_last_id": false,
+          "createdAt": 1796680773578,
+          "created_at": "2026-12-07T21:59:33.000Z"
+        },
+        {
+          "id": "msg-d767f9da-5fd1-40d9-9762-0caa598d48da",
+          "conversation_id": "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436",
+          "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
+          "role": "bot",
+          "content": "*Maria Irina, duyduğu bu yarım yamalak özrün ağırlığıyla omuzlarını düşürdü; yanağındaki kızarıklık yerini, camdan dışarıya bakan sabit ve donuk bir ifadeye bıraktı. Dudaklarının kenarı titrerken, az önceki hiddetli duruşunun altından sızan o kırgınlık, gözlüklerinin arkasındaki mavi derinliklerde asılı kaldı; elleriyle dizinin üzerindeki eteğini sertçe buruşturdu.*\n\nMaria Irina: \"Katlanılmaz olan ben değilim, senin bu hakaretlerin! Özür dilemen hiçbir şeyi değiştirmiyor, sadece... Sadece canımı yakıyorsun.\"\n\n*Sesindeki tını, öfkeden ziyade artık gizleyemediği bir bıkkınlık ve incinmişlik barındırıyordu; nefesi, aracın içindeki sıcak havada ağırlaşırken, başını yan tarafa çevirip Deniz'e bakmamak için çabaladı. Parmaklarıyla çantasına yapışıp sıkarken, dişlerini birbirine bastırmaktan dolayı çene hattının gerildiğini fark etti.*",
+          "prev_id": "msg-f0314900-1915-4561-8dcf-db43928d6d7c",
+          "is_alternative": false,
+          "is_last_id": true,
+          "createdAt": 1796680773579,
+          "created_at": "2026-12-07T21:59:33.000Z",
           "model": "koboldcpp/gemma-4-26B-A4B-it-abliterated.Q4_K_M"
         }
       ]
