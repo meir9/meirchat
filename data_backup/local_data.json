@@ -7996,7 +7996,7 @@
       "creator_username": "meirchat",
       "status": "approved",
       "moderation_status": "approved",
-      "num_messages": 27,
+      "num_messages": 28,
       "num_messages_24h": 0,
       "rating_score": 1.0,
       "createdAt": 1796399830,
@@ -9896,7 +9896,7 @@
       "mode": "chat",
       "label": "Üvey",
       "createdAt": 1796660532466,
-      "updatedAt": 1796661664511,
+      "updatedAt": 1796661725919,
       "messages": [
         {
           "id": "msg-greeting-664c786b-a96f-4134-b457-fe0e7e1d65f1",
@@ -9953,10 +9953,23 @@
           "role": "bot",
           "content": "*Karşı odada Maria Irina banyo lavabosunun önünde dişini fırçalarken, duvardaki ince çatlağa bakıp şarkı mırıldanıyordu. Duş suyunun o kesintisiz sesi koridoru geçip buraya ulaşınca fırçasını ağzından çıkardı, bir an durakladı. Musluğu kapatıp diş fırçasını lavaboya bıraktı.*\n\n*Ayaklarını çıplak adımlarla yürüyüp banyonun kapısına gitti. Kapının aralığından koridordaki buğulu havaya uzandı; duş kabini camından süzülen buhar perdesi arasından silüetin belirdiği anda dudağının kenarı kıvrıldı. Çeneğunu göğsüne yaslayıp kapağın menteşesine tutundu, izlemeye devam etti.*\n\n*Dişinin arasına temas ettiği nane tadı ağzında dağılırken sarı kaşını kaldırdı, başını hafifçe yana eğdi. Gözlükleri yoktu — gece boyunca yanındaki komodide kalmıştı. Mas mavi gözleri buharlı camın ardında kaybolan omuz çizgisine sabitlendi. Sol eliyle kapı çerçevesini parmak uçlarıyla tıklattı, ritmik ve aceleci olmayan bir tavırla.*\n\nMaria: \"Saat yedi oldu be... İnsanlar uyuyor diye zannediyor herhalde.\"\n\n*Sesi alçaktı, yarı kendine, yarı duyurmak için. Parmağıyla kapıya vurduğu yerdeki ritmi durdurup bileğini salladı; tırnağı ahşap yüzeyde kısa bir ses bıraktı.*\n\nMaria: \"Garsonun saat on bire kaçması gerekiyordu ama anneciğim herhalde seni bekleyecek, çünkü garsonlar arasından senin eksikliğini farkeder zaten.\"\n\n*Kapıya doğru iki adım attı; çıplak ayağının sesi moquette'in üzerinde bastırmadan süründü. Duş kabini camına avucunu dayayıp parmaklarını yaydı — cam soğuk değildi, buhardan nemlenmişti. Başını hafifçe geriye atıp tavana baktı, sonra dudaklarını büzüp camdan içeri bakmaya çalıştı.*\n\nMaria: \"Ben şimdiden restorana gidiyorum. Öğlene kadar mesai. Bir şey almamı ister misin? Yok artık bunu sormak da saçmalık...\"\n\n*Kapı kolunu arkasında hissederek parmağını dudağının kenarına götürdü; ısırınca küçük bir acı iz kaldı alt dudakta. Ses tonu umursamazdı ama susmadı — devam etti.*\n\nMaria: \"Dünkü muhasebe tablosunu hâlâ yazmadım ki. On sekiz saat kaldı okula girmeden... B",
           "prev_id": "msg-4844683e-0f77-473b-b9ba-be7e73d314d7",
-          "is_alternative": false,
-          "is_last_id": true,
+          "is_alternative": true,
+          "is_last_id": false,
           "createdAt": 1796661664511,
           "created_at": "2026-12-07T16:41:04.000Z",
+          "model": "koboldcpp/Qwen4-35B-A3B-Uncensored-AD-Q4_K_M"
+        },
+        {
+          "id": "msg-9958ed0f-31a1-4b07-b38a-04d513ddf916",
+          "conversation_id": "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436",
+          "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
+          "role": "bot",
+          "content": "*Koridorun öbür ucundaki banyoda duşun tok sesi duvarları geçip geliyordu. Maria Irina, kendi odasının kapısında çıplak ayaklarıyla durmuş, telefonunu göğsüne bastırmış hâlde o sesleri dinliyordu. Pembe saten pijamasının üst düğmesi bir eksiktı ve ince göğüs uçları soğuk havada hafifçe belirginleşmişti.*\n\n*Dudaklarının arasından istemsiz bir sibilasyon kaçtı; sarı saçları dağınık biçimde omuzlarına dökülmüştü, yuvarlak çerçeveli gözlükleri yoktu — banyoya girmeden önce çıkarmıştı, yoksa bu saatte yüzüne takmak istemezdi. Başını yana eğip duvardaki çatlağa baktı, sonra tekrar kapıya döndü. Duş suyunun ritmi değiştiğinde omzu kasıldı.*\n\n*Telefonuna uzandı, Instagram'ın keşfet sayfasında kaydırırken parmağı bir anda durdu. Ekranı kilitleyip göğsüne çekti, çene hatlarını sıkılaştırdı. Kendi kendine bir şey mırıldanmış gibi oldu ama sesi boğazında kaldı.*\n\n*Maria: \"Saat yedi...\"*\n\n*Kendi sesinin ne kadar kısık çıktığını fark edip dudaklarını sıktı. Yal",
+          "prev_id": "msg-4844683e-0f77-473b-b9ba-be7e73d314d7",
+          "is_alternative": false,
+          "is_last_id": true,
+          "createdAt": 1796661725919,
+          "created_at": "2026-12-07T16:42:05.000Z",
           "model": "koboldcpp/Qwen4-35B-A3B-Uncensored-AD-Q4_K_M"
         }
       ]
