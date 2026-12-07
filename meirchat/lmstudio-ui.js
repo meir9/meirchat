@@ -82,11 +82,10 @@
       defaultModel: "nvidia/nemotron-3.5-super-vl-120b-a12b",
       keyLabel: "NVIDIA API Anahtar\u0131 (build.nvidia.com)",
       keyPlaceholder: "nvapi-...",
-      searchPlaceholder: "NVIDIA modellerinde ara (nemotron, ultra, lightning, vision)...",
+      searchPlaceholder: "NVIDIA \u00fccretsiz modellerinde ara (nemotron, mistral, kimi, minimax, step, laguna, inkling, ising, glm)...",
       hasFallback: true,
       fallbackLabel: "Model me\u015fgul veya yan\u0131ts\u0131zsa otomatik h\u0131zl\u0131 Nemotron yede\u011fine ge\u00e7",
-      hasOtherToggle: true,
-      otherLabel: "Embed & Guard"
+      hasOtherToggle: false
     },
     {
       id: "oneai",
@@ -637,6 +636,9 @@
     if (m.uncensored) tags.push("<span class=\"mc-lms-tag oneai\">Sans\u00fcrs\u00fcz</span>");
     if (cfg.id === "openrouter" || cfg.id === "oneai") {
       if (m.is_free) tags.push("<span class=\"mc-lms-tag green\">\u00dccretsiz</span>");
+    } else if (cfg.id === "nvidia") {
+      tags.push("<span class=\"mc-lms-tag green\">\u00dccretsiz</span>");
+      if (m.recommended) tags.push("<span class=\"mc-lms-tag nvidia\">\u00d6nerilen</span>");
     } else if (m.recommended) {
       tags.push("<span class=\"mc-lms-tag green\">\u00d6nerilen</span>");
     }

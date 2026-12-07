@@ -25,7 +25,7 @@
 
 ## 3. Architecture & Key Files
 - **`server.py`**:
-  - Serves the SPA, `meirchat/` assets, user `uploads/`, self-unregistering `/sw.js`, Meirchat `/manifest.json`, and injects `RUNTIME_SHIM` (currently loading `lmstudio-ui.css?v=28` and `lmstudio-ui.js?v=28`).
+  - Serves the SPA, `meirchat/` assets, user `uploads/`, self-unregistering `/sw.js`, Meirchat `/manifest.json`, and injects `RUNTIME_SHIM` (currently loading `lmstudio-ui.css?v=29` and `lmstudio-ui.js?v=29`).
   - Emulates SpicyChat endpoints under `/__local_api/...` (characters, conversations, messages, personas, lorebooks, rulebooks, memories, chat image uploads).
   - Exposes management endpoints: `/__local_lms/*` (status, settings, RP defaults reset, backup export/import/sync), plus per-provider endpoints `/__local_horde/*`, `/__local_groq/*`, `/__local_openrouter/*`, `/__local_nvidia/*`, `/__local_oneai/*`.
   - Optional 30-day cookie password gate when `MEIRCHAT_PASSWORD` is set.
@@ -53,7 +53,7 @@
 ---
 
 ## 4. Current Status (Latest Baseline)
-- **Asset Version:** `?v=28`
+- **Asset Version:** `?v=29`
 - **Completed & Deployed on `main`:**
   1. All 6 AI providers live & verified (RP + Vision).
   2. Unified 3-tab Connection & Generation Settings hub hooked into SpicyChat menus.

@@ -166,6 +166,8 @@ def _fmt_ctx(ctx) -> str:
         c = int(ctx or 0)
         if c <= 0:
             return ""
+        if c >= 1000000:
+            return f"{round(c / 1000000)}M"
         if c >= 1000:
             return f"{c // 1024 if c % 1024 == 0 else round(c / 1000)}K"
         return str(c)
@@ -964,10 +966,10 @@ class LMStudioBridge:
                 out.append({
                     "id": f"nvidia::{nid}",
                     "name": nm.get("name") or nid,
-                    "description": f"NVIDIA NIM · {nm.get('owned_by') or 'NVIDIA'} · {_fmt_ctx(n_ctx)} ctx" + (" · Vision" if nm.get("vision") else ""),
+                    "description": f"NVIDIA NIM · Ucretsiz · {nm.get('owned_by') or 'NVIDIA'} · {_fmt_ctx(n_ctx)} ctx" + (" · Vision" if nm.get("vision") else ""),
                     "tag": tag_n,
                     "level": "free",
-                    "highlight": bool(nm.get("recommended") or idx_n < 6),
+                    "highlight": bool(nm.get("recommended") or idx_n < 8),
                     "isDefault": False,
                     "isEnabled": True,
                     "tokens": str(min(n_ctx, 32768)),

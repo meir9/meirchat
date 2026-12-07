@@ -12,9 +12,11 @@ DEFAULT_NVIDIA_SETTINGS = {
     "selected_model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
     "auto_fallback": True,
     "fallback_models": [
+        "nvidia/nemotron-3.5-super-vl-120b-a12b",
         "nvidia/nemotron-3-ultra-550b-a55b",
         "nvidia/nemotron-3.5-lightning-30b-a3b",
         "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
+        "poolside/laguna-xs-2.1",
         "nvidia/nemotron-3.5-bolt-e4b",
     ],
     "max_context_length": 32768,
@@ -22,7 +24,7 @@ DEFAULT_NVIDIA_SETTINGS = {
     "timeout_seconds": 60,
 }
 
-# Verified fast, live chat models prioritized at the top of the NVIDIA selector
+# All verified live free text-to-text chat models prioritized by speed & reliability
 VERIFIED_NVIDIA_CHAT_MODELS = (
     "nvidia/nemotron-3.5-super-vl-120b-a12b",
     "nvidia/nemotron-3-ultra-550b-a55b",
@@ -30,29 +32,80 @@ VERIFIED_NVIDIA_CHAT_MODELS = (
     "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
     "nvidia/nemotron-3.5-bolt-e4b",
     "poolside/laguna-xs-2.1",
+    "nvidia/ising-calibration-1.5-31b",
     "thinkingmachines/inkling-2-small",
+    "minimaxai/minimax-m3.1-flash",
     "stepfun-ai/step-5-preview",
+    "mistralai/mistral-large-4-1t-a52b",
+    "moonshotai/kimi-k3.1-pro",
+    "z-ai/glm-5.3-flash",
 )
+
+# Official build.nvidia.com catalog specs for known live free text-to-text models
+# (vision, context_window, recommended, forced_reasoning)
+NVIDIA_MODEL_SPECS = {
+    "nvidia/nemotron-3.5-super-vl-120b-a12b": (True, 1048576, True, False),
+    "nvidia/nemotron-3-ultra-550b-a55b": (False, 1048576, True, False),
+    "nvidia/nemotron-3.5-lightning-30b-a3b": (False, 1048576, True, False),
+    "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning": (True, 262144, True, False),
+    "nvidia/nemotron-3.5-bolt-e4b": (False, 65536, True, False),
+    "poolside/laguna-xs-2.1": (False, 262144, True, False),
+    "nvidia/ising-calibration-1.5-31b": (True, 262144, True, False),
+    "thinkingmachines/inkling-2-small": (True, 1048576, True, True),
+    "minimaxai/minimax-m3.1-flash": (True, 1048576, True, False),
+    "stepfun-ai/step-5-preview": (True, 1048576, True, True),
+    "mistralai/mistral-large-4-1t-a52b": (True, 1048576, False, True),
+    "moonshotai/kimi-k3.1-pro": (True, 1048576, False, True),
+    "z-ai/glm-5.3-flash": (True, 1048576, False, True),
+}
+
+# Models still echoed by /v1/models whose NVCF functions are retired (HTTP 404 Not Found for account)
+RETIRED_NVIDIA_MODELS = {
+    "google/gemma-3-12b-it",
+    "google/gemma-3-4b-it",
+}
+
+
+def _is_forced_reasoning_model(model_id: str) -> bool:
+    ml = (model_id or "").strip().lower()
+    spec = NVIDIA_MODEL_SPECS.get(ml)
+    if spec is not None:
+        return bool(spec[3])
+    return any(k in ml for k in ("step-5", "mistral-large-4", "kimi-k3", "inkling-2", "glm-5", "deepseek-r1"))
 
 
 def _classify_nvidia_model(model_id: str) -> tuple:
-    """Return (category, is_chat, vision, est_ctx) for an NVIDIA NIM /v1/models entry."""
+    """Return (category, is_chat, vision, est_ctx, recommended) for an NVIDIA NIM /v1/models entry."""
     ml = (model_id or "").strip().lower()
+    if ml in RETIRED_NVIDIA_MODELS:
+        return "retired", False, False, 8192, False
     if any(k in ml for k in ("embed", "nvclip", "rerank", "retriever")):
-        return "embed", False, False, 8192
+        return "embed", False, False, 8192, False
     if any(k in ml for k in ("guard", "safety", "pii", "detector", "decider", "moderation", "shield", "topic-control")):
-        return "guard", False, False, 8192
-    if any(k in ml for k in ("translate", "calibration", "starcoder", "whisper", "tts", "asr", "parakeet", "riva-", "cosmos-")):
-        return "other", False, False, 16384
+        return "guard", False, False, 8192, False
+    if any(k in ml for k in (
+        "translate", "starcoder", "whisper", "tts", "asr", "parakeet", "riva-",
+        "cosmos-", "cosmos3-", "parse", "ocr", "flux", "stable-diffusion", "wan2",
+        "evo2", "openfold", "boltz", "diffdock", "rfdiffusion", "protein", "molmim",
+        "genmol", "cuopt", "fourcastnet", "bevformer", "sparsedrive", "streampetr",
+        "trellis", "kumo-", "paligemma", "lipsync", "eyecontact", "relighting",
+        "studiovoice", "body-pose",
+    )):
+        return "other", False, False, 16384, False
+
+    spec = NVIDIA_MODEL_SPECS.get(ml)
+    if spec is not None:
+        vision, est_ctx, recommended, _ = spec
+        return "llm", True, vision, est_ctx, recommended
 
     vision = any(k in ml for k in ("-vl", "/vl", "vlm", "omni", "vision", "gemma-3", "gemma-4", "llama-4"))
-    if any(k in ml for k in ("nemotron-3.5", "nemotron-3-", "mistral-large-4", "kimi-k3", "minimax-m3", "glm-5", "step-5")):
+    if any(k in ml for k in ("nemotron-3.5", "nemotron-3-", "mistral-large-4", "kimi-k3", "minimax-m3", "glm-5", "step-5", "deepseek")):
         est_ctx = 131072
-    elif any(k in ml for k in ("laguna", "inkling", "gemma-3")):
+    elif any(k in ml for k in ("laguna", "inkling", "gemma-3", "gemma-4", "qwen")):
         est_ctx = 65536
     else:
         est_ctx = 32768
-    return "llm", True, vision, est_ctx
+    return "llm", True, vision, est_ctx, False
 
 
 class NvidiaBridge:
@@ -100,6 +153,8 @@ class NvidiaBridge:
         out["base_url"] = str(out.get("base_url") or "https://integrate.api.nvidia.com/v1").rstrip("/")
         out["api_key"] = str(out.get("api_key") or "").strip() or str(os.environ.get("NVIDIA_API_KEY") or "").strip()
         out["selected_model"] = str(out.get("selected_model") or "nvidia/nemotron-3.5-super-vl-120b-a12b").strip()
+        if out["selected_model"].lower() in RETIRED_NVIDIA_MODELS:
+            out["selected_model"] = "nvidia/nemotron-3.5-super-vl-120b-a12b"
         if not isinstance(out.get("fallback_models"), list):
             out["fallback_models"] = list(DEFAULT_NVIDIA_SETTINGS["fallback_models"])
         return out
@@ -206,17 +261,21 @@ class NvidiaBridge:
         raw_items = data.get("data") or []
         verified_rank = {m.lower(): idx for idx, m in enumerate(VERIFIED_NVIDIA_CHAT_MODELS)}
         models = []
+        seen_ids = set()
         for item in raw_items:
             if not isinstance(item, dict):
                 continue
             mid = str(item.get("id") or "").strip()
-            if not mid:
+            if not mid or mid.lower() in seen_ids:
                 continue
-            category, is_chat, vision, est_ctx = _classify_nvidia_model(mid)
-            ctx = int(item.get("context_window") or item.get("context_length") or est_ctx)
+            category, is_chat, vision, est_ctx, is_rec = _classify_nvidia_model(mid)
+            if not is_chat:
+                continue
+            seen_ids.add(mid.lower())
+            api_ctx = int(item.get("context_window") or item.get("context_length") or 0)
+            ctx = max(api_ctx, est_ctx)
             max_out = int(item.get("max_completion_tokens") or min(ctx, 16384))
             owner = str(item.get("owned_by") or (mid.split("/", 1)[0] if "/" in mid else "NVIDIA"))
-            is_verified = mid.lower() in verified_rank
             models.append({
                 "id": mid,
                 "name": str(item.get("name") or mid),
@@ -224,19 +283,19 @@ class NvidiaBridge:
                 "context_window": ctx,
                 "max_completion_tokens": max_out,
                 "category": category,
-                "is_chat": is_chat,
+                "is_chat": True,
+                "is_free": True,
                 "vision": vision,
-                "recommended": is_verified,
+                "recommended": bool(is_rec),
             })
 
         sel_l = (settings.get("selected_model") or "").lower()
         models.sort(
             key=lambda x: (
                 0 if x["id"].lower() == sel_l else 1,
-                0 if x["is_chat"] else 1,
                 verified_rank.get(x["id"].lower(), 99),
+                0 if x["recommended"] else 1,
                 0 if x["vision"] else 1,
-                0 if x["category"] == "guard" else 1,
                 x["id"].lower(),
             )
         )
@@ -290,7 +349,7 @@ class NvidiaBridge:
             for m in self._models_cache:
                 if str(m.get("id") or "").lower() == mid:
                     return bool(m.get("vision"))
-        _, is_chat, vision, _ = _classify_nvidia_model(mid)
+        _, is_chat, vision, _, _ = _classify_nvidia_model(mid)
         return bool(is_chat and vision)
 
     def _clean_messages(self, messages: list, allow_vision: bool = False) -> list:
@@ -480,15 +539,29 @@ class NvidiaBridge:
         for idx, cand_id in enumerate(candidates):
             cand_vision = self.is_vision_model(cand_id)
             cand_msgs = self._clean_messages(messages, allow_vision=True) if cand_vision else clean_msgs_text
+            req_max = min(8192, max(gen_max + 512, 1024)) if _is_forced_reasoning_model(cand_id) else gen_max
             ok, data, code = self._single_completion(
-                cand_id, cand_msgs, gen_max, temperature, top_p, stops, hide_thinking, timeout
+                cand_id, cand_msgs, req_max, temperature, top_p, stops, hide_thinking, timeout
             )
             if not ok and cand_vision and code in (400, 404, 422):
                 err_l = self._extract_error(data, code).lower()
                 if any(k in err_l for k in ("image", "vision", "multimodal", "string", "content")):
                     ok, data, code = self._single_completion(
-                        cand_id, clean_msgs_text, gen_max, temperature, top_p, stops, hide_thinking, timeout
+                        cand_id, clean_msgs_text, req_max, temperature, top_p, stops, hide_thinking, timeout
                     )
+            # If a reasoning model spent its entire token budget in reasoning_content, retry once with larger headroom
+            if ok and isinstance(data, dict):
+                ch0 = (data.get("choices") or [{}])[0]
+                m0 = ch0.get("message") or {}
+                c0 = self._strip_thinking(str(m0.get("content") or ""), hide_thinking=hide_thinking)
+                rc0 = str(m0.get("reasoning_content") or m0.get("reasoning") or "").strip()
+                if not c0 and rc0 and req_max < 2048:
+                    boost_max = min(8192, max(req_max * 2, 1600))
+                    ok2, data2, code2 = self._single_completion(
+                        cand_id, cand_msgs, boost_max, temperature, top_p, stops, hide_thinking, timeout
+                    )
+                    if ok2 and isinstance(data2, dict):
+                        ok, data, code = ok2, data2, code2
             if ok and isinstance(data, dict):
                 choices = data.get("choices") or []
                 if choices:
@@ -534,13 +607,14 @@ class NvidiaBridge:
     def test_connection(self) -> dict:
         settings = self.get_settings()
         models = self.fetch_models(force=True)
+        test_max_tok = 600 if _is_forced_reasoning_model(settings["selected_model"]) else 160
         res = self.complete_messages(
             messages=[
                 {"role": "system", "content": "Kisa ve net Turkce yanit ver."},
                 {"role": "user", "content": "Merhaba! Baglanti testi icin tek kisa cumleyle kendini tanit."},
             ],
             requested_model=settings["selected_model"],
-            max_tokens=90,
+            max_tokens=test_max_tok,
             temperature=0.4,
             hide_thinking=True,
         )
