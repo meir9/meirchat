@@ -19352,7 +19352,7 @@
     ]
   },
   "conversation_summaries": {
-    "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436": "5 Haziran 2026 Cuma sabahı, saat 07:00’de Miami’deki lüks evinde Deniz, iPhone 17 Pro Max’inin alarmıyla uyandı. Eğitim yılının son günü olması sebebiyle derslerinin az olmasının rahatlığıyla yataktan kalktı.\n\nDeniz duşa girdiğinde, Maria Irina karşı odadan gelen su sesini dinlemeye başladı. Maria Irina, kapının arkasından suyun ritmik sesini dinlerken Deniz’e karşı duyduğu yasak arzuları ve bastırılmış duyguları besledi; bu sırada Deniz’i gizlice dikizledi. Deniz, bu kaba tavrı fark edince Maria Irina’yı odasından kovdu ve okula kendisinin gideceğini belirterek sert bir tavır sergiledi.\n\nDeniz duştan çıktıktan sonra odasında kıyafetlerini seçmeye koyuldu. Maria Irina ise yaşadığı mahrem duygusal çöküşün ardından, dış dünyaya karşı ördüğü kusursuz maskeyi takarak odadan çıktı. Mutfakta bir araya gelen ikili arasında gerilim tırmandı. Deniz, Maria Irina’nın giyimini, \"Sanki 16 yaşında değil de 26 yaşında fahişelik yapıyor gibi,\" diyerek ağır bir dille eleştirdi. Bu hakaret karşısında sarsılan Maria Irina, masaya vurarak karşılık verdi. Deniz, öğretmenlerine karşı bu kadar kaba olmadığını hatırlatarak araba anahtarını çıkardı ve Maria Irina’yı gitmeleri için uyardı. Maria Irina ise içindeki öfke ve kırgınlıkla, Deniz’in bu baskın tutumuna sessiz bir asilikle eşlik etti"
+    "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436": "5 Haziran 2026 Cuma sabahı, saat 07:00’de Miami’deki lüks evinde Deniz, iPhone 17 Pro Max’inin alarmıyla uyandı. Eğitim yılının son günü olması sebebiyle derslerinin az olmasının rahatlığıyla yataktan kalktı.\n\nDeniz, duş almak için banyoya girdi. Maria Irina ise karşı odasında durup Deniz’in odasından gelen suyun ritmik sesini dinlemeye başladı; bu sırada Deniz’e karşı duyduğu yasak arzuları ve bastırılmış duyguları besleyerek onu gizlice dikizledi. Deniz, duştan çıktıktan sonra odasında kıyafetlerini seçmeye koyuldu. Maria Irina, kapı eşiğinde gizlice izlerken yakalanmanın verdiği refleksle geri çekilmeye çalıştı. Ancak Deniz, kapıyı aralayıp kendisini izleyen Maria Irina’ya, \"Hey! Kapı çalma gibi bir huyun yok mu senin?\" diyerek sert bir tepki gösterdi.\n\nYaşadığı mahrem duygusal çöküşün ardından Maria Irina, dış dünyaya karşı ördüğü kusursuz maskeyi takarak odadan çıktı. Mutfakta bir araya gelen ikili arasında gerilim tırmandı. Deniz, Maria Irina’nın giyimini, \"Sanki 16 yaşında değil de 26 yaşında fahişelik yapıyor gibi,\" diyerek ağır bir dille eleştirdi. Bu hakaret karşısında sarsılan Maria Irina, masaya vurarak karşılık verdi. Deniz, öğretmenlerine karşı bu kadar kaba olmadığını hatırlatarak araba anahtarını çıkardı ve Maria Irina’yı gitmeleri için uyardı. Maria Irina"
   },
   "conversation_memory_meta": {
     "conv-8d769459-d452-4e3a-8c83-abf84862ae67": {},
@@ -19369,10 +19369,10 @@
     "conv-e53ba599-e3bc-4daf-8776-62b378368bd0": {},
     "conv-10ad4ab8-7478-4e7b-8b99-cb79cf1c5542": {},
     "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436": {
-      "last_utility_llm_ts": 1796684642.7216415,
+      "last_utility_llm_ts": 1796684672.531142,
       "last_auto_memory_count": 39,
-      "last_summary_msg_count": 37,
-      "last_summarized_msg_id": "msg-f44baaa0-831b-4380-a68e-c31b790f719b"
+      "last_summary_msg_count": 39,
+      "last_summarized_msg_id": "msg-380d2639-9f5b-48f4-9539-905af5a24d9a"
     }
   },
   "favorites": {
