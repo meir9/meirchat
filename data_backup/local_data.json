@@ -7996,7 +7996,7 @@
       "creator_username": "meirchat",
       "status": "approved",
       "moderation_status": "approved",
-      "num_messages": 35,
+      "num_messages": 36,
       "num_messages_24h": 0,
       "rating_score": 1.0,
       "createdAt": 1796399830,
@@ -9896,7 +9896,7 @@
       "mode": "chat",
       "label": "Üvey",
       "createdAt": 1796660532466,
-      "updatedAt": 1796663229859,
+      "updatedAt": 1796663390283,
       "messages": [
         {
           "id": "msg-greeting-664c786b-a96f-4134-b457-fe0e7e1d65f1",
@@ -10050,9 +10050,33 @@
           "content": "*Maria Irina, aynadaki o çıplak ve savunmasız silüetine bakarken parmakları, uyluklarının iç kısmındaki hassas deride iz bırakırcasına geziniyordu; kasıklarındaki o sönmek bilmeyen zonklama, her nefes alışında ciğerlerini yakıyor gibiydi. Bakışlarını, aynadan aşağıya, kendi mahremindeki o pembe ve dolgun kıvrımlara indirdiğinde dudaklarından dökülen inilti, odanın sessizliğini yırtıp geçti.*\n\nMaria Irina: \"Ah... Dur artık, lütfen dur...\"\n\n*Parmak uçları, titreyen bir refleksle, bacaklarının arasındaki o ıslak ve sıcak bölgeye doğru iyice yaklaştı; tırnakları, arzunun yarattığı gerginlikle tenine hafifçe bastırıyordu. Aynadaki görüntüsü, sadece kendi arzularıyla baş başa kalmış, kontrolden çıkmaya hazır bir kızın çaresizliğiyle sarsılıyordu; göğüs uçları, soğuk hava akımıyla birlikte sertleşmiş, bedeni ise itiraf edemediği o karanlık fantezilerin ağırlığı altında eziliyordu.*",
           "prev_id": "msg-242dd2b8-8eb7-4177-816f-63b99b12dfe8",
           "is_alternative": false,
-          "is_last_id": true,
+          "is_last_id": false,
           "createdAt": 1796663229859,
           "created_at": "2026-12-07T17:07:09.000Z",
+          "model": "koboldcpp/gemma-4-26B-A4B-it-abliterated.Q4_K_M"
+        },
+        {
+          "id": "msg-0e920915-6c5b-4e44-8290-3043a6c2934a",
+          "conversation_id": "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436",
+          "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
+          "role": "user",
+          "content": "***Maria, aniden durur. Kendi haline aynada bakar. Gözleri dolar. Kendini toparlamaya çalışır. Herhangi bir erkek asla ona hayır diyemez ama bir kaç senedir Maria üvey kardeşi olan {{user}}’e aşık olduğundan başka erkekleri istememektedir.***",
+          "prev_id": "msg-bfb754d0-9952-4da4-88ab-00125e8daee7",
+          "is_last_id": false,
+          "createdAt": 1796663390282,
+          "created_at": "2026-12-07T17:09:50.000Z"
+        },
+        {
+          "id": "msg-f079867e-bbfe-4401-9d68-80b5c94e9606",
+          "conversation_id": "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436",
+          "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
+          "role": "bot",
+          "content": "*Maria Irina, titreyen ellerini bacaklarının arasından hızla çekti; sanki dokunduğu yer yanmış gibi kasıklarını sıktı. Aynadaki yansımasıyla göz göze geldiğinde, o parlak mavi gözlerin kenarlarında biriken nem, yanağından süzülüp beyaz tenine doğru bir iz bırakarak ilerledi. Omuzları, içindeki o ağır çaresizliğin yüküyle çöktü; dudaklarını, hıçkırığını bastırmak istercesine dişlerinin arasına sertçe gömdü.*\n\nMaria Irina: \"Saçmalama... Ne yapmaya çalışıyorsun sen? O burada, sadece birkaç metre ötede...\"\n\n*Derin, sarsıntılı bir soluk verdi; aynadaki görüntüsünü düzeltmeye çalışırken yüzündeki ifadeyi silmeye odaklandı. Okulda, sosyal medyada ya da dışarıdaki herhangi bir ortamda, kendisine yönelen en ufak bir flörtöz bakışta bile eriyecek kadar savunmasız olmasına rağmen, zihninin kapıları sadece tek bir kişiye kilitlenmişti. Parmak uçlarıyla masanın üzerindeki gözlüklerini sertçe kavradı; tırnakları plastiğe baskı uygularken, bu imkansız arzunun yarattığı nefret dolu özlemle kendi kendine fısıldadı.*\n\nMaria Irina: \"Başkası olamaz işte... Başkasının eli değse, kendimden iğrenirim.\"\n\n*Göz",
+          "prev_id": "msg-0e920915-6c5b-4e44-8290-3043a6c2934a",
+          "is_alternative": false,
+          "is_last_id": true,
+          "createdAt": 1796663390283,
+          "created_at": "2026-12-07T17:09:50.000Z",
           "model": "koboldcpp/gemma-4-26B-A4B-it-abliterated.Q4_K_M"
         }
       ]
