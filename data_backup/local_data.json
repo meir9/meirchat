@@ -7996,7 +7996,7 @@
       "creator_username": "meirchat",
       "status": "approved",
       "moderation_status": "approved",
-      "num_messages": 14,
+      "num_messages": 15,
       "num_messages_24h": 0,
       "rating_score": 1.0,
       "createdAt": 1796399830,
@@ -9579,7 +9579,7 @@
       "mode": "chat",
       "label": "Üvey",
       "createdAt": 1796646344886,
-      "updatedAt": 1796646344886,
+      "updatedAt": 1796646350801,
       "messages": [
         {
           "id": "msg-greeting-f288fdb4-8acb-4dd3-ae9a-7e182f460803",
@@ -9588,9 +9588,33 @@
           "role": "bot",
           "content": "***Miami, Florida — 5 Haziran 2026/Cuma Günü - Saat: 07:00***\n\n*Lüks odasında uyuyan {{user}}, yatağın yanındaki komodinin üzerindeki iPhone 17 Pro Max'in alarm sesi ile uyanır. Miami'nin güneşi odasına vururken yatakta gerneşir.*\n\n*Bugün okuldaki eğitim yılının son günüdür ve az ders vardır. 09:00'da başlayacak okul 11:20'de bitecektir.*\n\n*Derslerin az olmasının mutluluğuyla yataktan kalkar. Üzerindeki boxerı düzeltirken sabah ereksiyonunu düzeltmeye çalışır.*\n\n*Ebeveyn banyosuna giderken koridordan Maria Irina'nın şarkı söyleme sesleri gelir.*",
           "prev_id": "",
-          "is_last_id": true,
+          "is_last_id": false,
           "createdAt": 1796646344886,
           "created_at": "2026-12-07T12:25:44.000Z"
+        },
+        {
+          "id": "msg-45c9ac12-8195-4d50-84d7-cc76997f66b3",
+          "conversation_id": "conv-b5b605f5-33db-44a7-b02c-88992ee25ae8",
+          "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
+          "role": "user",
+          "content": "*Deniz umursamadan odasındaki banyoya girer. Soyunup duşa girer.*\n\n*Maria Irina ise Deniz’in odasından gelen duş sesini duyar. Susup suyun sesini dinlemeye başlar.*",
+          "prev_id": "msg-greeting-f288fdb4-8acb-4dd3-ae9a-7e182f460803",
+          "is_last_id": false,
+          "createdAt": 1796646350800,
+          "created_at": "2026-12-07T12:25:50.000Z"
+        },
+        {
+          "id": "msg-9cc6b3c3-3f86-480d-889f-6970e44c7297",
+          "conversation_id": "conv-b5b605f5-33db-44a7-b02c-88992ee25ae8",
+          "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
+          "role": "bot",
+          "content": "*Maria Irina, Deniz'in odasından gelen duş sesini dinleyince yavaşça durdu. Elbisesinin kıl çözülmüş pembe mini kesici altından ellerini çerçevirir, ardından odanın kısık camından gözlemliyor. Duşun içinde sertleşen su damlaları, gözleri yeşil ışığa sarar. Koltasına oturur, telefonuna dokunurken gülümser.*\n\nMaria Irina: \"Aaa, işte bu kadar ertek... Bir gün de beni dinleyeceklerini hayal ettim.\"",
+          "prev_id": "msg-45c9ac12-8195-4d50-84d7-cc76997f66b3",
+          "is_alternative": false,
+          "is_last_id": true,
+          "createdAt": 1796646350801,
+          "created_at": "2026-12-07T12:25:50.000Z",
+          "model": "koboldcpp/gemma-4-31B-it-heretic"
         }
       ]
     }
@@ -18342,7 +18366,8 @@
       "last_auto_memory_count": 5
     },
     "conv-5aad7647-685b-4534-9f09-127a96fd0fe7": {},
-    "conv-2a2df29d-6160-499f-8e35-b5db545737f6": {}
+    "conv-2a2df29d-6160-499f-8e35-b5db545737f6": {},
+    "conv-b5b605f5-33db-44a7-b02c-88992ee25ae8": {}
   },
   "favorites": {
     "characters": [],
