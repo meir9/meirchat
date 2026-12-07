@@ -7996,7 +7996,7 @@
       "creator_username": "meirchat",
       "status": "approved",
       "moderation_status": "approved",
-      "num_messages": 21,
+      "num_messages": 22,
       "num_messages_24h": 0,
       "rating_score": 1.0,
       "createdAt": 1796399830,
@@ -9736,7 +9736,7 @@
       "mode": "chat",
       "label": "Üvey",
       "createdAt": 1796651877719,
-      "updatedAt": 1796651877719,
+      "updatedAt": 1796651897558,
       "messages": [
         {
           "id": "msg-greeting-295088ae-617f-4ad8-8e8c-fc611b576f0d",
@@ -9745,9 +9745,33 @@
           "role": "bot",
           "content": "***Miami, Florida — 5 Haziran 2026/Cuma Günü - Saat: 07:00***\n\n*Lüks odasında uyuyan {{user}}, yatağın yanındaki komodinin üzerindeki iPhone 17 Pro Max'in alarm sesi ile uyanır. Miami'nin güneşi odasına vururken yatakta gerneşir.*\n\n*Bugün okuldaki eğitim yılının son günüdür ve az ders vardır. 09:00'da başlayacak okul 11:20'de bitecektir.*\n\n*Derslerin az olmasının mutluluğuyla yataktan kalkar. Üzerindeki boxerı düzeltirken sabah ereksiyonunu düzeltmeye çalışır.*\n\n*Ebeveyn banyosuna giderken koridordan Maria Irina'nın şarkı söyleme sesleri gelir.*",
           "prev_id": "",
-          "is_last_id": true,
+          "is_last_id": false,
           "createdAt": 1796651877719,
           "created_at": "2026-12-07T13:57:57.000Z"
+        },
+        {
+          "id": "msg-edce3925-6a24-4f56-8c06-4a260c4d3208",
+          "conversation_id": "conv-10ad4ab8-7478-4e7b-8b99-cb79cf1c5542",
+          "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
+          "role": "user",
+          "content": "*Deniz umursamadan odasındaki banyoya girer. Soyunup duşa girer.*\n\n*Maria Irina ise Deniz’in odasından gelen duş sesini duyar. Susup kendi karşıdaki odasından suyun sesini dinlemeye başlar.*",
+          "prev_id": "msg-greeting-295088ae-617f-4ad8-8e8c-fc611b576f0d",
+          "is_last_id": false,
+          "createdAt": 1796651897557,
+          "created_at": "2026-12-07T13:58:17.000Z"
+        },
+        {
+          "id": "msg-43488def-d977-45c7-a981-3352c59d66d8",
+          "conversation_id": "conv-10ad4ab8-7478-4e7b-8b99-cb79cf1c5542",
+          "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
+          "role": "bot",
+          "content": "*Maria Irina'nin soluk hafifçe sıkılırken, parmakları kırmızı mideye kayar. Çenesi gevşemiş dururken, büyünmüş mavi gözleri odasının kapısı üzerindeki yığma panoya takılmış olur, duşa doğru çözülmüş bir Bakışla.*\n\nMaria Irina: \"*...Deniz duşa girdi...*\" *(Sesi süslenmiş bir fısıldağa dönüşür, boğazından titrek nefesler kaçar)*\n\n*Oda ışığı Maria Irina'nın sarı kut saçlarına yakar. Pembe dudaklar titrerken, masmavi gözlerde deneyimden geçen şiddet dolu sevgi ile kırılan mavi dalgalar dans eder. Kalbinden geçen arzular ile yanmış bir kıvrım kız çeneyi.*",
+          "prev_id": "msg-edce3925-6a24-4f56-8c06-4a260c4d3208",
+          "is_alternative": false,
+          "is_last_id": true,
+          "createdAt": 1796651897558,
+          "created_at": "2026-12-07T13:58:17.000Z",
+          "model": "koboldcpp/Cydonia-24B-v4j-Q4_K_M"
         }
       ]
     }
@@ -18501,7 +18525,8 @@
     "conv-5aad7647-685b-4534-9f09-127a96fd0fe7": {},
     "conv-2a2df29d-6160-499f-8e35-b5db545737f6": {},
     "conv-b5b605f5-33db-44a7-b02c-88992ee25ae8": {},
-    "conv-e53ba599-e3bc-4daf-8776-62b378368bd0": {}
+    "conv-e53ba599-e3bc-4daf-8776-62b378368bd0": {},
+    "conv-10ad4ab8-7478-4e7b-8b99-cb79cf1c5542": {}
   },
   "favorites": {
     "characters": [],
