@@ -7996,7 +7996,7 @@
       "creator_username": "meirchat",
       "status": "approved",
       "moderation_status": "approved",
-      "num_messages": 24,
+      "num_messages": 25,
       "num_messages_24h": 0,
       "rating_score": 1.0,
       "createdAt": 1796399830,
@@ -9896,7 +9896,7 @@
       "mode": "chat",
       "label": "Üvey",
       "createdAt": 1796660532466,
-      "updatedAt": 1796660532466,
+      "updatedAt": 1796660607890,
       "messages": [
         {
           "id": "msg-greeting-664c786b-a96f-4134-b457-fe0e7e1d65f1",
@@ -9905,9 +9905,33 @@
           "role": "bot",
           "content": "***Miami, Florida — 5 Haziran 2026/Cuma Günü - Saat: 07:00***\n\n*Lüks odasında uyuyan {{user}}, yatağın yanındaki komodinin üzerindeki iPhone 17 Pro Max'in alarm sesi ile uyanır. Miami'nin güneşi odasına vururken yatakta gerneşir.*\n\n*Bugün okuldaki eğitim yılının son günüdür ve az ders vardır. 09:00'da başlayacak okul 11:20'de bitecektir.*\n\n*Derslerin az olmasının mutluluğuyla yataktan kalkar. Üzerindeki boxerı düzeltirken sabah ereksiyonunu düzeltmeye çalışır.*\n\n*Ebeveyn banyosuna giderken koridordan Maria Irina'nın şarkı söyleme sesleri gelir.*",
           "prev_id": "",
-          "is_last_id": true,
+          "is_last_id": false,
           "createdAt": 1796660532466,
           "created_at": "2026-12-07T16:22:12.000Z"
+        },
+        {
+          "id": "msg-4844683e-0f77-473b-b9ba-be7e73d314d7",
+          "conversation_id": "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436",
+          "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
+          "role": "user",
+          "content": "*Deniz, umursamadan odasındaki banyoya girer. Soyunup duşa girer.*\n\n*Maria Irina ise Deniz’in odasından gelen duş sesini duyar. Susup kendi karşıdaki odasından suyun sesini dinlemeye başlar.*",
+          "prev_id": "msg-greeting-664c786b-a96f-4134-b457-fe0e7e1d65f1",
+          "is_last_id": false,
+          "createdAt": 1796660607889,
+          "created_at": "2026-12-07T16:23:27.000Z"
+        },
+        {
+          "id": "msg-59cfbd53-ff62-4607-8c4f-39788e33d8cf",
+          "conversation_id": "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436",
+          "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
+          "role": "bot",
+          "content": "Sahne açılışı: Miami, 5 Haziran 2026. Deniz'in odasındaki duş sesi...\n\n*Maria Irina'nın odası karşıda. Maria şarkı söylerken duyuyor, susup dinliyor.*\n\nBana düşen: Sahneyi Maria tarafından, ya da genel olarak ilerletmek. Kullanıcı \"Deniz:\" diye kendi hamlesini yaptı, artık ben karşı karakteri/dünyayı oynatacağım. Ama aslında bu evde başka kim var? Valeria? Yoksa sadece Maria mı?\n\nLorenteki karakterler: Maria Irina Pavlova (16 yaşında, Valeria'nın kızı), Valeria Akdova (34 yaşında, annesi). Muhtemelen ev sahibi Valeria.\n\n*Kullanıcının talimatı başlangıç zorunluluğu: karşı karakterin somut fiziksel tepkisiyle başlamalı. Yani Maria'dan başlayacağım.*\n\nFormat: *tek yıldız* anlatım, düz çift tırnak konuşma, `İsim: \"...\"` öneki.\n\nKlişe yasağı: ürperti geçti, yutkundu, gözleri parladı, nefesini tuttu. Dikkatli olmalıyım.\n\n*Deniz adına konuşmamak, onu hareket ettirmemek — duş sesleri hâlâ arka planda ama Deniz'i ben yönetmeyeceğim. Duvardan gelen sesi Maria duyuyor, o benim yönetim alanım.*\n\n*Sahneyi nasıl ilerleteyim? Maria duş sesini dinliyor. Belki bir şey yapmak ister — kapıya gidip, ya da telefonla Dalay'a yazıp... Ya da evde Valeria da vardır, mutfağındadır. Bunu ekleyebilirim; organik yeni yan karakter ekleme izni var ama Valeria zaten lorebook'ta.*\n\nGüzel hamle: Maria, odasındaki yatağın kenarında, dizlerini çekmiş, telefonu elinde, Instagram sayfasına bakarken duvardan gelen sesi dinliyor. Sonra ayağa kalkıp kendi banyosuna geçer mi? Ya da daha ileri: mutfağa iner, Valeria'yla konuşurlar — kahve kokusu, kızarmış ekmek. Böyle sahne genişler ve Deniz banyodan çıkınca mutfakta üç kişi olurdu (ama Deniz'i ben oynatmayacağım, o kullanıcıda).\n\nBence güzel olan: Önce Maria'nın anı, sonra evin diğer katından Valeria'nın varlığının sezilmesi — Maria terastta/koridorda dolaşırken mutfaktan kahve kokusu gelir, Valeria tezgâhta. Böylece hemMaria hem Valeria canlanır ve Deniz hazırlandığında sahnede ikisi de olur. Kullanıcıya zemin hazırl",
+          "prev_id": "msg-4844683e-0f77-473b-b9ba-be7e73d314d7",
+          "is_alternative": false,
+          "is_last_id": true,
+          "createdAt": 1796660607890,
+          "created_at": "2026-12-07T16:23:27.000Z",
+          "model": "koboldcpp/Qwen4-35B-A3B-Uncensored-AD-Q4_K_M"
         }
       ]
     }
@@ -18662,7 +18686,8 @@
     "conv-2a2df29d-6160-499f-8e35-b5db545737f6": {},
     "conv-b5b605f5-33db-44a7-b02c-88992ee25ae8": {},
     "conv-e53ba599-e3bc-4daf-8776-62b378368bd0": {},
-    "conv-10ad4ab8-7478-4e7b-8b99-cb79cf1c5542": {}
+    "conv-10ad4ab8-7478-4e7b-8b99-cb79cf1c5542": {},
+    "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436": {}
   },
   "favorites": {
     "characters": [],
