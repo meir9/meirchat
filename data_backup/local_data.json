@@ -7996,7 +7996,7 @@
       "creator_username": "meirchat",
       "status": "approved",
       "moderation_status": "approved",
-      "num_messages": 19,
+      "num_messages": 20,
       "num_messages_24h": 0,
       "rating_score": 1.0,
       "createdAt": 1796399830,
@@ -9579,7 +9579,7 @@
       "mode": "chat",
       "label": "Üvey",
       "createdAt": 1796646344886,
-      "updatedAt": 1796646861842,
+      "updatedAt": 1796647012360,
       "messages": [
         {
           "id": "msg-greeting-f288fdb4-8acb-4dd3-ae9a-7e182f460803",
@@ -9662,11 +9662,24 @@
           "role": "bot",
           "content": "*Maria Irina kapıyı açıyor, önünde duruyor. Güneş sarısı saçı kıpkırmızı gece ve omuzlarından düşüyor; yanaklarından çıkanıyor o kocaman bir çirkinlik. \"Suyunu suyunu sıcak ne? Bu sabah iklimi...\" diye mırıldanıyor. Gözleri kapı sonrası yummuşak ve sert düzleniyor. Elindeki tuvalet setiyle şampuan kokan uzanan eli boğazından geçiyor.*\n\n*Valeria, kapının arkasından giriyor, ayağı çakıllar yapıyor. \"Deniz senin iyisin, sabah saatleri çalışmaz...\" diye başlıyor, ama Maria'nın oraya gelmesini fark ediyor ve duruyor.*\n\n*Maria'nın ağzından buz gibi bir cevap çıkıyor. \"Suyun kokusunu duydum, sen de... nerede? Bu odaya girmek için ne alıyorsun?\"*",
           "prev_id": "msg-45c9ac12-8195-4d50-84d7-cc76997f66b3",
-          "is_alternative": false,
-          "is_last_id": true,
+          "is_alternative": true,
+          "is_last_id": false,
           "createdAt": 1796646861842,
           "created_at": "2026-12-07T12:34:21.000Z",
           "model": "Swarm/Bienenelfe-1.1-Q6-J_Qwen4-35B-A3B-StyleTune-Q8_Bienenelfe-1.1-Q6"
+        },
+        {
+          "id": "msg-d016fa83-81f1-46c2-ad85-d62bdcf185ef",
+          "conversation_id": "conv-b5b605f5-33db-44a7-b02c-88992ee25ae8",
+          "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
+          "role": "bot",
+          "content": "***Miami, Florida — 5 Haziran 2026/Cuma Günü - Saat: 07:03***\n\n*Deniz duş banyosuna girdiğinde, oda içinde yalnızca suun solgun sesi duyuluyormuş gibi Susup, odadaki parlaklık yarım kapalı bir halde kalır. Cevherli saçları yere serilmiş, göğüs kasları suyla şeffaf bir şekilde ışıklandığında odanın kapısını hafifçe iter, banyoya doğru yürür. Yürürken odadaki yansıma penceresine bakars; yorgun ama hâlâ utandırıcı bir tebessümla odadaki izleyiciye bakıyor ama banyo kapısını kapatıp içinde kendini gizler.*\n\n*Odayı terk ederken komidin üzerinde lyingen iPhone 17 Pro Max'in ekranını hafifçe parlamasıyla uyanır. Ekranın sol üst köşesindeki zaman 07:03 olarak yanıp sönürürken, duş banyosundan gelen nemli sesler hâlâ duvara vibrasyon olarak yayılır.*\n\n***Maria Irina***\n\n*Suyun sürekli gürültüsü altında, oda içinde Susup, odadaki parlaklığın hafifçe dimdikleşip odadaki yansıma penceresine bakır. Güneşin odaya vurmasıyla odadaki saçları ışıklandırmak için pencere kenarına yürür. Mavi gözleri odadaki boşluğa yayılır; saçının sarısı odanın ışıklarıyla karışırken, oda içinde hâlâ duyulan Maria Irina'nın şarkı söyleme sesleri hâlâ duvara vibrasyon olarak yayılır.*\n\n*Koridordan gelen o sesleri dinlerken, oda içindeki yansıma penceresine bakıyor; göğsündeki hafif bir Ereksiyonu suyla bastırmaya çalışırken, duygusal bir huzurla oda içindeki yansıma penceresine bakıyor.*\n\n*Odanın loş ışığı pencereden süzülürken, Selin bir anlığına sessizce karşısindeki gözlere baktı. Göğsündeki o tanıdık, sıcak heyecanı bastırmaya çalışsa da dudaklarının kenarında istemsiz, çekingen bir tebessüm belirdi; parmakları masanın kenarında hafifçe titriyordu.*\n\nSelin: \"Bunu bu kadar açık söyleyeceğini hiç beklemiyordum... Ama dürüst olmam gerekirse, tam da duymak istediğim şey buydu.\"\n\n*Derin bir nefes alıp bir adım yaklaştı; sesindeki o yumuşak ama kararlı tini odadaki gerilimi tat",
+          "prev_id": "msg-45c9ac12-8195-4d50-84d7-cc76997f66b3",
+          "is_alternative": false,
+          "is_last_id": true,
+          "createdAt": 1796647012360,
+          "created_at": "2026-12-07T12:36:52.000Z",
+          "model": "nvidia/nemotron-3.5-lightning:free"
         }
       ]
     }
