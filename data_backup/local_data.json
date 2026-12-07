@@ -18155,9 +18155,9 @@
     "auto_start_server": true,
     "auto_load_model": true,
     "default_model": "deepseek-v4-pro-qwen3.5-4b-uncensored-heretic",
-    "context_length": 16384,
+    "context_length": 131072,
     "gpu_offload": "max",
-    "max_tokens": 640,
+    "max_tokens": 384,
     "use_custom_max_tokens": true,
     "temperature": 1.0,
     "top_p": 0.9,
@@ -18639,8 +18639,8 @@
       "koboldcpp/Qwen3.5-35B-A3B-heretic-v2",
       "koboldcpp/gemma-4-31B-it-heretic"
     ],
-    "max_context_length": 16384,
-    "max_length": 640,
+    "max_context_length": 32768,
+    "max_length": 384,
     "trusted_workers": false,
     "slow_workers": true,
     "timeout_seconds": 120
@@ -18650,8 +18650,8 @@
     "api_key": "",
     "base_url": "https://api.groq.com/openai/v1",
     "selected_model": "qwen/qwen3.8-27b",
-    "max_context_length": 16384,
-    "max_tokens": 640,
+    "max_context_length": 131072,
+    "max_tokens": 384,
     "timeout_seconds": 60
   },
   "openrouter_settings": {
@@ -18665,8 +18665,8 @@
       "google/gemma-4-26b-a4b-it:free",
       "openrouter/free"
     ],
-    "max_context_length": 16384,
-    "max_tokens": 640,
+    "max_context_length": 131072,
+    "max_tokens": 384,
     "timeout_seconds": 90
   },
   "favorite_collections": [],
@@ -18682,8 +18682,8 @@
       "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
       "nvidia/nemotron-3.5-bolt-e4b"
     ],
-    "max_context_length": 16384,
-    "max_tokens": 640,
+    "max_context_length": 131072,
+    "max_tokens": 384,
     "timeout_seconds": 60
   },
   "oneai_settings": {
@@ -18698,8 +18698,8 @@
       "qwen3.8-27b-uncensored:free",
       "laguna-xs-2.1:free"
     ],
-    "max_context_length": 16384,
-    "max_tokens": 640,
+    "max_context_length": 131072,
+    "max_tokens": 384,
     "timeout_seconds": 60
   },
   "favorite_models": {
@@ -18711,8 +18711,8 @@
     "base_url": "https://ourselves-triumph-surrounded-fitted.trycloudflare.com/v1",
     "api_key": "",
     "selected_model": "koboldcpp/Qwen4-35B-A3B-Uncensored-AD-Q4_K_M",
-    "max_context_length": 32768,
-    "max_tokens": 700,
+    "max_context_length": 131072,
+    "max_tokens": 384,
     "timeout_seconds": 180
   }
 }
