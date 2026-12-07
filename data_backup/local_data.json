@@ -18419,7 +18419,7 @@
   "aihorde_settings": {
     "api_key": "",
     "base_url": "https://aihorde.net/api/v2",
-    "selected_model": "koboldcpp/Qwen3.5-35B-A3B-heretic-v2",
+    "selected_model": "Swarm/Bienenelfe-1.1-Q6-J_Qwen4-35B-A3B-StyleTune-Q8_Bienenelfe-1.1-Q6",
     "auto_fallback": true,
     "fallback_models": [
       "Qwen/Qwen3.8-Flash-Next",
