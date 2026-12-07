@@ -9844,6 +9844,28 @@
           "created_at": "2026-12-07T15:42:16.000Z"
         }
       ]
+    },
+    "conv-011a8e47-b995-442d-b7bc-46e352d420fa": {
+      "conversation_id": "conv-011a8e47-b995-442d-b7bc-46e352d420fa",
+      "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
+      "user_persona_id": "local-persona-1",
+      "mode": "chat",
+      "label": "Üvey",
+      "createdAt": 1796658193371,
+      "updatedAt": 1796658193371,
+      "messages": [
+        {
+          "id": "msg-greeting-8cd1c3b0-08c9-4623-897d-cfbc4058fa3b",
+          "conversation_id": "conv-011a8e47-b995-442d-b7bc-46e352d420fa",
+          "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
+          "role": "bot",
+          "content": "***Miami, Florida — 5 Haziran 2026/Cuma Günü - Saat: 07:00***\n\n*Lüks odasında uyuyan {{user}}, yatağın yanındaki komodinin üzerindeki iPhone 17 Pro Max'in alarm sesi ile uyanır. Miami'nin güneşi odasına vururken yatakta gerneşir.*\n\n*Bugün okuldaki eğitim yılının son günüdür ve az ders vardır. 09:00'da başlayacak okul 11:20'de bitecektir.*\n\n*Derslerin az olmasının mutluluğuyla yataktan kalkar. Üzerindeki boxerı düzeltirken sabah ereksiyonunu düzeltmeye çalışır.*\n\n*Ebeveyn banyosuna giderken koridordan Maria Irina'nın şarkı söyleme sesleri gelir.*",
+          "prev_id": "",
+          "is_last_id": true,
+          "createdAt": 1796658193371,
+          "created_at": "2026-12-07T15:43:13.000Z"
+        }
+      ]
     }
   },
   "user_settings": {
@@ -18604,7 +18626,7 @@
   },
   "latest_conv_by_char": {
     "8d769459-d452-4e3a-8c83-abf84862ae67": "conv-8cdac8e0-be33-4852-8f7c-81c86aca7157",
-    "4e8bd2f2-f9f4-4663-86dc-b418fa498a41": "conv-5a1068c9-bb9f-46ae-aa60-112a84d648ef"
+    "4e8bd2f2-f9f4-4663-86dc-b418fa498a41": "conv-011a8e47-b995-442d-b7bc-46e352d420fa"
   },
   "aihorde_settings": {
     "api_key": "",
