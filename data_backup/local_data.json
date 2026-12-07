@@ -18968,7 +18968,7 @@
     ]
   },
   "conversation_summaries": {
-    "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436": "5 Haziran 2026 Cuma sabahı, saat 07:00’de Miami, Florida’da Deniz, iPhone 17 Pro Max’inin alarmıyla lüks odasında uyandı. Eğitim yılının son gününün olması sebebiyle derslerinin az olmasının verdiği rahatlıkla duşa girdi.\n\nDeniz’in üvey annesi Maria Irina, karşı odasından gelen duş seslerini dinlerken, kapı arkasından Deniz’i gizlice dikizledi. Deniz duştan çıkıp kıyafetlerini seçmeye başladığında, Maria Irina kapıyı aralayarak onu izlerken yakalandı. Deniz, bu kaba tavra tepki göstererek Maria’yı odasından kovdu ve bugün okula kendisinin götüreceğini belirterek sert bir üslupla konuştu.\n\nYakalanmanın verdiği mahcubiyetle yüzü kızaran Maria Irina, omuzlarını dikleştirerek kendini geri çekmeye çalıştı. Deniz’in umursamazlığı karşısında hiddetlenen Maria, ona bağırmasını söyleyerek tepki gösterdi. Odadan çıkarken, Deniz’in dikkat çekici görünmesinden duyduğu rahatsızlığı dile getirerek, okulda kızların ilgisini çekecek şekilde giyinmemesi konusunda onu uyarmaya çalıştı."
+    "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436": "5 Haziran 2026 sabahı, Miami’de Deniz, eğitim yılının son gününün rahatlığıyla uyandı. Deniz duştayken, üvey annesi Maria Irina kapı arkasından onu gizlice dikizledi. Deniz duştan çıkıp kıyafetlerini seçmeye başladığında, Maria Irina’yı kapıyı aralamış şekilde yakaladı ve kaba bir tavırla odasından kovdu. Bugün okula kendisinin gideceğini belirten Deniz’e karşı Maria Irina, hiddetlenerek ona bağırdı ve dikkat çekici giyinmemesi konusunda uyarıda bulundu.\n\nMaria Irina, yaşadığı bu gerginliğin ardından kendi odasına çekildi. Yalnız kaldığında, bastırılmış arzularının ve Deniz’e duyduğu yasak aşkın ağırlığıyla sarsıldı. Aynadaki yansımasına bakarken, yıllardır kimseye dokunmamış olmanın verdiği çaresizlikle kendini durdurmaya çalıştı; ancak içindeki yoğun duygular gözyaşlarına neden oldu. Sonrasında kendini toparlamaya çalışarak okul kıyafetlerini giydi, makyajını yaptı ve dış dünyaya karşı inatçı, kusursuz maskesini takınarak odadan çıktı."
   },
   "conversation_memory_meta": {
     "conv-8d769459-d452-4e3a-8c83-abf84862ae67": {},
@@ -18985,9 +18985,9 @@
     "conv-e53ba599-e3bc-4daf-8776-62b378368bd0": {},
     "conv-10ad4ab8-7478-4e7b-8b99-cb79cf1c5542": {},
     "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436": {
-      "last_utility_llm_ts": 1796663625.0727565,
+      "last_utility_llm_ts": 1796663794.4454558,
       "last_auto_memory_count": 17,
-      "last_summary_msg_count": 10
+      "last_summary_msg_count": 18
     }
   },
   "favorites": {
