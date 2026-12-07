@@ -83,6 +83,9 @@ class ColabLLMBridge:
         self._lock = threading.RLock()
         self._models_cache = []
         self._models_cache_ts = 0.0
+        self._caps_cache = {}
+        self._caps_cache_url = ""
+        self._caps_cache_ts = 0.0
         self._connected = False
         self._last_used_model = ""
         self._last_error = ""
@@ -153,6 +156,9 @@ class ColabLLMBridge:
             with self._lock:
                 self._models_cache = []
                 self._models_cache_ts = 0.0
+                self._caps_cache = {}
+                self._caps_cache_url = ""
+                self._caps_cache_ts = 0.0
                 self._connected = False
                 self._last_error = ""
         self._log(f"Ayarlar kaydedildi (URL: {cur['base_url'] or 'bos'}, Model: {cur['selected_model'] or 'otomatik'}).")
@@ -629,6 +635,92 @@ class ColabLLMBridge:
             cleaned.append({"role": "user", "content": "Devam et."})
         return cleaned
 
+    def _probe_server_caps(self, base_url: str, force: bool = False) -> dict:
+        """Detect KoboldCpp server capabilities (especially whether --jinja is active and the model's embedded template style)."""
+        now = time.time()
+        with self._lock:
+            if (
+                not force
+                and self._caps_cache_url == base_url
+                and self._caps_cache
+                and (now - self._caps_cache_ts) < 120.0
+            ):
+                return dict(self._caps_cache)
+
+        caps = {"is_kobold": False, "jinja": False, "tmpl_style": ""}
+        root_u = _strip_v1_root(base_url)
+        if root_u:
+            try:
+                ok_v, data_v, _ = self._http_json(root_u + "/api/extra/version", method="GET", timeout=5.0)
+                if ok_v and isinstance(data_v, dict) and str(data_v.get("result") or "").lower() == "koboldcpp":
+                    caps["is_kobold"] = True
+                    caps["jinja"] = bool(data_v.get("jinja"))
+            except Exception:
+                pass
+            if caps["is_kobold"] and not caps["jinja"]:
+                try:
+                    ok_p, data_p, _ = self._http_json(root_u + "/props", method="GET", timeout=5.0)
+                    if ok_p and isinstance(data_p, dict):
+                        ct = str(data_p.get("chat_template") or "")
+                        if "Reasoning effort is set to " in ct:
+                            caps["tmpl_style"] = "qwen4"
+                        elif "<|channel>thought" in ct:
+                            caps["tmpl_style"] = "gemma4"
+                        elif "enable_thinking" in ct and "<think>" in ct:
+                            caps["tmpl_style"] = "qwen3"
+                except Exception:
+                    pass
+
+        with self._lock:
+            self._caps_cache = dict(caps)
+            self._caps_cache_url = base_url
+            self._caps_cache_ts = now
+        return caps
+
+    def _detect_think_family(self, model_id: str, caps: dict = None) -> str:
+        ts = str((caps or {}).get("tmpl_style") or "").lower()
+        if ts in ("qwen4", "qwen3", "gemma4"):
+            return ts
+        ml = str(model_id or "").lower()
+        if "qwen4" in ml or "qwen-4" in ml or "qwen_4" in ml:
+            return "qwen4"
+        if "gemma-4" in ml or "gemma4" in ml or "gemma_4" in ml:
+            return "gemma4"
+        if "qwen3" in ml or "qwen-3" in ml or "qwen_3" in ml or "qwq" in ml:
+            return "qwen3"
+        return ""
+
+    def _prepare_no_think_messages(self, clean_msgs: list, family: str) -> list:
+        """For KoboldCpp running without --jinja, replicate the model's exact native no-think template tokens without triggering '(Reasoning budget exceeded)'."""
+        msgs = [dict(m) for m in (clean_msgs or [])]
+        if family == "qwen4":
+            # Exact match to Qwen4 official Jinja template when effort='off':
+            # 1) First system turn: 'Reasoning effort is set to off.'
+            # 2) Prior assistant turns begin with '<think></think>'
+            # 3) Open assistant continuation prefill: '<think></think>'
+            has_effort_sys = any(
+                m.get("role") == "system"
+                and isinstance(m.get("content"), str)
+                and "reasoning effort is set to " in m["content"].lower()
+                for m in msgs[:2]
+            )
+            if not has_effort_sys:
+                msgs.insert(0, {"role": "system", "content": "Reasoning effort is set to off."})
+            for m in msgs:
+                if m.get("role") == "assistant" and isinstance(m.get("content"), str):
+                    c = m["content"].lstrip()
+                    if not c.startswith("<think>"):
+                        m["content"] = "<think></think>" + c
+            msgs.append({"role": "assistant", "content": "<think></think>"})
+            return msgs
+        if family == "qwen3":
+            msgs.append({"role": "assistant", "content": "<think>\n\n</think>\n\n"})
+            return msgs
+        if family == "gemma4":
+            msgs.append({"role": "assistant", "content": "<|channel>thought\n<channel|>"})
+            return msgs
+        return msgs
+
     def _strip_thinking(self, text: str, hide_thinking: bool = True) -> str:
         if not text:
             return ""
@@ -639,6 +731,12 @@ class ColabLLMBridge:
                 out = re.sub(r"<think>.*$", "", out, flags=re.S | re.I)
             if "</think>" in out.lower():
                 out = out.rsplit("</think>", 1)[-1]
+            # Gemma 4 native thought channel tags: <|channel>thought ... <channel|>
+            out = re.sub(r"<\|channel>thought.*?<channel\|>", "", out, flags=re.S | re.I)
+            if "<|channel>thought" in out.lower() and "<channel|>" not in out.lower():
+                out = re.sub(r"<\|channel>thought.*$", "", out, flags=re.S | re.I)
+            if "<channel|>" in out.lower():
+                out = out.rsplit("<channel|>", 1)[-1]
         return out.strip()
 
     def describe_image(self, data_url: str, prompt: str, max_tokens: int = 380) -> tuple:
@@ -661,7 +759,6 @@ class ColabLLMBridge:
             "max_tokens": max(180, min(int(max_tokens or 380), 800)),
             "temperature": 0.2,
             "stream": False,
-            "reasoning_effort": "none",
             "chat_template_kwargs": {"enable_thinking": False},
         }
         ok, data, code = self._http_json(base_url + "/chat/completions", method="POST", payload=payload, timeout=45.0)
@@ -692,10 +789,27 @@ class ColabLLMBridge:
         timeout: float,
         hide_thinking: bool = True,
         use_stream: bool = True,
+        caps: dict = None,
+        force_prefill: bool = False,
     ):
+        caps = caps if isinstance(caps, dict) else self._probe_server_caps(base_url)
+        is_kobold = bool(caps.get("is_kobold"))
+        kcpp_jinja = bool(caps.get("jinja"))
+        family = self._detect_think_family(model_id, caps)
+
+        send_msgs = clean_msgs
+        used_native_prefill = False
+        if hide_thinking and (force_prefill or (is_kobold and not kcpp_jinja and family)):
+            # KoboldCpp without --jinja: replicate the model's exact official no-think template tokens
+            # (e.g. Qwen4 'Reasoning effort is set to off.' + '<think></think>') so KoboldCpp does NOT
+            # inject '(Reasoning budget exceeded)\nTime to respond now.' which makes Qwen4 leak planning text!
+            use_fam = family or "qwen4"
+            send_msgs = self._prepare_no_think_messages(clean_msgs, use_fam)
+            used_native_prefill = True
+
         payload = {
             "model": model_id or "default",
-            "messages": clean_msgs,
+            "messages": send_msgs,
             "max_tokens": gen_max,
             "temperature": float(max(0.0, min(2.0, temperature))),
             "top_p": float(max(0.05, min(1.0, top_p))),
@@ -718,10 +832,18 @@ class ColabLLMBridge:
             except Exception:
                 pass
         if hide_thinking:
-            # KoboldCpp natively honors reasoning_effort="none" (skips <think> waste immediately);
-            # llama.cpp/vLLM/SGLang honor chat_template_kwargs.enable_thinking=False.
-            payload["reasoning_effort"] = "none"
-            payload["chat_template_kwargs"] = {"enable_thinking": False}
+            if used_native_prefill:
+                # Keep the trailing '<think></think>' assistant message open on KoboldCpp AutoGuess
+                payload["continue_assistant_turn"] = True
+            elif kcpp_jinja or not is_kobold:
+                # Native Jinja servers (KoboldCpp --jinja, llama-server, vLLM, Ollama):
+                # send ONLY chat_template_kwargs.enable_thinking=False (never conflicting reasoning_effort="none",
+                # which Qwen4's Jinja template rejects as unsupported/conflicting!).
+                payload["chat_template_kwargs"] = {"enable_thinking": False}
+            else:
+                # Non-Qwen4/Qwen3/Gemma4 models on non-Jinja KoboldCpp: safe reasoning_effort="none" guard
+                payload["reasoning_effort"] = "none"
+                payload["chat_template_kwargs"] = {"enable_thinking": False}
 
         def _send(p_obj):
             if p_obj.get("stream"):
@@ -734,7 +856,7 @@ class ColabLLMBridge:
             p2 = {
                 k: v
                 for k, v in payload.items()
-                if k not in ("top_k", "repeat_penalty", "reasoning_effort", "chat_template_kwargs")
+                if k not in ("top_k", "repeat_penalty", "reasoning_effort", "chat_template_kwargs", "continue_assistant_turn")
             }
             if len(p2) != len(payload):
                 last_payload = p2
@@ -780,23 +902,25 @@ class ColabLLMBridge:
         timeout = float(settings.get("timeout_seconds") or 180)
 
         t0 = time.time()
+        caps = self._probe_server_caps(base_url)
         ok, data, code = self._single_completion(
             base_url, primary, cand_msgs, gen_max, temperature, top_p, top_k, repeat_penalty, stops, timeout,
-            hide_thinking=hide_thinking, use_stream=True,
+            hide_thinking=hide_thinking, use_stream=True, caps=caps,
         )
         if not ok and cand_vision and code in (400, 404, 422):
             ok, data, code = self._single_completion(
                 base_url, primary, clean_msgs_text, gen_max, temperature, top_p, top_k, repeat_penalty, stops, timeout,
-                hide_thinking=hide_thinking, use_stream=True,
+                hide_thinking=hide_thinking, use_stream=True, caps=caps,
             )
         # If Colab restarted with a different model, refresh /models once and retry automatically
         if not ok and code in (400, 404):
             fresh = self.fetch_models(force=True)
+            caps = self._probe_server_caps(base_url, force=True)
             if fresh and fresh[0]["id"].lower() != primary.lower():
                 primary = fresh[0]["id"]
                 ok, data, code = self._single_completion(
                     base_url, primary, clean_msgs_text, gen_max, temperature, top_p, top_k, repeat_penalty, stops, timeout,
-                    hide_thinking=hide_thinking, use_stream=True,
+                    hide_thinking=hide_thinking, use_stream=True, caps=caps,
                 )
 
         def _extract_reply(resp_data):
@@ -815,17 +939,20 @@ class ColabLLMBridge:
         if ok and isinstance(data, dict):
             raw_content, raw_reasoning, cleaned = _extract_reply(data)
 
-            # Safety net: if an older server ignored reasoning_effort/chat_template_kwargs and spent
-            # all max_tokens inside <think> / reasoning_content, retry once with closed <think> prefill!
-            if not cleaned.strip() and hide_thinking and ("<think>" in raw_content.lower() or raw_reasoning.strip()):
+            # Safety net: if an older server ignored chat_template_kwargs/reasoning_effort and spent
+            # all max_tokens inside <think> / <|channel>thought / reasoning_content, retry once with native prefill!
+            if not cleaned.strip() and hide_thinking and (
+                "<think>" in raw_content.lower()
+                or "<|channel>thought" in raw_content.lower()
+                or raw_reasoning.strip()
+            ):
                 self._log(
-                    f"Model dusunme blogunda token tuketti ({_clean_model_display(primary)}); <think> atlanarak tekrar deneniyor...",
+                    f"Model dusunme blogunda token tuketti ({_clean_model_display(primary)}); dusunme atlanarak tekrar deneniyor...",
                     "warn",
                 )
-                prefill_msgs = list(clean_msgs_text) + [{"role": "assistant", "content": "<think>\n</think>\n"}]
                 ok2, data2, code2 = self._single_completion(
-                    base_url, primary, prefill_msgs, gen_max, temperature, top_p, top_k, repeat_penalty, stops, timeout,
-                    hide_thinking=True, use_stream=True,
+                    base_url, primary, clean_msgs_text, gen_max, temperature, top_p, top_k, repeat_penalty, stops, timeout,
+                    hide_thinking=True, use_stream=True, caps=caps, force_prefill=True,
                 )
                 if ok2 and isinstance(data2, dict):
                     ok, data, code = ok2, data2, code2
