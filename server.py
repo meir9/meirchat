@@ -2903,8 +2903,8 @@ RUNTIME_SHIM = rb"""<meta name="apple-mobile-web-app-capable" content="yes">
   }
 })();
 </script>
-<link rel="stylesheet" href="/meirchat/lmstudio-ui.css?v=30">
-<script defer src="/meirchat/lmstudio-ui.js?v=30"></script>"""
+<link rel="stylesheet" href="/meirchat/lmstudio-ui.css?v=31">
+<script defer src="/meirchat/lmstudio-ui.js?v=31"></script>"""
 
 
 def run_typesense_search(search_req):
@@ -3574,6 +3574,15 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 body = self._read_json(raw_body)
                 res = LMS_BRIDGE.activate_provider(body.get("provider") or "openrouter")
                 self._send_json(res)
+                return True
+            if lms_path == "/favorite-model" and method == "POST":
+                body = self._read_json(raw_body)
+                res = LMS_BRIDGE.toggle_favorite_model(
+                    body.get("provider") or "",
+                    body.get("model") or "",
+                    force_state=body.get("favorite") if "favorite" in body else None,
+                )
+                self._send_json(res, 200 if res.get("ok") else 400)
                 return True
             if lms_path == "/status":
                 st_out = LMS_BRIDGE.get_models_and_status(force_refresh=False)

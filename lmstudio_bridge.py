@@ -867,6 +867,7 @@ class LMStudioBridge:
         return {
             "active_provider": active_prov,
             "provider_states": provider_states,
+            "favorite_models": self.get_favorite_models(),
             "settings": settings,
             "horde": horde_status,
             "groq": groq_status,
@@ -875,6 +876,67 @@ class LMStudioBridge:
             "oneai": oneai_status,
             "last_error": last_err,
             "logs": logs_copy,
+        }
+
+    def get_favorite_models(self) -> dict:
+        store = self._get_store()
+        raw = store.get("favorite_models")
+        out = {}
+        if isinstance(raw, dict):
+            for prov, items in raw.items():
+                pk = str(prov or "").strip().lower()
+                if not pk or not isinstance(items, list):
+                    continue
+                clean = []
+                seen = set()
+                for m in items:
+                    ms = str(m or "").strip()
+                    if ms and ms.lower() not in seen:
+                        seen.add(ms.lower())
+                        clean.append(ms)
+                if clean:
+                    out[pk] = clean
+        return out
+
+    def toggle_favorite_model(self, provider: str, model_id: str, force_state=None) -> dict:
+        prov = str(provider or "").strip().lower()
+        if prov in ("horde", "ai_horde", "ai-horde"):
+            prov = "aihorde"
+        elif prov in ("or", "open_router"):
+            prov = "openrouter"
+        elif prov in ("nv", "nim", "nvidia_nim"):
+            prov = "nvidia"
+        elif prov in ("one_ai", "oneaiapikey"):
+            prov = "oneai"
+        mid = str(model_id or "").strip()
+        if prov not in ("aihorde", "groq", "openrouter", "nvidia", "oneai") or not mid:
+            return {"ok": False, "error": "Gecersiz saglayici veya model ID."}
+        store = self._get_store()
+        favs = self.get_favorite_models()
+        cur_list = list(favs.get(prov) or [])
+        existing_idx = next((i for i, x in enumerate(cur_list) if x.lower() == mid.lower()), None)
+        if force_state is True:
+            want_fav = True
+        elif force_state is False:
+            want_fav = False
+        else:
+            want_fav = existing_idx is None
+        if want_fav and existing_idx is None:
+            cur_list.insert(0, mid)
+        elif not want_fav and existing_idx is not None:
+            cur_list.pop(existing_idx)
+        if cur_list:
+            favs[prov] = cur_list
+        else:
+            favs.pop(prov, None)
+        store["favorite_models"] = favs
+        self._save_store()
+        return {
+            "ok": True,
+            "provider": prov,
+            "model": mid,
+            "favorited": want_fav,
+            "favorite_models": favs,
         }
 
     def build_inference_models_list(self) -> list:
@@ -934,21 +996,25 @@ class LMStudioBridge:
         ]
 
         # Mutual exclusion: expose ONLY the active provider's models in the chat selector
+        fav_set = {m.lower() for m in ((status.get("favorite_models") or {}).get(active_prov) or [])}
+
         if active_prov == "oneai" and oneai_st and isinstance(oneai_st.get("models"), list):
             chat_oa = [m for m in oneai_st["models"] if m.get("is_chat") and m.get("is_free")]
+            chat_oa.sort(key=lambda m: (0 if str(m.get("id") or "").lower() in fav_set else 1))
             for idx_a, am in enumerate(chat_oa):
                 aid = am.get("id") or ""
                 if not aid:
                     continue
+                is_fav = aid.lower() in fav_set
                 a_ctx = int(am.get("context_window") or 32768)
-                tag_a = "Uncensored" if am.get("uncensored") else "Free"
+                tag_a = "Favori" if is_fav else ("Uncensored" if am.get("uncensored") else "Free")
                 out.append({
                     "id": f"oneai::{aid}",
-                    "name": am.get("name") or aid,
+                    "name": ("★ " if is_fav else "") + (am.get("name") or aid),
                     "description": f"One AI · Ucretsiz · {_fmt_ctx(a_ctx)} ctx" + (" · Vision" if am.get("vision") else ""),
                     "tag": tag_a,
                     "level": "free",
-                    "highlight": bool(am.get("recommended") or am.get("uncensored") or idx_a < 6),
+                    "highlight": bool(is_fav or am.get("recommended") or am.get("uncensored") or idx_a < 6),
                     "isDefault": False,
                     "isEnabled": True,
                     "tokens": str(min(a_ctx, 32768)),
@@ -957,19 +1023,21 @@ class LMStudioBridge:
             return out
         if active_prov == "nvidia" and nvidia_st and isinstance(nvidia_st.get("models"), list):
             chat_nv = [m for m in nvidia_st["models"] if m.get("is_chat")]
+            chat_nv.sort(key=lambda m: (0 if str(m.get("id") or "").lower() in fav_set else 1))
             for idx_n, nm in enumerate(chat_nv):
                 nid = nm.get("id") or ""
                 if not nid:
                     continue
+                is_fav = nid.lower() in fav_set
                 n_ctx = int(nm.get("context_window") or 32768)
-                tag_n = "Vision" if nm.get("vision") else "NVIDIA"
+                tag_n = "Favori" if is_fav else ("Vision" if nm.get("vision") else "NVIDIA")
                 out.append({
                     "id": f"nvidia::{nid}",
-                    "name": nm.get("name") or nid,
+                    "name": ("★ " if is_fav else "") + (nm.get("name") or nid),
                     "description": f"NVIDIA NIM · Ucretsiz · {nm.get('owned_by') or 'NVIDIA'} · {_fmt_ctx(n_ctx)} ctx" + (" · Vision" if nm.get("vision") else ""),
                     "tag": tag_n,
                     "level": "free",
-                    "highlight": bool(nm.get("recommended") or idx_n < 8),
+                    "highlight": bool(is_fav or nm.get("recommended") or idx_n < 8),
                     "isDefault": False,
                     "isEnabled": True,
                     "tokens": str(min(n_ctx, 32768)),
@@ -978,19 +1046,21 @@ class LMStudioBridge:
             return out
         if active_prov == "openrouter" and openrouter_st and isinstance(openrouter_st.get("models"), list):
             chat_or = [m for m in openrouter_st["models"] if m.get("is_chat") and m.get("is_free")]
+            chat_or.sort(key=lambda m: (0 if str(m.get("id") or "").lower() in fav_set else 1))
             pool = chat_or[:60]
             for idx_o, om in enumerate(pool):
                 oid = om.get("id") or ""
                 if not oid:
                     continue
+                is_fav = oid.lower() in fav_set
                 o_ctx = int(om.get("context_window") or 8192)
                 out.append({
                     "id": f"openrouter::{oid}",
-                    "name": om.get("name") or oid,
+                    "name": ("★ " if is_fav else "") + (om.get("name") or oid),
                     "description": f"OpenRouter · Ucretsiz · {_fmt_ctx(o_ctx)} ctx",
-                    "tag": "Free",
+                    "tag": "Favori" if is_fav else "Free",
                     "level": "free",
-                    "highlight": bool(idx_o < 6),
+                    "highlight": bool(is_fav or idx_o < 6),
                     "isDefault": False,
                     "isEnabled": True,
                     "tokens": str(min(o_ctx, 32768)),
@@ -999,20 +1069,22 @@ class LMStudioBridge:
             return out
         if active_prov == "groq" and groq_st and isinstance(groq_st.get("models"), list):
             chat_gm = [m for m in groq_st["models"] if m.get("is_chat")]
+            chat_gm.sort(key=lambda m: (0 if str(m.get("id") or "").lower() in fav_set else 1))
             for idx_g, gm in enumerate(chat_gm):
                 gid = gm.get("id") or ""
                 if not gid:
                     continue
+                is_fav = gid.lower() in fav_set
                 g_ctx = int(gm.get("context_window") or 8192)
                 g_out = int(gm.get("max_completion_tokens") or 4096)
                 owner = gm.get("owned_by") or "Groq"
                 out.append({
                     "id": f"groq::{gid}",
-                    "name": gid,
+                    "name": ("★ " if is_fav else "") + gid,
                     "description": f"Console Groq · {owner} · {_fmt_ctx(g_ctx)} ctx · {_fmt_ctx(g_out)} out",
-                    "tag": "Groq",
+                    "tag": "Favori" if is_fav else "Groq",
                     "level": "free",
-                    "highlight": bool(idx_g < 6),
+                    "highlight": bool(is_fav or idx_g < 6),
                     "isDefault": False,
                     "isEnabled": True,
                     "tokens": str(min(g_ctx, 32768)),
@@ -1021,20 +1093,23 @@ class LMStudioBridge:
             return out
 
         if active_prov == "aihorde" and horde_st and isinstance(horde_st.get("models"), list):
-            for idx_h, hm in enumerate(horde_st["models"]):
+            horde_list = list(horde_st["models"])
+            horde_list.sort(key=lambda m: (0 if str(m.get("name") or "").lower() in fav_set else 1))
+            for idx_h, hm in enumerate(horde_list):
                 hname = hm.get("name") or ""
                 if not hname:
                     continue
+                is_fav = hname.lower() in fav_set
                 w_cnt = int(hm.get("workers") or 0)
                 st_lbl = f"{w_cnt} worker · ETA {hm.get('eta', 0)}s" if hm.get("online") else ("Bakimda (Maint)" if hm.get("maintenance_only") else "Cevrimdisi")
                 h_ctx = int(hm.get("max_context_length") or 8192)
                 out.append({
                     "id": f"horde::{hname}",
-                    "name": hname,
+                    "name": ("★ " if is_fav else "") + hname,
                     "description": f"AI Horde · {st_lbl} · {_fmt_ctx(h_ctx)} ctx",
-                    "tag": "AI Horde",
+                    "tag": "Favori" if is_fav else "AI Horde",
                     "level": "free",
-                    "highlight": bool(idx_h < 6),
+                    "highlight": bool(is_fav or idx_h < 6),
                     "isDefault": False,
                     "isEnabled": True,
                     "tokens": str(min(h_ctx, 32768)),

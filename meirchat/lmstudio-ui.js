@@ -120,6 +120,7 @@
     status: null,
     searchByProv: {},
     showOtherByProv: {},
+    favOnlyByProv: {},
     showKeyByProv: {},
     keyBoxOpen: {},
     testResultByProv: {},
@@ -660,6 +661,10 @@
     var showKey = Boolean(state.showKeyByProv[cfg.id]);
     var searchVal = state.searchByProv[cfg.id] || "";
     var showOther = Boolean(state.showOtherByProv[cfg.id]);
+    var favOnly = Boolean(state.favOnlyByProv[cfg.id]);
+    var favList = (st.favorite_models && st.favorite_models[cfg.id]) || [];
+    var favMap = {};
+    favList.forEach(function (fid) { favMap[String(fid || "").toLowerCase()] = true; });
 
     var testRes = state.testResultByProv[cfg.id];
     var testHtml = "";
@@ -677,8 +682,7 @@
 
     var allModels = pd.models || [];
     var q = searchVal.trim().toLowerCase();
-    var filtered = allModels.filter(function (m) {
-      var idStr = (cfg.id === "aihorde" ? m.name : m.id) || "";
+    var baseEligible = allModels.filter(function (m) {
       if (cfg.id === "openrouter") {
         if (!m.is_chat || !m.is_free) return false;
       } else if (cfg.id === "oneai") {
@@ -687,6 +691,15 @@
       } else if (cfg.hasOtherToggle && !showOther && !m.is_chat) {
         return false;
       }
+      return true;
+    });
+    var favCount = baseEligible.reduce(function (acc, m) {
+      var idStr = (cfg.id === "aihorde" ? m.name : m.id) || "";
+      return acc + (favMap[idStr.toLowerCase()] ? 1 : 0);
+    }, 0);
+    var filtered = baseEligible.filter(function (m) {
+      var idStr = (cfg.id === "aihorde" ? m.name : m.id) || "";
+      if (favOnly && !favMap[idStr.toLowerCase()]) return false;
       if (!q) return true;
       return (
         idStr.toLowerCase().indexOf(q) !== -1 ||
@@ -694,27 +707,47 @@
         String(m.owned_by || "").toLowerCase().indexOf(q) !== -1
       );
     });
+    // Pin active model first, then favorited models, preserving original relative order
+    filtered = filtered
+      .map(function (m, idx) {
+        var idStr = (cfg.id === "aihorde" ? m.name : m.id) || "";
+        var low = idStr.toLowerCase();
+        var rank = low === sel.toLowerCase() ? 0 : (favMap[low] ? 1 : 2);
+        return { m: m, idx: idx, rank: rank };
+      })
+      .sort(function (a, b) { return a.rank !== b.rank ? a.rank - b.rank : a.idx - b.idx; })
+      .map(function (x) { return x.m; });
 
     var maxRender = cfg.id === "openrouter" ? 75 : 120;
     var visible = filtered.slice(0, maxRender);
     var rowsHtml = visible.map(function (m) {
       var mid = (cfg.id === "aihorde" ? m.name : m.id) || "";
       var isSel = mid.toLowerCase() === sel.toLowerCase();
+      var isFav = Boolean(favMap[mid.toLowerCase()]);
       var canPick = cfg.id === "aihorde" ? true : Boolean(m.is_chat);
       var displayTitle = (cfg.id === "openrouter" && m.name && m.name !== mid) ? m.name : mid;
       var subIdHtml = (cfg.id === "openrouter" && m.name && m.name !== mid)
         ? "<div class=\"mc-lms-model-key\" title=\"" + esc(mid) + "\">" + esc(mid) + "</div>"
         : "";
+      var starSvg = isFav
+        ? "<svg width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"currentColor\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><polygon points=\"12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2\"/></svg>"
+        : "<svg width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><polygon points=\"12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2\"/></svg>";
+      var favBtnHtml = canPick
+        ? "<button type=\"button\" class=\"mc-fav-btn" + (isFav ? " is-fav" : "") + "\" data-model=\"" + esc(mid) + "\" title=\"" + (isFav ? "Favorilerden \u00e7\u0131kar" : "Favorilere ekle") + "\" aria-label=\"" + (isFav ? "Favorilerden \u00e7\u0131kar" : "Favorilere ekle") + "\" aria-pressed=\"" + (isFav ? "true" : "false") + "\">" + starSvg + "</button>"
+        : "";
       return (
-        "<div class=\"mc-lms-model-row" + (isSel ? " " + cfg.rowClass : "") + "\">" +
+        "<div class=\"mc-lms-model-row" + (isSel ? " " + cfg.rowClass : "") + (isFav ? " is-fav-row" : "") + "\">" +
         "  <div class=\"mc-lms-model-info\">" +
         "    <div class=\"mc-lms-model-name\">" + esc(displayTitle) + "</div>" +
         subIdHtml +
         "    <div class=\"mc-lms-tags\">" + renderModelTags(cfg, m) + "</div>" +
         "  </div>" +
+        "  <div class=\"mc-lms-row-actions\">" +
+        favBtnHtml +
         (canPick
           ? "<button type=\"button\" class=\"" + (isSel ? "mc-lms-btn success" : "mc-lms-btn " + cfg.btnClass) + " mc-pick-model\" data-model=\"" + esc(mid) + "\"" + (state.busy ? " disabled" : "") + ">" + (isSel ? "Aktif" : "Se\u00e7") + "</button>"
           : "<span class=\"mc-lms-tag\">Sohbet D\u0131\u015f\u0131</span>") +
+        "  </div>" +
         "</div>"
       );
     }).join("");
@@ -723,7 +756,9 @@
       rowsHtml += "<div class=\"mc-lms-card\" style=\"color:#9ca3af;font-size:11.5px;text-align:center;\">" + esc(filtered.length) + " modelden ilk " + maxRender + " tanesi g\u00f6steriliyor. Di\u011ferleri i\u00e7in yukar\u0131dan aray\u0131n.</div>";
     }
     if (!rowsHtml) {
-      rowsHtml = "<div class=\"mc-lms-card\" style=\"color:#9ca3af;font-size:12px;\">Model listesi y\u00fckleniyor veya e\u015fle\u015fme yok. Yenile butonuna bas\u0131n.</div>";
+      rowsHtml = favOnly
+        ? "<div class=\"mc-lms-card\" style=\"color:#9ca3af;font-size:12px;\">Bu sa\u011flay\u0131c\u0131da hen\u00fcz favori model yok. Modellerin yan\u0131ndaki y\u0131ld\u0131z simgesine basarak favori ekleyebilirsiniz.</div>"
+        : "<div class=\"mc-lms-card\" style=\"color:#9ca3af;font-size:12px;\">Model listesi y\u00fckleniyor veya e\u015fle\u015fme yok. Yenile butonuna bas\u0131n.</div>";
     }
 
     var filterBarHtml = "";
@@ -771,9 +806,12 @@
       "<input type=\"text\" class=\"mc-lms-search\" id=\"conn-search\" placeholder=\"" + esc(cfg.searchPlaceholder) + "\" value=\"" + esc(searchVal) + "\">" +
       "<div class=\"mc-list-meta\">" +
       "  <span>" + esc(filtered.length) + " model g\u00f6steriliyor</span>" +
+      "  <div class=\"mc-list-meta-right\">" +
+      "    <button type=\"button\" class=\"mc-fav-filter-btn" + (favOnly ? " active" : "") + "\" id=\"conn-fav-only\" aria-pressed=\"" + (favOnly ? "true" : "false") + "\">&#9733; Favoriler (" + esc(favCount) + ")</button>" +
       (cfg.hasOtherToggle
         ? "<label class=\"mc-inline-cb\"><input type=\"checkbox\" id=\"conn-show-other\"" + (showOther ? " checked" : "") + "> " + esc(cfg.otherLabel || "Di\u011fer") + "</label>"
         : "") +
+      "  </div>" +
       "</div>" +
       "<div class=\"mc-lms-model-list\">" + rowsHtml + "</div>";
 
@@ -807,6 +845,14 @@
           ns.focus();
           try { ns.setSelectionRange(pos, pos); } catch (e) {}
         }
+      });
+    }
+
+    var favOnlyBtn = document.getElementById("conn-fav-only");
+    if (favOnlyBtn) {
+      favOnlyBtn.addEventListener("click", function () {
+        state.favOnlyByProv[cfg.id] = !state.favOnlyByProv[cfg.id];
+        renderDrawerBody();
       });
     }
 
@@ -868,6 +914,36 @@
         state.busy = false;
         renderAll();
       }
+    });
+
+    body.querySelectorAll(".mc-fav-btn").forEach(function (btn) {
+      btn.addEventListener("click", async function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        var mid = btn.getAttribute("data-model");
+        if (!mid || !state.status) return;
+        var prevFavs = JSON.parse(JSON.stringify(state.status.favorite_models || {}));
+        var nextMap = JSON.parse(JSON.stringify(state.status.favorite_models || {}));
+        var arr = Array.isArray(nextMap[cfg.id]) ? nextMap[cfg.id].slice() : [];
+        var idx = arr.findIndex(function (x) { return String(x || "").toLowerCase() === mid.toLowerCase(); });
+        var willFav = idx === -1;
+        if (willFav) arr.unshift(mid);
+        else arr.splice(idx, 1);
+        if (arr.length) nextMap[cfg.id] = arr;
+        else delete nextMap[cfg.id];
+        state.status.favorite_models = nextMap;
+        renderDrawerBody();
+        try {
+          var res = await lmsApi("/favorite-model", "POST", { provider: cfg.id, model: mid, favorite: willFav });
+          if (res && res.favorite_models && state.status) {
+            state.status.favorite_models = res.favorite_models;
+            renderDrawerBody();
+          }
+        } catch (e) {
+          if (state.status) state.status.favorite_models = prevFavs;
+          showToast("Favori kaydedilemedi: " + e.message, "err");
+        }
+      });
     });
 
     body.querySelectorAll(".mc-pick-model").forEach(function (btn) {
