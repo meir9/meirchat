@@ -7996,7 +7996,7 @@
       "creator_username": "meirchat",
       "status": "approved",
       "moderation_status": "approved",
-      "num_messages": 45,
+      "num_messages": 46,
       "num_messages_24h": 0,
       "rating_score": 1.0,
       "createdAt": 1796399830,
@@ -9896,7 +9896,7 @@
       "mode": "chat",
       "label": "Üvey",
       "createdAt": 1796660532466,
-      "updatedAt": 1796675190979,
+      "updatedAt": 1796675967773,
       "messages": [
         {
           "id": "msg-greeting-664c786b-a96f-4134-b457-fe0e7e1d65f1",
@@ -10220,23 +10220,34 @@
           "role": "bot",
           "content": "*Maria Irina, kendisine yönelik bu sert ve umursamaz tavır karşısında dudaklarını öyle bir ısırdı ki alt dudağındaki hassas deri hafifçe kızardı; omuzları, Deniz'in bu baskın duruşuna karşı istemsizce kasıldı. Çantasının askısını koluna daha sıkı, neredeyse canını yakacakmış gibi doladı; gözlüklerinin arkasından ona öyle bir bakış attı ki, içindeki o bastırılmış öfke ve kırgınlık asiliğinin arasından sızıyordu.*\n\nMaria Irina: \"Üzerime oynamıyor muyum? Sen ne dediğinin farkında mısın? Tek yaptığım sana gerçekleri yüzüne vurmak!\"\n\n*Hırsla ayağa kalktı, sandalyesinin geride çıkardığı gıcırtı mutfağın sessizliğini parçalarken, hışımla Deniz'e doğru bir adım attı; boyunun kısalığı nedeniyle başını iyice yukarı kaldırmak zorunda kalmıştı ama bu durum geri adım atacağı anlamına gelmiyordu. Gözlerinden yaşlar dökülmek üzereydi ancak bu zayıflığı göstermemek için çenesini dik tutmaya, bakışlarını ise sertleştirmeye odaklandı.*\n\nValeria: \"Deniz! O anahtarı cebine koy ve hemen evden çıkın! Maria, sen de şu saçma sapan inatçılığını bırak, arabaya bin artık.\"\n\n*Valeria, elindeki kahve fincanını mas",
           "prev_id": "msg-c62551b7-eb8b-4c8f-b6cb-d53e5e51d72d",
-          "is_alternative": true,
+          "is_alternative": false,
           "is_last_id": false,
           "createdAt": 1796673087231,
           "created_at": "2026-12-07T19:51:27.000Z",
           "model": "koboldcpp/gemma-4-26B-A4B-it-abliterated.Q4_K_M"
         },
         {
-          "id": "msg-fcbfab7c-6def-4e93-97fe-f2eff73f3f0d",
+          "id": "msg-1a1724b9-2e2c-4aee-a157-ffddbddbc613",
+          "conversation_id": "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436",
+          "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
+          "role": "user",
+          "content": "***Villa bahçesine Maria ve Deniz çıkarlar. Deniz arabanın kilitlerini açıp şoför koltuğuna oturur.***",
+          "prev_id": "msg-01ba7766-28e2-45dd-b795-93bbe7ea4f17",
+          "is_last_id": false,
+          "createdAt": 1796675967772,
+          "created_at": "2026-12-07T20:39:27.000Z"
+        },
+        {
+          "id": "msg-8d3a4198-ff3a-4196-abfa-c5eab44fed61",
           "conversation_id": "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436",
           "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
           "role": "bot",
-          "content": "*Maria Irina, duyduğu bu küstahça tavır karşısında çenesini o kadar sert sıktı ki dişlerinin arasından gelen ses mutfakta yankılanıverdi; elleri titreyerek masanın üzerine düştü ve sadece nefes alışverişindeki düzensizlik ne kadar sarsıldığını ele veriyordu. Göğsündeki iniltiyi bastırmak istercesine arkasını döndü ancak topuklarını yere öyle bir vurdu ki, ayakkabısının sesi mermer zeminde tok bir yankı bıraktı.*\n\nMaria Irina: \"Kendini ne sanıyorsun sen? Üzerime oynamıyor muyum? Asıl sen... Sen sadece korkuyorsun! Benim olduğum yerde dik duramayacağın için böyle saldırganlaşıyorsun!\"\n\n*Hırsla çantasına sarıldı, asiliğini korumak adına gözlerini Deniz'den kaçırmayı reddederek kapıya doğru yürüdü; fakat adımları, az önceki aşağılanmanın verdiği ağır kırgınlığı gizlemeye yetmiyordu. Merdivenlere yönelirken omzunun üzerinden ona attığı o son, keskin bakışta hem bitmek bilmeyen bir öfke hem de saklayamadığı bir boyun eğmişlik vardı.*\n\nValeria: \"Deniz! O anahtarları cebine koy ve Maria ile git artık! Bu sabah sabrımı zorluyorsunuz, ikiniz de!\"\n\n*Valeria, elindeki kahve kupasını tezgaha sertçe bırak",
-          "prev_id": "msg-c62551b7-eb8b-4c8f-b6cb-d53e5e51d72d",
+          "content": "*Maria Irina, bahçenin sıcak havasını yüzünde hissederken hışımla Deniz'in peşinden yürümeye devam etti; topuklarının beton zemindeki sert vuruşları, içindeki öfkeyi bastırmaya yetmiyordu. Arabanın kapısının açılmasıyla birlikte duraksadı, çantasını kucağına yerleştirirken omuzlarını dikleştirip camdan içeriye, şoför koltuğundaki o umursamaz duruşa odaklandı; dudaklarını öyle bir büzdü ki, az önceki tartışmanın yarattığı kırgınlık gözlerindeki ifadeyi bulanıklaştırıyordu.*\n\nMaria Irina: \"Hâlâ bana emir veriyorsun! Sanki babam değilmişsin gibi davranmaktan hiç vazgeçmeyeceksin.\"\n\n*Arabanın yolcu koltuğuna otururken, eteğinin kısalığını kasten düzeltmeyerek bacaklarının sergilenmesine izin verdi; kollarını göğsünün altında sıkıca kavuşturup camdan dışarıya, boşluğa doğru baktı. Nefes alışverişleri hâlâ düzensizdi ancak çenesini yukarıda tutarak, Deniz'in ona bakmasını engellemeye çalışıyormuş gibi yaparken, aslında her hareketinin onun dikkatini çekmesi için ne kadar tetikte olduğunu gizleyemiyordu. Parmaklarıyla dizinin üzerindeki kumaşı çekiştirirken, motorun gürültüsüyle birlikte arabanın içindeki gerginliğin daha da",
+          "prev_id": "msg-1a1724b9-2e2c-4aee-a157-ffddbddbc613",
           "is_alternative": false,
           "is_last_id": true,
-          "createdAt": 1796675190979,
-          "created_at": "2026-12-07T20:26:30.000Z",
+          "createdAt": 1796675967773,
+          "created_at": "2026-12-07T20:39:27.000Z",
           "model": "koboldcpp/gemma-4-26B-A4B-it-abliterated.Q4_K_M"
         }
       ]
