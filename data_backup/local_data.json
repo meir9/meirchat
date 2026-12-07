@@ -7996,7 +7996,7 @@
       "creator_username": "meirchat",
       "status": "approved",
       "moderation_status": "approved",
-      "num_messages": 20,
+      "num_messages": 21,
       "num_messages_24h": 0,
       "rating_score": 1.0,
       "createdAt": 1796399830,
@@ -9690,7 +9690,7 @@
       "mode": "chat",
       "label": "Üvey",
       "createdAt": 1796647074662,
-      "updatedAt": 1796647074662,
+      "updatedAt": 1796647123969,
       "messages": [
         {
           "id": "msg-greeting-fef83e22-c6f4-49fb-9d1a-ad67980ada15",
@@ -9699,9 +9699,33 @@
           "role": "bot",
           "content": "***Miami, Florida — 5 Haziran 2026/Cuma Günü - Saat: 07:00***\n\n*Lüks odasında uyuyan {{user}}, yatağın yanındaki komodinin üzerindeki iPhone 17 Pro Max'in alarm sesi ile uyanır. Miami'nin güneşi odasına vururken yatakta gerneşir.*\n\n*Bugün okuldaki eğitim yılının son günüdür ve az ders vardır. 09:00'da başlayacak okul 11:20'de bitecektir.*\n\n*Derslerin az olmasının mutluluğuyla yataktan kalkar. Üzerindeki boxerı düzeltirken sabah ereksiyonunu düzeltmeye çalışır.*\n\n*Ebeveyn banyosuna giderken koridordan Maria Irina'nın şarkı söyleme sesleri gelir.*",
           "prev_id": "",
-          "is_last_id": true,
+          "is_last_id": false,
           "createdAt": 1796647074662,
           "created_at": "2026-12-07T12:37:54.000Z"
+        },
+        {
+          "id": "msg-a1afb35c-d279-41ab-9c25-949482f15645",
+          "conversation_id": "conv-e53ba599-e3bc-4daf-8776-62b378368bd0",
+          "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
+          "role": "user",
+          "content": "*Deniz umursamadan odasındaki banyoya girer. Soyunup duşa girer.*\n\n*Maria Irina ise Deniz’in odasından gelen duş sesini duyar. Susup suyun sesini dinlemeye başlar.*",
+          "prev_id": "msg-greeting-fef83e22-c6f4-49fb-9d1a-ad67980ada15",
+          "is_last_id": false,
+          "createdAt": 1796647123968,
+          "created_at": "2026-12-07T12:38:43.000Z"
+        },
+        {
+          "id": "msg-e76a9503-dd28-443d-9000-ba766d6d1637",
+          "conversation_id": "conv-e53ba599-e3bc-4daf-8776-62b378368bd0",
+          "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
+          "role": "bot",
+          "content": "*Maria koridorun tam karşısındaki odasının kapısına yaslanmış durumda. Çıplak ayaklarının yerine ağırlığını aktarıp dururken, duş suyunun o sürekli beyaz uğultusu kulaklarına doluyor. Parmakları telefonunun ekranında — Instagram'a attığı son story'nin beğeni sayısını sayıyor gibi yapıyor ama gözleri ekranda değil.*\n\n*Dudağını ıslatır. Başını kapının ahşap yüzeyine yaslayıp gözlerini kapatır. Duş sesinin arkasından Deniz'in hareket ettirdiği musluk, suyun havluyla sürtünme sesi, bazen çıplak ayaklarının fayanslara vuran tiny tap sound. Boynun tepesinde tüyler değil ama bir şey var — sıcak, yapışkan bir dikkat.*\n\n*Gözlerini açar. Dilinin ucunun dişetini sıyırır, çenesi hafifçe kasılırken bacaklarını birbirine bastırıp ağırlığını tek bacağa aktarır. Telefonu göğsüne kaldırıp ekranı karartır.*\n\nMaria: \"Ah, şurda... dur bekle biraz.\"\n\n*Kendi sesine doğrulttuğu fısıltıyla mırıldanır; kimseye değil. Gözlüğünü çıkarıp çantasının içine atar, sonra koridordaki loş ışıkta yüzünün beyazlığını kontrol etmek için pencere camına yaklaşır. Camdaki yansımasında dudaklarını press yapar — bir şey söylemek istemiş gibi yapıp vazgeçer.*\n\n*Bacaklarının arasını iki saniye sıkıca kavuşturup bırakır. Ayak parmaklarını hallenirerek fayansa basar, geri geri kendi kapısına doğru çekilir. Kapının kulpassına uzanır ama açmaz. Parmağını kulpassın metal yüzeyinde gezdirirken duş sesinin anlık kesintisine kulak verir — Deniz şampuanı durdurmuş olabilir, yoksa sadece hareket etmiş olabilir.*\n\n*Dişlerinin arasından nefes sızdırır, sabırsız bir hırlamayla.*\n\nMaria: \"Gerçekten dinliyorum işte... ne bu kadar uzun sürüyor.\"",
+          "prev_id": "msg-a1afb35c-d279-41ab-9c25-949482f15645",
+          "is_alternative": false,
+          "is_last_id": true,
+          "createdAt": 1796647123969,
+          "created_at": "2026-12-07T12:38:43.000Z",
+          "model": "Qwen/Qwen4-35B-A3B"
         }
       ]
     }
@@ -18454,7 +18478,8 @@
     },
     "conv-5aad7647-685b-4534-9f09-127a96fd0fe7": {},
     "conv-2a2df29d-6160-499f-8e35-b5db545737f6": {},
-    "conv-b5b605f5-33db-44a7-b02c-88992ee25ae8": {}
+    "conv-b5b605f5-33db-44a7-b02c-88992ee25ae8": {},
+    "conv-e53ba599-e3bc-4daf-8776-62b378368bd0": {}
   },
   "favorites": {
     "characters": [],
