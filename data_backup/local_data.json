@@ -19127,7 +19127,7 @@
     ]
   },
   "conversation_summaries": {
-    "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436": "5 Haziran 2026 sabahı, Miami’de Deniz, eğitim yılının son gününün rahatlığıyla uyandı. Deniz duştayken, üvey annesi Maria Irina kapı arkasından onu gizlice dikizledi. Deniz duştan çıkıp kıyafetlerini seçmeye başladığında, Maria Irina’yı kapıyı aralamış şekilde yakaladı ve kaba bir tavırla odasından kovdu. Bugün okula kendisinin gideceğini belirten Deniz’e karşı Maria Irina, hiddetlenerek ona bağırdı ve dikkat çekici giyinmemesi konusunda uyarıda bulundu.\n\nMaria Irina, yaşadığı bu gerginliğin ardından kendi odasına çekildi. Yalnız kaldığında, bastırılmış arzularının ve Deniz’e duyduğu yasak aşkın ağırlığıyla sarsıldı. Aynadaki yansımasına bakarken, yıllardır kimseye dokunmamış olmanın verdiği çaresizlikle kendini durdurmaya çalıştı; ancak içindeki yoğun duygular gözyaşlarına neden oldu. Sonrasında kendini toparlamaya çalışarak okul kıyafetlerini giydi, makyajını yaptı ve dış dünyaya karşı inatçı, kusursuz maskesini takınarak odadan çıktı."
+    "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436": "5 Haziran 2026 sabahı Miami’de, Deniz duştayken üvey annesi Maria Irina’nın onu gizlice dikizlemesiyle gergin bir gün başladı. Deniz, bu kaba tavra karşılık vererek Maria Irina’yı odasından kovdu ve okula kendisinin gideceğini belirtti.\n\nMaria Irina, odasına çekildiğinde Deniz’e duyduğu yasak aşkın ve bastırılmış arzularının yarattığı yoğun duygusal çöküşle baş başa kaldı. Aynadaki yansımasına bakarken yaşadığı mahrem savaş ve gözyaşları, yerini dış dünyaya karşı ördüğü kusursuz maskeye bıraktı. Kendini toparlayıp okul kıyafetlerini giyerek, duygularını gizleyen mesafeli bir tavırla odadan çıktı.\n\nMutfakta bir araya gelen ikili arasında gerilim tırmandı. Deniz, Maria Irina’nın giyimini sert bir dille eleştirerek, anneleri Valeria’nın yanında; \"Sanki 16 yaşında değil de 26 yaşında fahişelik yapıyor gibi,\" dedi. Bu ağır hakaret karşısında Maria Irina sarsılsa da, Deniz’in pervasızca saldırması üzerine hiddetle masaya vurarak ona karşılık verdi. Deniz, öğretmenlerine karşı bu kadar kaba olmadığını belirterek araba anahtarını çıkardı ve Maria Irina’yı gitmeleri için uyardı. Maria Irina ise içindeki öfke ve kırgınlıkla, Deniz’in bu baskın tutumuna karşı sessiz bir asilikle eşlik etti."
   },
   "conversation_memory_meta": {
     "conv-8d769459-d452-4e3a-8c83-abf84862ae67": {},
@@ -19144,9 +19144,9 @@
     "conv-e53ba599-e3bc-4daf-8776-62b378368bd0": {},
     "conv-10ad4ab8-7478-4e7b-8b99-cb79cf1c5542": {},
     "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436": {
-      "last_utility_llm_ts": 1796673096.76176,
+      "last_utility_llm_ts": 1796673124.1918733,
       "last_auto_memory_count": 27,
-      "last_summary_msg_count": 18
+      "last_summary_msg_count": 27
     }
   },
   "favorites": {
