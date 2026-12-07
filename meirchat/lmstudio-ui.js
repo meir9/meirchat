@@ -1413,12 +1413,27 @@
       : "<div class=\"mc-lms-log-line\">Hen\u00fcz kay\u0131t yok.</div>";
 
     var cs = st.cloud_sync || {};
+    var csWarnOnRender = Boolean(cs.is_render && (!cs.enabled || cs.last_error));
     var csBadge = cs.enabled
-      ? "<span class=\"mc-lms-tag green\">Aktif \u00b7 " + esc(cs.repo + "@" + (cs.branch || "meirchat-data")) + "</span>"
-      : "<span class=\"mc-lms-tag\">Yerel Mod</span>";
+      ? (cs.last_error
+          ? "<span class=\"mc-lms-tag red\">Hata \u00b7 " + esc(cs.repo + "@" + (cs.branch || "meirchat-data")) + "</span>"
+          : "<span class=\"mc-lms-tag green\">Aktif \u00b7 " + esc(cs.repo + "@" + (cs.branch || "meirchat-data")) + "</span>")
+      : (cs.is_render
+          ? "<span class=\"mc-lms-tag red\">KAPALI (Render verileri silinebilir!)</span>"
+          : "<span class=\"mc-lms-tag\">Yerel Mod</span>");
     var csLast = cs.last_sync_at
       ? ("Son yedek: " + new Date(cs.last_sync_at * 1000).toLocaleTimeString("tr-TR"))
-      : (cs.enabled ? "De\u011fi\u015fikliklerde otomatik yedeklenir" : "Manuel JSON yedekleme haz\u0131r");
+      : (cs.enabled ? "Her sohbet/de\u011fi\u015fiklikte 2 sn i\u00e7inde otomatik yedeklenir" : (cs.is_render ? "Render \u00fccretsiz disk 15 dk uykuda veya g\u00fcncellemede s\u0131f\u0131rlan\u0131r." : "Manuel JSON yedekleme haz\u0131r"));
+    var csWarnBox = csWarnOnRender
+      ? ("<div class=\"mc-lms-toast show err\" style=\"margin:0 0 9px;font-size:11.5px;line-height:1.45;\">" +
+          (!cs.enabled
+            ? ("<strong>Sohbetlerin kal\u0131c\u0131 olmas\u0131 i\u00e7in Render Environment ayar\u0131 eksik:</strong><br>" +
+               (!cs.token_configured ? "&bull; <code>MEIRCHAT_SYNC_GITHUB_TOKEN</code> (GitHub Personal Access Token &mdash; <em>Contents: Read and write</em>)<br>" : "") +
+               (!cs.repo_configured ? "&bull; <code>MEIRCHAT_SYNC_GITHUB_REPO</code> = <code>meir9/meirchat</code><br>" : "") +
+               "Ekleyip kaydetti\u011finizde t\u00fcm telefon &amp; PC sohbetleri otomatik <code>meirchat-data</code> dal\u0131na kaydedilir.")
+            : ("<strong>Bulut yedekleme hatas\u0131:</strong> " + esc(cs.last_error))) +
+         "</div>")
+      : "";
 
     body.innerHTML =
       toastHtml +
@@ -1430,7 +1445,8 @@
       "</div>" +
       "<div class=\"mc-lms-card\">" +
       "  <div class=\"mc-lms-card-label\" style=\"display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;\"><span>Bulut Yedekleme &amp; Veri</span>" + csBadge + "</div>" +
-      "  <div style=\"font-size:11.5px;color:#a1a1aa;margin-bottom:9px;\">" + esc(csLast) + (cs.last_error ? (" \u00b7 <span style=\"color:#fca5a5;\">" + esc(cs.last_error) + "</span>") : "") + "</div>" +
+      "  <div style=\"font-size:11.5px;color:#a1a1aa;margin-bottom:9px;\">" + esc(csLast) + (cs.last_error && !csWarnOnRender ? (" \u00b7 <span style=\"color:#fca5a5;\">" + esc(cs.last_error) + "</span>") : "") + "</div>" +
+      csWarnBox +
       "  <div style=\"display:flex;gap:7px;flex-wrap:wrap;\">" +
       (cs.enabled ? "<button type=\"button\" class=\"mc-lms-btn primary\" id=\"mc-cloud-sync-btn\">\u015eimdi Yedekle</button>" : "") +
       "    <button type=\"button\" class=\"mc-lms-btn\" id=\"mc-backup-export-btn\">Yedek \u0130ndir (.json)</button>" +

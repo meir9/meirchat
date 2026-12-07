@@ -2002,7 +2002,7 @@ LMS_BRIDGE.groq = GROQ_BRIDGE
 LMS_BRIDGE.openrouter = OPENROUTER_BRIDGE
 LMS_BRIDGE.nvidia = NVIDIA_BRIDGE
 LMS_BRIDGE.oneai = ONEAI_BRIDGE
-CLOUD_SYNC._log_fn = LMS_BRIDGE._log
+CLOUD_SYNC.attach_logger(LMS_BRIDGE._log)
 
 
 MIME_TO_EXT = {
@@ -2903,8 +2903,8 @@ RUNTIME_SHIM = rb"""<meta name="apple-mobile-web-app-capable" content="yes">
   }
 })();
 </script>
-<link rel="stylesheet" href="/meirchat/lmstudio-ui.css?v=29">
-<script defer src="/meirchat/lmstudio-ui.js?v=29"></script>"""
+<link rel="stylesheet" href="/meirchat/lmstudio-ui.css?v=30">
+<script defer src="/meirchat/lmstudio-ui.js?v=30"></script>"""
 
 
 def run_typesense_search(search_req):
@@ -5841,19 +5841,40 @@ class ThreadingHTTPServer(socketserver.ThreadingMixIn, http.server.HTTPServer):
 
 
 def main():
+    import atexit
+    import signal
+
     port = int(sys.argv[1]) if len(sys.argv) > 1 else int(os.environ.get("PORT", "8090"))
     default_host = "0.0.0.0" if (os.environ.get("RENDER") or os.environ.get("PORT")) else "127.0.0.1"
     host = (os.environ.get("MEIRCHAT_HOST") or default_host).strip()
     LMS_BRIDGE.warmup_async()
     server = ThreadingHTTPServer((host, port), SpicyChatHandler)
+    atexit.register(CLOUD_SYNC.flush_sync)
+
+    def _handle_term(signum, frame):
+        try:
+            CLOUD_SYNC.flush_sync()
+        except Exception:
+            pass
+        raise SystemExit(0)
+
+    try:
+        signal.signal(signal.SIGTERM, _handle_term)
+    except Exception:
+        pass
+
     auth_mode = "SIFRE KORUMALI" if AUTH_PASSWORD else "Yerel (Sifresiz)"
     sync_mode = f"GitHub ({CLOUD_SYNC.repo}@{CLOUD_SYNC.branch})" if CLOUD_SYNC.enabled else "Kapali"
     print(f"Serving Meirchat on http://{host}:{port}/ | Erisim: {auth_mode} | Bulut Yedek: {sync_mode}", flush=True)
     try:
         server.serve_forever()
-    except KeyboardInterrupt:
+    except (KeyboardInterrupt, SystemExit):
         pass
     finally:
+        try:
+            CLOUD_SYNC.flush_sync()
+        except Exception:
+            pass
         server.server_close()
 
 

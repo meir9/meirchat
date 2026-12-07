@@ -13,11 +13,26 @@ import base64
 import copy
 import json
 import os
+import re
 import threading
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
+
+
+def _normalize_github_repo(raw: str) -> str:
+    s = str(raw or "").strip()
+    if not s:
+        return ""
+    s = re.sub(r"^https?://(?:www\.)?github\.com/", "", s, flags=re.I)
+    s = re.sub(r"^git@github\.com:", "", s, flags=re.I)
+    s = re.sub(r"^github\.com/", "", s, flags=re.I)
+    s = re.sub(r"\.git$", "", s, flags=re.I)
+    parts = [p for p in s.strip("/").split("/") if p]
+    if len(parts) >= 2:
+        return f"{parts[0]}/{parts[1]}"
+    return ""
 
 
 def sanitize_store_for_cloud(store: dict) -> dict:
@@ -50,19 +65,34 @@ class GitHubCloudSync:
         self._last_restore_ts = 0.0
         self._last_error = ""
         self._syncing = False
+        self._dirty = False
+        self._early_logs = []
+        self.is_render = bool(os.environ.get("RENDER") or os.environ.get("RENDER_EXTERNAL_URL"))
 
         self.token = (
             os.environ.get("MEIRCHAT_SYNC_GITHUB_TOKEN")
             or os.environ.get("GITHUB_SYNC_TOKEN")
             or ""
         ).strip()
-        self.repo = (
+        raw_repo = (
             os.environ.get("MEIRCHAT_SYNC_GITHUB_REPO")
             or os.environ.get("GITHUB_SYNC_REPO")
+            or os.environ.get("RENDER_GIT_REPO_SLUG")
             or ""
-        ).strip().strip("/")
+        )
+        self.repo = _normalize_github_repo(raw_repo)
         self.branch = (os.environ.get("MEIRCHAT_SYNC_BRANCH") or "meirchat-data").strip() or "meirchat-data"
         self.enabled = bool(self.token and self.repo and "/" in self.repo)
+
+    def attach_logger(self, log_fn):
+        self._log_fn = log_fn
+        if log_fn and self._early_logs:
+            for msg, lvl in list(self._early_logs):
+                try:
+                    log_fn(f"[CloudSync] {msg}", lvl)
+                except Exception:
+                    pass
+            self._early_logs.clear()
 
     def _log(self, msg: str, level: str = "info"):
         if self._log_fn:
@@ -71,6 +101,9 @@ class GitHubCloudSync:
                 return
             except Exception:
                 pass
+        self._early_logs.append((msg, level))
+        if len(self._early_logs) > 20:
+            self._early_logs = self._early_logs[-20:]
         print(f"[CloudSync:{level.upper()}] {msg}", flush=True)
 
     def _gh_req(self, path: str, method: str = "GET", payload: dict = None, timeout: float = 20.0):
@@ -105,24 +138,33 @@ class GitHubCloudSync:
         if self._branch_ready:
             return True
         enc_b = urllib.parse.quote(self.branch, safe="")
-        ok, _, code = self._gh_req(f"/repos/{self.repo}/git/ref/heads/{enc_b}")
+        ok, data_b, code = self._gh_req(f"/repos/{self.repo}/git/ref/heads/{enc_b}")
         if ok:
             self._branch_ready = True
             return True
         if code != 404:
+            msg = (data_b.get("message") if isinstance(data_b, dict) else str(data_b)) or f"HTTP {code}"
+            self._last_error = f"GitHub erisim hatasi ({self.repo}@{self.branch}): HTTP {code} - {msg}"
+            self._log(self._last_error, "error")
             return False
         # Branch does not exist yet: branch off the repository's default branch cleanly
-        ok_r, repo_info, _ = self._gh_req(f"/repos/{self.repo}")
+        ok_r, repo_info, code_r = self._gh_req(f"/repos/{self.repo}")
         if not ok_r or not isinstance(repo_info, dict):
+            msg = (repo_info.get("message") if isinstance(repo_info, dict) else str(repo_info)) or f"HTTP {code_r}"
+            self._last_error = f"GitHub repo okunamadi ({self.repo}): HTTP {code_r} - {msg}"
+            self._log(self._last_error, "error")
             return False
         def_branch = str(repo_info.get("default_branch") or "main")
-        ok_ref, ref_info, _ = self._gh_req(
+        ok_ref, ref_info, code_ref = self._gh_req(
             f"/repos/{self.repo}/git/ref/heads/{urllib.parse.quote(def_branch, safe='')}"
         )
         sha = ((ref_info.get("object") or {}).get("sha") or "") if (ok_ref and isinstance(ref_info, dict)) else ""
         if not sha:
+            msg = (ref_info.get("message") if isinstance(ref_info, dict) else str(ref_info)) or f"HTTP {code_ref}"
+            self._last_error = f"Ana dal SHA alinamadi ({def_branch}): HTTP {code_ref} - {msg}"
+            self._log(self._last_error, "error")
             return False
-        ok_c, _, code_c = self._gh_req(
+        ok_c, data_c, code_c = self._gh_req(
             f"/repos/{self.repo}/git/refs",
             method="POST",
             payload={"ref": f"refs/heads/{self.branch}", "sha": sha},
@@ -131,14 +173,28 @@ class GitHubCloudSync:
             self._branch_ready = True
             self._log(f"Yedek dali hazirlandi: {self.repo}@{self.branch}")
             return True
+        msg_c = (data_c.get("message") if isinstance(data_c, dict) else str(data_c)) or f"HTTP {code_c}"
+        self._last_error = f"Yedek dali olusturulamadi ({self.branch}): HTTP {code_c} - {msg_c} (Token'a Contents: Read & Write izni verin)"
+        self._log(self._last_error, "error")
         return False
 
     def _get_file_sha(self, rel_path: str):
-        q_path = urllib.parse.quote(rel_path.lstrip("/"), safe="/")
+        clean_rel = rel_path.lstrip("/")
+        q_path = urllib.parse.quote(clean_rel, safe="/")
         q_ref = urllib.parse.quote(self.branch, safe="")
-        ok, data, _ = self._gh_req(f"/repos/{self.repo}/contents/{q_path}?ref={q_ref}")
+        ok, data, code = self._gh_req(f"/repos/{self.repo}/contents/{q_path}?ref={q_ref}")
         if ok and isinstance(data, dict):
             return data.get("sha"), data
+        # Fallback for >1 MB files where GitHub Contents API returns 403 too_large
+        if code == 403:
+            parent = "/".join(clean_rel.split("/")[:-1])
+            fname = clean_rel.split("/")[-1]
+            q_parent = urllib.parse.quote(parent, safe="/")
+            ok_d, d_list, _ = self._gh_req(f"/repos/{self.repo}/contents/{q_parent}?ref={q_ref}")
+            if ok_d and isinstance(d_list, list):
+                for item in d_list:
+                    if isinstance(item, dict) and item.get("name") == fname:
+                        return item.get("sha"), item
         return None, None
 
     def _put_file_bytes(self, rel_path: str, raw_bytes: bytes, message: str) -> tuple:
@@ -179,7 +235,11 @@ class GitHubCloudSync:
                     raw_bytes = None
                     if meta.get("content") and meta.get("encoding") == "base64":
                         raw_bytes = base64.b64decode(meta["content"])
-                    elif meta.get("download_url"):
+                    elif sha:
+                        ok_blob, blob_data, _ = self._gh_req(f"/repos/{self.repo}/git/blobs/{sha}", timeout=30.0)
+                        if ok_blob and isinstance(blob_data, dict) and blob_data.get("content"):
+                            raw_bytes = base64.b64decode(blob_data["content"])
+                    if not raw_bytes and meta.get("download_url"):
                         req = urllib.request.Request(
                             meta["download_url"],
                             headers={"Authorization": f"Bearer {self.token}", "User-Agent": "Meirchat-CloudSync/1.0"},
@@ -267,7 +327,7 @@ class GitHubCloudSync:
             self._syncing = True
             try:
                 if not self._ensure_branch():
-                    err = "GitHub yedek dalina erisilemedi (token/repo yetkisini kontrol edin)."
+                    err = self._last_error or "GitHub yedek dalina erisilemedi (token/repo yetkisini kontrol edin)."
                     self._last_error = err
                     return {"ok": False, "error": err}
 
@@ -315,6 +375,7 @@ class GitHubCloudSync:
 
                 self._last_sync_ts = time.time()
                 self._last_error = ""
+                self._dirty = False
                 if uploaded_cnt:
                     self._log(f"Buluta yedeklendi (veri + {uploaded_cnt} yeni gorsel).")
                 return {
@@ -330,11 +391,12 @@ class GitHubCloudSync:
             finally:
                 self._syncing = False
 
-    def schedule_sync(self, delay_seconds: float = 6.0):
+    def schedule_sync(self, delay_seconds: float = 2.0):
         """Debounce background sync after local_data.json or upload changes."""
         if not self.enabled:
             return
         with self._lock:
+            self._dirty = True
             if self._timer is not None:
                 try:
                     self._timer.cancel()
@@ -345,12 +407,31 @@ class GitHubCloudSync:
             self._timer = t
             t.start()
 
+    def flush_sync(self):
+        """Synchronously flush any pending backup before server shutdown/sleep."""
+        if not self.enabled:
+            return
+        with self._lock:
+            has_pending = bool(self._dirty or self._timer is not None)
+            if self._timer is not None:
+                try:
+                    self._timer.cancel()
+                except Exception:
+                    pass
+                self._timer = None
+        if has_pending:
+            self.sync_now()
+
     def get_status(self) -> dict:
         return {
             "enabled": self.enabled,
-            "repo": self.repo if self.enabled else "",
+            "is_render": self.is_render,
+            "token_configured": bool(self.token),
+            "repo_configured": bool(self.repo),
+            "repo": self.repo if self.enabled else (self.repo or ""),
             "branch": self.branch if self.enabled else "",
             "syncing": self._syncing,
+            "pending": self._dirty,
             "last_sync_at": int(self._last_sync_ts) if self._last_sync_ts else 0,
             "last_restore_at": int(self._last_restore_ts) if self._last_restore_ts else 0,
             "last_error": self._last_error,
