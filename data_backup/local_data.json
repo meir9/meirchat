@@ -7996,7 +7996,7 @@
       "creator_username": "meirchat",
       "status": "approved",
       "moderation_status": "approved",
-      "num_messages": 28,
+      "num_messages": 29,
       "num_messages_24h": 0,
       "rating_score": 1.0,
       "createdAt": 1796399830,
@@ -9896,7 +9896,7 @@
       "mode": "chat",
       "label": "Üvey",
       "createdAt": 1796660532466,
-      "updatedAt": 1796661725919,
+      "updatedAt": 1796662302465,
       "messages": [
         {
           "id": "msg-greeting-664c786b-a96f-4134-b457-fe0e7e1d65f1",
@@ -9966,11 +9966,24 @@
           "role": "bot",
           "content": "*Koridorun öbür ucundaki banyoda duşun tok sesi duvarları geçip geliyordu. Maria Irina, kendi odasının kapısında çıplak ayaklarıyla durmuş, telefonunu göğsüne bastırmış hâlde o sesleri dinliyordu. Pembe saten pijamasının üst düğmesi bir eksiktı ve ince göğüs uçları soğuk havada hafifçe belirginleşmişti.*\n\n*Dudaklarının arasından istemsiz bir sibilasyon kaçtı; sarı saçları dağınık biçimde omuzlarına dökülmüştü, yuvarlak çerçeveli gözlükleri yoktu — banyoya girmeden önce çıkarmıştı, yoksa bu saatte yüzüne takmak istemezdi. Başını yana eğip duvardaki çatlağa baktı, sonra tekrar kapıya döndü. Duş suyunun ritmi değiştiğinde omzu kasıldı.*\n\n*Telefonuna uzandı, Instagram'ın keşfet sayfasında kaydırırken parmağı bir anda durdu. Ekranı kilitleyip göğsüne çekti, çene hatlarını sıkılaştırdı. Kendi kendine bir şey mırıldanmış gibi oldu ama sesi boğazında kaldı.*\n\n*Maria: \"Saat yedi...\"*\n\n*Kendi sesinin ne kadar kısık çıktığını fark edip dudaklarını sıktı. Yal",
           "prev_id": "msg-4844683e-0f77-473b-b9ba-be7e73d314d7",
-          "is_alternative": false,
-          "is_last_id": true,
+          "is_alternative": true,
+          "is_last_id": false,
           "createdAt": 1796661725919,
           "created_at": "2026-12-07T16:42:05.000Z",
           "model": "koboldcpp/Qwen4-35B-A3B-Uncensored-AD-Q4_K_M"
+        },
+        {
+          "id": "msg-622feda2-67db-4884-87dd-e1e2459e1100",
+          "conversation_id": "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436",
+          "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
+          "role": "bot",
+          "content": "*Maria Irina, kapının arkasından gelen suyun ritmik sesiyle birlikte duraksadı; omuzları hafifçe gerildi ve kulağını ahşap yüzeye daha da yaklaştırdı. Duştan yayılan buharın kokusunun kapı altından sızabileceğini hayal ederek derin bir nefere daldı, dudaklarını nemli bir şekilde birbirine bastırdı.*\n\nMaria Irina: \"Yine mi sabahın köründe başladı bu gürültü... Hiçbir şey bilmez gibi, sanki bütün dünya onun etrafında dönüyormuş gibi.\"\n\n*Kendi odasının ortasında dururken, üzerinde sadece ince, saten bir gecelik vardı; ince askıları omzundan aşağı kaymış, beyaz teninde masum ama kışkırtıcı bir iz bırakmıştı. Yüzündeki ifade, çocuksu bir sinir ile gizleyemediği o yoğun merak arasındaki gidip gelmelerden dolayı karmaşıktı. Adımları sessizdi ancak içindeki huzursuzluk, duş kabininin içinden gelen her damla sesini takip eden kalp atışlarına karışıyordu. Bir yandan da aynadaki görüntüsüne bakıp, üzerine ne giyse Deniz'in dikkatini çekebileceğine dair zihninde planlar kurmaya başladı; parmak uçlarıyla yatağın kenarına tırmandı ve bacaklarını kendine doğru çekerek, duvarın ötesindeki o sesin bitmesini bekledi.*",
+          "prev_id": "msg-4844683e-0f77-473b-b9ba-be7e73d314d7",
+          "is_alternative": false,
+          "is_last_id": true,
+          "createdAt": 1796662302465,
+          "created_at": "2026-12-07T16:51:42.000Z",
+          "model": "koboldcpp/gemma-4-26B-A4B-it-abliterated.Q4_K_M"
         }
       ]
     }
