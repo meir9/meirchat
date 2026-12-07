@@ -7996,7 +7996,7 @@
       "creator_username": "meirchat",
       "status": "approved",
       "moderation_status": "approved",
-      "num_messages": 23,
+      "num_messages": 24,
       "num_messages_24h": 0,
       "rating_score": 1.0,
       "createdAt": 1796399830,
@@ -9736,7 +9736,7 @@
       "mode": "chat",
       "label": "Üvey",
       "createdAt": 1796651877719,
-      "updatedAt": 1796651945986,
+      "updatedAt": 1796652000840,
       "messages": [
         {
           "id": "msg-greeting-295088ae-617f-4ad8-8e8c-fc611b576f0d",
@@ -9780,10 +9780,23 @@
           "role": "bot",
           "content": "***Maria Irina odasından kendine gelmez şekilde durur, düştüğü çanta ipeği gibi seyreder. Dudakları ısırmadan nefesini tutarken elinin titremeyi bastırmaya çalışır.***\n\nMaria Irina: \"*Oh tanrım...*\"\n\n***Elbiseyi daraldan bir parmakla masanın kenarında titreyip duran María Irina'nın çene kasları kasıldı. Masada gözlerini çarpıtan bir telefon ekranda bir resimle aydınlatılırken, odasında duyduğu duş akışının melodi içindeki tuğla gibi yerleşir.***\n\n***Düşünceli bir bakışta gözlerinin yaşlanmaya başladığını gören María Irina parmağını götükleyerek gözlerini kuruttu.***",
           "prev_id": "msg-edce3925-6a24-4f56-8c06-4a260c4d3208",
-          "is_alternative": false,
-          "is_last_id": true,
+          "is_alternative": true,
+          "is_last_id": false,
           "createdAt": 1796651945986,
           "created_at": "2026-12-07T13:59:05.000Z",
+          "model": "koboldcpp/Cydonia-24B-v4j-Q4_K_M"
+        },
+        {
+          "id": "msg-fceddd55-1aeb-405f-a8a8-83631368916b",
+          "conversation_id": "conv-10ad4ab8-7478-4e7b-8b99-cb79cf1c5542",
+          "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
+          "role": "bot",
+          "content": "*Maria Irina'nin soluma derine iner, bembeyaz elindeki çanta biraz titrederken odanın bir köşesinde durur. Çok renkli bir elbise giymiş, güzelliğe sahip bir Rus kızıdır, mavi gözlü ve sarı saçlı, boyu küçük. Deniz’in banyosundaki suyun süsürmesi onu bir iksir gibi cezbetmiş. O anlık duygusal bir krizde bulunur, ne yapması gerektiğini bilmez.*\n\n*Düşünceleri karışık bir hale gelir, kendini denizin suda olmasına ve onunla birlikte olduğunu hayal eder. Güneş ışığı pencereden girip Maria'nın yüzüne vururken, kırmızı dudaklarını çiğnediği görülen kız maske çaldığını hisseder. Kendinden şüpheye düşer ve başkasını olduğundan daha yakışıklı hissederek kendini kısırlar.*\n\n*Elindeki çantanın çekişi artar ve Maria iradesiyle banyoya doğru adım atar. Parmakları kapı düğmesine dokunduğu andan itibaren tamamen başka bir kişi haline gelmiştir. Sarı saçlarının bazı kısımları yüzüne yapışmış. O anlık koca bir tutku duyuyor gibi görünüyor.*\n\n**İsim:** *\"Babacım, işte, buradayım. Ne zaman çıkarsan içimi yıkarım.\"*",
+          "prev_id": "msg-edce3925-6a24-4f56-8c06-4a260c4d3208",
+          "is_alternative": false,
+          "is_last_id": true,
+          "createdAt": 1796652000840,
+          "created_at": "2026-12-07T14:00:00.000Z",
           "model": "koboldcpp/Cydonia-24B-v4j-Q4_K_M"
         }
       ]
