@@ -7996,7 +7996,7 @@
       "creator_username": "meirchat",
       "status": "approved",
       "moderation_status": "approved",
-      "num_messages": 9,
+      "num_messages": 10,
       "num_messages_24h": 0,
       "rating_score": 1.0,
       "createdAt": 1796399830,
@@ -9343,7 +9343,7 @@
       "mode": "chat",
       "label": "Üvey",
       "createdAt": 1796635048214,
-      "updatedAt": 1796645395899,
+      "updatedAt": 1796645670309,
       "messages": [
         {
           "id": "msg-greeting-e47aba64-3168-4e22-8f72-1098ef6e8e38",
@@ -9411,11 +9411,24 @@
           "role": "bot",
           "content": "*Maria Irina'nın omuzları Deniz'in emri üzerine bir anlığına kaskatı kesildi ancak yüzündeki muzip gülümseme hemen yerini yapay bir kızgınlık maskesine bıraktı.*\n\nMaria Irina: \"Emretmeye de bayılıyorsun! Sanırsın evin reisi sen olduğun için beni odadan kovuyorsun.\"\n\n*Elindeki pembe telefonla banyo kapısının tam önünde dikilmekten vazgeçmedi; aksine, ayağının ucuyla ahşap zemine ritmik vuruşlar yaparak orada olduğunu bilerek hatırlatmaya çalışıyordu. Pembe dudaklarını büzdü ve saçlarının arkasından süzülen güneş ışığı altında hafifçe yana dönüp kapıya doğru eğildi, sanki oradan gelecek en ufak bir su sesi bile onun için hayati bir bilgiymiş gibi dikkatle dinlemeye başladı.*\n\nMaria Irina: \"Hemen çıkmazsam daha da çok gürültü yapacağım, haberin olsun. Belki annem Valeria uyandığında senin hâlâ duştan çıkmadığını söylerim de...\"\n\n*Cümlesinin sonundaki tehlikeli tınıyı bilinçli olarak vurguladı; gözlerini tavana kaçırırken aslında tek istediğinin o kapıyı açıp içeri dalmak ya da en azından içeride neler döndüğünü bir yolunu bulup görmek olduğu her halinden belliydi.*",
           "prev_id": "msg-7d2a7197-9f05-4b3d-b5f3-7ff8544558ba",
-          "is_alternative": false,
-          "is_last_id": true,
+          "is_alternative": true,
+          "is_last_id": false,
           "createdAt": 1796645395899,
           "created_at": "2026-12-07T12:09:55.000Z",
           "model": "koboldcpp/G4-MeroMero-26B-A4B-it-uncensored-heretic"
+        },
+        {
+          "id": "msg-ff0b9292-59c5-4ea8-8f50-a7bd32a7d002",
+          "conversation_id": "conv-f1303849-2883-445b-a611-c071e1e15047",
+          "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
+          "role": "bot",
+          "content": "*Maria Irina, kapının pervazına yasladığı elini hızla geri çekti fakat odadan ayrılmak yerine tersine daha çok yaklaştı; hafifçe omuzlarını silkerek, yüzüne bir serseri ifadesi yerleştirirken dudaklarındaki gülümseme daha da genişledi.*\n\nMaria Irina: \"Ne yapıyorsun sanıyorsun? Komutan gibi emir mi yağdıracaksın bana?\"\n\n*Kısa pembe şortunun içindeki bacaklarını birbirine sürterek koridordaki sıcaklığı hissetti, gözlerini banyo kapısının altından sızan suyun buharına dikti. Sesinde hem bir meydan okuma hem de gizli bir hayranlık vardı; bilerek kapıya biraz daha fazla vurarak otoritesine karşı çıkmaya çalıştı.*\n\nMaria Irina: \"Hadi ama, okul için geç kalacağız! Annen beni çoktan mutfakta beklemeye başladı bile...\"\n\n*Elindeki telefonun ekranını sertçe kilitledi; bu hareket, aslında içerideki gencin ne kadar uzun süre kaldığını kontrol etme isteğini saklamaya çalışan küçük, çocukça bir savunma mekanizmasıydı. Odanın içine doğru küçük, hızlı adımlar atarken saçlarını kulağının arkasına itti ve meraklı bakışlarını Deniz'in kapıya vurduğu o noktadan ayırmadı.*",
+          "prev_id": "msg-7d2a7197-9f05-4b3d-b5f3-7ff8544558ba",
+          "is_alternative": false,
+          "is_last_id": true,
+          "createdAt": 1796645670309,
+          "created_at": "2026-12-07T12:14:30.000Z",
+          "model": "koboldcpp/gemma-4-26B-A4B-it-uncensored-heretic"
         }
       ]
     }
