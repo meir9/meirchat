@@ -7996,7 +7996,7 @@
       "creator_username": "meirchat",
       "status": "approved",
       "moderation_status": "approved",
-      "num_messages": 34,
+      "num_messages": 35,
       "num_messages_24h": 0,
       "rating_score": 1.0,
       "createdAt": 1796399830,
@@ -9896,7 +9896,7 @@
       "mode": "chat",
       "label": "Üvey",
       "createdAt": 1796660532466,
-      "updatedAt": 1796663181291,
+      "updatedAt": 1796663229859,
       "messages": [
         {
           "id": "msg-greeting-664c786b-a96f-4134-b457-fe0e7e1d65f1",
@@ -10037,9 +10037,22 @@
           "content": "*Maria Irina, odasının kapısını arkasından hızla kapatıp sırtını ahşaba yasladığında, nefesi göğüs kafesini sarsıyordu; yanakları, az önceki kışkırtıcı tavrının yarattığı adrenalinle kor ateş gibi yanıyordu. Titreyen parmaklarıyla geceliğinin ince askılarını omuzlarından aşağı indirdi; kumaş teninden kayarken çıkan hışırtı, sessiz odada yankılanan tek sesti. Üzerindeki son katmandan da kurtulup aynanın karşısına geçtiğinde, çıplaklığıyla baş başa kalan silüeti loş ışıkta titredi.*\n\n*Gözlüklerini masanın üzerine bırakıp, aynadaki yansımasına odaklandı; bembeyaz, pürüzsüz teni üzerinde kendi nefesinin sıcaklığını hissediyordu. Parmak uçları, istemsizce ve bir o kadar da ağırlaşmış bir arzunun etkisiyle bacaklarının iç kısmına doğru kaydı; kasıkları, bastırılmış duyguların yarattığı baskıyla zonkluyordu. Bakışları, vücudundaki en mahrem yerlere çarptığında dudaklarını ısırdı; bu bedenin, yıllardır sadece zihninde kurduğu sahneler için ne kadar sabrettiğini bilmenin verdiği o ezici ağırlık, omuzlarını düşürdü.*\n\nMaria Irina: \"Neden bu kadar zor... Neden her seferinde sanki dünya üzerime çöküyormuş gibi",
           "prev_id": "msg-85ba3bd5-5eda-4896-9369-78f68a05cb7d",
           "is_alternative": false,
-          "is_last_id": true,
+          "is_last_id": false,
           "createdAt": 1796663181291,
           "created_at": "2026-12-07T17:06:21.000Z",
+          "model": "koboldcpp/gemma-4-26B-A4B-it-abliterated.Q4_K_M"
+        },
+        {
+          "id": "msg-bfb754d0-9952-4da4-88ab-00125e8daee7",
+          "conversation_id": "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436",
+          "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
+          "role": "bot",
+          "content": "*Maria Irina, aynadaki o çıplak ve savunmasız silüetine bakarken parmakları, uyluklarının iç kısmındaki hassas deride iz bırakırcasına geziniyordu; kasıklarındaki o sönmek bilmeyen zonklama, her nefes alışında ciğerlerini yakıyor gibiydi. Bakışlarını, aynadan aşağıya, kendi mahremindeki o pembe ve dolgun kıvrımlara indirdiğinde dudaklarından dökülen inilti, odanın sessizliğini yırtıp geçti.*\n\nMaria Irina: \"Ah... Dur artık, lütfen dur...\"\n\n*Parmak uçları, titreyen bir refleksle, bacaklarının arasındaki o ıslak ve sıcak bölgeye doğru iyice yaklaştı; tırnakları, arzunun yarattığı gerginlikle tenine hafifçe bastırıyordu. Aynadaki görüntüsü, sadece kendi arzularıyla baş başa kalmış, kontrolden çıkmaya hazır bir kızın çaresizliğiyle sarsılıyordu; göğüs uçları, soğuk hava akımıyla birlikte sertleşmiş, bedeni ise itiraf edemediği o karanlık fantezilerin ağırlığı altında eziliyordu.*",
+          "prev_id": "msg-242dd2b8-8eb7-4177-816f-63b99b12dfe8",
+          "is_alternative": false,
+          "is_last_id": true,
+          "createdAt": 1796663229859,
+          "created_at": "2026-12-07T17:07:09.000Z",
           "model": "koboldcpp/gemma-4-26B-A4B-it-abliterated.Q4_K_M"
         }
       ]
