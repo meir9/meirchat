@@ -19503,6 +19503,38 @@
         "corrected": false,
         "createdAt": 1796685517227,
         "is_last_id": false
+      },
+      {
+        "id": "mem-1427c358-2fde-4323-b1bf-3e374cd17d4a",
+        "conversation_id": "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436",
+        "content": "Maria Irina, Deniz'in tesellisiyle birlikte ona karşı bastırılmış arzusuyla ani ve sert bir şekilde öpmeye başladı.",
+        "is_pinned": false,
+        "memory_type": "auto",
+        "owners": [
+          "Maria Irina",
+          "Deniz"
+        ],
+        "rating": null,
+        "reason": null,
+        "corrected": false,
+        "createdAt": 1796692835641,
+        "is_last_id": false
+      },
+      {
+        "id": "mem-3e8d4654-f085-4786-9082-68551d705760",
+        "conversation_id": "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436",
+        "content": "Deniz, Maria Irina'nın tutkusunu durdurmak amacıyla mantıklı davranması gerektiğini söyleyerek onu geri çevirdi.",
+        "is_pinned": false,
+        "memory_type": "auto",
+        "owners": [
+          "Deniz",
+          "Maria Irina"
+        ],
+        "rating": null,
+        "reason": null,
+        "corrected": false,
+        "createdAt": 1796692835642,
+        "is_last_id": false
       }
     ]
   },
@@ -19524,8 +19556,8 @@
     "conv-e53ba599-e3bc-4daf-8776-62b378368bd0": {},
     "conv-10ad4ab8-7478-4e7b-8b99-cb79cf1c5542": {},
     "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436": {
-      "last_utility_llm_ts": 1796692433.9749537,
-      "last_auto_memory_count": 44,
+      "last_utility_llm_ts": 1796692835.64157,
+      "last_auto_memory_count": 49,
       "last_summary_msg_count": 47,
       "last_summarized_msg_id": "msg-0e920915-6c5b-4e44-8290-3043a6c2934a"
     }
