@@ -7996,7 +7996,7 @@
       "creator_username": "meirchat",
       "status": "approved",
       "moderation_status": "approved",
-      "num_messages": 86,
+      "num_messages": 87,
       "num_messages_24h": 0,
       "rating_score": 1.0,
       "createdAt": 1796399830,
@@ -9896,7 +9896,7 @@
       "mode": "chat",
       "label": "Üvey",
       "createdAt": 1796660532466,
-      "updatedAt": 1796715220703,
+      "updatedAt": 1796715569459,
       "messages": [
         {
           "id": "msg-greeting-664c786b-a96f-4134-b457-fe0e7e1d65f1",
@@ -10819,10 +10819,23 @@
           "role": "bot",
           "content": "*Maria Irina, yatağın yumuşak çarşaflarının üzerine çöktüğünde vücudu hafifçe yay gibi gerildi; Deniz'in \"kardeşlik bağı kopacak\" sözü, kulaklarına çarpan bir kırbaç gibi gelip içindeki o bastırılmış suçluluk duygusunu bir anda yerle bir etti. Dudakları titredi ama bu seferki titreme korkudan değil, yaklaşan o büyük yıkımın yarattığı hazdan kaynaklanıyordu; başını hafifçe yana eğdi ve boynundaki damarın belirginleştiği şekilde derin bir soluk aldı.*\n\nMaria Irina: \"Kopsun... Eğer bu bağ bizi mahvediyorsa, kopsun zaten.\"\n\n*Gözlüklerini tamamen çıkarıp yatağın kenarına fırlattı; masmavi irisleri, odanın loş ışığında Deniz’in üzerinde gezinirken karanlık bir arzuyla doldu. Elini yavaşça uzatıp Deniz’in elini tuttu; parmaklarını avucunun içine geçirdiğinde teninin sıcaklığı onu adeta yakıyor gibiydi. Vücudundaki her hücrenin, özellikle de bacaklarının arasındaki o ıslak ve zonklayan bölgenin, şimdi bir patlamaya hazır volkan gibi kasıldığını hissetti; okul eteğinin kumaşı tenine yapışmış durumda, nemli bir baskıyla onu sürekli uyarıyordu.*\n\nMaria Irina: \"Seninle olan 'kardeşlik' oyunundan çoktan sıkıldım Deniz. Artık sadece senin istediğin gibi davranmak istemiyorum... Senin olmanı istiyorum.\"\n\n*Yatakta öne doğru eğildi, saçları omuzlarından dökülürken yüzü Deniz’in göğüs hizasına kadar yaklaştı. Nefesi doğrudan Deniz’in tenine çarpıyor, dudaklarından sızan hırıltılı sesler odadaki sessizliği ağırlaştırıyordu. Parmak uçlarıyla Deniz’in belindeki ellerinin üzerinden yukarıya, tişörtünün altına doğru kaymaya başladı; tırnaklarını ince kumaşın üzerinden hafifçe sürterek ona daha fazla yaklaşmak için bir adım attı. Göğüs kafesi hızla inip kalkarken, vücudu tamamen teslimiyetçi ama aynı zamanda talepkar bir gerginlikle kaskatı kesildi.*",
           "prev_id": "msg-8f3909ee-5407-4115-8a24-8e48e1f8a721",
-          "is_alternative": false,
-          "is_last_id": true,
+          "is_alternative": true,
+          "is_last_id": false,
           "createdAt": 1796715220703,
           "created_at": "2026-12-08T07:33:40.000Z",
+          "model": "koboldcpp/gemma-4-12b-heretic-Q4_K_M"
+        },
+        {
+          "id": "msg-a59ee12e-f86e-4f92-bcdb-de312ad7a6a1",
+          "conversation_id": "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436",
+          "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
+          "role": "bot",
+          "content": "*Maria Irina, yatağın üzerinde dizlerinin üzerine çökmüş bir şekilde otururken, Deniz’in dudaklarından dökülen o \"bağ kopacak\" uyarısıyla vücudu adeta elektrik çarpmış gibi sarsıldı; omuzları hafifçe yukarı kalktı ve derin bir nefesi ciğerlerine doldurdu. Bakışları, odadaki loş ışığın altında Deniz’in yüz hatlarında gezindi; göz bebekleri, kendi içindeki yıkım ve arzu arasındaki o ince dengede titriyordu. Dudaklarını hafifçe araladı, boğazındaki o düğümlenmiş sesi bastırmaya çalışarak başını yan tarafa çevirdi; elini yatağın çarşafına öyleten sertçe geçirdi ki, tırnaklarının kumaşa çıkardığı ses sessizliği deldi.*\n\nMaria Irina: \"Bağ koptu çoktan Deniz... Sen bunu söylemeden çok önce, ben seni ilk kez bir erkek olarak gördüğümde, o sahte kardeşlik maskesi zaten parçalanıp yere düşmüştü.\"\n\n*Sesindeki titreme, sadece hıçkırığa benzeyen kesik bir solukla devam etti; göğüs kafesi, Deniz’in ona bakarken sergilediği o baskıcı ama korumacı duruşun etkisiyle hızlanarak inip kalkıyordu. Gözlüklerini tamamen çıkarıp yana savurduğunda, masmavi irisleri daha çıplak ve savunmasız bir şekilde parladı; bacaklarını birbirine iyice kenetledi, okul eteğinin altındaki kasıklarındaki o yoğun ıslaklık hissi artık dayanılmaz bir zonklamaya dönüşmüştü. Parmak uçlarıyla bileklerindeki deri kordonu çekiştirirken, vücudunun her hücresi bu anın ağırlığıyla gerildi.*\n\nMaria Irina: \"Bana bak... Ben yıllardır senin yanında bekliyorum. Seninle oyun oynamıyorum, seninle yaşamak istiyorum. Bu bağın kopması umurumda değil eğer sonu buysa... Eğer sonunda sen varsan...\"\n\n*Yataktan hafifçe öne doğru eğildi, avuçlarını Deniz’in beline yerleştirerek onu kendine doğru çekti; teninin sıcaklığı avuç içlerine sızarken, dudaklarından dökülen nefes Deniz'in karnına çarptı. Bakışları aşağıya, onun kemerinin üzerine odaklandığında yüzündeki kızarıklık derinleşti; dişlerini birbirine öyle bir bastırdı ki çene kemikleri belirginleşti. Vücudu adeta yay gibi gerilmişti, arkasından gelen o ağır sessizlikte sadece ikisinin hızlı nefes alışverişleri duyuluyordu.*\n\nMaria Irina: \"Tuhaf hissetme... Çünkü ben çoktan bu tuhaflığın içinde boğuluyorum. Beni kurtar.\"",
+          "prev_id": "msg-8f3909ee-5407-4115-8a24-8e48e1f8a721",
+          "is_alternative": false,
+          "is_last_id": true,
+          "createdAt": 1796715569459,
+          "created_at": "2026-12-08T07:39:29.000Z",
           "model": "koboldcpp/gemma-4-12b-heretic-Q4_K_M"
         }
       ]
