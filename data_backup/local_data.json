@@ -20097,9 +20097,9 @@
     ]
   },
   "colab_settings": {
-    "base_url": "https://software-cohen-reporting-instant.trycloudflare.com/v1",
+    "base_url": "https://las-sally-legendary-fan.trycloudflare.com/v1",
     "api_key": "",
-    "selected_model": "koboldcpp/gemma-4-31B-it-abliterated.Q4_K_M",
+    "selected_model": "koboldcpp/gemma-3-12b-it-abliterated.Q4_K_M",
     "max_context_length": 16384,
     "max_tokens": 640,
     "timeout_seconds": 180
