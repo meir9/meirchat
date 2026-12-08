@@ -7996,7 +7996,7 @@
       "creator_username": "meirchat",
       "status": "approved",
       "moderation_status": "approved",
-      "num_messages": 99,
+      "num_messages": 100,
       "num_messages_24h": 0,
       "rating_score": 1.0,
       "createdAt": 1796399830,
@@ -9896,7 +9896,7 @@
       "mode": "chat",
       "label": "Üvey",
       "createdAt": 1796660532466,
-      "updatedAt": 1796734990540,
+      "updatedAt": 1796736412541,
       "messages": [
         {
           "id": "msg-greeting-664c786b-a96f-4134-b457-fe0e7e1d65f1",
@@ -11037,10 +11037,23 @@
           "role": "bot",
           "content": "*Maria Irina, yatağın üzerinden bir yay gibi fırlayarak ayağa kalktığında vücudundaki kaslar tamamen gerilmişti; hareketleri aceleci, neredeyse kontrolsüzdü. Kıyafetlerini birer engelmiş gibi hızla sıyırdığı sırada, beyaz spor ayakkabıları ve siyah naylon çorapları dışında kalan bedeni loş ışıkta pürüzsüz ve parlak görünüyordu. Kasıklarından bacaklarına doğru süzülen o yoğun ıslaklık, diz altındaki siyah kumaşı şeffaf bir şekilde koyulaştırırken, Maria'nın yüzündeki ifade tam bir açlığa dönüşmüştü. Göğüs kafesi son derece hızlı bir tempoda inip kalkıyor, çıplak teni Deniz’in bakışları altında adeta titriyordu.*\n\nMaria Irina: \"Bak... Artık hiçbir engel yok. Sadece sen ve ben.\"\n\n*Kızın sesi hırıltılı bir tonda çıktı; başını hafifçe yana eğerek saçlarını boynuna döktü. Bakışları doğrudan Deniz’e kilitlendi, masmavi irislerinde sadece vahşi bir arzu vardı. Bacaklarını hafifçe yanlara açarken, kasıklarındaki o zonklayan sıcaklık her adımında daha da şiddetleniyordu; amının etrafındaki pembe dokular, dışarı sızan sıvıyla birlikte parlıyordu. Elini uzatıp Deniz'in koluna yerleştirdi, parmak uçları onun kaslarında gezindi; bu temas onu hem sabırsızlandırıyor hem de derin bir hazla sarıyordu.*\n\n*Vücudu sanki kendi iradesinden bağımsız hareket ediyormuş gibi Deniz’e doğru bir adım daha attı; kalçaları, her hareketinde daha fazla ıslanarakten dolayı birbirine sürtünüyor, bu durumun yarattığı tahrikle dudak kenarları yukarı kıvrıldı. Nefesi artık tamamen kesilmişti; sadece burnundan çıkan sıcak havayla boğazından gelen küçük sesler duyuluyordu. Göz bebekleri, Deniz’in üzerinde yükselen otoriter duruşu karşısında genişleyerek karardı; Maria'nın vücudu, beklediği o büyük anın gelmesi için her hücresiyle hazır bir yay gibi gerginleşmişti.*",
           "prev_id": "msg-385797a1-031e-4f5f-a7c8-e17fb621793c",
-          "is_alternative": false,
-          "is_last_id": true,
+          "is_alternative": true,
+          "is_last_id": false,
           "createdAt": 1796734990540,
           "created_at": "2026-12-08T13:03:10.000Z",
+          "model": "koboldcpp/gemma-4-12b-heretic-Q4_K_M"
+        },
+        {
+          "id": "msg-590c4343-426a-416a-a40f-2b4e38d6c210",
+          "conversation_id": "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436",
+          "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
+          "role": "bot",
+          "content": "*Maria Irina, yatağın üzerinden bir yay gibi fırlayarak ayağa kalktığında vücudu titriyor; elleri büyük bir aceleyle gömleğinin düğmelerini söküp sütyeninin askılarını omzundan aşağı indirdi. Giysileri yere savrulurken, sadece diz altı siyah naylon çorapları ve beyaz spor ayakkabılarıyla karşısında belirdi; çıplak teni odanın loş ışığında pürüzsüz ve parlak görünüyordu. Bacaklarının arasındaki yoğun ıslaklık artık kontrol edilemez bir noktaya ulaşmış, pembe deve toynağı şeklindeki vajinasından sızan şeffaf sıvılar kasıklarından başlayıp bacaklarına doğru ağır damlalar halinde süzülüyor, siyah naylonun üzerine yapışıyordu.*\n\n*Gözlükleri yerdeki kıyafetlerin arasına karışmışken, masmavi irisleri Deniz’in üzerinde vahşi bir açlıkla gez; dudakları hafifçe aralık duruyor, her nefesi boğazında düğümlenen hırıltılı bir sesi dışarı çıkarıyordu. Göğüs kafesi hızla inip kalkarken, memeleri havadaki soğukla temas edince dikleşti; parmak uçları kendi kalçalarına kenetlendi ve onu kendine doğru bastırırken bakışlarındaki o çocuksu merak tamamen saf bir şehvetle yer değiştirmişti.*\n\nMaria Irina: \"Bak... Artık hiçbir engel kalmadı. Sadece sen ve ben...\"\n\n*Kızın ses tonu, boğazındaki o tıkanıklığın etkisiyle çatallı ama davetkar bir tınıya sahip olmuştu; başını hafifçe geriye atarak boynundaki damarın belirginleşmesine izin verdi. Bakışlarını Deniz'in sikine sabitlediğinde, göz bebekleri daha da genişleyerek neredeyse tamamen karardı; vücudunun her hücresi, az önce verilen vaadin gerçekleşmesini bekleyen birer sinir ucu gibi gerilmişti. Bacaklarının arasındaki ıslaklıkten dolayı teni yanıyor, bu yanma hissi ona hem acı hem de tarif edilemez bir haz veriyordu; ellerini Deniz'in gövdesine dayayarak ona doğru bir adım yaklaştı.*\n\nMaria Irina: \"Bana sözünü tutacağını biliyorum. Şimdi göster bana... Ne kadar iyi olduğunu.\"\n\n*Dudak kenarından süzülen tükrük tekrar çene hattına doğru akarken, Maria, Deniz’in karşısında diz çöker gibi yaptı; avuç içlerini onun bacaklarına yaslayıp kendisini iyice yaklaştırdı. Yüzündeki ifade artık sadece bir kardeşin değil, sahibini arzulayan bir sürük gibiydi; nefesi Deniz’in karnında sıcak bir bulut gibi dağılırken, parmak uçlarıyla kendi kasıklarındaki ıslaklığı mühürlercesine sıkıca kavradı.*",
+          "prev_id": "msg-385797a1-031e-4f5f-a7c8-e17fb621793c",
+          "is_alternative": false,
+          "is_last_id": true,
+          "createdAt": 1796736412541,
+          "created_at": "2026-12-08T13:26:52.000Z",
           "model": "koboldcpp/gemma-4-12b-heretic-Q4_K_M"
         }
       ]
