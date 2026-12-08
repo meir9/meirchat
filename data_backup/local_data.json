@@ -19646,7 +19646,7 @@
     ]
   },
   "conversation_summaries": {
-    "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436": "5 Haziran 2026 sabahı, Miami’deki evlerinde Deniz, eğitim yılının son gününe uyanır. Deniz duştayken, üvey kardeşi Maria Irina onu kapı aralığından gizlice izler. Deniz, yakalandığını fark edince sertçe tepki gösterir. Maria, suçüstü yakalanmanın mahcubiyetiyle geri çekilmeye çalışsa da Deniz’in kaba tavrına karşı koyar. Deniz, Maria’yı odasından kovarak hazırlanması gerektiğini söyler ve bugün okula kendisinin götüreceğini belirtir. Maria, hırsla Deniz’e bağırarak, dikkat çekici giyinmemesi gerektiğini söyler ve odasına çekilir.\n\nMaria, odasında yalnız kaldığında bastırılmış arzularıyla yüzleşir. Aynada çıplaklığıyla kalırken, yıllardır sadece Deniz’e aşık olmanın verdiği çaresizlikle gözyaşlarına boğulur. Ancak kendini toparlayarak, dış dünyaya karşı kusursuz ve mesafeli maskesini takmak için okul kıyafetlerini giyer, makyajını yapar. Hazırlanan Deniz, Maria’yı aşağı çağırır. Mutfağa geçtiklerinde, Deniz boy farkından dolayı Maria’ya yukarıdan bakarak anneleri Valeria’ya kızar: \"Kızın eteğini yine yukarı çekmiş. Sanki 16 yaşında liseye gitmiyor da 26 yaşında fahişelik yapıyor gibi.\""
+    "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436": "5 Haziran 2026 sabahı, Miami’deki evlerinde Deniz duştayken, üvey kardeşi Maria Irina onu gizlice izlerken yakalanır. Deniz’in sert ve kaba tavrıyla karşılaşan Maria, suçluluk hissetse de omuzlarını dikleştirerek karşılık verir. Deniz, Maria’yı odasından kovarak bugün okula kendisinin götüreceğini söyler. Maria, hırsla Deniz’e bağırmış; dikkat çekici giyinmemesi gerektiğini söyleyerek odasına çekilmiştir.\n\nYalnız kaldığında, Deniz’e duyduğu bastırılmış arzularla yüzleşen Maria, aynadaki çıplaklığıyla gözyaşlarına boğulur. Ancak kendini toparlayarak dış dünyaya karşı mesafeli maskesini takar; okul kıyafetlerini giyip makyajını yapar. Hazırlanan Deniz, Maria’yı aşağı çağırır. Mutfağa geçtiklerinde Deniz, boy farkından dolayı Maria’ya yukarıdan bakarak anneleri Valeria’ya kızar: \"Kızın eteğini yine yukarı çekmiş. Sanki 16 yaşında liseye gitmiyor da 26 yaşında fahişelik yapıyor gibi.\" Bu ağır hakaret karşısında Maria’nın yüzü bembeyaz kesilir ve donakalır."
   },
   "conversation_memory_meta": {
     "conv-8d769459-d452-4e3a-8c83-abf84862ae67": {},
@@ -19663,10 +19663,10 @@
     "conv-e53ba599-e3bc-4daf-8776-62b378368bd0": {},
     "conv-10ad4ab8-7478-4e7b-8b99-cb79cf1c5542": {},
     "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436": {
-      "last_utility_llm_ts": 1796693335.3076541,
+      "last_utility_llm_ts": 1796693489.7955968,
       "last_auto_memory_count": 53,
-      "last_summary_msg_count": 53,
-      "last_summarized_msg_id": "msg-0bc21081-7544-465f-9a17-0565ed01a2af"
+      "last_summary_msg_count": 55,
+      "last_summarized_msg_id": "msg-1b7d0bf3-59f1-4b3f-8183-b3846e81f713"
     }
   },
   "favorites": {
