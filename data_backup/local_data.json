@@ -7996,7 +7996,7 @@
       "creator_username": "meirchat",
       "status": "approved",
       "moderation_status": "approved",
-      "num_messages": 80,
+      "num_messages": 81,
       "num_messages_24h": 0,
       "rating_score": 1.0,
       "createdAt": 1796399830,
@@ -9896,7 +9896,7 @@
       "mode": "chat",
       "label": "Üvey",
       "createdAt": 1796660532466,
-      "updatedAt": 1796703457321,
+      "updatedAt": 1796703553595,
       "messages": [
         {
           "id": "msg-greeting-664c786b-a96f-4134-b457-fe0e7e1d65f1",
@@ -10834,10 +10834,23 @@
           "role": "bot",
           "content": "*Deniz, arabayı park ederek villaya girerler. Maria, Deniz'in arkasında gidiyor.*\n\nMaria: *Deniz'e yaklaşıp akılca sohbet ederken, gözleri yollardan sapmamaktadır.*\n*Deniz, ben seni istiyorum... Ama bizim arasında bu bir ilişki olmayacak. Anlayabileceksin ne demek istedin?*",
           "prev_id": "msg-3e97aac1-b897-4baa-965b-9627f52ccfae",
-          "is_alternative": false,
-          "is_last_id": true,
+          "is_alternative": true,
+          "is_last_id": false,
           "createdAt": 1796703457321,
           "created_at": "2026-12-08T04:17:37.000Z",
+          "model": "koboldcpp/Rocinante-12B-v1.1-Q4_K_M"
+        },
+        {
+          "id": "msg-69f2fd9b-0224-4cec-b93d-207fe32b4ff4",
+          "conversation_id": "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436",
+          "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
+          "role": "bot",
+          "content": "Maria Irina: *Deniz'in kardeş gibikçe büyüdüklerdir ama aynı zamanda birbirlerine benzemiş, birbirlerinin kız ve erkek versiyonları gibi duruşlarlar. Maria, Deniz'in gerçekten ne hissettiğini ve arzusunu söylemediği için sürekli sinirleniyor.*\n\n*Fazla olmaz bu... Bana ne diyorsun Deniz? Ne düşünüyorsun?*\n\n*Maria, Deniz'in omzuna gevşek çeneye yakın bir pozisyonda otururken, vücudunun en mahrem yerlerini Deniz'in dizine temas ettirmeye çalışır. Parmak uçlarıyla yavaşça okul gömleğ",
+          "prev_id": "msg-3e97aac1-b897-4baa-965b-9627f52ccfae",
+          "is_alternative": false,
+          "is_last_id": true,
+          "createdAt": 1796703553595,
+          "created_at": "2026-12-08T04:19:13.000Z",
           "model": "koboldcpp/Rocinante-12B-v1.1-Q4_K_M"
         }
       ]
