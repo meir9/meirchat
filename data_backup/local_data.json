@@ -19746,6 +19746,37 @@
         "corrected": false,
         "createdAt": 1796693656127,
         "is_last_id": false
+      },
+      {
+        "id": "mem-33dffb1e-cb9d-4a4e-9e5e-32f52b8c51ff",
+        "conversation_id": "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436",
+        "content": "Deniz, Maria Irina'ya eve gittiklerinde yeniden doğacaklarına dair vaat vererek onun öfkesini bastırdı ve beklentiye soktu.",
+        "is_pinned": false,
+        "memory_type": "auto",
+        "owners": [
+          "Deniz",
+          "Maria Irina"
+        ],
+        "rating": null,
+        "reason": null,
+        "corrected": false,
+        "createdAt": 1796693935880,
+        "is_last_id": false
+      },
+      {
+        "id": "mem-4fff3fee-f14e-4fd7-a4eb-ae9af137540a",
+        "conversation_id": "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436",
+        "content": "Tarih öğretmeni Jane White, sınıfa ders materyalleriyle birlikte giriş yaptı.",
+        "is_pinned": false,
+        "memory_type": "auto",
+        "owners": [
+          "Jane White"
+        ],
+        "rating": null,
+        "reason": null,
+        "corrected": false,
+        "createdAt": 1796693935881,
+        "is_last_id": false
       }
     ]
   },
@@ -19767,8 +19798,8 @@
     "conv-e53ba599-e3bc-4daf-8776-62b378368bd0": {},
     "conv-10ad4ab8-7478-4e7b-8b99-cb79cf1c5542": {},
     "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436": {
-      "last_utility_llm_ts": 1796693730.6557298,
-      "last_auto_memory_count": 57,
+      "last_utility_llm_ts": 1796693935.8799565,
+      "last_auto_memory_count": 61,
       "last_summary_msg_count": 59,
       "last_summarized_msg_id": "msg-c62551b7-eb8b-4c8f-b6cb-d53e5e51d72d"
     }
