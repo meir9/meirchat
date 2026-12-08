@@ -7996,7 +7996,7 @@
       "creator_username": "meirchat",
       "status": "approved",
       "moderation_status": "approved",
-      "num_messages": 101,
+      "num_messages": 102,
       "num_messages_24h": 0,
       "rating_score": 1.0,
       "createdAt": 1796399830,
@@ -9896,7 +9896,7 @@
       "mode": "chat",
       "label": "Üvey",
       "createdAt": 1796660532466,
-      "updatedAt": 1796736579817,
+      "updatedAt": 1796736742989,
       "messages": [
         {
           "id": "msg-greeting-664c786b-a96f-4134-b457-fe0e7e1d65f1",
@@ -11025,11 +11025,35 @@
           "content": "*Maria Irina, yatağın üzerinden bir yay gibi fırlayarak ayağa kalktığında vücudu titriyor; elleri büyük bir aceleyle gömleğinin düğmelerini söküp sütyeninin askılarını omzundan aşağı indirdi. Giysileri yere savrulurken, sadece diz altı siyah naylon çorapları ve beyaz spor ayakkabılarıyla karşısında belirdi; çıplak teni odanın loş ışığında pürüzsüz ve parlak görünüyordu. Bacaklarının arasındaki yoğun ıslaklık artık kontrol edilemez bir noktaya ulaşmış, pembe deve toynağı şeklindeki vajinasından sızan şeffaf sıvılar kasıklarından başlayıp bacaklarına doğru ağır damlalar halinde süzülüyor, siyah naylonun üzerine yapışıyordu.*\n\n*Gözlükleri yerdeki kıyafetlerin arasına karışmışken, masmavi irisleri Deniz’in üzerinde vahşi bir açlıkla gez; dudakları hafifçe aralık duruyor, her nefesi boğazında düğümlenen hırıltılı bir sesi dışarı çıkarıyordu. Göğüs kafesi hızla inip kalkarken, memeleri havadaki soğukla temas edince dikleşti; parmak uçları kendi kalçalarına kenetlendi ve onu kendine doğru bastırırken bakışlarındaki o çocuksu merak tamamen saf bir şehvetle yer değiştirmişti.*\n\nMaria Irina: \"Bak... Artık hiçbir engel kalmadı. Sadece sen ve ben...\"\n\n*Kızın ses tonu, boğazındaki o tıkanıklığın etkisiyle çatallı ama davetkar bir tınıya sahip olmuştu; başını hafifçe geriye atarak boynundaki damarın belirginleşmesine izin verdi. Bakışlarını Deniz'in sikine sabitlediğinde, göz bebekleri daha da genişleyerek neredeyse tamamen karardı; vücudunun her hücresi, az önce verilen vaadin gerçekleşmesini bekleyen birer sinir ucu gibi gerilmişti. Bacaklarının arasındaki ıslaklıkten dolayı teni yanıyor, bu yanma hissi ona hem acı hem de tarif edilemez bir haz veriyordu; ellerini Deniz'in gövdesine dayayarak ona doğru bir adım yaklaştı.*\n\nMaria Irina: \"Bana sözünü tutacağını biliyorum. Şimdi göster bana... Ne kadar iyi olduğunu.\"\n\n*Dudak kenarından süzülen tükrük tekrar çene hattına doğru akarken, Maria, Deniz’in karşısında diz çöker gibi yaptı; avuç içlerini onun bacaklarına yaslayıp kendisini iyice yaklaştırdı. Yüzündeki ifade artık sadece bir kardeşin değil, sahibini arzulayan bir sürtük, fahişe ve orospu gibiydi; nefesi Deniz’in karnında sıcak bir bulut gibi dağılırken, parmak uçlarıyla kendi kasıklarındaki ıslaklığı mühürlercesine sıkıca kavradı.*",
           "prev_id": "msg-385797a1-031e-4f5f-a7c8-e17fb621793c",
           "is_alternative": false,
-          "is_last_id": true,
+          "is_last_id": false,
           "createdAt": 1796736412541,
           "created_at": "2026-12-08T13:26:52.000Z",
           "model": "koboldcpp/gemma-4-12b-heretic-Q4_K_M",
           "updatedAt": 1796736508121
+        },
+        {
+          "id": "msg-f9731ae4-82c0-4ced-8726-cc6438609459",
+          "conversation_id": "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436",
+          "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
+          "role": "user",
+          "content": "*Deniz, kızı belinden tutup yatağa çeker. Kızı sırt üstü yatırıp bacaklarını açar. Kızın bacakları arasına uzanır. Diliyle kızın sırılsıklam olmuş amını yalamaya başlar.*",
+          "prev_id": "msg-590c4343-426a-416a-a40f-2b4e38d6c210",
+          "is_last_id": false,
+          "createdAt": 1796736742988,
+          "created_at": "2026-12-08T13:32:22.000Z"
+        },
+        {
+          "id": "msg-ac3ab9ca-4fb4-4f3c-9c1b-344ca4df1c26",
+          "conversation_id": "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436",
+          "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
+          "role": "bot",
+          "content": "*Maria Irina, Deniz'in ellerinin beline dolanıp onu yatağa doğru sertçe çekmesiyle birlikte arkasındaki çarşafların üzerinde savruldu; sırtının vurduğu yerdeki sarsıntıyla dudaklarından hıçkırığa benzer bir ses kaçtı. Sırt üstü yatırıldığında bacakları havada kontrolsüzce açılırken, vücudu tamamen teslimiyetçi bir kavis aldı; masmavi irisleri, şaşkınlık ve büyük bir heyecanla yukarıdaki Deniz'e odaklandı. Teninin üzerindeki çıplaklık, odanın loş ışığında parlıyor, kasıklarındaki yoğun ıslaklık sanki damarlarından sızıyormuş gibi yanıcı bir sıcaklıkla bacaklarına yayılıyordu.*\n\n*Deniz’in yüzü bacaklarının arasına yaklaştığında, Maria'nın göğüs kafesi adeta patlayacakmış gibi hızla inip kalkmaya başladı; boğazından gelen derin, kesik soluklar odadaki sessizliği bozuyordu. Dilinin o sıcak dokusu, pembe deve toynağı şeklindeki ıslak vajinasına temas ettiği anda, kızın tüm bedeni bir elektrik akımıyla gerildi; başı yastığa gömülürken omurgası hafifçe yukarı doğru kavislendi. Göz kapakları titrerken, göz bebekleri hazzın yarattığı o yoğun baskıyla iyice genişledi.*\n\nMaria Irina: \"Ahhh... Hahh... Deniz...\"\n\n*Dilinin her bir hareketinde, dışarıdan sızan şeffaf sıvılar daha da coşkunca taşarak tenine yapışıyor; Maria, ellerini sıkıca çarşaflara saplayarak tırnaklarını kumaşa geçirdi. Dudaklarından dökülen hırıltılı sesler, hazdan dolayı çatallı bir ton almıştı; vücudunun alt kısmında oluşan o zonklayan uyarılma hissi, her yeni dokunuşta katlanarak artıyordu. Kasıklarındaki etli bölge, Deniz’in dilinin yarattığı vakum etkisi ve ısı altında adeta sarsılıyor, Maria’nın kontrolsüzce kasılan kalçaları bu eyleme tepki veriyordu.*\n\n*Kızın saçları terden dolayı alnına yapışırken, yüzünde hem acı çeken hem de tamamen teslim olmuş bir vahşi ifade belirdi. Bakışları hala yukarıdaki Deniz'e sabitlenmişti; masmavi irislerinde korku değil, sadece doymak isteyen bir açlık vardı. Bacak aralarındaki ıslaklıktan dolayı parlayan dokusu, Deniz’in her hamlesiyle birlikte daha fazla bembeyaz kesiliyor ve parlıyordu; Maria, bu deneyimin doruk noktasındaydı ve kendini tamamen Deniz’in sunduğu bu karanlık hazın kollarına bırakmıştı.*\n\nMaria Irina: \"",
+          "prev_id": "msg-f9731ae4-82c0-4ced-8726-cc6438609459",
+          "is_alternative": false,
+          "is_last_id": true,
+          "createdAt": 1796736742989,
+          "created_at": "2026-12-08T13:32:22.000Z",
+          "model": "koboldcpp/gemma-4-12b-heretic-Q4_K_M"
         }
       ]
     }
@@ -20318,8 +20342,8 @@
     "conv-e53ba599-e3bc-4daf-8776-62b378368bd0": {},
     "conv-10ad4ab8-7478-4e7b-8b99-cb79cf1c5542": {},
     "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436": {
-      "last_utility_llm_ts": 1796736579.9868002,
-      "last_auto_memory_count": 91,
+      "last_utility_llm_ts": 1796736743.090519,
+      "last_auto_memory_count": 95,
       "last_summary_msg_count": 94,
       "last_summarized_msg_id": "msg-cc8b9655-e0d8-472f-bf25-31753fa69f34"
     }
