@@ -19924,6 +19924,39 @@
         "corrected": false,
         "createdAt": 1796694568202,
         "is_last_id": false
+      },
+      {
+        "id": "mem-02246cc1-8367-4c52-8608-df53d66e8f38",
+        "conversation_id": "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436",
+        "content": "Deniz, Maria Irina'ya aralarındaki durumu gizli tutmak şartıyla onun arzularına karşılık vereceğini ve ona istediğini vereceğini söyledi.",
+        "is_pinned": false,
+        "memory_type": "auto",
+        "owners": [
+          "Deniz",
+          "Maria Irina"
+        ],
+        "rating": null,
+        "reason": null,
+        "corrected": false,
+        "createdAt": 1796694792586,
+        "is_last_id": false
+      },
+      {
+        "id": "mem-94ad2e73-fc3f-449b-9629-418ab5b9805b",
+        "conversation_id": "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436",
+        "content": "Deniz ve Maria Irina, anneleri Valeria'ya restorana gelmeyeceklerini bildirerek eve gitmek üzere yola çıktılar.",
+        "is_pinned": false,
+        "memory_type": "auto",
+        "owners": [
+          "Deniz",
+          "Maria Irina",
+          "Valeria"
+        ],
+        "rating": null,
+        "reason": null,
+        "corrected": false,
+        "createdAt": 1796694792587,
+        "is_last_id": false
       }
     ]
   },
@@ -19945,8 +19978,8 @@
     "conv-e53ba599-e3bc-4daf-8776-62b378368bd0": {},
     "conv-10ad4ab8-7478-4e7b-8b99-cb79cf1c5542": {},
     "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436": {
-      "last_utility_llm_ts": 1796694583.4653907,
-      "last_auto_memory_count": 65,
+      "last_utility_llm_ts": 1796694792.586039,
+      "last_auto_memory_count": 69,
       "last_summary_msg_count": 67,
       "last_summarized_msg_id": "msg-ad0162a3-f67f-42e2-9bac-8df6a800dda9"
     }
