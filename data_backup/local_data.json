@@ -19622,7 +19622,7 @@
     ]
   },
   "conversation_summaries": {
-    "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436": "5 Haziran 2026 sabahı, Miami’deki evlerinde Deniz, eğitim yılının son gününe uyanır. Deniz duştayken, üvey kardeşi Maria Irina kapı arkasından gelen su seslerini dinleyerek ona karşı duyduğu yasak arzuları besler. Deniz duştan çıktığında, Maria’yı kapıyı dikizlerken yakalar ve \"Kapı çalma gibi bir huyun yok mu?\" diyerek sertçe tepki gösterir. Maria, yakalanmanın verdiği mahcubiyetle geri çekilmeye çalışsa da mutfakta gerilim tırmanır. Deniz, Maria’nın giyimini eleştirirken; Maria, Deniz’in dikkat çekici giyinmemesi gerektiğini söyleyerek ona bağırır ve bugün kendisini okula Deniz’in götüreceğini belirterek konuşmayı sonlandırır.\n\nMaria, odasına çekilip yalnız kaldığında, Deniz’e duyduğu bastırılmış arzularla ve çaresizlikle baş başa kalır. Aynanın karşısında çıplaklığıyla ve içindeki yoğun tutkuyla yüzleşen Maria, gözyaşlarını tutamaz. Herhangi bir erkeğe hayır diyemeyecek kadar çekici olsa da, yıllardır sadece üvey kardeşi Deniz’e aşık olmanın ağırlığını yaşamaktadır. Kendini toparlamaya çalışan Maria; okul kıyafetlerini, dantelli çoraplarını giyip makyajını yaparak dış dünyaya karşı mesafeli ve kusursuz maskesini takar. Hazırlanıp aşağı indiğinde, Deniz onu kapıda karşılar."
+    "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436": "5 Haziran 2026 sabahı, Miami’deki evlerinde Deniz, eğitim yılının son gününe uyanır. Deniz duştayken, üvey kardeşi Maria Irina onu kapı aralığından gizlice izler. Deniz, yakalandığını fark edince sertçe tepki gösterir. Maria, suçüstü yakalanmanın mahcubiyetiyle geri çekilmeye çalışsa da Deniz’in kaba tavrına karşı koyar. Deniz, Maria’yı odasından kovarak hazırlanması gerektiğini söyler ve bugün okula kendisinin götüreceğini belirtir. Maria, hırsla Deniz’e bağırarak, dikkat çekici giyinmemesi gerektiğini söyler ve odasına çekilir.\n\nMaria, odasında yalnız kaldığında bastırılmış arzularıyla yüzleşir. Aynada çıplaklığıyla kalırken, yıllardır sadece Deniz’e aşık olmanın verdiği çaresizlikle gözyaşlarına boğulur. Ancak kendini toparlayarak, dış dünyaya karşı kusursuz ve mesafeli maskesini takmak için okul kıyafetlerini giyer, makyajını yapar. Hazırlanan Deniz, Maria’yı aşağı çağırır. Mutfağa geçtiklerinde, Deniz boy farkından dolayı Maria’ya yukarıdan bakarak anneleri Valeria’ya kızar: \"Kızın eteğini yine yukarı çekmiş. Sanki 16 yaşında liseye gitmiyor da 26 yaşında fahişelik yapıyor gibi.\""
   },
   "conversation_memory_meta": {
     "conv-8d769459-d452-4e3a-8c83-abf84862ae67": {},
@@ -19639,10 +19639,10 @@
     "conv-e53ba599-e3bc-4daf-8776-62b378368bd0": {},
     "conv-10ad4ab8-7478-4e7b-8b99-cb79cf1c5542": {},
     "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436": {
-      "last_utility_llm_ts": 1796693321.8856769,
+      "last_utility_llm_ts": 1796693335.3076541,
       "last_auto_memory_count": 53,
-      "last_summary_msg_count": 52,
-      "last_summarized_msg_id": "msg-5f6dcf9d-eba6-4970-9315-a9858c498826"
+      "last_summary_msg_count": 53,
+      "last_summarized_msg_id": "msg-0bc21081-7544-465f-9a17-0565ed01a2af"
     }
   },
   "favorites": {
