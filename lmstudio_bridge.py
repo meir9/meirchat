@@ -54,8 +54,8 @@ DEFAULT_RP_RULES = [
     },
     {
         "id": "rule-director-mode",
-        "title": "Yönetmen Modu (/cmd ve OOC: — Tavır & Olay Kilidi)",
-        "text": "Karakterlerin fiziksel görünüşüne ve kişilik/tavırlarına %100 sadık kal; kullanıcı /cmd veya OOC: komutu vermedikçe karakteri durduk yere asileştirme, inatlaştırma veya kafana göre yeni olay/tavrı değiştirme. Kullanıcı ayrı satırda /cmd veya OOC: talimatı verdiğinde ise istenen tavır değişimini veya olayı sahneye eksiksiz uygula.",
+        "title": "Yönetmen Modu (/cmd) & Hikaye Akışı (***...***)",
+        "text": "Karakterlerin görünüşüne ve kişiliğine %100 sadık kal; durduk yere asileştirme veya inatlaştırma. Kullanıcı ayrı satırda `/cmd ...` (veya `OOC: ...`) yazdığında bunu karakterin duyduğu bir mesaj sayma — doğrudan LLM'e verilen perde arkası Yönetmen Emri olarak karakterin davranışını, tavrını, diyaloğunu veya olay akışını eksiksiz uygula. Kullanıcı `***...***` (üç yıldız) içinde bir ifade yazdığında ise bunu hikayede gerçekleşen kesin bir zaman/mekân/olay akışı geçişi olarak kabul et ve eski sahneye dönmeden doğrudan o yeni akıştan devam et.",
         "enabled": True,
         "scope": "all",
     },
@@ -625,7 +625,7 @@ class LMStudioBridge:
                     saved["rp_few_shot_example"] = DEFAULT_FEW_SHOT_EXAMPLE
                 changed_cf = True
             for r in (out.get("rp_rules") or []):
-                if isinstance(r, dict) and r.get("id") == "rule-director-mode" and "durduk yere asileştirme" not in str(r.get("text") or ""):
+                if isinstance(r, dict) and r.get("id") == "rule-director-mode" and "***...***" not in str(r.get("text") or ""):
                     dir_def = next((d for d in DEFAULT_RP_RULES if d.get("id") == "rule-director-mode"), None)
                     if dir_def:
                         r["title"] = dir_def["title"]
@@ -634,6 +634,22 @@ class LMStudioBridge:
             if changed_cf and isinstance(saved, dict):
                 saved["rp_rules"] = copy.deepcopy(out["rp_rules"])
             store["_char_fidelity_migrated"] = True
+            try:
+                self._save_store()
+            except Exception:
+                pass
+        if not store.get("_story_flow_rule_migrated"):
+            changed_sf = False
+            for r in (out.get("rp_rules") or []):
+                if isinstance(r, dict) and r.get("id") == "rule-director-mode" and "***...***" not in str(r.get("text") or ""):
+                    dir_def = next((d for d in DEFAULT_RP_RULES if d.get("id") == "rule-director-mode"), None)
+                    if dir_def:
+                        r["title"] = dir_def["title"]
+                        r["text"] = dir_def["text"]
+                        changed_sf = True
+            if changed_sf and isinstance(saved, dict):
+                saved["rp_rules"] = copy.deepcopy(out["rp_rules"])
+            store["_story_flow_rule_migrated"] = True
             try:
                 self._save_store()
             except Exception:
@@ -3011,13 +3027,16 @@ class LMStudioBridge:
     # ---------- Universal LLM RP Rules, Director Mode & SpicyChat Formatting ----------
 
     def _extract_director_commands(self, text: str) -> tuple:
-        """Separate SpicyChat Director Mode (/cmd ...) and OOC: lines from in-character text."""
+        """Separate official SpicyChat Director Mode (/cmd ... and OOC:) lines from in-character text,
+        and detect ***...*** story-flow/scene-transition beats (which remain part of the story)."""
         if not text:
-            return "", []
+            return "", [], []
         ic_lines = []
         cmds = []
+        story_beats = []
         for raw_line in str(text).splitlines():
             s = raw_line.strip()
+            # Official SpicyChat Director Mode: `/cmd <instruction>` on its own line (NOT part of the IC message)
             m_cmd = re.match(r"^/cmd\s+(.+)$", s, re.I)
             if m_cmd:
                 cmds.append(m_cmd.group(1).strip())
@@ -3026,8 +3045,19 @@ class LMStudioBridge:
             if m_ooc:
                 cmds.append(m_ooc.group(1).strip())
                 continue
+            # ***...*** Story Flow / Scene Transition beat: kept in IC story AND extracted as canonical flow directive
+            m_beat = re.match(r"^\*\*\*\s*(.+?)\s*\*\*\*$", s)
+            if m_beat:
+                beat_txt = m_beat.group(1).strip()
+                if beat_txt:
+                    story_beats.append(beat_txt)
+            else:
+                for m_in in re.finditer(r"\*\*\*\s*([^\n*][^\n]*?)\s*\*\*\*", s):
+                    bt = m_in.group(1).strip()
+                    if bt:
+                        story_beats.append(bt)
             ic_lines.append(raw_line)
-        return "\n".join(ic_lines).strip(), cmds
+        return "\n".join(ic_lines).strip(), cmds, story_beats
 
     def _match_rule_scope(self, scope: str, active_prov: str, model_id: str) -> bool:
         sc = (scope or "all").strip().lower()
@@ -3814,12 +3844,18 @@ class LMStudioBridge:
             t = (txt or "").strip()
             if not t or not user_name:
                 return t
+            # Never prefix pure ***...*** narrator story-flow transitions as "{user_name}: ***...***"
+            if re.match(r"^\*\*\*.+?\*\*\*$", t, re.S) and "\n" not in t:
+                return t
+            if t.startswith("***"):
+                return t
             if re.match(r"^\*{0,3}\s*" + re.escape(user_name) + r"\s*\*{0,3}\s*:", t, re.I):
                 return t
             return f"{user_name}: {t}"
 
         chat_msgs = []
         active_director_cmds = []
+        active_story_beats = []
         active_has_image = False
         hist_list = history_messages or []
         for idx_h, m in enumerate(hist_list):
@@ -3833,16 +3869,18 @@ class LMStudioBridge:
             role = "assistant" if m.get("role") in ("bot", "assistant") else "user"
             is_regen_target = (idx_h == len(hist_list) - 1 and mode == "regenerate")
             if role == "user":
-                ic_txt, h_cmds = self._extract_director_commands(content)
-                # If regenerating from a history turn that had /cmd, honor those director commands!
+                ic_txt, h_cmds, h_beats = self._extract_director_commands(content)
+                # If regenerating from a history turn that had /cmd or ***...***, honor them cleanly!
                 if is_regen_target and h_cmds:
                     active_director_cmds.extend(h_cmds)
+                if is_regen_target and h_beats:
+                    active_story_beats.extend(h_beats)
                 content = ic_txt
                 if not content and h_cmds:
-                    content = "(Sahneye devam et)" if is_tr else "(Continue the scene)"
+                    content = "(Yönetmen emriyle sahneye devam)" if is_tr else "(Continue the scene following Director Mode)"
                 if not content and (m_img_url or m_img_desc):
                     content = "(Bir görsel gösterdi)" if is_tr else "(Shared an image)"
-                if mode != "autopilot" and content:
+                if mode != "autopilot" and content and not (not ic_txt and h_cmds):
                     content = _prefix_user_msg(content)
                 if m_img_url and not m_img_desc and is_regen_target:
                     m_img_desc = self.get_or_analyze_chat_image(m_img_url, language=("tr" if is_tr else "en"))
@@ -3870,13 +3908,17 @@ class LMStudioBridge:
 
         if mode == "normal" and (user_message or image_key):
             raw_u = self._replace_vars(user_message or "", char_name, user_name).strip()
-            ic_u, u_cmds = self._extract_director_commands(raw_u)
+            ic_u, u_cmds, u_beats = self._extract_director_commands(raw_u)
             if u_cmds:
                 active_director_cmds.extend(u_cmds)
+            if u_beats:
+                active_story_beats.extend(u_beats)
             if ic_u:
                 u_text = _prefix_user_msg(ic_u)
             elif image_key:
                 u_text = f"{user_name}: (Bir görsel paylaştı)" if is_tr else f"{user_name}: (Shared an image)"
+            elif u_cmds:
+                u_text = "(Yönetmen emriyle sahneye devam)" if is_tr else "(Continue the scene following Director Mode)"
             else:
                 u_text = "(Sahneye devam et)" if is_tr else "(Continue the scene)"
             if image_key:
@@ -4054,17 +4096,25 @@ class LMStudioBridge:
                         )
                         if char_anchor:
                             lock_lines.append(f"- SAHNEDEKİ AKTİF KARAKTER (GÖRÜNÜŞ & TAVIR — ASLA KAÇIRMA): {char_anchor}")
-                    if settings.get("rp_no_rushing", True):
-                        lock_lines.append("- ZORUNLU SÜREKLİLİK: Zaman sıçraması veya sahne özetleme YASAKTIR; anın içinde kal.")
+                    if settings.get("rp_no_rushing", True) and not active_story_beats:
+                        lock_lines.append("- ZORUNLU SÜREKLİLİK: İzinsiz zaman sıçraması veya sahne özetleme YASAKTIR; anın içinde kal.")
                 if active_has_image:
                     lock_lines.append(
                         "- ZORUNLU GÖRSEL ALGISI: Eklenen görselin somut detaylarını karakter gerçekten görüyormuş gibi hikayeye yedir; 'göremiyorum' veya 'açıklamaya göre' demek YASAKTIR."
                     )
                 ooc_note = "\n\n[ZORUNLU EMİR KİLİDİ — OPSİYONSUZ, İHLAL KESİNLİKLE YASAKTIR:\n" + "\n".join(lock_lines) + "\n]"
+                if active_story_beats:
+                    beat_lines = "\n".join(f"- {b}" for b in active_story_beats)
+                    ooc_note += (
+                        f"\n\n[HİKAYE AKIŞI & SAHNE GEÇİŞİ (***...***) — KESİN ANLATICI GERÇEĞİ:\n{beat_lines}\n"
+                        "-> Kullanıcı hikayenin akışını ve sahneyi buraya taşıdı. Eski sahneye veya önceki zamana geri dönme; "
+                        "yanıtına doğrudan bu yeni zaman, mekân ve akışın içinden, karakterlerin kendi kişiliklerine sadık kalarak devam et.]"
+                    )
                 if active_director_cmds:
                     cmd_lines = "\n".join(f"- {c}" for c in active_director_cmds)
                     ooc_note += (
-                        f"\n\n[YÖNETMEN EMRİ / DIRECTOR MODE — BU TURDA TAVIR/OLAY DEĞİŞİKLİĞİ YETKİSİ VERİLDİ; KOMUTU TEKRAR ETMEDEN EKSİKSİZ UYGULA:\n{cmd_lines}\n]"
+                        f"\n\n[YÖNETMEN EMRİ / DIRECTOR MODE (/cmd) — MESAJIN PARÇASI DEĞİLDİR, DOĞRUDAN LLM'E PERDE ARKASI TALİMATTIR:\n{cmd_lines}\n"
+                        "-> Karakter bu komutu duymadı; komutu asla tekrar etme veya ima etme. İstenen davranış/tavır değişikliğini, diyaloğu, döngü kırmayı veya olay yönünü %100 eksiksiz ve doğal biçimde uygula!]"
                     )
             else:
                 dial_ratio_v = settings.get("rp_dialogue_ratio") or "dialogue_heavy"
@@ -4105,12 +4155,21 @@ class LMStudioBridge:
                         )
                         if char_anchor:
                             lock_en.append(f"- ACTIVE SCENE CHARACTER ANCHOR (DO NOT DRIFT): {char_anchor}")
-                    if settings.get("rp_no_rushing", True):
-                        lock_en.append("- FORBIDDEN: Time skips or summarizing away scene tension; stay grounded in the moment.")
+                    if settings.get("rp_no_rushing", True) and not active_story_beats:
+                        lock_en.append("- FORBIDDEN: Unauthorized time skips or summarizing away scene tension; stay grounded in the moment.")
                 ooc_note = "\n\n[MANDATORY DIRECTIVE LOCK — ZERO EXCEPTIONS:\n" + "\n".join(lock_en) + "\n]"
+                if active_story_beats:
+                    beat_lines = "\n".join(f"- {b}" for b in active_story_beats)
+                    ooc_note += (
+                        f"\n\n[STORY FLOW / SCENE TRANSITION (***...***) — CANONICAL NARRATOR PROGRESSION:\n{beat_lines}\n"
+                        "-> The user advanced the story flow to this exact time, place, or event. Do NOT revert to the old scene; continue seamlessly from this new state while staying true to each character's personality.]"
+                    )
                 if active_director_cmds:
                     cmd_lines = "\n".join(f"- {c}" for c in active_director_cmds)
-                    ooc_note += f"\n\n[DIRECTOR MODE COMMAND — OBEY IMMEDIATELY WITHOUT MENTIONING THIS COMMAND:\n{cmd_lines}\n]"
+                    ooc_note += (
+                        f"\n\n[DIRECTOR MODE (/cmd) — NOT PART OF THE USER'S MESSAGE; DIRECT BEHIND-THE-SCENES LLM INSTRUCTION:\n{cmd_lines}\n"
+                        "-> The character did NOT hear this command; never repeat or acknowledge it. Apply the requested behavior, attitude, dialogue, loop-break, or plot change seamlessly and completely!]"
+                    )
             last_u = copy.deepcopy(kept[-1])
             if isinstance(last_u.get("content"), str):
                 last_u["content"] = last_u["content"] + ooc_note
