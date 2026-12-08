@@ -19827,6 +19827,39 @@
         "corrected": false,
         "createdAt": 1796693935881,
         "is_last_id": false
+      },
+      {
+        "id": "mem-ea6327f9-f4e2-44c2-b04e-ebc9b3a7886f",
+        "conversation_id": "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436",
+        "content": "Deniz, Tyler'ı Maria Irina'ya yönelik bakışlarından dolayı tehdit ederek ona karşı korumacı ve sert bir tavır sergiledi.",
+        "is_pinned": false,
+        "memory_type": "auto",
+        "owners": [
+          "Deniz",
+          "Maria Irina",
+          "Tyler"
+        ],
+        "rating": null,
+        "reason": null,
+        "corrected": false,
+        "createdAt": 1796694348969,
+        "is_last_id": false
+      },
+      {
+        "id": "mem-4ebf4b47-4b6d-452a-b2a1-6e9ca37294d9",
+        "conversation_id": "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436",
+        "content": "Jane White, Deniz'in sınıftaki tehditkar ve otoriter üslubuna müdahale ederek sınıftaki asayişi sağlamaya çalıştı.",
+        "is_pinned": false,
+        "memory_type": "auto",
+        "owners": [
+          "Jane White",
+          "Deniz"
+        ],
+        "rating": null,
+        "reason": null,
+        "corrected": false,
+        "createdAt": 1796694348970,
+        "is_last_id": false
       }
     ]
   },
@@ -19848,8 +19881,8 @@
     "conv-e53ba599-e3bc-4daf-8776-62b378368bd0": {},
     "conv-10ad4ab8-7478-4e7b-8b99-cb79cf1c5542": {},
     "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436": {
-      "last_utility_llm_ts": 1796694241.1630008,
-      "last_auto_memory_count": 61,
+      "last_utility_llm_ts": 1796694348.9695923,
+      "last_auto_memory_count": 65,
       "last_summary_msg_count": 64,
       "last_summarized_msg_id": "msg-d767f9da-5fd1-40d9-9762-0caa598d48da"
     }
