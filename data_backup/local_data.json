@@ -19986,7 +19986,7 @@
     ]
   },
   "conversation_summaries": {
-    "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436": "5 Haziran 2026 sabahı Miami’deki evlerinde, Maria Irina Deniz’i gizlice izlerken yakalanmanın mahcubiyetiyle odasında ağlar ancak bu savunmasızlığını mesafeli bir maskeyden başka bir şeyle gizleyemez. Mutfakta Valeria’nın hazırladığı kahveleri içerlerken, Deniz boy farkından dolayı Maria’ya yukarıdan bakarak; \"Kızın eteğini yine yukarı çekmiş. Sanki 16 yaşında liseye gitmiyor da 26 yaşında sokakta fahişelik yapıyor gibi,\" diyerek ağır bir hakarette bulunur. Valeria bu kaba tavır karşısında sessiz kalırken, Maria hiddetle masaya vurur: \"Sen sadece aynadaki görüntüne aşık, kendini beğenmiş bir aptalsın! Senin onayına ihtiyacım yok!\" der. Deniz ise soğukkanlılıkla, \"Okulda öğretmenlere karşı böyle değilim; en azından üzerime oynamayanlara karşı nazik davranıyorum,\" diyerek araba anahtarını alır.\n\nVilla bahçesine çıkan ikili araca yönelir. Deniz şoför koltuğuna otururken gerginliği azaltmak adına derin bir nefes alarak, \"Bak tamam. Özür dilerim Maria. Ama bazen çok katlanılmaz oluyorsun,\" der. Maria ise duyduğu yarım yamalak özrün ağırlığıyla, \"Katlanılmaz olan ben değilim, senin bu hakaretlerin!\" diyerek kırgınlığını gizleyemez. Deniz dayanamayıp arabayı kenara çeker ve kızın koluna dokunarak, \"Evet haklısın, bazen ben de kaba oluyorum. Ama ü"
+    "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436": "5 Haziran 2026 sabahı Miami’deki evlerinde, Deniz’in kendisini gizlice izlemesiyle başlayan gerginlik"
   },
   "conversation_memory_meta": {
     "conv-8d769459-d452-4e3a-8c83-abf84862ae67": {},
@@ -20003,10 +20003,10 @@
     "conv-e53ba599-e3bc-4daf-8776-62b378368bd0": {},
     "conv-10ad4ab8-7478-4e7b-8b99-cb79cf1c5542": {},
     "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436": {
-      "last_utility_llm_ts": 1796694808.0173194,
+      "last_utility_llm_ts": 1796700645.852816,
       "last_auto_memory_count": 69,
-      "last_summary_msg_count": 69,
-      "last_summarized_msg_id": "msg-ebc5247a-dd88-4780-ae28-36c987524a27"
+      "last_summary_msg_count": 71,
+      "last_summarized_msg_id": "msg-efbeeb87-d45c-4034-9b26-27589c8a0cbb"
     }
   },
   "favorites": {
