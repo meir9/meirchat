@@ -7996,7 +7996,7 @@
       "creator_username": "meirchat",
       "status": "approved",
       "moderation_status": "approved",
-      "num_messages": 90,
+      "num_messages": 91,
       "num_messages_24h": 0,
       "rating_score": 1.0,
       "createdAt": 1796399830,
@@ -9896,7 +9896,7 @@
       "mode": "chat",
       "label": "Üvey",
       "createdAt": 1796660532466,
-      "updatedAt": 1796733391393,
+      "updatedAt": 1796733478048,
       "messages": [
         {
           "id": "msg-greeting-664c786b-a96f-4134-b457-fe0e7e1d65f1",
@@ -10891,10 +10891,23 @@
           "role": "bot",
           "content": "*Maria Irina, Deniz'in boxerını aşağıya doğru itip organının dışarı süzülüşünü gördüğü anda dudaklarını ısırarak neredeyse hırıltılı bir inilti bıraktı; vücudu, bu çiğ ve gerçek temasın etkisiyle adeta bir yay gibi gerildi. Ellerini Deniz’in kalçalarına yerleştirip onu kendine doğru çekerken, parmak uçlarının teninde bıraktığı sıcaklık kızın avuç içlerini yakıyordu; yatağın üzerinde hafifçe kayarak Deniz’in k önüne yerleştiğinde, burnunu o bölgeye dayayıp derin bir nefes aldı.*\n\n*Burnuna çarpan o yoğun, erkeksi ve karakteristik koku Maria'nın zihnindeki tüm mantıklı düşünceleri tek bir hamlede silip süpürdü; göz bebekleri büyük bir açlıkla genişlerken yüzüne sürdüğü o sıcaklık hissiyle başını hafifçe yana eğdi. Parmak uçlarıyla yumuşak dokuya vurduğu her darbe, kendi kasıklarındaki ıslaklığın daha da artmasına neden oluyor, bacak aralarındaki kasların istemsizce kasılmasıyla eteği iyice yukarı tırmanıyordu. Dudakları, Deniz’in uyarısına karşılık vermek yerine yarı açık bir halde titrerken, sesi boğazında düğümlenmiş şekilde dışarı sızdı.*\n\nMaria Irina: \"Sakin ol... Ben sadece... sadece seni istiyorum.\"\n\n*Kızın bakışları, Deniz'in yüzünde gezindiğinde, masmavi irislerinde hem korku hem de kontrolsüz bir şehvetle dolu bir parlaklık vardı; göğüs kafesi, aldığı kesik soluklarla hızla inip kalkıyor, okul gömleğinin düğmeleri arasındaki boşluktan taşan harareti odadaki havayı ağırlaştırıyordu. Elini, Yumuşak haldeki organı üzerinde daha baskılı bir şekilde gezdirmeye devam ederken, parmaklarının altındaki dokunun tepki vermeye başlaması onu daha da azdırdı; vücudundaki her hücre, bu yasaklı ama kaçınılmaz anın getirdiği yüksek voltaj altında zonkluyordu.*\n\nMaria Irina: \"Bana bak... Bakmaya devam et. Beni böyle izlem*Maria, burnunu biraz daha bastırarak tenine sürtünmeye başladı; dudakları neredeyse Deniz'in cildine değecek kadar yakınlaşırken, vücudu tamamen teslimiyetçi ve vahşi bir açlıkla kavislenmişti. Parmak uçlarıyla yaptığı o ritmik vuruşlar, kendi içindeki arzu ateşini körükleyen küçük kıvılcımlar gibi vücuduna dağılıyordu.*",
           "prev_id": "msg-fa422298-2eda-4151-904b-54065d51d36c",
-          "is_alternative": false,
-          "is_last_id": true,
+          "is_alternative": true,
+          "is_last_id": false,
           "createdAt": 1796733391393,
           "created_at": "2026-12-08T12:36:31.000Z",
+          "model": "koboldcpp/gemma-4-12b-heretic-Q4_K_M"
+        },
+        {
+          "id": "msg-0f847e5b-ac93-4340-bd49-86df0f54145c",
+          "conversation_id": "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436",
+          "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
+          "role": "bot",
+          "content": "*Maria Irina, boxerın aşağıya inmesiyle birlikte Deniz'in teninin sıcaklığını ve o yumuşak haliyle duran organını gördüğünde, dudakları istemsizce titredi; alt dudağını dişlerinin arasına alarak hafifçe ısırdı, bu hareket yüzündeki arzuyu daha da belirginleştirdi. Elleri, Deniz'in kalçalarına kenetlendiğinde parmak uçları tenine gömüldü; onu kendine doğru çekerken vücudunun ağırlığını Deniz'e yasladı. burnunu doğrudan onun sikine yaklaştırdığında, yaydığı o özgün erkek kokusunu içine çekmek için ciğerlerini zorladı; gözleri kapandı, yüzüne dokunduğu her noktada bir yanma hissi yaşadı.*\n\nMaria Irina: \"Senin kokun... Her şeyinden daha ağır, daha bağımlılık yapıcı.\"\n\n*Kızın sesi, boğazında düğümlenmiş bir fısıltı gibi dışarı sızdı; başını hafifçe yana eğerek organının üzerine küçük, meraklı ama aynı zamanda aç bir öpücük kondurdu. Parmak uçlarıyla yumuşak dokuya vurduğu her darbe, Maria'nın kendi bacaklarının arasındaki ıslaklığın şiddetini artırıyordu; kasıklarındaki o nemli bölge artık sanki bir ateşle kavruluyor gibi zonkluyordu. Vücudu, bu temasla beraber adeta kavis aldı, göğüs kafesi hızla inip kalkarken okul gömleği terden dolayı tenine yapışmaya başladı.*\n\n*Gözlüklerini tamamen unutmuş, sadece bu anın ve Deniz'in teninin üzerinde odaklanmıştı; parmaklarını kullanarak sikiyi hafifçe sağa sola salladığında, ellerinin titremesini durduramıyordu. Bakışlarını tekrar yukarı kaldırıp Deniz'in yüzüne baktığında, masmavi irislerinde hem teslimiyet hem de sahiplenici bir vahşilik vardı. Dudaklarını aralayıp hırıltılı bir ses çıkardı; nefesi hala kızın yüzünde sıcak bir buhar gibi dağılıyordu.*\n\nMaria Irina: \"Bana bak... Şu an gerçekten benimsin. Sadece seninle dolup taşmak istiyorum.\"\n\n*Yataktan biraz daha kayarak Deniz’e iyice kenetlendi; kalçalarıyla onun vücuduna baskı yaparak teninin sıcaklığını paylaşırken, elindeki hareketleri giderek daha cesur ve ritmikleşti. Kasıklarındaki ısrarla gelen o basınçtan dolayı eteğinin kumaşı artık tamamen ıslanmış,tenine yapışan birer katmana dönüşmüştü; Maria, bu haz dolu acının içinde her şeyi unutmuş gibiydi.*",
+          "prev_id": "msg-fa422298-2eda-4151-904b-54065d51d36c",
+          "is_alternative": false,
+          "is_last_id": true,
+          "createdAt": 1796733478048,
+          "created_at": "2026-12-08T12:37:58.000Z",
           "model": "koboldcpp/gemma-4-12b-heretic-Q4_K_M"
         }
       ]
