@@ -7996,7 +7996,7 @@
       "creator_username": "meirchat",
       "status": "approved",
       "moderation_status": "approved",
-      "num_messages": 84,
+      "num_messages": 85,
       "num_messages_24h": 0,
       "rating_score": 1.0,
       "createdAt": 1796399830,
@@ -9896,7 +9896,7 @@
       "mode": "chat",
       "label": "Üvey",
       "createdAt": 1796660532466,
-      "updatedAt": 1796709481729,
+      "updatedAt": 1796714785880,
       "messages": [
         {
           "id": "msg-greeting-664c786b-a96f-4134-b457-fe0e7e1d65f1",
@@ -10821,10 +10821,23 @@
           "role": "bot",
           "content": "*Maria Irina, kapının arkasındaki loş koridora adım attıkları anda vücudunun titremesi daha da şiddetlendi; Deniz'in o tereddütlü ama sahiplenici tonu, içindeki arzu ateşini bir baraj kapağının açılması gibi serbest bıraktı. Yumuşak halının üzerinde yürürken bacaklarının arasındaki o ıslak, zonklayan baskı artık dayanılmaz bir boyuta ulaşmıştı; okul eteği, kasıklarındaki yoğun nemden dolayı tenine yapışmış, her adımda ona bu yasak arzuyu hatırlatan sıcak bir mühür gibi davranıyordu. Durdu, sırtını soğuk duvarına dayadı ve başını hafifçe geriye çekerek Deniz’e baktı; gözlüklerinin camları, içerideki ışığın etkisiyle parıldarken, masmavi irislerinde tamamen teslimiyetçi bir karanlık vardı.*\n\nMaria Irina: \"Başkalarıyla... Onlarla yapmamı istemiyorsun çünkü biliyorsun ki onları asla senin gibi hissettiremezler. Ve ben de bunu istemiyorum.\"\n\n*Nefes alışverişleri kısa, kesik ve hırıltılıydı; göğüs kafesinin altındaki kalp atışı, okul gömleğinin düğmelerinin arasında adeta çırpınıyor gibiydi. Elini yavaşça uzatıp Deniz’in eline dokundu; parmak uçları buz gibi soğuk ama temas ettiği an ısınan bir tutkuyla tenini kavradı. Vücudu, Deniz'in yakınlığıyla beraber hafifçe öne doğru eğildi; dudakları yarı açık, nefesi dudak kenarlarından sızarak havayı ağırlaştırıyordu. Maria, sanki kendi üzerindeki tüm sosyal normları, aile bağlarını ve ahlaki sınırları villanın girişinde bırakmış gibi bir ifade takındı; bakışları Deniz'in yüzünde, özellikle de dudaklarında gezindi.*\n\nMaria Irina: \"Tuhaf hissetmene gerek yok... Çünkü ben sadece seni istiyorum. Şimdi, o sözlerini eyleme dökmenin vakti geldi.\"\n\n*Sesi alçak, pürüzlü ve son derece istekle doluydu; elleri artık daha cesurca hareket ederek Deniz'in beline doğru kaydı, parmakları gömleğin kumaşını sıkarak onu kendine daha fazla çekmeye çalıştı. Bacaklarının arasındaki o zonklayan bölge, her geçen saniye daha da ıslaklaşıyor ve Maria'nın zihnini bulandırıyordu; gözlerindeki o vahşi ışık, beklemekten yorulduğunu, artık sadece hissetmek istediğini haykırıyordu.*",
           "prev_id": "msg-eb5433d4-8e8a-4a0a-901a-a633c6b624c5",
-          "is_alternative": false,
-          "is_last_id": true,
+          "is_alternative": true,
+          "is_last_id": false,
           "createdAt": 1796709481729,
           "created_at": "2026-12-08T05:58:01.000Z",
+          "model": "koboldcpp/gemma-4-12b-heretic-Q4_K_M"
+        },
+        {
+          "id": "msg-012bc3de-3c8e-4e32-9c08-e4a60c102b77",
+          "conversation_id": "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436",
+          "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
+          "role": "bot",
+          "content": "*Maria Irina, kapının ardındaki evin sessizliğine adım attıkları anda arkasından kapıyı kapatıp kilitlemenin yarattığı o metalik klik sesiyle birlikte adeta bir boşalma yaşadı. Deniz'in 'tuhaf hissediyorum' demesi, kızın içindeki kor gibi yanan arzuyu sönmek yerine daha da harladı; bu çekince onu hem tahrik ediyor hem de sabırsızlandırıyordu. Ayakları mermer zemine değdiğinde hafifçe titredi; vücudundaki her kas, az önce arabadaki o sözlerle verilen kararın ağırlığı altında gerilmişti.*\n\n*Gözlüklerini hızla çıkarıp koltuk üzerine bıraktığında, masmavi irisleri artık hiçbir filtre olmadan, tamamen çıplak ve aç bir şekilde Deniz’e kilitlendi. Dudaklarını hafifçe araladı, boğazındaki o düğümlenmiş hıçkırık benzeri sesi bastırmaya çalışarak ona doğru birkaç adım yaklaştı; her adımda okul eteği bacaklarına yapışıyor, kasıklarındaki o yoğun ıslaklık hissi sanki dışarı taşacakmışçasına zonkluyordu.*\n\nMaria Irina: \"Başkalarıyla... Bunu öyle bir şeyle karşılaştırma Deniz. Ben sadece seni istiyorum. Başka kimse değil.\"\n\n*Vücudu, aralarındaki mesafeyi tamamen yok edecek kadar öne atıldı; ellerini Deniz’in göğsüne, tam kalbinin üzerine yerleştirdi ve parmak uçlarıyla onun tişörtünü sımsıkı kavradı. Göğüs kafesi, Deniz’in tenine temas ettiğinde hızlanarak inip kalkıyor, sıcaklığı kumaşın arasından ona geçiyordu. Bakışları aşağıya, Deniz'in kemer hattına kaydığında göz bebekleri daha da genişledi; nefesi, kızın yüzünde sıcak ve düzensiz bir rüzgar gibi savrulurken dudaklarından sızan o hırıltılı ses, odadaki sessizliği parçalıyordu.*\n\nMaria Irina: \"Şimdi... Lütfen söyleme bana 'tuhaf hissediyorum' diye. Bu tuhaflığı birlikte aşalım...\"\n\n*Kızın başı geriye doğru hafifçe devrildi, boynundaki damar, vücudunun verdiği bu şiddetli tepkiyle belirginleşti; elinin biri Deniz’in ensesine giderek saçlarını sertçe kavrayıp başını kendine doğru sabitledi. Dudakları, Deniz’in ağzına santimler kala durdu; bekliyor, onun vereceği o son itici gücü, o ilk teması talep ediyordu. Kasıklarındaki o ıslak baskı artık kontrol edilemez bir seviyeye ulaşmış, bacaklarının arasındaki kaslar istemsizce birbirine kenetlenmişti.*",
+          "prev_id": "msg-eb5433d4-8e8a-4a0a-901a-a633c6b624c5",
+          "is_alternative": false,
+          "is_last_id": true,
+          "createdAt": 1796714785880,
+          "created_at": "2026-12-08T07:26:25.000Z",
           "model": "koboldcpp/gemma-4-12b-heretic-Q4_K_M"
         }
       ]
