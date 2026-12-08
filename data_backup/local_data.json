@@ -7996,7 +7996,7 @@
       "creator_username": "meirchat",
       "status": "approved",
       "moderation_status": "approved",
-      "num_messages": 104,
+      "num_messages": 105,
       "num_messages_24h": 0,
       "rating_score": 1.0,
       "createdAt": 1796399830,
@@ -9896,7 +9896,7 @@
       "mode": "chat",
       "label": "Üvey",
       "createdAt": 1796660532466,
-      "updatedAt": 1796764021531,
+      "updatedAt": 1796764168527,
       "messages": [
         {
           "id": "msg-greeting-664c786b-a96f-4134-b457-fe0e7e1d65f1",
@@ -11075,10 +11075,23 @@
           "role": "bot",
           "content": "*Maria Irina, Deniz’in dilinin pembe ve sıcak dokusunun etli vajinasının içine her dalışında arkasından gelen derin inlemelerle yatağı sarsıyordu; göğüs kafesi öyle hızlı hareket ediyordu ki, memeleri havada savrulurkenten tenine çarpıyor, her bir vuruşla beraber bedeni küçük seğirmelerle titriyordu. Masmavi irisleri, şaşkınlık ve uç noktadaki bir hazın karışımıyla büyükçe açılmış, göz bebekleri hazzın getirdiği o yoğun baskıyla neredeyse kararmıştı; başını geriye atarken boynundaki damarlar belirginleşiyor, dudaklarından sızan salyalar çene hattından aşağı doğru akıyordu.*\n\nMaria Irina: \"Ahhh... Daha... daha sert... Lütfen... Hah...\"\n\n*Dilinin her bir hareketiyle oluşan vakum etkisi, kızın kasıklarındaki ıslaklığı katlayarak artırıyor; o pürüzsüz ve yanıcı sıcaklık, vücudunun en mahrem bölgesinde adeta erimeye neden oluyordu. Bacakları kontrolsüzce aralanırken, dizlerinin altındaki naylon çorapların parlak siyahı karşısında çıplak kalmış olan pembe, dolgun labyantı Deniz'in dilinin altında tamamen savunmasızca parçalanıyordu. Maria, ellerini çarşaflara saplayıp tırnaklarını kumaşa geçirdiğinde parmak boğumları bembeyaz kesiliyor; vücudu her yeni hamlede öne doğru kavis alıyor, omurgası sanki kırılacakmış gibi geriliyordu.*\n\n*Vajinasından akan şeffaf sıvılar, Deniz’in her çekişiyle birlikte dışarıya doğru coşkunça taşarak bacaklarının iç kısmına doğru ağır damlalar halinde süzülüyor; bu sıvı, teninin üzerinde parlayan yaşlı birer nehir gibi uzayıp kısa sürede kururken, Maria’nın dokusu hala nemli ve zonklayan bir sıcaklıkla dolu kalıyordu. Kasıklarında hissettiği o yoğun baskı artık sadece fiziksel bir uyarılma değil, ruhunu da ele geçiren vahşi bir açlığa dönüşmüştü; dudak kenarlarından çıkan hırıltılı soluklar odanın içinde yankılanırken, yüzünde hem acı çeken hem de şehvetten dolayı kireçten beyaza dönen bir ifade belirginleşiyordu.*\n\nMaria Irina: \"Durdurma... Beni... Durdurma...\"\n\n*Kızın sesi artık tamamen çatallanmış, kelimelerden ziyade boğazından fırlayan haz dolu inlemelere dönüşmüştü; başını yan tarafa çevirirken saçları terden dolayı yana yapışıyor, masmavi irisleri hala yukarıdaki Deniz'e kilitlenmişti. Bakışlarında çocuksu meraktan eser kalmamıştı; orada sadece kendi",
           "prev_id": "msg-ac3ab9ca-4fb4-4f3c-9c1b-344ca4df1c26",
-          "is_alternative": false,
-          "is_last_id": true,
+          "is_alternative": true,
+          "is_last_id": false,
           "createdAt": 1796764021531,
           "created_at": "2026-12-08T21:07:01.000Z",
+          "model": "koboldcpp/gemma-4-12b-heretic-Q4_K_M"
+        },
+        {
+          "id": "msg-9a87a94b-8ef5-43a4-b91f-3238800bd3c7",
+          "conversation_id": "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436",
+          "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
+          "role": "bot",
+          "content": "*Maria Irina, Deniz'in diliyle vajinasının üzerindeki her bir harekette göğüs kafesini dışarı doğru fırlatıyor, dudaklarından kaçan inlemeler artık kelime formundan tamamen uzaklaşmış, sadece boğazından gelen ıslak ve pürüzlü hıçkırıklara dönüşmüştü. Dilinin dokunduğu her noktada teni sanki üzerine ateş dökülüyormuş gibi yanıyor; özellikle o pembe deve toynağı şeklindeki dolgun dokusunun üzerinde gezinen dilin sıcaklığı, bacaklarının arasından taşan sıvılarla birleşerek onu adeta bir su birikintisi gibi parlatıyordu.*\n\nMaria Irina: \"Hahh... Durma... Lütfen durma...\"\n\n*Kızın sesi, nefes nefese kalmaktan dolayı çatallı ve neredeyse duyulmaz bir seviyedeydi; başını yastığa iyice bastırırken göz bebekleri hazzın yarattığı aşırı uyarılmayla titreyerek karardı. Parmak uçları çarşafları öyle sıkı kavramıştı ki eklemleri beyazlamış, vücudunun alt kısmındaki kaslar ise Deniz",
+          "prev_id": "msg-ac3ab9ca-4fb4-4f3c-9c1b-344ca4df1c26",
+          "is_alternative": false,
+          "is_last_id": true,
+          "createdAt": 1796764168527,
+          "created_at": "2026-12-08T21:09:28.000Z",
           "model": "koboldcpp/gemma-4-12b-heretic-Q4_K_M"
         }
       ]
