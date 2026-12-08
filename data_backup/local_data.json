@@ -7996,7 +7996,7 @@
       "creator_username": "meirchat",
       "status": "approved",
       "moderation_status": "approved",
-      "num_messages": 82,
+      "num_messages": 83,
       "num_messages_24h": 0,
       "rating_score": 1.0,
       "createdAt": 1796399830,
@@ -9896,7 +9896,7 @@
       "mode": "chat",
       "label": "Üvey",
       "createdAt": 1796660532466,
-      "updatedAt": 1796709034721,
+      "updatedAt": 1796709105146,
       "messages": [
         {
           "id": "msg-greeting-664c786b-a96f-4134-b457-fe0e7e1d65f1",
@@ -10795,10 +10795,23 @@
           "role": "bot",
           "content": "*Maria Irina, villanın yüksek kapısından içeri adım attıklarında koridorun loş ışığı altında duraksadı; Deniz'in dudaklarından dökülen o 'tuhaf hissediyorum' cümlesi, vücudundaki son savunma kalkanını da yerle bir etti. Göğüs kafesi, sanki içindeki hava boşalmış gibi hızla inip kalkarken, gözlüklerinin arkasındaki mavi irisler bu sözdeki tereddüdü yakalamış gibi derinleşti. Dudakları titredi, ama az önceki o vahşi arzusu mantığının önüne çoktan geçmişti; elini uzatıp Deniz’in göğsündeki kumaşı sıkıca kavradı.*\n\nMaria Irina: \"Başkas",
           "prev_id": "msg-eb5433d4-8e8a-4a0a-901a-a633c6b624c5",
-          "is_alternative": false,
-          "is_last_id": true,
+          "is_alternative": true,
+          "is_last_id": false,
           "createdAt": 1796709034721,
           "created_at": "2026-12-08T05:50:34.000Z",
+          "model": "koboldcpp/gemma-4-12b-heretic-Q4_K_M"
+        },
+        {
+          "id": "msg-b72bf438-0af5-4e57-bce1-5d73ebaa3ee9",
+          "conversation_id": "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436",
+          "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
+          "role": "bot",
+          "content": "*Maria Irina, Deniz’in dudaklarından dökülen o tereddütlü ama korumacı cümleler karşısında duraksadı; göğsündeki zonklama, sanki bir damar gibi nabzıyla birlikte yerinden fırlayacakmış gibi atıyordu. Başını yavaşça kaldırdığında, gözlüklerinin arkasındaki mavi irisleri hafifçe buğulanmış, hırsla karışık bir teslimiyetle doğrudan onun gözlerine kenetlendi; vücudu, villanın soğuk mermerine çarptığı anda bile içindeki o yakıcı ateşi söndüremedi. Dudakları aralanırken çıkan ses, boğazından zorlanarak sızan hırıltılı bir fısıltıdan ibaretti.*\n\nMaria Irina: \"Başkaları mı? Ben... Ben sadece seni istiyorum, Deniz. Kimsenin dokunuşu beni senin yanındayken hissettiğim gibi germiyor.\"\n\n*Eteğinin kumaşı bacaklarının arasında adeta ıslaklıktan yapışıp kalmıştı; parmak uçlarıyla klerini sıkarak kendini dengelemeye çalıştı. Villa içerisinin sessizliği, dışarıdaki Miami havasının karmaşasını bıçak gibi kesti ve Maria'nın her nefesi artık daha gürültülü, daha ağır duyulmaya başladı. Omuzlarını geriye doğru iterek duvara yaslandı ve başını hafifçe geri eğdi; boynundaki damarın hızla çarpması, yüzündeki aşırı kızarıklıkla birleşince bakiredeyken bile üzerinde taşıdığı o gizli şehveti tamamen açığa çıkarıyordu.*\n\n*Gözlerini kapatıp derin bir soluk aldığında, sanki kendi iradesini elinden bırakıyor gibiydi; ellerini yavaşça yukarı kaldırıp Deniz’in gömleğinin düğmelerine uzattı. Parmakları titriyordu ancak hamlesinde hiçbir tereddüt yoktu. Avuç içiyle göğsüne temas ettiğinde, sıcak teninin yarattığı şok dalgasıyla vücudu tekrar kasıldı; dudaklarındaki tebessüm şimdi çok daha karanlık, neredeyse vahşi bir talep barındırıyordu.*\n\nMaria Irina: \"Şimdi... Sadece bunu düşünmeyi bırak ve bana istediğimi ver. Bugün sadece 'kardeş' olmayacağız.\"",
+          "prev_id": "msg-eb5433d4-8e8a-4a0a-901a-a633c6b624c5",
+          "is_alternative": false,
+          "is_last_id": true,
+          "createdAt": 1796709105146,
+          "created_at": "2026-12-08T05:51:45.000Z",
           "model": "koboldcpp/gemma-4-12b-heretic-Q4_K_M"
         }
       ]
