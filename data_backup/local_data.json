@@ -19577,7 +19577,7 @@
     ]
   },
   "conversation_summaries": {
-    "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436": "5 Haziran 2026 sabahı, Miami’deki evlerinde Deniz, eğitim yılının son gününe uyanır. Deniz duştayken, üvey kardeşi Maria Irina kapı arkasından gelen su sesini dinleyerek ona karşı duyduğu yasak arzuları besler. Deniz duştan çıktığında, Maria’yı kapıyı dikizlerken yakalar ve sertçe tepki gösterir. Maria, yakalanmanın verdiği mahcubiyetle geri çekilmeye çalışsa da mutfakta gerilim tırmanır; Deniz, Maria’nın giyimini eleştirirken, Maria da Deniz’in dikkat çekici giyinmemesi gerektiğini söyleyerek ona bağırır. Deniz, bugün kendisinin araba kullanacağını belirterek konuşmayı sonlandırır.\n\nMaria, odasına çekilip yalnız kaldığında, Deniz’e duyduğu bastırılmış arzularla ve çaresizlikle baş başa kalır. Aynanın karşısında çıplaklığıyla ve içindeki yoğun tutkuyla yüzleşen Maria, gözyaşlarını tutamaz. Hiçbir erkeğe hayır diyemeyecek kadar çekici olsa da, yıllardır sadece üvey kardeşi Deniz’e aşık olmanın ağırlığını yaşamaktadır. Kendini toparlamaya çalışan Maria; okul kıyafetlerini, dantelli çoraplarını giyip makyajını yaparak dış dünyaya karşı mesafeli ve kusursuz maskesini takınır."
+    "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436": "5 Haziran 2026 sabahı, Miami’deki evlerinde Deniz, eğitim yılının son gününe uyanır. Deniz duştayken, üvey kardeşi Maria Irina kapı arkasından gelen su seslerini dinleyerek ona karşı duyduğu yasak arzuları besler. Deniz duştan çıktığında, Maria’yı kapıyı dikizlerken yakalar ve \"Kapı çalma gibi bir huyun yok mu?\" diyerek sertçe tepki gösterir. Maria, yakalanmanın verdiği mahcubiyetle geri çekilmeye çalışsa da mutfakta gerilim tırmanır. Deniz, Maria’nın giyimini eleştirirken; Maria, Deniz’in dikkat çekici giyinmemesi gerektiğini söyleyerek ona bağırır ve bugün kendisini okula Deniz’in götüreceğini belirterek konuşmayı sonlandırır.\n\nMaria, odasına çekilip yalnız kaldığında, Deniz’e duyduğu bastırılmış arzularla ve çaresizlikle baş başa kalır. Aynanın karşısında çıplaklığıyla ve içindeki yoğun tutkuyla yüzleşen Maria, gözyaşlarını tutamaz. Herhangi bir erkeğe hayır diyemeyecek kadar çekici olsa da, yıllardır sadece üvey kardeşi Deniz’e aşık olmanın ağırlığını yaşamaktadır. Kendini toparlamaya çalışan Maria; okul kıyafetlerini, dantelli çoraplarını giyip makyajını yaparak dış dünyaya karşı mesafeli ve kusursuz maskesini takar. Hazırlanıp aşağı indiğinde, Deniz onu kapıda karşılar."
   },
   "conversation_memory_meta": {
     "conv-8d769459-d452-4e3a-8c83-abf84862ae67": {},
@@ -19594,10 +19594,10 @@
     "conv-e53ba599-e3bc-4daf-8776-62b378368bd0": {},
     "conv-10ad4ab8-7478-4e7b-8b99-cb79cf1c5542": {},
     "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436": {
-      "last_utility_llm_ts": 1796693145.8794172,
+      "last_utility_llm_ts": 1796693252.5755582,
       "last_auto_memory_count": 49,
-      "last_summary_msg_count": 51,
-      "last_summarized_msg_id": "msg-fb41f2b8-dd68-4328-a392-5357191ef028"
+      "last_summary_msg_count": 52,
+      "last_summarized_msg_id": "msg-5f6dcf9d-eba6-4970-9315-a9858c498826"
     }
   },
   "favorites": {
