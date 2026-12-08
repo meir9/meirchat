@@ -54,8 +54,8 @@ DEFAULT_RP_RULES = [
     },
     {
         "id": "rule-director-mode",
-        "title": "Yönetmen Modu (/cmd ve OOC:)",
-        "text": "Kullanıcı ayrı satırda /cmd veya OOC: talimatı verirse bunu sahne içi konuşma sayma; doğrudan yönetmen emri olarak sahneye ve karakter davranışına eksiksiz uygula.",
+        "title": "Yönetmen Modu (/cmd ve OOC: — Tavır & Olay Kilidi)",
+        "text": "Karakterlerin fiziksel görünüşüne ve kişilik/tavırlarına %100 sadık kal; kullanıcı /cmd veya OOC: komutu vermedikçe karakteri durduk yere asileştirme, inatlaştırma veya kafana göre yeni olay/tavrı değiştirme. Kullanıcı ayrı satırda /cmd veya OOC: talimatı verdiğinde ise istenen tavır değişimini veya olayı sahneye eksiksiz uygula.",
         "enabled": True,
         "scope": "all",
     },
@@ -76,12 +76,20 @@ OLD_DEFAULT_FEW_SHOT_EXAMPLE = (
     "*Derin bir nefes alıp bir adım yaklaştı; sesindeki o yumuşak ama kararlı tını odadaki gerilimi tatlı bir yakınlığa dönüştürdü.*"
 )
 
-DEFAULT_FEW_SHOT_EXAMPLE = (
+OLD_DEFAULT_FEW_SHOT_EXAMPLE_V2 = (
     "*Selin bardağını masaya bırakıp öne eğildi, gözlerini kaçırmadan hafifçe gülümsedi.*\n\n"
     "Selin: \"Bunu bu kadar açık söyleyeceğini gerçekten beklemiyordum... Ama dürüst olayım, günlerdir ağzından tam olarak bunu duymak istiyordum. "
     "Hep kaçamak bakışlarla geçiştirip duruyordun, sonunda saklamayı bıraktın.\"\n\n"
     "*Başını yana eğip bir adım daha yaklaştı, elini masanın üstünden ona doğru uzattı.*\n\n"
     "Selin: \"Şimdi geri adım atmak yok. Ne istediğini biliyorsun, ben de ne istediğimi biliyorum — madem bu kapıyı açtın, devamını da getir.\""
+)
+
+DEFAULT_FEW_SHOT_EXAMPLE = (
+    "*Selin bardağını masaya bırakıp öne eğildi, gözlerini kaçırmadan sıcak bir tebessümle baktı.*\n\n"
+    "Selin: \"Bunu bu kadar açık söyleyeceğini gerçekten beklemiyordum... Ama dürüst olayım, günlerdir senden tam olarak bunu duymak istiyordum. "
+    "Sürekli lafı dolandırıyordun, sonunda içinden geleni söyledin.\"\n\n"
+    "*Başını hafifçe yana eğip elini masanın üstünden ona doğru uzattı.*\n\n"
+    "Selin: \"Artık çekinmene gerek yok. Biraz daha yanıma gelsene, seninle konuşmak istediğim çok şey var.\""
 )
 
 DEFAULT_LMS_SETTINGS = {
@@ -602,6 +610,30 @@ class LMStudioBridge:
             if changed_mig and isinstance(saved, dict):
                 saved["rp_rules"] = copy.deepcopy(out["rp_rules"])
             store["_dialogue_balance_migrated"] = True
+            try:
+                self._save_store()
+            except Exception:
+                pass
+        if not store.get("_char_fidelity_migrated"):
+            changed_cf = False
+            if str(out.get("rp_few_shot_example") or "").strip() in (
+                OLD_DEFAULT_FEW_SHOT_EXAMPLE.strip(),
+                OLD_DEFAULT_FEW_SHOT_EXAMPLE_V2.strip(),
+            ):
+                out["rp_few_shot_example"] = DEFAULT_FEW_SHOT_EXAMPLE
+                if isinstance(saved, dict):
+                    saved["rp_few_shot_example"] = DEFAULT_FEW_SHOT_EXAMPLE
+                changed_cf = True
+            for r in (out.get("rp_rules") or []):
+                if isinstance(r, dict) and r.get("id") == "rule-director-mode" and "durduk yere asileştirme" not in str(r.get("text") or ""):
+                    dir_def = next((d for d in DEFAULT_RP_RULES if d.get("id") == "rule-director-mode"), None)
+                    if dir_def:
+                        r["title"] = dir_def["title"]
+                        r["text"] = dir_def["text"]
+                        changed_cf = True
+            if changed_cf and isinstance(saved, dict):
+                saved["rp_rules"] = copy.deepcopy(out["rp_rules"])
+            store["_char_fidelity_migrated"] = True
             try:
                 self._save_store()
             except Exception:
@@ -1425,6 +1457,111 @@ class LMStudioBridge:
                 + ", ".join(unmatched_names[:20])
             )
         return "\n".join(out_lines)
+
+    def _build_active_character_anchor(
+        self,
+        character: dict,
+        sub_character: dict,
+        lorebooks: list,
+        recent_scene_text: str,
+        char_name: str,
+        user_name: str,
+        is_simulator: bool,
+    ) -> str:
+        """Build a compact Depth-0 reminder of active scene character(s)' exact appearance & personality so LLMs never drift."""
+        trait_kw_re = re.compile(
+            r"(?:saç|göz|boy|kilo|ten|dudak|gözlük|kıyafet|elbise|etek|göğüs|kalça|vücut|yaşında|cilve|tatlı|uysal|utangaç|"
+            r"nazik|sıcak|yumuşak|sevecen|baskın|dominant|asi|inat|sert|soğuk|aşık|meraklı|oyuncu|şakacı|masum|çekingen|"
+            r"hair|eye|height|wear|outfit|glass|flirt|sweet|gentle|shy|warm|dominant|rebel|stubborn|playful|submissive|kind)",
+            re.I,
+        )
+
+        def _compact_profile(raw_txt: str, max_len: int = 230) -> str:
+            t = re.sub(r"\s+", " ", (raw_txt or "")).strip()
+            if not t:
+                return ""
+            sents = [s.strip() for s in re.split(r"(?<=[.!?])\s+", t) if s.strip()]
+            picked = [s for s in sents if trait_kw_re.search(s)]
+            if not picked:
+                picked = sents[:2]
+            out_s = ""
+            for s in picked:
+                cand = (out_s + " " + s).strip() if out_s else s
+                if len(cand) <= max_len:
+                    out_s = cand
+                elif not out_s:
+                    out_s = s[: max_len - 1].rstrip(" ,;:-") + "…"
+                    break
+                else:
+                    break
+            return out_s
+
+        anchors = []
+        seen_names = set()
+        haystack = self._tr_lower(recent_scene_text or "")
+
+        # 1. Active group sub-character
+        if isinstance(sub_character, dict):
+            sn = str(sub_character.get("name") or "").strip()
+            sp = self._replace_vars(
+                sub_character.get("persona") or sub_character.get("description") or sub_character.get("title") or "",
+                char_name,
+                user_name,
+            )
+            cp = _compact_profile(sp)
+            if sn and cp:
+                anchors.append(f"{sn}: {cp}")
+                seen_names.add(self._tr_lower(sn))
+
+        # 2. Characters from Lorebook explicitly present in the recent 4 messages + current turn
+        if lorebooks and haystack:
+            for lb in lorebooks:
+                if not isinstance(lb, dict):
+                    continue
+                for ent in (lb.get("entries") or []):
+                    if not isinstance(ent, dict) or ent.get("enabled") is False:
+                        continue
+                    title = self._replace_vars(ent.get("name") or ent.get("title") or "", char_name, user_name).strip()
+                    content = self._replace_vars(ent.get("content") or ent.get("text") or "", char_name, user_name).strip()
+                    if not title or not content:
+                        continue
+                    t_low = self._tr_lower(title)
+                    if t_low in seen_names or (user_name and t_low == self._tr_lower(user_name)):
+                        continue
+                    terms = [t_low] + [w for w in re.split(r"[\s,./()\-]+", t_low) if len(w) >= 4]
+                    kws = ent.get("keywords") or ent.get("keys") or []
+                    if isinstance(kws, str):
+                        kws = [k.strip() for k in kws.split(",") if k.strip()]
+                    for kw in kws:
+                        kl = self._tr_lower(self._replace_vars(str(kw), char_name, user_name).strip())
+                        if kl and len(kl) >= 3:
+                            terms.append(kl)
+                    if any(tm and tm in haystack for tm in terms):
+                        cp = _compact_profile(content)
+                        if cp:
+                            anchors.append(f"{title}: {cp}")
+                            seen_names.add(t_low)
+                            if len(anchors) >= 2:
+                                break
+                if len(anchors) >= 2:
+                    break
+
+        # 3. Single-character card persona (when not a generic simulator or when no lorebook character matched)
+        if not anchors or not is_simulator:
+            c_per = self._replace_vars(
+                (character or {}).get("persona")
+                or (character or {}).get("description")
+                or (character or {}).get("personality")
+                or "",
+                char_name,
+                user_name,
+            ).strip()
+            if c_per and self._tr_lower(char_name) not in seen_names:
+                cp = _compact_profile(c_per)
+                if cp:
+                    anchors.insert(0, f"{char_name}: {cp}")
+
+        return " | ".join(anchors[:2])
 
     def _format_rulebook_prompt(self, norm_rb: dict, snapshot: dict, char_name: str, user_name: str, auto_update: bool) -> str:
         if not isinstance(norm_rb, dict):
@@ -3058,31 +3195,30 @@ class LMStudioBridge:
 
             pacing_map = {
                 "proactive": (
-                    "TEMPO & HAMLE ZORUNLULUĞU (PROAKTİF): Pasifçe tepki verip beklemek KESİNLİKLE YASAKTIR. "
-                    "Her turda sahneyi somut bir aksiyon, karar, itiraf, temas, beklenmedik detay veya yeni bir hamleyle ileri taşımak ZORUNLUDUR."
+                    "TEMPO & HAMLE ZORUNLULUĞU (PROAKTİF & KİŞİLİĞE SADIK): Pasifçe beklemek yerine sahneyi karakterin KENDİ doğasına uygun doğal bir aksiyon, yakınlaşma, konuşma veya detayla ileri taşı. "
+                    "Kullanıcı /cmd veya OOC: vermedikçe karakterin kişiliğine aykırı yapay çatışma, kavga, terslik veya ani sürpriz olay uydurmak KESİNLİKLE YASAKTIR."
                 ),
                 "slow_burn": (
                     "TEMPO ZORUNLULUĞU (DERİN TIRMANIŞ / SLOW-BURN): Aceleye getirmek ve gerilimi erken boşaltmak YASAKTIR. "
-                    "Bakışları, suskunlukları, mesafeyi ve duygusal/tensel gerilimi katman katman tırmandırmak ZORUNLUDUR."
+                    "Karakterin kendi kişiliğine sadık kalarak bakışları, yakınlığı ve duygusal/tensel gerilimi katman katman tırmandırmak ZORUNLUDUR."
                 ),
                 "dynamic_fast": (
-                    "TEMPO ZORUNLULUĞU (HIZLI & ÇARPICI): Uzatmadan, yüksek ritimle, anlık keskin hamleler ve vurucu tepkilerle sahneyi akıtmak ZORUNLUDUR."
+                    "TEMPO ZORUNLULUĞU (HIZLI & ÇARPICI): Uzatmadan, yüksek ritimle ve karakterin kişiliğinden sapmadan akıcı hamleler ve canlı tepkilerle sahneyi ilerlet."
                 ),
             }
             pacing_law = pacing_map.get(pacing, pacing_map["proactive"])
 
             dial_map = {
                 "sharp_authentic": (
-                    "DİYALOG ZORUNLULUĞU (KESKİN & KİŞİLİĞE SADIK): Robotik nezaket, ders verir ton ve yapay kitap cümleleri YASAKTIR. "
-                    "Karakter kendi karakterine, ruh haline, kusurlarına, alaycılığına veya tutkusuna uygun, gerçek ve yaşayan Türkçe ile konuşmak ZORUNLUDUR."
+                    "DİYALOG ZORUNLULUĞU (KİŞİLİĞE %100 SADIK & DOĞAL): Robotik nezaket ve yapay kitap cümleleri YASAKTIR. "
+                    "Karakter YALNIZCA karakter kartı ve Lorebook'taki gerçek kişiliğine (cilveli, tatlı, sıcak, utangaç, sakin, baskın vb. — kartta ne yazıyorsa ona) uygun doğal, yaşayan Türkçe ile konuşmak ZORUNDADIR; kartta olmayan asilik, terslik veya alaycılık uydurmak KESİNLİKLE YASAKTIR."
                 ),
                 "subtext_heavy": (
-                    "DİYALOG ZORUNLULUĞU (ALT METİNLİ & İMALI): Her şeyi kör göze parmak söylemek YASAKTIR. "
-                    "Diyalogların altına ima, gizli niyet, bastırılmış duygu ve söylenenle kastedilen arasındaki gerilimi yerleştirmek ZORUNLUDUR."
+                    "DİYALOG ZORUNLULUĞU (ALT METİNLİ & İMALI): Karakterin kendi kişiliğini bozmadan diyalogların altına ince ima, çekim, niyet ve duygusal derinlik yerleştirmek ZORUNLUDUR."
                 ),
                 "bold_direct": (
-                    "DİYALOG ZORUNLULUĞU (CESUR, AÇIK & FİLTRESİZ): Kıvırmak, lafı dolandırmak veya çekingen kalmak YASAKTIR. "
-                    "Doğrudan, dürüst, net, meydan okuyan ve ateşli diyaloglar yazmak ZORUNLUDUR."
+                    "DİYALOG ZORUNLULUĞU (CESUR, AÇIK & FİLTRESİZ): Çekingen veya sansürlü konuşmak YASAKTIR. "
+                    "Karakterin kendi doğasına ve tavrına %100 sadık kalarak doğrudan, dürüst, açık ve ateşli diyaloglar yazmak ZORUNLUDUR."
                 ),
             }
             dial_law = dial_map.get(dialogue_style, dial_map["sharp_authentic"])
@@ -3133,8 +3269,10 @@ class LMStudioBridge:
                 idx_n += 1
             if char_agency:
                 laws.append(
-                    f"{idx_n}. KARAKTER İRADESİ & ÇATIŞMA (PASİFLİK YASAĞI — ZORUNLU): Karakterler kendi onuru, sınırları, kıskançlığı, öfkesi, arzusu ve gizli gündemi olan gerçek insanlardır. "
-                    f"Kişiliğine aykırı biçimde {user_name}'in her dediğine anında boyun eğen yapay/itaatkar asistan gibi davranmak KESİNLİKLE YASAKTIR."
+                    f"{idx_n}. KARAKTER GÖRÜNÜŞ, KİŞİLİK & TAVIR SADAKATİ (/cmd KİLİDİ — MUTLAK ZORUNLULUK): "
+                    "Karakter kartında ve Lorebook'ta yazan fiziksel görünüşe (saç rengi/şekli, göz rengi, boy, vücut, kıyafet, gözlük vb.) ve temel kişilik/tavır özelliklerine %100 SADIK KALMAK ZORUNLUDUR. "
+                    "Cilveli, tatlı, sıcakkanlı, uysal, utangaç veya sevgi dolu bir karakteri KENDİ KAFANA GÖRE durduk yere asileştirmek, inatlaştırmak, soğuklaştırmak, terslemek veya agresifleştirmek KESİNLİKLE YASAKTIR! "
+                    "Karakterin temel tavrı, ruh hali dönüşümü veya sahnedeki büyük olay/yön değişimleri YALNIZCA kullanıcı açıkça `/cmd` veya `OOC:` yönetmen komutu verdiğinde değişebilir."
                 )
                 idx_n += 1
             if no_rushing:
@@ -3250,7 +3388,10 @@ class LMStudioBridge:
             if show_dont_tell:
                 en_extra.append("MANDATORY: Show emotions via concrete physical cues and micro-expressions; never state bare emotion labels.")
             if char_agency:
-                en_extra.append("MANDATORY: Maintain authentic character agency, pride, boundaries, and conflict; never act like a compliant bot.")
+                en_extra.append(
+                    "MANDATORY CHARACTER APPEARANCE & PERSONALITY FIDELITY (/cmd LOCK): Stay 100% faithful to the character card & Lorebook physical appearance (hair, eyes, height, outfit, glasses) and core personality. "
+                    "NEVER randomly turn a flirty, sweet, warm, or gentle character rebellious, stubborn, hostile, or argumentative; major attitude shifts or sudden plot twists are ONLY allowed when explicitly directed via `/cmd` or `OOC:`."
+                )
             if no_rushing:
                 en_extra.append("FORBIDDEN: Unauthorized time skips, scene summaries, or rushing tension.")
             parts.append(
@@ -3894,7 +4035,25 @@ class LMStudioBridge:
                             else "- ZORUNLU GÖSTER-SÖYLEME: Duyguyu kuru etiketle söyleme; bakış, nefes, ses tonu ve beden diliyle GÖSTER."
                         )
                     if settings.get("rp_enforce_character_agency", True):
-                        lock_lines.append("- ZORUNLU İRADE & HAMLE: Karakter kendi iradesi ve sınırlarıyla tepki versin, sahneyi somut hamleyle ileri taşısın.")
+                        lock_lines.append(
+                            "- ZORUNLU GÖRÜNÜŞ & KİŞİLİK SADAKATİ (/cmd KİLİDİ): Karakterin fiziksel görünüşüne (saç, göz, boy, kıyafet vb.) ve kişilik kartındaki doğasına %100 SADIK KAL! "
+                            "Cilveli/tatlı/uysal bir karakteri kendi kafana göre asileştirme, tersleme veya inatlaştırma; tavır değişimi ve yeni büyük olaylar YALNIZCA kullanıcı /cmd veya OOC: verdiğinde olur!"
+                        )
+                        scene_tail = "\n".join(
+                            [str(m.get("content") or "") for m in kept[-4:] if isinstance(m.get("content"), str)]
+                            + [str(user_message or "")]
+                        )
+                        char_anchor = self._build_active_character_anchor(
+                            character=character,
+                            sub_character=sub_character,
+                            lorebooks=(lorebooks if settings.get("enable_lorebook", True) else []),
+                            recent_scene_text=scene_tail,
+                            char_name=char_name,
+                            user_name=user_name,
+                            is_simulator=is_simulator,
+                        )
+                        if char_anchor:
+                            lock_lines.append(f"- SAHNEDEKİ AKTİF KARAKTER (GÖRÜNÜŞ & TAVIR — ASLA KAÇIRMA): {char_anchor}")
                     if settings.get("rp_no_rushing", True):
                         lock_lines.append("- ZORUNLU SÜREKLİLİK: Zaman sıçraması veya sahne özetleme YASAKTIR; anın içinde kal.")
                 if active_has_image:
@@ -3905,7 +4064,7 @@ class LMStudioBridge:
                 if active_director_cmds:
                     cmd_lines = "\n".join(f"- {c}" for c in active_director_cmds)
                     ooc_note += (
-                        f"\n\n[YÖNETMEN EMRİ / DIRECTOR MODE — BU TURDA EKSİKSİZ UYGULA, KOMUTU TEKRAR ETME:\n{cmd_lines}\n]"
+                        f"\n\n[YÖNETMEN EMRİ / DIRECTOR MODE — BU TURDA TAVIR/OLAY DEĞİŞİKLİĞİ YETKİSİ VERİLDİ; KOMUTU TEKRAR ETMEDEN EKSİKSİZ UYGULA:\n{cmd_lines}\n]"
                     )
             else:
                 dial_ratio_v = settings.get("rp_dialogue_ratio") or "dialogue_heavy"
@@ -3927,7 +4086,25 @@ class LMStudioBridge:
                     if settings.get("rp_show_dont_tell", True):
                         lock_en.append("- MANDATORY SHOW-DONT-TELL: Reveal emotion through concrete micro-expressions, posture, breath, and voice.")
                     if settings.get("rp_enforce_character_agency", True):
-                        lock_en.append("- MANDATORY AGENCY: React with authentic character will and boundaries; advance the scene proactively.")
+                        lock_en.append(
+                            "- MANDATORY APPEARANCE & PERSONALITY FIDELITY (/cmd LOCK): Stay 100% faithful to the character's defined appearance and personality. "
+                            "NEVER randomly make a flirty/sweet/warm character rebellious, stubborn, or hostile; attitude shifts or sudden plot events happen ONLY when directed via `/cmd` or `OOC:`."
+                        )
+                        scene_tail = "\n".join(
+                            [str(m.get("content") or "") for m in kept[-4:] if isinstance(m.get("content"), str)]
+                            + [str(user_message or "")]
+                        )
+                        char_anchor = self._build_active_character_anchor(
+                            character=character,
+                            sub_character=sub_character,
+                            lorebooks=(lorebooks if settings.get("enable_lorebook", True) else []),
+                            recent_scene_text=scene_tail,
+                            char_name=char_name,
+                            user_name=user_name,
+                            is_simulator=is_simulator,
+                        )
+                        if char_anchor:
+                            lock_en.append(f"- ACTIVE SCENE CHARACTER ANCHOR (DO NOT DRIFT): {char_anchor}")
                     if settings.get("rp_no_rushing", True):
                         lock_en.append("- FORBIDDEN: Time skips or summarizing away scene tension; stay grounded in the moment.")
                 ooc_note = "\n\n[MANDATORY DIRECTIVE LOCK — ZERO EXCEPTIONS:\n" + "\n".join(lock_en) + "\n]"
