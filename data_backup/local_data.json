@@ -19702,7 +19702,7 @@
     ]
   },
   "conversation_summaries": {
-    "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436": "5 Haziran 2026 sabahı, Miami’deki evlerinde Deniz duştayken, üvey kardeşi Maria Irina onu gizlice izlerken yakalanır. Deniz’in sert ve kaba tavrıyla karşılaşan Maria, suçluluk hissetse de omuzlarını dikleştirerek karşılık verir. Deniz, Maria’yı odasından kovarak bugün okula kendisinin götüreceğini söyler. Maria, hırsla Deniz’e bağırmış; dikkat çekici giyinmemesi gerektiğini söyleyerek odasına çekilmiştir.\n\nYalnız kaldığında, Deniz’e duyduğu bastırılmış arzularla yüzleşen Maria, aynadaki çıplaklığıyla gözyaşlarına boğulur. Ancak kendini toparlayarak dış dünyaya karşı mesafeli maskesini takar; okul kıyafetlerini giyip makyajını yapar. Hazırlanan Deniz, Maria’yı aşağı çağırır. Mutfağa geçtiklerinde Deniz, boy farkından dolayı Maria’ya yukarıdan bakarak anneleri Valeria’ya kızar: \"Kızın eteğini yine yukarı çekmiş. Sanki 16 yaşında liseye gitmiyor da 26 yaşında fahişelik yapıyor gibi.\" Bu ağır hakaret karşısında Maria’nın yüzü bembeyaz kesilir ve donakalır."
+    "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436": "5 Haziran 2026 sabahı Miami’deki evlerinde, Deniz duştayken üvey kardeşi Maria Irina onu gizlice izlerken yakalanır. Deniz’in sert tavrına karşı Maria, bastırılmış arzularının yarattığı hırsla ona meydan okur ve dikkat çekici giyinmemesi gerektiğini söyleyerek odasına çekilir.\n\nYalnız kaldığında Maria, aynadaki çıplaklığıyla yüzleşir; Deniz’e duyduğu imkansız aşkın ve bastırılmış arzularının yarattığı yoğun fiziksel gerilimle gözyaşlarına boğulur. Ancak bu savunmasızlığı gizlemek için dış dünyaya karşı mesafeli maskesini takar, okul kıyafetlerini giyip makyajını yaparak kusursuz ve ulaşılmaz görünmeye çalışır.\n\nHazırlanan Deniz, Maria’yı aşağı çağırır. Mutfağa geçtiklerinde Deniz, boy farkından dolayı Maria’ya yukarıdan bakarak anneleri Valeria’ya ağır bir hakarette bulunur: \"Kızın eteğini yine yukarı çekmiş. Sanki 16 yaşında liseye gitmiyor da 26 yaşında fahişelik yapıyor gibi.\" Bu sözler karşısında Maria’nın yüzü bembeyaz kesilir ve donakalır. Deniz, annesinin moda anlayışına yönelik eleştirilerini de ekleyerek mutfaktan salona doğru ilerlerken, Maria hırsla dolu bir şekilde olduğu yerde kalır."
   },
   "conversation_memory_meta": {
     "conv-8d769459-d452-4e3a-8c83-abf84862ae67": {},
@@ -19719,10 +19719,10 @@
     "conv-e53ba599-e3bc-4daf-8776-62b378368bd0": {},
     "conv-10ad4ab8-7478-4e7b-8b99-cb79cf1c5542": {},
     "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436": {
-      "last_utility_llm_ts": 1796693656.12675,
+      "last_utility_llm_ts": 1796693670.3085182,
       "last_auto_memory_count": 57,
-      "last_summary_msg_count": 55,
-      "last_summarized_msg_id": "msg-1b7d0bf3-59f1-4b3f-8183-b3846e81f713"
+      "last_summary_msg_count": 57,
+      "last_summarized_msg_id": "msg-1dffa527-dc23-49e7-93a6-35bd5292d973"
     }
   },
   "favorites": {
