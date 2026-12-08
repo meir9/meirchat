@@ -19482,8 +19482,8 @@
       },
       {
         "id": "rule-director-mode",
-        "title": "Yönetmen Modu (/cmd ve OOC: — Tavır & Olay Kilidi)",
-        "text": "Karakterlerin fiziksel görünüşüne ve kişilik/tavırlarına %100 sadık kal; kullanıcı /cmd veya OOC: komutu vermedikçe karakteri durduk yere asileştirme, inatlaştırma veya kafana göre yeni olay/tavrı değiştirme. Kullanıcı ayrı satırda /cmd veya OOC: talimatı verdiğinde ise istenen tavır değişimini veya olayı sahneye eksiksiz uygula.",
+        "title": "Yönetmen Modu (/cmd) & Hikaye Akışı (***...***)",
+        "text": "Karakterlerin görünüşüne ve kişiliğine %100 sadık kal; durduk yere asileştirme veya inatlaştırma. Kullanıcı ayrı satırda `/cmd ...` (veya `OOC: ...`) yazdığında bunu karakterin duyduğu bir mesaj sayma — doğrudan LLM'e verilen perde arkası Yönetmen Emri olarak karakterin davranışını, tavrını, diyaloğunu veya olay akışını eksiksiz uygula. Kullanıcı `***...***` (üç yıldız) içinde bir ifade yazdığında ise bunu hikayede gerçekleşen kesin bir zaman/mekân/olay akışı geçişi olarak kabul et ve eski sahneye dönmeden doğrudan o yeni akıştan devam et.",
         "enabled": true,
         "scope": "all"
       },
@@ -20523,5 +20523,6 @@
     "timeout_seconds": 180
   },
   "_dialogue_balance_migrated": true,
-  "_char_fidelity_migrated": true
+  "_char_fidelity_migrated": true,
+  "_story_flow_rule_migrated": true
 }
