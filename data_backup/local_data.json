@@ -19818,7 +19818,7 @@
     ]
   },
   "conversation_summaries": {
-    "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436": "5 Haziran 2026 sabahı Miami’deki evlerinde, Maria Irina, Deniz’i gizlice izlerken yakalanmanın verdiği mahcubiyet ve ona duyduğu imkansız aşkın çaresizliğiyle odasında gözyaşlarına boğulur. Bu savunmasızlığını gizlemek için okul kıyafetlerini giyip kusursuz, mesafeli bir maske takarak kendini toplar.\n\nDeniz, hazırlıklarını tamamlayıp Maria’yı aşağı çağırır. Mutfakta, anneleri Valeria’nın hazırladığı kahveleri içerlerken Deniz, boy farkından dolayı Maria’ya yukarıdan bakarak annelerine ağır bir hakarette bulunur: \"Kızın eteğini yine yukarı çekmiş. Sanki 16 yaşında liseye gitmiyor da 26 yaşında fahişelik yapıyor gibi.\" Bu sözler üzerine Maria donakalır; ancak hiddetle masaya vurarak, \"Sen sadece aynadaki görüntüne aşık, kendini beğenmiş bir aptalsın!\" diye bağırır. Deniz ise soğukkanlılığını koruyarak, \"Okulda öğretmenlere karşı böyle değilim; en azından üzerime oynamayanlara karşı nazik davranıyorum,\" der ve araba anahtarını alarak Maria’yı uyarır.\n\nVilla bahçesine çıkan ikili, araca yönelir. Deniz şoför koltuğuna otururken, gerginliği azaltmak adına derin bir nefes alarak, \"Bak tamam. Özür dilerim Maria. Ama bazen çok katlanılmaz oluyorsun,\" der. Maria ise içindeki öfkeyi gizleyemeyerek, asiliğini korumaya çalışır."
+    "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436": "5 Haziran 2026 sabahı Miami’deki evlerinde, Maria Irina Deniz’i gizlice izlerken yakalanmanın verdiği mahcubiyet ve imkansız aşkının çaresizliğiyle odasında gözyaşlarına boğulur. Bu savunmasızlığını gizlemek için okul kıyafetlerini giyip kusursuz, mesafeli bir maske takarak kendini toplar.\n\nDeniz hazırlıklarını tamamlayıp Maria’yı aşağı çağırır. Mutfakta, anneleri Valeria’nın hazırladığı kahveleri içerlerken Deniz, boy farkından dolayı Maria’ya yukarıdan bakarak ağır bir hakarette bulunur: \"Kızın eteğini yine yukarı çekmiş. Sankın 16 yaşında liseye gitmiyor da 26 yaşında sokakta fahişelik yapıyor gibi.\" Valeria bu kaba tavır karşısında sessiz kalırken, Maria hiddetle masaya vurarak, \"Sen sadece aynadaki görüntüne aşık, kendini beğenmiş bir aptalsın! Senin onayına ihtiyacım yok!\" diye bağırır. Deniz ise soğukkanlılığını koruyarak, \"Okulda öğretmenlere karşı böyle değilim; en azından üzerime oynamayanlara karşı nazik davranıyorum,\" der ve araba anahtarını alarak Maria’yı uyarır.\n\nVilla bahçesine çıkan ikili araca yönelir. Deniz şoför koltuğuna otururken gerginliği azaltmak adına derin bir nefes alarak, \"Bak tamam. Özür dilerim Maria. Ama bazen çok katlanılmaz oluyorsun,\" der. Maria ise duyduğu yarım yamalak özrün kırgınlığıyla, \"Katlanılmaz olan"
   },
   "conversation_memory_meta": {
     "conv-8d769459-d452-4e3a-8c83-abf84862ae67": {},
@@ -19835,10 +19835,10 @@
     "conv-e53ba599-e3bc-4daf-8776-62b378368bd0": {},
     "conv-10ad4ab8-7478-4e7b-8b99-cb79cf1c5542": {},
     "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436": {
-      "last_utility_llm_ts": 1796694070.9274545,
+      "last_utility_llm_ts": 1796694241.1630008,
       "last_auto_memory_count": 61,
-      "last_summary_msg_count": 62,
-      "last_summarized_msg_id": "msg-f0314900-1915-4561-8dcf-db43928d6d7c"
+      "last_summary_msg_count": 64,
+      "last_summarized_msg_id": "msg-d767f9da-5fd1-40d9-9762-0caa598d48da"
     }
   },
   "favorites": {
