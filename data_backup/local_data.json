@@ -7996,7 +7996,7 @@
       "creator_username": "meirchat",
       "status": "approved",
       "moderation_status": "approved",
-      "num_messages": 105,
+      "num_messages": 106,
       "num_messages_24h": 0,
       "rating_score": 1.0,
       "createdAt": 1796399830,
@@ -9896,7 +9896,7 @@
       "mode": "chat",
       "label": "Üvey",
       "createdAt": 1796660532466,
-      "updatedAt": 1796764168527,
+      "updatedAt": 1796765039813,
       "messages": [
         {
           "id": "msg-greeting-664c786b-a96f-4134-b457-fe0e7e1d65f1",
@@ -11088,10 +11088,23 @@
           "role": "bot",
           "content": "*Maria Irina, Deniz'in diliyle vajinasının üzerindeki her bir harekette göğüs kafesini dışarı doğru fırlatıyor, dudaklarından kaçan inlemeler artık kelime formundan tamamen uzaklaşmış, sadece boğazından gelen ıslak ve pürüzlü hıçkırıklara dönüşmüştü. Dilinin dokunduğu her noktada teni sanki üzerine ateş dökülüyormuş gibi yanıyor; özellikle o pembe deve toynağı şeklindeki dolgun dokusunun üzerinde gezinen dilin sıcaklığı, bacaklarının arasından taşan sıvılarla birleşerek onu adeta bir su birikintisi gibi parlatıyordu.*\n\nMaria Irina: \"Hahh... Durma... Lütfen durma...\"\n\n*Kızın sesi, nefes nefese kalmaktan dolayı çatallı ve neredeyse duyulmaz bir seviyedeydi; başını yastığa iyice bastırırken göz bebekleri hazzın yarattığı aşırı uyarılmayla titreyerek karardı. Parmak uçları çarşafları öyle sıkı kavramıştı ki eklemleri beyazlamış, vücudunun alt kısmındaki kaslar ise Deniz",
           "prev_id": "msg-ac3ab9ca-4fb4-4f3c-9c1b-344ca4df1c26",
-          "is_alternative": false,
-          "is_last_id": true,
+          "is_alternative": true,
+          "is_last_id": false,
           "createdAt": 1796764168527,
           "created_at": "2026-12-08T21:09:28.000Z",
+          "model": "koboldcpp/gemma-4-12b-heretic-Q4_K_M"
+        },
+        {
+          "id": "msg-5eada4be-4c37-48d2-8224-d5630f19cb32",
+          "conversation_id": "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436",
+          "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
+          "role": "bot",
+          "content": "*Maria Irina, Deniz'in diliyle yaptığı her baskıda başını yastığa daha sertçe gömdü; boğazından çıkan inlemeler artık kelimelerle karışık, neredeyse hıçkırığa benzeyen derin seslere dönüşmüştü. Pembe deve toynağı şeklindeki vajinasının içindeki o yoğun sıcaklık, dışarıdan gelen bu yabancı ama beklediği ısısıyla birleşince vücudunun tüm sinir uçlarını tek bir noktada topladı; bacakları havada titrerken dizleri istemsizce birbirine çarpıyor, kasıklarındaki etli bölge her saniye biraz daha şişip zonkluyordu.*\n\nMaria Irina: \"Aahhh... Daha... daha çok... Durma!\"\n\n*Kızın elleri çarşafları paramparça edecek kadar sıkı kavradığında, tırnaklarının ucundaki beyazlaşmış eklemleri hazzın şiddetini kanıtlıyordu; masmavi irisleri yarı açık bir şekilde Deniz'e bakarken, yüzünde hem acıyla karışık bir teslimiyet hem de tam bir şehvetle yırtılmış gibi duran bir ifade vardı. Göğüs",
+          "prev_id": "msg-ac3ab9ca-4fb4-4f3c-9c1b-344ca4df1c26",
+          "is_alternative": false,
+          "is_last_id": true,
+          "createdAt": 1796765039813,
+          "created_at": "2026-12-08T21:23:59.000Z",
           "model": "koboldcpp/gemma-4-12b-heretic-Q4_K_M"
         }
       ]
