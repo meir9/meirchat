@@ -19539,7 +19539,7 @@
     ]
   },
   "conversation_summaries": {
-    "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436": "5 Haziran 2026 Cuma sabahı saat 07:00’de, Miami’deki lüks evinde Deniz, iPhone 17 Pro Max’inin alarmıyla uyandı. Eğitim yılının son günü olması sebebiyle rahat bir ruh haliyle yataktan kalktı. Deniz duş almak için banyoya girdi; bu sırada karşı odasındaki Maria Irina, duş sesini dinlerken ona karşı duyduğu yasak arzuları besleyerek gizlice dikizlemeye başladı.\n\nDeniz duştan çıktıktan sonra odasında kıyafetlerini seçmeye koyuldu. Maria Irina, kapı eşiğinde gizlice izlerken yakalanmanın verdiği refleksle geri çekilmeye çalıştı. Ancak Deniz, kapıyı aralayıp kendisini izleyen Maria Irina’ya, \"Hey! Kapı çalma gibi bir huyun yok mu senin?\" diyerek sert bir tepki gösterdi. Maria Irina, yakalanmanın mahremiyetini gizlemek için dış dünyaya karşı ördüğü kusursuz maskesini takarak odadan çıktı.\n\nMutfakta bir araya gelen ikili arasında gerilim tırmandı. Deniz, Maria Irina’nın giyimini, \"Sanki 16 yaşında değil de 26 yaşında fahişelik yapıyor gibi,\" diyerek ağır bir dille eleştirdi. Maria Irina, \"Bana bağırma!\" diyerek karşılık verdi ve Deniz'in dikkat çekici giyinmemesi gerektiğini söyleyerek hırsla uzaklaştı. Deniz, bugün kendisinin araba kullanacağını ve onu okula götüreceğini belirterek konuşmayı sonlandırdı. Maria Irina ise odasına çekilerek yaşadığı yoğun arzularla baş baş"
+    "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436": "5 Haziran 2026 Cuma sabahı saat 07:00’de, Miami’deki lüks evinde Deniz, iPhone 17 Pro Max’inin alarmıyla uyandı. Eğitim yılının son günü olması sebebiyle rahat bir ruh haliyle yataktan kalktı. Deniz duşa girdi; bu sırada karşı odadaki üvey kardeşi Maria Irina, duş sesini dinleyerek ona karşı duyduğu yasak arzuları besledi.\n\nDeniz duştan çıktıktan sonra odasında kıyafetlerini seçmeye koyuldu. Maria Irina, kapı eşiğinden gizlice izlerken yakalanınca geri çekilmeye çalıştı. Deniz, \"Hey! Kapı çalma gibi bir huyun yok mu senin?\" diyerek sert bir tepki gösterdi. Maria Irina, yakalanmanın mahremiyetini gizlemek için maskesini takarak odadan çıktı. Mutfakta gerilim tırmandı; Deniz, Maria’nın giyimini ağır bir dille eleştirirken, Maria da \"Bana bağırma!\" diyerek Deniz’in dikkat çekici giyinmemesi gerektiğini söyledi. Deniz, bugün kendisinin araba kullanacağını ve onu okula götüreceğini belirterek konuşmayı sonlandırdı.\n\nMaria Irina, odasına çekilip aynanın karşısında yalnız kaldığında, Deniz’e duyduğu bastırılmış arzularla ve çaresizlikle baş başa kaldı. Gözyaşlarını tutamayan Maria, kendini toparlayarak okul kıyafetlerini giydi ve hazırlanmaya başladı."
   },
   "conversation_memory_meta": {
     "conv-8d769459-d452-4e3a-8c83-abf84862ae67": {},
@@ -19556,10 +19556,10 @@
     "conv-e53ba599-e3bc-4daf-8776-62b378368bd0": {},
     "conv-10ad4ab8-7478-4e7b-8b99-cb79cf1c5542": {},
     "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436": {
-      "last_utility_llm_ts": 1796692835.64157,
+      "last_utility_llm_ts": 1796692849.5894854,
       "last_auto_memory_count": 49,
-      "last_summary_msg_count": 47,
-      "last_summarized_msg_id": "msg-0e920915-6c5b-4e44-8290-3043a6c2934a"
+      "last_summary_msg_count": 49,
+      "last_summarized_msg_id": "msg-a443bf0d-b8d5-46f3-9ca8-abc6c5658660"
     }
   },
   "favorites": {
