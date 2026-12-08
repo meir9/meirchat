@@ -20059,6 +20059,22 @@
         "corrected": false,
         "createdAt": 1796701583986,
         "is_last_id": false
+      },
+      {
+        "id": "mem-8805a9e8-60f5-4bce-8f76-09362ab31c78",
+        "conversation_id": "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436",
+        "content": "Deniz, Maria Irina'dan 30cm uzundur. Maria Irina 1.50m boyundadır.",
+        "is_pinned": true,
+        "memory_type": "user",
+        "owners": [
+          "Deniz",
+          "Maria Irina Pavlova"
+        ],
+        "rating": null,
+        "reason": null,
+        "corrected": false,
+        "createdAt": 1796715494810,
+        "is_last_id": false
       }
     ]
   },
