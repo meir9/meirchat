@@ -19586,6 +19586,38 @@
         "corrected": false,
         "createdAt": 1796692835642,
         "is_last_id": false
+      },
+      {
+        "id": "mem-676e6757-80ed-4d77-8a85-bd03f03e0cb8",
+        "conversation_id": "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436",
+        "content": "Deniz, Maria Irina'nın arabadaki tutkulu saldırısını okulun son günü olması ve uygunsuz mekan gerekçesiyle rasyonel bir şekilde geri çevirdi.",
+        "is_pinned": false,
+        "memory_type": "auto",
+        "owners": [
+          "Deniz",
+          "Maria Irina"
+        ],
+        "rating": null,
+        "reason": null,
+        "corrected": false,
+        "createdAt": 1796693321885,
+        "is_last_id": false
+      },
+      {
+        "id": "mem-36b9a803-bcef-48df-bd85-86d7eeaa72df",
+        "conversation_id": "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436",
+        "content": "Maria Irina, Deniz'in kendisini reddetmesiyle oluşan kırgınlık ve öfke nedeniyle sınıfta ona karşı iğneleyici ve huzursuz bir tavır sergilemeye başladı.",
+        "is_pinned": false,
+        "memory_type": "auto",
+        "owners": [
+          "Maria Irina",
+          "Deniz"
+        ],
+        "rating": null,
+        "reason": null,
+        "corrected": false,
+        "createdAt": 1796693321886,
+        "is_last_id": false
       }
     ]
   },
@@ -19607,8 +19639,8 @@
     "conv-e53ba599-e3bc-4daf-8776-62b378368bd0": {},
     "conv-10ad4ab8-7478-4e7b-8b99-cb79cf1c5542": {},
     "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436": {
-      "last_utility_llm_ts": 1796693252.5755582,
-      "last_auto_memory_count": 49,
+      "last_utility_llm_ts": 1796693321.8856769,
+      "last_auto_memory_count": 53,
       "last_summary_msg_count": 52,
       "last_summarized_msg_id": "msg-5f6dcf9d-eba6-4970-9315-a9858c498826"
     }
