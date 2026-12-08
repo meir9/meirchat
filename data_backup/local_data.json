@@ -19385,6 +19385,7 @@
     "rp_narrative_style": "cinematic_raw",
     "rp_pacing": "dynamic_fast",
     "rp_dialogue_style": "bold_direct",
+    "rp_dialogue_ratio": "balanced",
     "rp_anti_cliche": true,
     "rp_show_dont_tell": true,
     "rp_enforce_character_agency": false,
