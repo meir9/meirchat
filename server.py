@@ -5802,6 +5802,41 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
             self.send_header("Location", "/")
             self.end_headers()
             return
+        if parsed.path == "/assets/CheckoutV2-CIFwgT7P.js":
+            chk_path = os.path.join(SITE_DIR, "assets", "CheckoutV2-CIFwgT7P.js")
+            if os.path.isfile(chk_path):
+                if not hasattr(self.__class__, "_patched_checkout_v2_js"):
+                    with open(chk_path, "rb") as f:
+                        js_bytes = f.read()
+                    js_bytes = js_bytes.replace(
+                        b"Ri={MAX_METERS:15,MAX_CLOCKS:1,MAX_VISIBLE_METERS:8,",
+                        b"Ri={MAX_METERS:30,MAX_CLOCKS:1,MAX_VISIBLE_METERS:12,",
+                        1,
+                    )
+                    js_bytes = js_bytes.replace(
+                        b"MAX_AI_QUESTIONS:60,",
+                        b"MAX_AI_QUESTIONS:150,",
+                        1,
+                    )
+                    js_bytes = js_bytes.replace(
+                        b"MAX_COMBINED_RULES:30,",
+                        b"MAX_COMBINED_RULES:60,",
+                        1,
+                    )
+                    js_bytes = js_bytes.replace(
+                        b"MAX_INSTRUCTION_TOKENS:1200,MAX_INSTRUCTION_TOKENS_HARD:1800,",
+                        b"MAX_INSTRUCTION_TOKENS:3000,MAX_INSTRUCTION_TOKENS_HARD:4500,",
+                        1,
+                    )
+                    self.__class__._patched_checkout_v2_js = js_bytes
+                out_js = self.__class__._patched_checkout_v2_js
+                self.send_response(200)
+                self.send_header("Content-Type", "application/javascript; charset=utf-8")
+                self.send_header("Content-Length", str(len(out_js)))
+                self.end_headers()
+                self.wfile.write(out_js)
+                return
+
         if parsed.path == "/assets/gpt-token-BBGVRPF2.js":
             gpt_tok_js = (
                 b"function encode(text){\n"

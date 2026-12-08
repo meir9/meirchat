@@ -1946,13 +1946,13 @@ class LMStudioBridge:
             "Güncel Canlı Durum: " + " | ".join(state_parts) if state_parts else "",
         ]
         if dedup_mandatory:
-            lines.append("ZORUNLU AKTİF KURALLAR (HİKAYEYE MUTLAKA YANSIT — İHLAL YASAK): " + " | ".join(dedup_mandatory[:8]))
+            lines.append("ZORUNLU AKTİF KURALLAR (HİKAYEYE MUTLAKA YANSIT — İHLAL YASAK): " + " | ".join(dedup_mandatory[:12]))
         if dedup_active:
-            lines.append("Aktif Durum Kuralları (Sahneyi ve karakter tepkilerini bunlara göre şekillendir): " + " | ".join(dedup_active[:12]))
+            lines.append("Aktif Durum Kuralları (Sahneyi ve karakter tepkilerini bunlara göre şekillendir): " + " | ".join(dedup_active[:18]))
         if select_options_hint:
-            lines.append("Seçilebilir Konum/Durum Seçenekleri: " + " ; ".join(select_options_hint[:4]))
+            lines.append("Seçilebilir Konum/Durum Seçenekleri: " + " ; ".join(select_options_hint[:8]))
         if catalog_items_hint:
-            lines.append("Katalog Eşya/Kayıt ID'leri: " + " ; ".join(catalog_items_hint[:3]))
+            lines.append("Katalog Eşya/Kayıt ID'leri: " + " ; ".join(catalog_items_hint[:6]))
         lines.append(
             "UYGULAMA KURALI: Yukarıdaki tüm canlı sayaç değerleri, zaman, konum ve aktif kurallar hikayenin KESİN GERÇEĞİDİR; "
             "karakter tepkilerini, imkanlarını (para, enerji, sarhoşluk, sakatlık, ilişki seviyesi, saat, mekan) ve olay akışını bunlara %100 uygun oyna. "
@@ -1960,11 +1960,11 @@ class LMStudioBridge:
         )
         if auto_update and updatable_ids:
             if meter_update_hints:
-                lines.append("Sayaç Denetim & Güncelleme Kuralları (Her tur sonunda kontrol et):\n" + "\n".join("- " + h for h in meter_update_hints[:30]))
+                lines.append("Sayaç Denetim & Güncelleme Kuralları (Her tur sonunda kontrol et):\n" + "\n".join("- " + h for h in meter_update_hints[:35]))
             lines.append(
                 "SAYAÇ GÜNCELLEME ETİKETİ (ZORUNLU DENETİM): Bu turda (kullanıcı mesajı + senin yanıtın birlikte) zaman atladıysa, mekan/kıyafet/partner değiştiyse veya yukarıdaki kurallardan herhangi biri gerçekleştiyse yanıtın EN SONUNA geçerli JSON biçiminde SADECE değişen alanları ekle:\n"
                 "<rulebook_update>{\"clock_add_minutes\": 5, \"meters\": {\"para\": {\"delta\": -500}, \"sigara\": {\"delta\": -1}, \"lokasyon\": {\"selected\": \"Ev\"}, \"partner_bilgisi\": {\"text\": \"...\"}, \"envanter\": {\"add_item\": \"item-id\"}}}</rulebook_update>\n"
-                f"- Geçerli ID'ler: {', '.join(updatable_ids[:30])}. JSON sayılarında '+' işareti koyma (`5` yaz, `+5` yazma!). Hiçbir şey değişmediyse etiket ekleme."
+                f"- Geçerli ID'ler: {', '.join(updatable_ids[:35])}. JSON sayılarında '+' işareti koyma (`5` yaz, `+5` yazma!). Hiçbir şey değişmediyse etiket ekleme."
             )
         return "\n".join(l for l in lines if l)
 
@@ -1976,26 +1976,26 @@ class LMStudioBridge:
         lines = []
         if is_tr:
             if info["compact_state"]:
-                lines.append(f"- AKTİF RULEBOOK CANLI DURUM ({info['name']}): " + " | ".join(info["compact_state"][:16]))
+                lines.append(f"- AKTİF RULEBOOK CANLI DURUM ({info['name']}): " + " | ".join(info["compact_state"][:30]))
             if info["mandatory_rules"]:
-                lines.append("- ZORUNLU RULEBOOK KURALLARI (HİKAYEYE MUTLAKA YANSIT): " + " | ".join(info["mandatory_rules"][:6]))
+                lines.append("- ZORUNLU RULEBOOK KURALLARI (HİKAYEYE MUTLAKA YANSIT): " + " | ".join(info["mandatory_rules"][:8]))
             if info["active_rules"]:
-                lines.append("- AKTİF RULEBOOK ETKİLERİ (TAVIR/SAHNE TUTARLILIĞI): " + " | ".join(info["active_rules"][:6]))
+                lines.append("- AKTİF RULEBOOK ETKİLERİ (TAVIR/SAHNE TUTARLILIĞI): " + " | ".join(info["active_rules"][:8]))
             if auto_update and info["updatable_ids"]:
-                ids_s = ", ".join(info["updatable_ids"][:28])
+                ids_s = ", ".join(info["updatable_ids"][:32])
                 lines.append(
                     f"- RULEBOOK DENETİMİ: Bu turda para/sayaç/konum/envanter/saat/ilişki değiştiyse yanıtın EN SONUNA "
                     f"`<rulebook_update>{{\"clock_add_minutes\": ..., \"meters\": {{...}}}}</rulebook_update>` (geçerli JSON, `+` olmadan, id'ler: {ids_s}) ekle; ham kural/sayaç listesi yazma."
                 )
         else:
             if info["compact_state"]:
-                lines.append(f"- ACTIVE RULEBOOK LIVE STATE ({info['name']}): " + " | ".join(info["compact_state"][:16]))
+                lines.append(f"- ACTIVE RULEBOOK LIVE STATE ({info['name']}): " + " | ".join(info["compact_state"][:30]))
             if info["mandatory_rules"]:
-                lines.append("- MANDATORY RULEBOOK RULES (MUST APPLY TO STORY): " + " | ".join(info["mandatory_rules"][:6]))
+                lines.append("- MANDATORY RULEBOOK RULES (MUST APPLY TO STORY): " + " | ".join(info["mandatory_rules"][:8]))
             if info["active_rules"]:
-                lines.append("- ACTIVE RULEBOOK EFFECTS: " + " | ".join(info["active_rules"][:6]))
+                lines.append("- ACTIVE RULEBOOK EFFECTS: " + " | ".join(info["active_rules"][:8]))
             if auto_update and info["updatable_ids"]:
-                ids_s = ", ".join(info["updatable_ids"][:28])
+                ids_s = ", ".join(info["updatable_ids"][:32])
                 lines.append(
                     f"- RULEBOOK AUDIT: If time, location, money, inventory, or any meter changed this turn, append valid JSON "
                     f"`<rulebook_update>{{\"clock_add_minutes\": ..., \"meters\": {{...}}}}</rulebook_update>` (no '+' before numbers; ids: {ids_s}) at the very end."
@@ -2220,17 +2220,17 @@ class LMStudioBridge:
             "Biçim: {\"clock_add_minutes\": 0, \"meters\": {\"id\": {\"delta\": -500}, \"lokasyon\": {\"selected\": \"...\"}, \"envanter\": {\"add_item\": \"id\"}}}\n"
             "Kurallar: JSON sayılarında '+' kullanma; gerçekleşmeyen olaylar için tahmin yürütme; hiçbir şey değişmediyse {} döndür. Sadece JSON yaz."
         )
-        hints_txt = "\n".join(info["meter_update_hints"][:18])
-        sel_txt = "\n".join(info["select_options_hint"][:3])
-        cat_txt = "\n".join(info["catalog_items_hint"][:2])
+        hints_txt = "\n".join(info["meter_update_hints"][:32])
+        sel_txt = "\n".join(info["select_options_hint"][:8])
+        cat_txt = "\n".join(info["catalog_items_hint"][:6])
         usr_p = (
-            f"Güncel Durum: {' | '.join(info['compact_state'][:10])}\n"
+            f"Güncel Durum: {' | '.join(info['compact_state'][:30])}\n"
             + (f"Kurallar:\n{hints_txt}\n" if hints_txt else "")
             + (f"Seçenekler:\n{sel_txt}\n" if sel_txt else "")
             + (f"Katalog:\n{cat_txt}\n" if cat_txt else "")
             + f"\n--- BU TUR ---\n{user_name}: {(user_message or '')[:600]}\n{char_name}: {(bot_reply or '')[:1200]}\n\nSadece JSON:"
         )
-        ok, raw = self._complete_utility_llm(sys_p, usr_p, max_tokens=180, temperature=0.05, allow_horde=False, allow_colab=False)
+        ok, raw = self._complete_utility_llm(sys_p, usr_p, max_tokens=240, temperature=0.05, allow_horde=False, allow_colab=False)
         if not ok or not raw:
             return {}
         san = self._sanitize_rb_json_str(raw)
