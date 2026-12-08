@@ -2383,10 +2383,15 @@ class LMStudioBridge:
                     return True
         return False
 
-    def _complete_utility_llm(self, sys_p: str, usr_p: str, max_tokens: int = 280, temperature: float = 0.25, allow_horde: bool = False):
+    def _complete_utility_llm(self, sys_p: str, usr_p: str, max_tokens: int = 280, temperature: float = 0.25, allow_horde: bool = False, allow_colab: bool = False):
         """Run a lightweight internal completion (memory extraction / summary) STRICTLY on the active provider."""
         active_prov = self.get_active_provider()
         if active_prov == "colab" and self.colab is not None:
+            if not allow_colab:
+                # Single-slot Colab GPU (parallelrequests=1): skip background utility LLM calls so we NEVER
+                # evict the active 6K+ RP KV cache or queue-block the user's next message!
+                # Inline <memory_add> + deterministic fallback still run with 0ms GPU overhead.
+                return False, ""
             res = self.colab.complete_messages(
                 messages=[
                     {"role": "system", "content": sys_p},
