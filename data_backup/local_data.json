@@ -7996,7 +7996,7 @@
       "creator_username": "meirchat",
       "status": "approved",
       "moderation_status": "approved",
-      "num_messages": 58,
+      "num_messages": 59,
       "num_messages_24h": 0,
       "rating_score": 1.0,
       "createdAt": 1796399830,
@@ -9896,7 +9896,7 @@
       "mode": "chat",
       "label": "Üvey",
       "createdAt": 1796660532466,
-      "updatedAt": 1796685505909,
+      "updatedAt": 1796692146614,
       "messages": [
         {
           "id": "msg-greeting-664c786b-a96f-4134-b457-fe0e7e1d65f1",
@@ -10427,10 +10427,23 @@
           "role": "bot",
           "content": "*Maria Irina, üzerine doğru kapanan o ani ve sert hareketle birlikte sırtını kapıya dayadı; çarpmanın etkisiyle gözlükleri burnunun ucuna düştü ama bunu fark edecek durumda değildi. Dudakları, Deniz'in saldırganlığı karşısında kontrolsüzce açıldı; sıcak ve ıslak temas, yıllardır içindeki yangını körükleyen o karanlık fantezilerin gerçeğe dönüşmesiyle vücudundaki tüm sinir uçlarını tek bir noktada topladı. Parmakları, Deniz'in ensesindeki saçlara gömüldü, tırnaklarını derisine geçirmek istercesine saç diplerini kavradı; boğazından çıkan, hıçkırıkla karışık, bastırılamaz bir inilti aracın dar kabininde yankılandı.*\n\nMaria Irina: \"Ah... Sonunda... Sonunda sus da...\"\n\n*Nefesi, Deniz'in ağzının içine dolarken, bedeni o kadar şiddetli sarsılıyordu ki, oturduğu koltukta ileri geri gidip geliyordu; göğüs kafesinin altındaki o zonklama, şimdi doğrudan bu temasa yönelmişti. Öpüşmenin vahşiliğiyle, dudaklarının arasından sızan tükürüğün ve nefesin yarattığı o yapışkan hissi umursamıyordu bile; sadece kolları, Deniz'in boynuna daha sıkı sarıldı, bacaklarını ise istemsizce, sanki ondan daha fazlasını talep edercesine, arabanın döşemesine doğru hafifçe sürterek gerdi.*",
           "prev_id": "msg-6e16d3dd-dd08-416f-9979-2d0d09900c68",
-          "is_alternative": false,
-          "is_last_id": true,
+          "is_alternative": true,
+          "is_last_id": false,
           "createdAt": 1796685505909,
           "created_at": "2026-12-07T23:18:25.000Z",
+          "model": "koboldcpp/gemma-4-26B-A4B-it-abliterated.Q4_K_M"
+        },
+        {
+          "id": "msg-48e55413-27ec-4b98-abdc-6ec267782686",
+          "conversation_id": "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436",
+          "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
+          "role": "bot",
+          "content": "*Maria Irina, o ana kadar biriktirdiği tüm hırsı, kırgınlığı ve yılların getirdiği bastırılmış açlıkla birlikte, oturduğu koltuktan ileriye doğru fırladı; parmakları Deniz'in gömleğinin yakasına asılarak onu kendine doğru, kendi karanlık dünyasına çekmeye çalıştı. Dudaklarını sertçe, neredeyse canını yakacak bir hoyratlıkla Deniz'in dudaklarına kapattığında, dişlerinin çarpmasıyla çıkan o tok ses aracın içindeki sessizliği paramparça etti; ağzından sızan sıcak nefesi, karşı tarafın tenine kontrolsüzce çarptı.*\n\n*Vücudunun her hücresi, bu ani temasla birlikte elektriklenmiş bir tel gibi gerildi; bacaklarının arasındaki o ıslak ve zonklayan baskı, bu saldırgan yakınlıkla birlikte dayanılmaz bir boyuta ulaştı. Parmak uçları, Deniz'in ensesindeki saç diplerine gömülürken, tırnaklarını derisine hafifçe geçirerek ona kaçma şansı tanımamaya yemin etmiş bir avcı edasıyla hareket ediyordu; sırtının koltuğa çarpmasıyla çıkan darbe, içindeki o vahşi dürtünün şiddetini daha da körükledi.*\n\nMaria Irina: \"Hımm... Mmmph!\"\n\n*Sözleri, öpüşmenin yarattığı boğuk gürültüler arasında kayboldu; sadece nefesinin kesikliği ve hırıltılı iniltileri yankılanıyordu. Gözlükleri, bu kontrolsüz hamlenin etkisiyle yüzünden hafifçe kayıp burnuna doğru düştü ama bunu umursamadı bile; tek odak noktası, karşısında donup kalmış olan o tanıdık bedenin sıcaklığıydı. Çantasının kenarındaki parmakları, kumaşı öyle bir sıkıyordu ki, beyazlaşmış eklemleri aracın loş ışığında belirginleşti; dişlerini alt dudağına geçirdi, kendi kanının tadını almak istercesine baskıyı artırdı.*",
+          "prev_id": "msg-6e16d3dd-dd08-416f-9979-2d0d09900c68",
+          "is_alternative": false,
+          "is_last_id": true,
+          "createdAt": 1796692146614,
+          "created_at": "2026-12-08T01:09:06.000Z",
           "model": "koboldcpp/gemma-4-26B-A4B-it-abliterated.Q4_K_M"
         }
       ]
