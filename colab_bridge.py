@@ -64,8 +64,9 @@ def _classify_colab_model(model_id: str) -> tuple:
     uncensored = any(
         k in ml
         for k in (
-            "abliterated", "uncensored", "cydonia", "rocinante", "skyfall",
-            "valkyrie", "anubis", "darkidol", "wayfarer", "behemoth", "magnum",
+            "abliterated", "uncensored", "uncnr", "heretic", "cydonia", "rocinante", "skyfall",
+            "valkyrie", "anubis", "euryale", "tiger", "fallen", "nemomix", "personality",
+            "defiant", "writer", "darkidol", "wayfarer", "behemoth", "magnum",
             "dolphin", "lorablated", "nsfw", "rp",
         )
     )
