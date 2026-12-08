@@ -7996,7 +7996,7 @@
       "creator_username": "meirchat",
       "status": "approved",
       "moderation_status": "approved",
-      "num_messages": 75,
+      "num_messages": 76,
       "num_messages_24h": 0,
       "rating_score": 1.0,
       "createdAt": 1796399830,
@@ -9896,7 +9896,7 @@
       "mode": "chat",
       "label": "Üvey",
       "createdAt": 1796660532466,
-      "updatedAt": 1796700590178,
+      "updatedAt": 1796701396505,
       "messages": [
         {
           "id": "msg-greeting-664c786b-a96f-4134-b457-fe0e7e1d65f1",
@@ -10759,10 +10759,23 @@
           "content": "*Maria Irina, \"fuckbuddy\" kelimesini duyduğu anda sanki görünmez bir darbe almış gibi sarsıldı; vücudu kaskatı kesilirken, yüzündeki o teslimiyetçi ifade yerini hiddetle karışık bir şoka bıraktı. Dişlerini birbirine öyle sert bastırdı ki çene hattındaki kaslar belirginleşti; göğüs kafesi, bu tanımlamanın yarattığı soğuk gerçeklikle birlikte hızla inip kalkıyordu. Ancak Deniz'in kendi yetenekleriyle ilgili kurduğu o özgüvenli cümleler, kızın içindeki o karanlık açlığı daha da körükledi; hayalinde canlandırdığı o dokunuşların, diğer kadınlara verilen hazla aynı olacağı düşüncesi onu hem öfkelendirdi hem de tahrik etti.*\n\nMaria Irina: \"Fuckbuddy mi? Gerçekten... Beni sadece bir ihtiyaç giderme nesnesi olarak mı görüyorsun yani?\"\n\n*Sesinde, reddedilmişliğin verdiği bir kırgınlıkla beraber, karşı koyamadığı bir arzu tınısı vardı. Elini bacaklarının arasından çekmedi; aksine, parmaklarını okul eteğinin kumaşı üzerinden, zonklayan ve ıslak bölgelerine doğru daha baskılı bir şekilde sürttü. Gözlüklerinin arkasındaki mavi irisler, Deniz'in gülümsemesine karşılık meydan okuyan ama aynı zamanda diz çökmeye hazır bir bakışa dönüştü. Sırtını koltuğa iyice yasladı, göğüslerini dikleştirerek gömleğinin düğmelerine baskı yaptı; nefes alışverişleri artık tamamen düzensizleşmişti.*\n\nMaria Irina: \"Diğer kızların beğenmiş olması umurumda değil. Onlar senin ne olduğunu bilmiyordu... Ben ise her şeyi biliyorum ve yine de senden vazgeçemiyorum.\"\n\n*Araba evin bahçesine girmeye başladığında, Maria'nın elleri titremeye başladı; tırnaklarını deri koltukların kenarına geçirip sıkarken vücudu adeta yay gibi gerilmişti. Bakışları direksiyonu tutan ellere kaydı; o ellerin tenine değeceği anın hayaliyle kasıklarındaki",
           "prev_id": "msg-cd893d9a-6c66-4c0c-9aff-40b10552f854",
           "is_alternative": false,
-          "is_last_id": true,
+          "is_last_id": false,
           "createdAt": 1796700590178,
           "created_at": "2026-12-08T03:29:50.000Z",
           "model": "koboldcpp/gemma-4-31B-it-abliterated.Q4_K_M"
+        },
+        {
+          "id": "msg-2ece9fc4-d312-4e58-ad6f-7a1307ead48a",
+          "conversation_id": "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436",
+          "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
+          "role": "bot",
+          "content": "*Maria Irina'nın ellerindeki titreme giderek şiddetlendi; uzun kirpiklerinin altından süzülen bir damla gözyaşı, yanağının kenarını ıslattı. Dudakları, yavaşça aralanırken boğazına takılan bir hırıltı kaçtı; göğsünün altındaki zonklayan baskı, şimdi adeta vücudunun merkezine doğru yayılarak her hücresini hissettiriyordu.*\n\nMaria Irina: \"Biliyorum... biliyorum ne olduğunu.\"\n\n*Araba evin bahçesine girmesiyle birlikte Maria, derin bir nefes aldı; sanki içindeki o kontrolsüz vahşi canavarı sakinleştirmeye çalışır gibiydi. Bacaklarını koltuğun üzerine attığında, okul eteğinin kıvrımı daha da belirginleşti; kasıklarındaki nemli sıcaklık, artık gizlenemeyecek kadar yoğundu. Başını Deniz’in omzuna yaslayarak fısıldadı.*\n\n\"Tamamdır... yapalım o zaman.\"\n\n*Sözleri, alçak bir tınıyla kulaklarına dolarken, yüzünde belli belirsiz bir tebessüm oluştu. Dudaklarını hafifçe araladığında, Deniz'in boynunu kokladı; koku alabildiği en yoğun ve baştan çıkarıcı aromasındandı; erkek kardeşinin teninden yükselen o feromonlu karışım, tüm bedeninde ürpertici bir uyarılmaya neden oluyordu. Parmak uçlarıyla, ince kumaşın arasından Deniz’in sırtını okşarken, kendince bir ritim oluşturdu; sanki gizli bir mesaj veriyor gibiydi. Omuzları gevşedi, vücudu rahatladı ama zihni hala yüksek bir gerilimle doluydu.*",
+          "prev_id": "msg-10e83525-febe-4528-b75f-3146d72b87a9",
+          "is_alternative": false,
+          "is_last_id": true,
+          "createdAt": 1796701396505,
+          "created_at": "2026-12-08T03:43:16.000Z",
+          "model": "koboldcpp/gemma-3-12b-it-abliterated.Q4_K_M"
         }
       ]
     }
