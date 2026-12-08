@@ -4296,10 +4296,23 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
             if sub == "attach" or sub.startswith("attach/"):
                 if method == "POST":
                     body = self._read_json(raw_body)
-                    otype = body.get("owner_type") or ""
-                    oid = body.get("owner_id") or ""
+                    otype = body.get("owner_type") or body.get("ownerType") or ""
+                    oid = body.get("owner_id") or body.get("ownerId") or ""
+                    if not otype:
+                        if body.get("character_id") or body.get("characterId"):
+                            otype, oid = "character", (body.get("character_id") or body.get("characterId"))
+                        elif body.get("persona_id") or body.get("personaId"):
+                            otype, oid = "persona", (body.get("persona_id") or body.get("personaId"))
+                        elif body.get("conversation_id") or body.get("conversationId"):
+                            otype, oid = "conversation", (body.get("conversation_id") or body.get("conversationId"))
                     if otype and oid:
                         rb_atts[f"{otype}:{oid}"] = rb_id
+                        if otype == "conversation":
+                            c_rb = LOCAL_STORE.setdefault("conversation_rulebooks", {}).setdefault(oid, {})
+                            if c_rb.get("rulebook_id") != rb_id:
+                                c_rb.pop("snapshot", None)
+                            c_rb["rulebook_id"] = rb_id
+                            c_rb["enabled"] = True
                         save_local_store()
                     att = normalize_rulebook(found) if found else None
                     self._send_json({"ok": True, "attachment": att})
@@ -4308,6 +4321,8 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                     a_parts = sub.split("/")
                     if len(a_parts) >= 3:
                         rb_atts.pop(f"{a_parts[1]}:{a_parts[2]}", None)
+                        if a_parts[1] == "conversation":
+                            LOCAL_STORE.setdefault("conversation_rulebooks", {}).pop(a_parts[2], None)
                         save_local_store()
                     self._send_json({"ok": True})
                     return True
@@ -4360,9 +4375,12 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                         self._send_json({"rulebook": norm_rb})
                         return True
                     updated = dict(norm_rb)
+                    src_def = body.get("definition") if isinstance(body.get("definition"), dict) else {}
                     for k in ("name", "description", "meters", "combined_rules", "meter_triggers", "tags", "cover_url", "visibility", "definition_visible", "is_nsfw", "cover_is_nsfw"):
                         if k in body:
                             updated[k] = body[k]
+                        elif k in src_def:
+                            updated[k] = src_def[k]
                     updated["version"] = int(norm_rb.get("version") or 1) + 1
                     updated["updated_at"] = now_s
                     updated["updatedAt"] = now_ms
@@ -4616,11 +4634,13 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
 
         def resolve_active_rulebook(ch_obj, per_obj, conv_id_val):
             conv_rb_store = LOCAL_STORE.get("conversation_rulebooks") or {}
+            rb_atts_map = LOCAL_STORE.get("rulebook_attachments") or {}
             c_set = conv_rb_store.get(conv_id_val) if conv_id_val else None
             if isinstance(c_set, dict) and (c_set.get("enabled") is False or c_set.get("disabled") is True):
                 return None, None, c_set
             rb_id = (
                 (c_set.get("rulebook_id") if isinstance(c_set, dict) else None)
+                or (rb_atts_map.get(f"conversation:{conv_id_val}") if conv_id_val else None)
                 or (per_obj.get("rulebook_id") if isinstance(per_obj, dict) else None)
                 or (ch_obj.get("rulebook_id") if isinstance(ch_obj, dict) else None)
             )

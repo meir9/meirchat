@@ -1960,11 +1960,11 @@ class LMStudioBridge:
         )
         if auto_update and updatable_ids:
             if meter_update_hints:
-                lines.append("Sayaç Denetim & Güncelleme Kuralları (Her tur sonunda kontrol et):\n" + "\n".join("- " + h for h in meter_update_hints[:22]))
+                lines.append("Sayaç Denetim & Güncelleme Kuralları (Her tur sonunda kontrol et):\n" + "\n".join("- " + h for h in meter_update_hints[:30]))
             lines.append(
                 "SAYAÇ GÜNCELLEME ETİKETİ (ZORUNLU DENETİM): Bu turda (kullanıcı mesajı + senin yanıtın birlikte) zaman atladıysa, mekan/kıyafet/partner değiştiyse veya yukarıdaki kurallardan herhangi biri gerçekleştiyse yanıtın EN SONUNA geçerli JSON biçiminde SADECE değişen alanları ekle:\n"
                 "<rulebook_update>{\"clock_add_minutes\": 5, \"meters\": {\"para\": {\"delta\": -500}, \"sigara\": {\"delta\": -1}, \"lokasyon\": {\"selected\": \"Ev\"}, \"partner_bilgisi\": {\"text\": \"...\"}, \"envanter\": {\"add_item\": \"item-id\"}}}</rulebook_update>\n"
-                f"- Geçerli ID'ler: {', '.join(updatable_ids[:22])}. JSON sayılarında '+' işareti koyma (`5` yaz, `+5` yazma!). Hiçbir şey değişmediyse etiket ekleme."
+                f"- Geçerli ID'ler: {', '.join(updatable_ids[:30])}. JSON sayılarında '+' işareti koyma (`5` yaz, `+5` yazma!). Hiçbir şey değişmediyse etiket ekleme."
             )
         return "\n".join(l for l in lines if l)
 
@@ -1976,26 +1976,26 @@ class LMStudioBridge:
         lines = []
         if is_tr:
             if info["compact_state"]:
-                lines.append(f"- AKTİF RULEBOOK CANLI DURUM ({info['name']}): " + " | ".join(info["compact_state"][:10]))
+                lines.append(f"- AKTİF RULEBOOK CANLI DURUM ({info['name']}): " + " | ".join(info["compact_state"][:16]))
             if info["mandatory_rules"]:
-                lines.append("- ZORUNLU RULEBOOK KURALLARI (HİKAYEYE MUTLAKA YANSIT): " + " | ".join(info["mandatory_rules"][:5]))
+                lines.append("- ZORUNLU RULEBOOK KURALLARI (HİKAYEYE MUTLAKA YANSIT): " + " | ".join(info["mandatory_rules"][:6]))
             if info["active_rules"]:
-                lines.append("- AKTİF RULEBOOK ETKİLERİ (TAVIR/SAHNE TUTARLILIĞI): " + " | ".join(info["active_rules"][:5]))
+                lines.append("- AKTİF RULEBOOK ETKİLERİ (TAVIR/SAHNE TUTARLILIĞI): " + " | ".join(info["active_rules"][:6]))
             if auto_update and info["updatable_ids"]:
-                ids_s = ", ".join(info["updatable_ids"][:18])
+                ids_s = ", ".join(info["updatable_ids"][:28])
                 lines.append(
                     f"- RULEBOOK DENETİMİ: Bu turda para/sayaç/konum/envanter/saat/ilişki değiştiyse yanıtın EN SONUNA "
                     f"`<rulebook_update>{{\"clock_add_minutes\": ..., \"meters\": {{...}}}}</rulebook_update>` (geçerli JSON, `+` olmadan, id'ler: {ids_s}) ekle; ham kural/sayaç listesi yazma."
                 )
         else:
             if info["compact_state"]:
-                lines.append(f"- ACTIVE RULEBOOK LIVE STATE ({info['name']}): " + " | ".join(info["compact_state"][:10]))
+                lines.append(f"- ACTIVE RULEBOOK LIVE STATE ({info['name']}): " + " | ".join(info["compact_state"][:16]))
             if info["mandatory_rules"]:
-                lines.append("- MANDATORY RULEBOOK RULES (MUST APPLY TO STORY): " + " | ".join(info["mandatory_rules"][:5]))
+                lines.append("- MANDATORY RULEBOOK RULES (MUST APPLY TO STORY): " + " | ".join(info["mandatory_rules"][:6]))
             if info["active_rules"]:
-                lines.append("- ACTIVE RULEBOOK EFFECTS: " + " | ".join(info["active_rules"][:5]))
+                lines.append("- ACTIVE RULEBOOK EFFECTS: " + " | ".join(info["active_rules"][:6]))
             if auto_update and info["updatable_ids"]:
-                ids_s = ", ".join(info["updatable_ids"][:18])
+                ids_s = ", ".join(info["updatable_ids"][:28])
                 lines.append(
                     f"- RULEBOOK AUDIT: If time, location, money, inventory, or any meter changed this turn, append valid JSON "
                     f"`<rulebook_update>{{\"clock_add_minutes\": ..., \"meters\": {{...}}}}</rulebook_update>` (no '+' before numbers; ids: {ids_s}) at the very end."
