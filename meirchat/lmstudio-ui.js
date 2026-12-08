@@ -1295,6 +1295,15 @@
       "      </select>" +
       "    </div>" +
       "  </div>" +
+      "  <div class=\"mc-lms-field\" style=\"margin-top:2px;\">" +
+      "    <label><span>Diyalog / Anlat\u0131m Dengesi</span><span class=\"mc-lms-tag green\">Konu\u015fma Oran\u0131</span></label>" +
+      "    <select class=\"mc-lms-select\" id=\"f-dialratio\">" +
+      "      <option value=\"dialogue_heavy\"" + ((s.rp_dialogue_ratio || "dialogue_heavy") === "dialogue_heavy" ? " selected" : "") + ">Diyalog A\u011f\u0131rl\u0131kl\u0131 (%65 Konu\u015fma / %35 K\u0131sa Anlat\u0131m)</option>" +
+      "      <option value=\"dialogue_max\"" + (s.rp_dialogue_ratio === "dialogue_max" ? " selected" : "") + ">\u00c7ok Y\u00fcksek Diyalog (%80 Konu\u015fma / %20 K\u0131sa Anlat\u0131m)</option>" +
+      "      <option value=\"balanced\"" + (s.rp_dialogue_ratio === "balanced" ? " selected" : "") + ">Dengeli (%50 Konu\u015fma / %50 Anlat\u0131m)</option>" +
+      "      <option value=\"narration_heavy\"" + (s.rp_dialogue_ratio === "narration_heavy" ? " selected" : "") + ">Anlat\u0131m / Roman A\u011f\u0131rl\u0131kl\u0131 (%30 Konu\u015fma / %70 Anlat\u0131m)</option>" +
+      "    </select>" +
+      "  </div>" +
       "  <div style=\"display:flex;gap:8px;margin-top:4px;\">" +
       "    <button type=\"button\" class=\"mc-lms-btn primary\" id=\"mc-lms-save-settings\" style=\"flex:1;padding:9px;\">Kesin Emirleri Kaydet</button>" +
       "    <button type=\"button\" class=\"mc-lms-btn\" id=\"mc-rp-reset-btn\">S\u0131f\u0131rla</button>" +
@@ -1391,6 +1400,7 @@
         rp_narrative_style: document.getElementById("f-style").value,
         rp_pacing: document.getElementById("f-pacing").value,
         rp_dialogue_style: document.getElementById("f-dialogue").value,
+        rp_dialogue_ratio: document.getElementById("f-dialratio").value,
         rp_pov: document.getElementById("f-pov").value,
         rp_content_mode: document.getElementById("f-content").value,
         rp_emotion_depth: document.getElementById("f-emotion").value,
@@ -1449,7 +1459,7 @@
 
     document.getElementById("rp-pre-default").addEventListener("click", function () {
       saveGenPatch({
-        rp_strictness: "ironclad", rp_narrative_style: "cinematic_raw", rp_pacing: "proactive", rp_dialogue_style: "sharp_authentic",
+        rp_strictness: "ironclad", rp_narrative_style: "cinematic_raw", rp_pacing: "proactive", rp_dialogue_style: "sharp_authentic", rp_dialogue_ratio: "dialogue_heavy",
         rp_pov: "3rd_person", rp_content_mode: "uncensored_nsfw", rp_emotion_depth: "visceral",
         rp_formatting_mode: "spicychat_strict", rp_anti_cliche: true, rp_show_dont_tell: true,
         rp_enforce_character_agency: true, rp_no_rushing: true, rp_depth0_lock: true,
@@ -1460,7 +1470,7 @@
 
     document.getElementById("rp-pre-dark").addEventListener("click", function () {
       saveGenPatch({
-        rp_strictness: "ironclad", rp_narrative_style: "dark_intense", rp_pacing: "slow_burn", rp_dialogue_style: "subtext_heavy",
+        rp_strictness: "ironclad", rp_narrative_style: "dark_intense", rp_pacing: "slow_burn", rp_dialogue_style: "subtext_heavy", rp_dialogue_ratio: "balanced",
         rp_pov: "3rd_person", rp_content_mode: "uncensored_nsfw", rp_emotion_depth: "visceral",
         rp_formatting_mode: "spicychat_strict", rp_anti_cliche: true, rp_show_dont_tell: true,
         rp_enforce_character_agency: true, rp_no_rushing: true, rp_depth0_lock: true,
@@ -1471,7 +1481,7 @@
 
     document.getElementById("rp-pre-novel").addEventListener("click", function () {
       saveGenPatch({
-        rp_strictness: "ironclad", rp_narrative_style: "literary_deep", rp_pacing: "slow_burn", rp_dialogue_style: "sharp_authentic",
+        rp_strictness: "ironclad", rp_narrative_style: "literary_deep", rp_pacing: "slow_burn", rp_dialogue_style: "sharp_authentic", rp_dialogue_ratio: "narration_heavy",
         rp_pov: "3rd_person", rp_content_mode: "uncensored_nsfw", rp_emotion_depth: "visceral",
         rp_formatting_mode: "spicychat_strict", rp_anti_cliche: true, rp_show_dont_tell: true,
         rp_enforce_character_agency: true, rp_no_rushing: true, rp_depth0_lock: true,
@@ -1482,7 +1492,7 @@
 
     document.getElementById("rp-pre-fast").addEventListener("click", function () {
       saveGenPatch({
-        rp_strictness: "ironclad", rp_narrative_style: "natural_vivid", rp_pacing: "dynamic_fast", rp_dialogue_style: "bold_direct",
+        rp_strictness: "ironclad", rp_narrative_style: "natural_vivid", rp_pacing: "dynamic_fast", rp_dialogue_style: "bold_direct", rp_dialogue_ratio: "dialogue_max",
         rp_pov: "3rd_person", rp_content_mode: "uncensored_nsfw", rp_emotion_depth: "concise",
         rp_formatting_mode: "spicychat_strict", rp_anti_cliche: true, rp_show_dont_tell: true,
         rp_enforce_character_agency: true, rp_no_rushing: true, rp_depth0_lock: true,
