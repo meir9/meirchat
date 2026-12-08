@@ -3,6 +3,7 @@ import copy
 import datetime
 import json
 import os
+import random
 import re
 import shutil
 import subprocess
@@ -1579,19 +1580,164 @@ class LMStudioBridge:
 
         return " | ".join(anchors[:2])
 
-    def _format_rulebook_prompt(self, norm_rb: dict, snapshot: dict, char_name: str, user_name: str, auto_update: bool) -> str:
-        if not isinstance(norm_rb, dict):
+    @staticmethod
+    def _coerce_rb_number(val):
+        if val is None or isinstance(val, bool):
+            return None
+        if isinstance(val, (int, float)):
+            return float(val)
+        if isinstance(val, str):
+            m = re.match(r"^\s*([+-]?\d+(?:\.\d+)?)\s*$", val)
+            if m:
+                try:
+                    return float(m.group(1))
+                except Exception:
+                    return None
+        return None
+
+    @staticmethod
+    def _strip_quoted_dialogue(text: str) -> str:
+        """Remove spoken quoted dialogue so clock-skip and deterministic action detectors read only narration/actions."""
+        if not text:
             return ""
+        s = str(text)
+        s = re.sub(r"\"[^\"\n]{1,600}\"", " ", s)
+        s = re.sub(r"“[^”\n]{1,600}”", " ", s)
+        return s
+
+    @staticmethod
+    def _sanitize_rb_json_str(raw: str) -> str:
+        """Fix common LLM JSON syntax mistakes (+5 leading plus, code fences, trailing commas) without touching string contents."""
+        s = (raw or "").strip()
+        s = re.sub(r"^```(?:json)?\s*", "", s, flags=re.I)
+        s = re.sub(r"\s*```$", "", s).strip()
+        if not s:
+            return ""
+        out = []
+        in_str = False
+        esc = False
+        i = 0
+        n = len(s)
+        while i < n:
+            ch = s[i]
+            if in_str:
+                out.append(ch)
+                if esc:
+                    esc = False
+                elif ch == "\\":
+                    esc = True
+                elif ch == "\"":
+                    in_str = False
+                i += 1
+                continue
+            if ch == "\"":
+                in_str = True
+                out.append(ch)
+                i += 1
+                continue
+            # Strip illegal JSON unary '+' before numbers (e.g. {"delta": +5} -> {"delta": 5})
+            if ch == "+" and i + 1 < n and s[i + 1].isdigit():
+                prev_non_ws = ""
+                for p in reversed(out):
+                    if not p.isspace():
+                        prev_non_ws = p
+                        break
+                if prev_non_ws in (":", ",", "[", ""):
+                    i += 1
+                    continue
+            out.append(ch)
+            i += 1
+        cleaned = "".join(out)
+        cleaned = re.sub(r",\s*([}\]])", r"\1", cleaned)
+        return cleaned
+
+    def _parse_rulebook_update_json(self, text: str):
+        """Extract & parse <rulebook_update> JSON (including truncated unclosed tags) and return (clean_text, upd_dict, had_tag)."""
+        src = text or ""
+        pattern = re.compile(r"<rulebook_update>\s*(.*?)\s*</rulebook_update>", re.S | re.I)
+        matches = list(pattern.finditer(src))
+        raw_candidates = [m.group(1).strip() for m in matches if m.group(1).strip()]
+        had_tag = bool(matches)
+
+        clean_text = pattern.sub("", src)
+        # Also salvage unclosed <rulebook_update>{...} if max_tokens cut off the closing tag
+        m_unclosed = re.search(r"<rulebook_update\b[^>]*>(.*)$", clean_text, flags=re.S | re.I)
+        if m_unclosed:
+            had_tag = True
+            tail_raw = m_unclosed.group(1).strip()
+            if tail_raw and not raw_candidates:
+                raw_candidates.append(tail_raw)
+            clean_text = clean_text[:m_unclosed.start()].strip()
+        else:
+            clean_text = re.sub(r"<rulebook_update\b.*$", "", clean_text, flags=re.S | re.I).strip()
+
+        upd = {}
+        for cand in reversed(raw_candidates):
+            san = self._sanitize_rb_json_str(cand)
+            if not san:
+                continue
+            trials = [san]
+            # Try outermost {...} substring and balanced-brace repair if truncated
+            b_start = san.find("{")
+            if b_start >= 0:
+                sub = san[b_start:]
+                b_end = sub.rfind("}")
+                if b_end > 0:
+                    trials.append(sub[: b_end + 1])
+                open_b = sub.count("{") - sub.count("}")
+                if open_b > 0 and open_b <= 4:
+                    trials.append(re.sub(r",\s*$", "", sub) + ("}" * open_b))
+            for tr in trials:
+                try:
+                    parsed = json.loads(tr)
+                    if isinstance(parsed, dict):
+                        upd = parsed
+                        break
+                except Exception:
+                    continue
+            if upd:
+                break
+        return clean_text, upd, had_tag
+
+    def _format_ai_row_hint(self, row: dict, char_name: str, user_name: str) -> str:
+        if not isinstance(row, dict):
+            return ""
+        eff = str(row.get("effect") or "change").lower()
+        imp = row.get("impact", 0)
+        if eff == "set":
+            imp_s = f"={imp}"
+        elif eff == "rand" and row.get("impact_min") is not None and row.get("impact_max") is not None:
+            lo = row.get("impact_min")
+            hi = row.get("impact_max")
+            lo_s = f"+{lo}" if float(lo) > 0 else f"{lo}"
+            hi_s = f"+{hi}" if float(hi) > 0 else f"{hi}"
+            imp_s = f"{lo_s}..{hi_s}"
+        else:
+            try:
+                fimp = float(imp)
+                imp_s = f"+{imp}" if fimp > 0 else f"{imp}"
+            except Exception:
+                imp_s = str(imp)
+        cond_s = self._replace_vars(str(row.get("condition") or row.get("id") or "").strip(), char_name, user_name)
+        cond_s = re.sub(r"^" + re.escape(user_name) + r"\s+", "", cond_s, flags=re.I).rstrip(".")
+        return f"{cond_s[:52]}({imp_s})"
+
+    def _collect_rulebook_state(self, norm_rb: dict, snapshot: dict, char_name: str, user_name: str, auto_update: bool) -> dict:
+        """Collect structured live state, active/mandatory rules, and update hints for both system prompt and Depth-0."""
+        if not isinstance(norm_rb, dict):
+            return {}
         meters = norm_rb.get("meters") or []
         snap_meters = (snapshot or {}).get("meters") or {}
         clock = (snapshot or {}).get("clock")
 
         state_parts = []
+        compact_state = []
         active_rules = []
         mandatory_rules = []
         updatable_ids = []
         meter_update_hints = []
         select_options_hint = []
+        catalog_items_hint = []
 
         for m in meters:
             if not isinstance(m, dict) or not m.get("id"):
@@ -1612,7 +1758,9 @@ class LMStudioBridge:
                 _, tod_lv = _match_tod_level(m.get("tod_levels") or [], mins)
                 tod_lbl = f", {tod_lv.get('label')}" if tod_lv and tod_lv.get("label") else ""
                 clk_lbl = (clock or {}).get("label") or dt.strftime("%Y-%m-%d · %H:%M")
-                state_parts.append(f"{label}: {wd_name} {clk_lbl} (Gün {day_num}{tod_lbl})")
+                s_str = f"{label}: {wd_name} {clk_lbl} (Gün {day_num}{tod_lbl})"
+                state_parts.append(s_str)
+                compact_state.append(f"{wd_name} {dt.strftime('%H:%M')} (Gün {day_num}{tod_lbl})")
                 if tod_lv and tod_lv.get("instruction"):
                     inst = self._replace_vars(tod_lv["instruction"], char_name, user_name)
                     (mandatory_rules if tod_lv.get("override") else active_rules).append(inst)
@@ -1624,15 +1772,18 @@ class LMStudioBridge:
                 tval = str(st.get("text") if st.get("text") is not None else (m.get("default") or "")).strip()
                 if tval:
                     state_parts.append(f"{label}: {tval}")
+                    compact_state.append(f"{label}={tval[:36]}")
                 if auto_update and m.get("ai_enabled", True) is not False and m.get("detect_hint"):
                     dh = self._replace_vars(str(m["detect_hint"]).strip(), char_name, user_name)
-                    meter_update_hints.append(f"{mid}(text): {dh[:85]}")
+                    meter_update_hints.append(f"{mid}(text): {dh[:95]}")
             elif mtype == "number":
                 unit = m.get("unit") or ""
                 val = st.get("value", m.get("default", 0))
                 lv = _match_level(m.get("levels") or [], val)
                 lv_lbl = f" ({lv.get('label')})" if lv and lv.get("label") else ""
-                state_parts.append(f"{label}: {val}{(' ' + unit) if unit else ''}{lv_lbl}")
+                val_s = f"{val}{(' ' + unit) if unit else ''}"
+                state_parts.append(f"{label}: {val_s}{lv_lbl}")
+                compact_state.append(f"{label}={val_s}")
                 if lv and lv.get("instruction"):
                     inst = self._replace_vars(lv["instruction"], char_name, user_name)
                     (mandatory_rules if lv.get("override") else active_rules).append(inst)
@@ -1640,26 +1791,30 @@ class LMStudioBridge:
                 if auto_update and ai_cfg.get("enabled", True):
                     if ai_cfg.get("extract_hint"):
                         eh = self._replace_vars(str(ai_cfg["extract_hint"]).strip(), char_name, user_name)
-                        meter_update_hints.append(f"{mid}(delta): {eh[:130]}")
+                        meter_update_hints.append(f"{mid}(delta): {eh[:135]}")
                     elif ai_cfg.get("rows"):
-                        row_s = ", ".join(
-                            f"{r.get('id','')}({'=' if r.get('effect')=='set' else ('+' if float(r.get('impact',0))>0 else '')}{r.get('impact',0)})"
-                            for r in ai_cfg["rows"][:6] if isinstance(r, dict)
-                        )
-                        if row_s:
-                            meter_update_hints.append(f"{mid}: {row_s}")
+                        row_parts = [self._format_ai_row_hint(r, char_name, user_name) for r in ai_cfg["rows"][:8] if isinstance(r, dict)]
+                        row_parts = [rp for rp in row_parts if rp]
+                        if row_parts:
+                            meter_update_hints.append(f"{mid}: " + ", ".join(row_parts))
             elif mtype == "select":
                 sel = st.get("selected") or m.get("default") or ""
                 all_items = [it for it in (m.get("items") or []) if isinstance(it, dict)]
                 if sel:
                     sel_obj = next((it for it in all_items if it.get("id") == sel), None)
-                    state_parts.append(f"{label}: {sel_obj.get('label') if sel_obj else sel}")
+                    sel_lbl = sel_obj.get("label") if sel_obj else sel
+                    state_parts.append(f"{label}: {sel_lbl}")
+                    compact_state.append(f"{label}={sel_lbl}")
                     if sel_obj and sel_obj.get("instruction"):
-                        active_rules.append(self._replace_vars(sel_obj["instruction"], char_name, user_name))
+                        (mandatory_rules if sel_obj.get("override") else active_rules).append(
+                            self._replace_vars(sel_obj["instruction"], char_name, user_name)
+                        )
                 if all_items and auto_update:
-                    # Concise labels (engine resolves both exact IDs and Turkish labels cleanly without wasting tokens on hex IDs)
                     opts_s = ", ".join(str(it.get("label") or it.get("id")) for it in all_items[:30])
                     select_options_hint.append(f"{mid} ({label}): {opts_s}")
+                if auto_update and m.get("detect_hint"):
+                    dh = self._replace_vars(str(m["detect_hint"]).strip(), char_name, user_name)
+                    meter_update_hints.append(f"{mid}(selected): {dh[:95]}")
             elif mtype in ("journal", "collection"):
                 items_def = {it.get("id"): it for it in (m.get("items") or []) if isinstance(it, dict) and it.get("id")}
                 cur_labels = []
@@ -1673,7 +1828,8 @@ class LMStudioBridge:
                     if idef.get("instruction"):
                         active_rules.append(self._replace_vars(idef["instruction"], char_name, user_name))
                 state_parts.append(f"{label}: {', '.join(cur_labels[:12]) if cur_labels else 'Boş'}")
-                # Evaluate collection / journal meter-level rules (e.g. envanter.rules: has>= iphone -> instruction)
+                if cur_labels:
+                    compact_state.append(f"{label}=[{', '.join(cur_labels[:4])}]")
                 for mrule in (m.get("rules") or []):
                     if not isinstance(mrule, dict):
                         continue
@@ -1697,9 +1853,13 @@ class LMStudioBridge:
                     )
                     if r_ok:
                         (mandatory_rules if mrule.get("override") else active_rules).append(r_inst)
-                if auto_update and m.get("detect_hint"):
-                    dh = self._replace_vars(str(m["detect_hint"]).strip(), char_name, user_name)
-                    meter_update_hints.append(f"{mid}(add/rem): {dh[:95]}")
+                if auto_update:
+                    if m.get("detect_hint"):
+                        dh = self._replace_vars(str(m["detect_hint"]).strip(), char_name, user_name)
+                        meter_update_hints.append(f"{mid}(add_item/remove_item): {dh[:95]}")
+                    if items_def:
+                        cat_s = ", ".join(f"{it.get('label') or iid}[{iid}]" for iid, it in list(items_def.items())[:14])
+                        catalog_items_hint.append(f"{mid}: {cat_s}")
             elif mtype == "dice":
                 sides = m.get("sides") or 20
                 val = st.get("value", 0)
@@ -1714,25 +1874,17 @@ class LMStudioBridge:
                 lv = _match_level(m.get("levels") or [], val)
                 lv_lbl = f" ({lv.get('label')})" if lv and lv.get("label") else ""
                 state_parts.append(f"{label}: {val}/{mx}{lv_lbl}")
+                compact_state.append(f"{label}={val}/{mx}{lv_lbl}")
                 if lv and lv.get("instruction"):
                     inst = self._replace_vars(lv["instruction"], char_name, user_name)
                     (mandatory_rules if lv.get("override") else active_rules).append(inst)
                 ai_cfg = m.get("ai") if isinstance(m.get("ai"), dict) else {}
                 if auto_update and ai_cfg.get("enabled", True) and ai_cfg.get("rows"):
-                    row_parts = []
-                    for r in ai_cfg["rows"][:8]:
-                        if not isinstance(r, dict):
-                            continue
-                        imp = r.get("impact", 0)
-                        eff = r.get("effect") or "change"
-                        imp_s = f"={imp}" if eff == "set" else (f"+{imp}" if float(imp) > 0 else f"{imp}")
-                        cond_s = self._replace_vars(str(r.get("condition") or r.get("id") or "").strip(), char_name, user_name)
-                        cond_s = re.sub(r"^" + re.escape(user_name) + r"\s+", "", cond_s, flags=re.I).rstrip(".")
-                        row_parts.append(f"{cond_s[:42]}({imp_s})")
+                    row_parts = [self._format_ai_row_hint(r, char_name, user_name) for r in ai_cfg["rows"][:8] if isinstance(r, dict)]
+                    row_parts = [rp for rp in row_parts if rp]
                     if row_parts:
                         meter_update_hints.append(f"{mid}: " + ", ".join(row_parts))
 
-        # Evaluate combined_rules (supports match: all|any and ALL SpicyChat condition operators)
         comb = norm_rb.get("combined_rules")
         if isinstance(comb, str) and comb.strip():
             mandatory_rules.append(self._replace_vars(comb.strip(), char_name, user_name))
@@ -1754,7 +1906,6 @@ class LMStudioBridge:
                     if inst:
                         mandatory_rules.append(inst)
 
-        # Deduplicate active & mandatory rules concisely
         def _dedup(seq):
             out, seen = [], set()
             for s in seq:
@@ -1766,58 +1917,202 @@ class LMStudioBridge:
 
         dedup_mandatory = _dedup(mandatory_rules)
         dedup_active = [r for r in _dedup(active_rules) if r.lower() not in {m.lower() for m in dedup_mandatory}]
+        return {
+            "name": norm_rb.get("name") or "Rulebook",
+            "state_parts": state_parts,
+            "compact_state": compact_state,
+            "mandatory_rules": dedup_mandatory,
+            "active_rules": dedup_active,
+            "updatable_ids": updatable_ids,
+            "meter_update_hints": meter_update_hints,
+            "select_options_hint": select_options_hint,
+            "catalog_items_hint": catalog_items_hint,
+        }
+
+    def _format_rulebook_prompt(self, norm_rb: dict, snapshot: dict, char_name: str, user_name: str, auto_update: bool) -> str:
+        info = self._collect_rulebook_state(norm_rb, snapshot, char_name, user_name, auto_update)
+        if not info:
+            return ""
+        state_parts = info["state_parts"]
+        dedup_mandatory = info["mandatory_rules"]
+        dedup_active = info["active_rules"]
+        select_options_hint = info["select_options_hint"]
+        catalog_items_hint = info["catalog_items_hint"]
+        meter_update_hints = info["meter_update_hints"]
+        updatable_ids = info["updatable_ids"]
 
         lines = [
-            f"### ARKA PLAN DURUMU ({norm_rb.get('name') or 'Rulebook'}) — YALNIZCA İÇ REFERANS",
-            "Güncel Durum: " + " | ".join(state_parts) if state_parts else "",
+            f"### AKTİF RULEBOOK OYUN SİSTEMİ ({info['name']}) — HİKAYEYİ YÖNETEN CANLI KURALLAR",
+            "Güncel Canlı Durum: " + " | ".join(state_parts) if state_parts else "",
         ]
         if dedup_mandatory:
-            lines.append("ZORUNLU AKTİF KURALLAR (MUTLAKA UYGULA): " + " | ".join(dedup_mandatory[:6]))
+            lines.append("ZORUNLU AKTİF KURALLAR (HİKAYEYE MUTLAKA YANSIT — İHLAL YASAK): " + " | ".join(dedup_mandatory[:8]))
         if dedup_active:
-            lines.append("Aktif Durum Kuralları: " + " | ".join(dedup_active[:10]))
+            lines.append("Aktif Durum Kuralları (Sahneyi ve karakter tepkilerini bunlara göre şekillendir): " + " | ".join(dedup_active[:12]))
         if select_options_hint:
-            lines.append("Seçilebilir Konum/Durum ID'leri: " + " ; ".join(select_options_hint[:3]))
+            lines.append("Seçilebilir Konum/Durum Seçenekleri: " + " ; ".join(select_options_hint[:4]))
+        if catalog_items_hint:
+            lines.append("Katalog Eşya/Kayıt ID'leri: " + " ; ".join(catalog_items_hint[:3]))
         lines.append(
-            "UYARI: Yukarıdaki sayaç ve durum kuralları yalnızca arka plan bilgisidir; hikayeyi bu gerçeklere göre tutarlı oyna. "
-            "Yanıtının içine veya sonuna ASLA durum özeti, sayaç listesi veya kural metni kopyalama (zorunlu kural özellikle belirtmedikçe)."
+            "UYGULAMA KURALI: Yukarıdaki tüm canlı sayaç değerleri, zaman, konum ve aktif kurallar hikayenin KESİN GERÇEĞİDİR; "
+            "karakter tepkilerini, imkanlarını (para, enerji, sarhoşluk, sakatlık, ilişki seviyesi, saat, mekan) ve olay akışını bunlara %100 uygun oyna. "
+            "Ancak yanıt metninin içine ASLA ham durum tablosu, sayaç listesi veya kural metni kopyalama (zorunlu bir kural özellikle ekrana yazmanı istemedikçe)."
         )
         if auto_update and updatable_ids:
             if meter_update_hints:
-                lines.append("Sayaç Güncelleme Kuralları:\n" + "\n".join("- " + h for h in meter_update_hints[:16]))
+                lines.append("Sayaç Denetim & Güncelleme Kuralları (Her tur sonunda kontrol et):\n" + "\n".join("- " + h for h in meter_update_hints[:22]))
             lines.append(
-                "SAYAÇ GÜNCELLEME ETİKETİ: Bu turda zaman atladıysa veya yukarıdaki kurallardan biri gerçekleştiyse yanıtın EN SONUNA "
-                "<rulebook_update>{\"clock_add_minutes\": 5, \"meters\": {\"para\": {\"delta\": -500}, \"sigara\": {\"delta\": -1}, \"m1\": {\"selected\": \"item-id\"}, \"partner_bilgisi\": {\"text\": \"...\"}, \"envanter\": {\"add_item\": \"id\", \"label\": \"Eşya\"}}}</rulebook_update> "
-                f"biçiminde SADECE değişen alanları ekle (id'ler: {', '.join(updatable_ids[:18])}). Hiçbir şey değişmediyse etiket ekleme."
+                "SAYAÇ GÜNCELLEME ETİKETİ (ZORUNLU DENETİM): Bu turda (kullanıcı mesajı + senin yanıtın birlikte) zaman atladıysa, mekan/kıyafet/partner değiştiyse veya yukarıdaki kurallardan herhangi biri gerçekleştiyse yanıtın EN SONUNA geçerli JSON biçiminde SADECE değişen alanları ekle:\n"
+                "<rulebook_update>{\"clock_add_minutes\": 5, \"meters\": {\"para\": {\"delta\": -500}, \"sigara\": {\"delta\": -1}, \"lokasyon\": {\"selected\": \"Ev\"}, \"partner_bilgisi\": {\"text\": \"...\"}, \"envanter\": {\"add_item\": \"item-id\"}}}</rulebook_update>\n"
+                f"- Geçerli ID'ler: {', '.join(updatable_ids[:22])}. JSON sayılarında '+' işareti koyma (`5` yaz, `+5` yazma!). Hiçbir şey değişmediyse etiket ekleme."
             )
         return "\n".join(l for l in lines if l)
 
+    def _build_rulebook_depth0_block(self, norm_rb: dict, snapshot: dict, char_name: str, user_name: str, auto_update: bool, is_tr: bool = True) -> str:
+        """Compact, high-priority Depth-0 reinforcement so 9B-35B models ALWAYS apply Rulebook rules & emit updates."""
+        info = self._collect_rulebook_state(norm_rb, snapshot, char_name, user_name, auto_update)
+        if not info:
+            return ""
+        lines = []
+        if is_tr:
+            if info["compact_state"]:
+                lines.append(f"- AKTİF RULEBOOK CANLI DURUM ({info['name']}): " + " | ".join(info["compact_state"][:10]))
+            if info["mandatory_rules"]:
+                lines.append("- ZORUNLU RULEBOOK KURALLARI (HİKAYEYE MUTLAKA YANSIT): " + " | ".join(info["mandatory_rules"][:5]))
+            if info["active_rules"]:
+                lines.append("- AKTİF RULEBOOK ETKİLERİ (TAVIR/SAHNE TUTARLILIĞI): " + " | ".join(info["active_rules"][:5]))
+            if auto_update and info["updatable_ids"]:
+                ids_s = ", ".join(info["updatable_ids"][:18])
+                lines.append(
+                    f"- RULEBOOK DENETİMİ: Bu turda para/sayaç/konum/envanter/saat/ilişki değiştiyse yanıtın EN SONUNA "
+                    f"`<rulebook_update>{{\"clock_add_minutes\": ..., \"meters\": {{...}}}}</rulebook_update>` (geçerli JSON, `+` olmadan, id'ler: {ids_s}) ekle; ham kural/sayaç listesi yazma."
+                )
+        else:
+            if info["compact_state"]:
+                lines.append(f"- ACTIVE RULEBOOK LIVE STATE ({info['name']}): " + " | ".join(info["compact_state"][:10]))
+            if info["mandatory_rules"]:
+                lines.append("- MANDATORY RULEBOOK RULES (MUST APPLY TO STORY): " + " | ".join(info["mandatory_rules"][:5]))
+            if info["active_rules"]:
+                lines.append("- ACTIVE RULEBOOK EFFECTS: " + " | ".join(info["active_rules"][:5]))
+            if auto_update and info["updatable_ids"]:
+                ids_s = ", ".join(info["updatable_ids"][:18])
+                lines.append(
+                    f"- RULEBOOK AUDIT: If time, location, money, inventory, or any meter changed this turn, append valid JSON "
+                    f"`<rulebook_update>{{\"clock_add_minutes\": ..., \"meters\": {{...}}}}</rulebook_update>` (no '+' before numbers; ids: {ids_s}) at the very end."
+                )
+        return "\n".join(lines)
+
+    def _preview_rulebook_snapshot_for_prompt(self, norm_rb: dict, snapshot: dict, user_message: str) -> dict:
+        """Non-destructively preview user-initiated time skips / location moves (e.g. ***Sabah olur...***) so prompt rules fire on THIS turn."""
+        if not isinstance(norm_rb, dict) or not isinstance(snapshot, dict) or not user_message:
+            return snapshot
+        prev = copy.deepcopy(snapshot)
+        meters = norm_rb.get("meters") or []
+        clock_meter = next((m for m in meters if isinstance(m, dict) and m.get("type") == "clock"), None)
+        if clock_meter and clock_meter.get("detect_skips", True):
+            start_str = str(clock_meter.get("start") or "2026-01-01T09:00")
+            clk = dict(prev.get("clock") or {"at": start_str, "day": 1})
+            old_dt = _parse_clock_dt(clk.get("at") or start_str)
+            sk_mins, sk_set = self._detect_turkish_clock_skip(user_message, old_dt)
+            new_dt = None
+            if isinstance(sk_set, str) and re.match(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}", sk_set):
+                new_dt = _parse_clock_dt(sk_set)
+            elif isinstance(sk_mins, (int, float)) and sk_mins != 0:
+                new_dt = old_dt + datetime.timedelta(minutes=int(sk_mins))
+            if new_dt is not None and new_dt != old_dt:
+                day_diff = (new_dt.date() - old_dt.date()).days
+                new_day = max(1, int(clk.get("day") or 1) + day_diff)
+                new_at = new_dt.strftime("%Y-%m-%dT%H:%M")
+                prev["clock"] = {"at": new_at, "day": new_day, "label": new_at.replace("T", " · ")}
+        # Preview user-initiated select location transition (e.g. ***... salona gider.***)
+        u_narr = self._tr_lower(self._strip_quoted_dialogue(user_message))
+        if u_narr:
+            move_re = r"(?:gitti|gider|geldi|gelir|vardı|varır|geçti|geçer|döndü|döner|uçtu|uçar|ulaştı|ulaşır|girdi|girer|indi|iner|çıktı|çıkar)"
+            if re.search(move_re, u_narr):
+                for m in meters:
+                    if not isinstance(m, dict) or m.get("type") != "select" or not m.get("items"):
+                        continue
+                    mid = m.get("id")
+                    cur_sel = (prev.get("meters", {}).get(mid) or {}).get("selected")
+                    matched = self._match_select_location_in_text(m, u_narr, cur_sel)
+                    if matched:
+                        prev.setdefault("meters", {})[mid] = {**(prev.get("meters", {}).get(mid) or {}), "selected": matched, "value": 1}
+        return prev
+
+    def _match_select_location_in_text(self, mdef: dict, narr_lower: str, cur_sel: str = None):
+        """Match a select meter item (handling Turkish vowel/consonant softening suffixes like mutfak->mutfağa, salon->salona)."""
+        if not narr_lower or not isinstance(mdef, dict):
+            return None
+        for it in (mdef.get("items") or []):
+            if not isinstance(it, dict) or not it.get("id") or it.get("id") == cur_sel:
+                continue
+            raw_lbl = str(it.get("label") or "")
+            candidates = [self._tr_lower(p.strip()) for p in re.split(r"[/|(),-]+", raw_lbl) if len(p.strip()) >= 4]
+            for cand in candidates:
+                if cand in narr_lower:
+                    return it["id"]
+                # Handle Turkish final softening: k->ğ, p->b, ç->c, t->d (e.g. mutfak->mutfağa, kulüp->kulübe, otel/ev/salon)
+                if len(cand) >= 4 and cand[-1] in ("k", "p", "ç", "t"):
+                    soft = cand[:-1] + {"k": "ğ", "p": "b", "ç": "c", "t": "d"}[cand[-1]]
+                    if soft in narr_lower:
+                        return it["id"]
+        return None
+
     def _detect_turkish_clock_skip(self, text: str, cur_dt: datetime.datetime):
-        """Detect explicit Turkish time skips (when clock.detect_skips is enabled and LLM omitted clock update)."""
-        t = self._tr_lower(text or "")
-        if not t:
+        """Detect explicit Turkish time skips from ***story beats*** & non-dialogue narration (never false-triggering on quoted speech)."""
+        if not text:
             return None, None
-        # Exact "ertesi sabah" / "yarın sabah" -> next day 09:00
-        if re.search(r"\b(ertesi\s+sabah|yarın\s+sabah|sabaha\s+uyandı|sabah\s+olduğunda)\b", t):
-            nxt = (cur_dt + datetime.timedelta(days=1)).replace(hour=9, minute=0)
-            return None, nxt.strftime("%Y-%m-%dT%H:%M")
-        if re.search(r"\b(ertesi\s+akşam|yarın\s+akşam)\b", t):
-            nxt = (cur_dt + datetime.timedelta(days=1)).replace(hour=19, minute=30)
-            return None, nxt.strftime("%Y-%m-%dT%H:%M")
-        if re.search(r"\b(ertesi\s+gün|bir\s+gün\s+sonra)\b", t):
-            return 1440, None
-        m_days = re.search(r"\b(\d{1,2})\s+gün\s+sonra\b", t)
-        if m_days:
-            return min(30, max(1, int(m_days.group(1)))) * 1440, None
-        m_hrs = re.search(r"\b(\d{1,2})\s+saat\s+sonra\b", t)
-        if m_hrs:
-            return min(24, max(1, int(m_hrs.group(1)))) * 60, None
-        if re.search(r"\b(birkaç\s+saat\s+sonra|saatler\s+sonra)\b", t):
-            return 180, None
-        if re.search(r"\b(yarım\s+saat\s+sonra)\b", t):
-            return 30, None
-        m_mins = re.search(r"\b(\d{1,3})\s+dakika\s+sonra\b", t)
-        if m_mins:
-            return min(360, max(1, int(m_mins.group(1)))), None
+        # Check ***...*** narrator story-flow beats first, then narration with quoted dialogue stripped
+        beats = re.findall(r"\*\*\*(.+?)\*\*\*", str(text), flags=re.S)
+        narr_only = self._strip_quoted_dialogue(str(text))
+        targets = ([self._tr_lower(" ".join(beats))] if beats else []) + [self._tr_lower(narr_only)]
+
+        def _jump_to_hour(hour: int, minute: int, force_next_day: bool = False):
+            cand = cur_dt.replace(hour=hour, minute=minute)
+            if force_next_day or cand <= cur_dt:
+                cand = (cur_dt + datetime.timedelta(days=1)).replace(hour=hour, minute=minute)
+            return None, cand.strftime("%Y-%m-%dT%H:%M")
+
+        for idx_t, t in enumerate(targets):
+            if not t:
+                continue
+            is_beat = bool(beats and idx_t == 0)
+            # Explicit clock time inside ***...*** story beat (e.g. "***Saat 14:30 olur...***")
+            if is_beat:
+                m_hm = re.search(r"\bsaat\s+(\d{1,2})[:.](\d{2})\b", t)
+                if m_hm:
+                    hh, mm = int(m_hm.group(1)), int(m_hm.group(2))
+                    if 0 <= hh <= 23 and 0 <= mm <= 59:
+                        return _jump_to_hour(hh, mm, force_next_day=False)
+            if re.search(r"\b(ertesi\s+sabah|yarın\s+sabah|ertesi\s+gün\s+sabah)\b", t):
+                return _jump_to_hour(9, 0, force_next_day=True)
+            if re.search(r"\b(sabah\s+olur|sabah\s+oldu|sabah\s+olduğunda|sabaha\s+uyandı|sabah\s+uyanır|güneş\s+doğar|gün\s+ağarır)\b", t):
+                return _jump_to_hour(9, 0, force_next_day=(cur_dt.hour >= 6))
+            if re.search(r"\b(ertesi\s+akşam|yarın\s+akşam|ertesi\s+gün\s+akşam)\b", t):
+                return _jump_to_hour(19, 30, force_next_day=True)
+            if re.search(r"\b(öğle\s+olur|öğlen\s+olur|öğle\s+oldu|öğlen\s+oldu|öğle\s+vakti\s+ol)\b", t):
+                return _jump_to_hour(13, 0, force_next_day=(cur_dt.hour >= 13))
+            if re.search(r"\b(akşam\s+olur|akşam\s+oldu|hava\s+kararır|hava\s+karardı)\b", t):
+                return _jump_to_hour(19, 30, force_next_day=(cur_dt.hour >= 19))
+            if re.search(r"\b(gece\s+yarısı\s+olur|gece\s+yarısı\s+oldu)\b", t):
+                return _jump_to_hour(0, 0, force_next_day=True)
+            if re.search(r"\b(gece\s+olur|gece\s+oldu)\b", t):
+                return _jump_to_hour(23, 0, force_next_day=(cur_dt.hour >= 23))
+            if re.search(r"\b(ertesi\s+gün|bir\s+gün\s+sonra)\b", t):
+                return 1440, None
+            m_days = re.search(r"\b(\d{1,2})\s+gün\s+sonra\b", t)
+            if m_days:
+                return min(30, max(1, int(m_days.group(1)))) * 1440, None
+            m_hrs = re.search(r"\b(\d{1,2})\s+saat\s+sonra\b", t)
+            if m_hrs:
+                return min(24, max(1, int(m_hrs.group(1)))) * 60, None
+            if re.search(r"\b(birkaç\s+saat\s+sonra|saatler\s+sonra)\b", t):
+                return 180, None
+            if re.search(r"\b(yarım\s+saat\s+sonra)\b", t):
+                return 30, None
+            m_mins = re.search(r"\b(\d{1,3})\s+dakika\s+sonra\b", t)
+            if m_mins:
+                return min(360, max(1, int(m_mins.group(1)))), None
         return None, None
 
     def _apply_trigger_effect(self, new_snap: dict, target_mid: str, mdef: dict, eff: dict):
@@ -1904,6 +2199,110 @@ class LMStudioBridge:
                 cur["delta"] = _fmt_num(float(cur.get("delta") or 0) + float(diff))
         new_snap["meters"][target_mid] = cur
 
+    def _audit_rulebook_with_utility_llm(
+        self,
+        norm_rb: dict,
+        prev_snapshot: dict,
+        user_message: str,
+        bot_reply: str,
+        char_name: str,
+        user_name: str,
+    ) -> dict:
+        """Fast cloud-only safety-net auditor when the primary LLM omitted <rulebook_update> (0ms no-op on Colab & Horde)."""
+        if not isinstance(norm_rb, dict):
+            return {}
+        info = self._collect_rulebook_state(norm_rb, prev_snapshot, char_name, user_name, auto_update=True)
+        if not info or (not info.get("meter_update_hints") and not info.get("select_options_hint")):
+            return {}
+        sys_p = (
+            "Sen bir RPG Rulebook denetçisisin. SADECE bu turda (kullanıcı mesajı + yanıt) gerçekten gerçekleşen olaylara göre "
+            "değişen sayaç/konum/zaman/envanter/metin güncellemelerini TEK SATIR geçerli JSON olarak döndür.\n"
+            "Biçim: {\"clock_add_minutes\": 0, \"meters\": {\"id\": {\"delta\": -500}, \"lokasyon\": {\"selected\": \"...\"}, \"envanter\": {\"add_item\": \"id\"}}}\n"
+            "Kurallar: JSON sayılarında '+' kullanma; gerçekleşmeyen olaylar için tahmin yürütme; hiçbir şey değişmediyse {} döndür. Sadece JSON yaz."
+        )
+        hints_txt = "\n".join(info["meter_update_hints"][:18])
+        sel_txt = "\n".join(info["select_options_hint"][:3])
+        cat_txt = "\n".join(info["catalog_items_hint"][:2])
+        usr_p = (
+            f"Güncel Durum: {' | '.join(info['compact_state'][:10])}\n"
+            + (f"Kurallar:\n{hints_txt}\n" if hints_txt else "")
+            + (f"Seçenekler:\n{sel_txt}\n" if sel_txt else "")
+            + (f"Katalog:\n{cat_txt}\n" if cat_txt else "")
+            + f"\n--- BU TUR ---\n{user_name}: {(user_message or '')[:600]}\n{char_name}: {(bot_reply or '')[:1200]}\n\nSadece JSON:"
+        )
+        ok, raw = self._complete_utility_llm(sys_p, usr_p, max_tokens=180, temperature=0.05, allow_horde=False, allow_colab=False)
+        if not ok or not raw:
+            return {}
+        san = self._sanitize_rb_json_str(raw)
+        b0 = san.find("{")
+        b1 = san.rfind("}")
+        if b0 >= 0 and b1 > b0:
+            try:
+                parsed = json.loads(san[b0 : b1 + 1])
+                if isinstance(parsed, dict):
+                    return parsed
+            except Exception:
+                pass
+        return {}
+
+    def _resolve_rulebook_meter_id(self, raw_key: str, raw_meters_by_id: dict, norm_lookup: dict, clock_mid: str = "") -> str:
+        if not raw_key:
+            return ""
+        ks = str(raw_key).strip()
+        if ks in raw_meters_by_id:
+            return ks
+        k_low = self._tr_lower(ks)
+        if k_low in norm_lookup:
+            return norm_lookup[k_low]
+        k_slug = re.sub(r"[\s_]+", "-", k_low)
+        if k_slug in norm_lookup:
+            return norm_lookup[k_slug]
+        k_under = re.sub(r"[\s-]+", "_", k_low)
+        if k_under in norm_lookup:
+            return norm_lookup[k_under]
+        if clock_mid and k_low in ("clock", "saat", "time", "tarih", "tarih-saat", "tarih_saat", "tarih ve saat"):
+            return clock_mid
+        return ""
+
+    def _resolve_catalog_item(self, mdef: dict, raw_item: str):
+        """Match a collection/journal item against predefined catalog items by exact id or fuzzy Turkish label."""
+        s = str(raw_item or "").strip()
+        if not s:
+            return "", ""
+        all_its = [it for it in (mdef.get("items") or []) if isinstance(it, dict) and it.get("id")]
+        exact = next((it for it in all_its if str(it.get("id")) == s), None)
+        if exact:
+            return str(exact["id"]), str(exact.get("label") or "")
+        s_low = self._tr_lower(s)
+        by_lbl = next(
+            (
+                it for it in all_its
+                if s_low == self._tr_lower(it.get("label") or "")
+                or s_low == self._tr_lower(it.get("id") or "")
+                or (len(s_low) >= 4 and (s_low in self._tr_lower(it.get("label") or "") or self._tr_lower(it.get("label") or "") in s_low))
+            ),
+            None,
+        )
+        if by_lbl:
+            return str(by_lbl["id"]), str(by_lbl.get("label") or "")
+        return s, ""
+
+    def _eval_ai_row_impact(self, row: dict):
+        if not isinstance(row, dict):
+            return "change", 0.0
+        eff = str(row.get("effect") or "change").lower()
+        if eff == "set":
+            v = self._coerce_rb_number(row.get("impact", 0))
+            return "set", (v if v is not None else 0.0)
+        if eff == "rand":
+            lo = self._coerce_rb_number(row.get("impact_min"))
+            hi = self._coerce_rb_number(row.get("impact_max"))
+            if lo is not None and hi is not None:
+                a, b = int(round(min(lo, hi))), int(round(max(lo, hi)))
+                return "change", float(random.randint(a, b))
+        v = self._coerce_rb_number(row.get("impact", 0))
+        return "change", (v if v is not None else 0.0)
+
     def _extract_and_apply_rulebook_update(
         self,
         text: str,
@@ -1912,6 +2311,8 @@ class LMStudioBridge:
         char_name: str = "",
         user_name: str = "",
         user_message: str = "",
+        auto_update: bool = True,
+        allow_utility_audit: bool = True,
     ):
         if not isinstance(norm_rb, dict):
             return text, None
@@ -1924,6 +2325,34 @@ class LMStudioBridge:
         new_snap.setdefault("rulebook_id", norm_rb.get("id") or "")
         new_snap.setdefault("version", int(norm_rb.get("version") or 1))
         new_snap.setdefault("meters", {})
+
+        clean_text, upd, had_tag = self._parse_rulebook_update_json(text or "")
+
+        # Defensive cleanup: strip any parroted verbatim Rulebook level instruction lines from small models
+        known_insts = set()
+        for m in (norm_rb.get("meters") or []):
+            if not isinstance(m, dict):
+                continue
+            for lv_key in ("levels", "tod_levels", "day_levels", "items"):
+                for lv in (m.get(lv_key) or []):
+                    if isinstance(lv, dict) and lv.get("instruction"):
+                        inst_s = self._replace_vars(str(lv["instruction"]), char_name or "", user_name or "").strip().lower()
+                        if len(inst_s) >= 22:
+                            known_insts.add(inst_s)
+        if known_insts and clean_text:
+            kept_lines = []
+            for ln in clean_text.splitlines():
+                ln_norm = re.sub(r"^[*\-\s_]+|[*\-\s_]+$", "", ln).strip().lower()
+                if ln_norm and any((ln_norm in ki or ki in ln_norm) for ki in known_insts if len(ln_norm) >= 22):
+                    continue
+                kept_lines.append(ln)
+            candidate_clean = "\n".join(kept_lines).strip()
+            if candidate_clean:
+                clean_text = candidate_clean
+
+        if not auto_update:
+            return clean_text, old_snap
+
         turn_index = int(old_snap.get("_turn_index") or 0) + 1
         new_snap["_turn_index"] = turn_index
 
@@ -1938,55 +2367,58 @@ class LMStudioBridge:
                         if isinstance(it, dict):
                             it.pop("delta", None)
 
-        pattern = re.compile(r"<rulebook_update>\s*(.*?)\s*</rulebook_update>", re.S | re.I)
-        matches = list(pattern.finditer(text or ""))
-        clean_text = pattern.sub("", text or "")
-        clean_text = re.sub(r"<rulebook_update\b.*$", "", clean_text, flags=re.S | re.I).strip()
+        upd_source = "inline" if upd else "oto"
+        if not upd and not had_tag and allow_utility_audit:
+            aud_upd = self._audit_rulebook_with_utility_llm(
+                norm_rb=norm_rb,
+                prev_snapshot=old_snap,
+                user_message=user_message,
+                bot_reply=clean_text,
+                char_name=char_name,
+                user_name=user_name,
+            )
+            if isinstance(aud_upd, dict) and aud_upd:
+                upd = aud_upd
+                upd_source = "auditor"
 
-        # Defensive cleanup: strip any parroted verbatim Rulebook level instruction lines from small models
-        known_insts = set()
+        raw_meters_by_id = {}
+        norm_lookup = {}
+        clock_meter = None
         for m in (norm_rb.get("meters") or []):
-            if not isinstance(m, dict):
+            if not isinstance(m, dict) or not m.get("id"):
                 continue
-            for lv_key in ("levels", "tod_levels", "day_levels", "items"):
-                for lv in (m.get(lv_key) or []):
-                    if isinstance(lv, dict) and lv.get("instruction"):
-                        inst_s = self._replace_vars(str(lv["instruction"]), char_name or "", user_name or "").strip().lower()
-                        if len(inst_s) >= 18:
-                            known_insts.add(inst_s)
-        if known_insts and clean_text:
-            kept_lines = []
-            for ln in clean_text.splitlines():
-                ln_norm = re.sub(r"^[*\-\s_]+|[*\-\s_]+$", "", ln).strip().lower()
-                if ln_norm and any((ln_norm in ki or ki in ln_norm) for ki in known_insts if len(ln_norm) >= 18):
-                    continue
-                kept_lines.append(ln)
-            candidate_clean = "\n".join(kept_lines).strip()
-            if candidate_clean:
-                clean_text = candidate_clean
+            mid = m["id"]
+            raw_meters_by_id[mid] = m
+            if m.get("type") == "clock" and clock_meter is None:
+                clock_meter = m
+            for alias in (mid, self._replace_vars(str(m.get("label") or ""), char_name or "", user_name or "")):
+                al = self._tr_lower(str(alias or "").strip())
+                if al:
+                    norm_lookup.setdefault(al, mid)
+                    norm_lookup.setdefault(re.sub(r"[\s_]+", "-", al), mid)
+                    norm_lookup.setdefault(re.sub(r"[\s-]+", "_", al), mid)
 
-        upd = {}
-        if matches:
-            raw_json = matches[-1].group(1).strip()
-            raw_json = re.sub(r"^```(?:json)?\s*", "", raw_json, flags=re.I)
-            raw_json = re.sub(r"\s*```$", "", raw_json).strip()
-            try:
-                parsed = json.loads(raw_json)
-                if isinstance(parsed, dict):
-                    upd = parsed
-            except Exception:
-                upd = {}
+        clock_mid = clock_meter["id"] if clock_meter else ""
 
-        raw_meters_by_id = {
-            m["id"]: m for m in (norm_rb.get("meters") or [])
-            if isinstance(m, dict) and m.get("id")
-        }
+        # Normalize upd["meters"] keys via fuzzy resolver AND rescue clock updates placed inside meters
+        resolved_m_updates = {}
+        clock_meter_patch = None
+        raw_m_updates = upd.get("meters") if isinstance(upd.get("meters"), dict) else {}
+        for raw_k, patch in raw_m_updates.items():
+            mid = self._resolve_rulebook_meter_id(raw_k, raw_meters_by_id, norm_lookup, clock_mid=clock_mid)
+            if not mid:
+                continue
+            if mid == clock_mid and clock_meter:
+                clock_meter_patch = patch
+                continue
+            resolved_m_updates[mid] = patch
+
         turn_text = f"{user_message or ''}\n{clean_text or ''}"
-        turn_lower = self._tr_lower(turn_text)
+        narr_only_text = self._strip_quoted_dialogue(turn_text)
+        turn_lower = self._tr_lower(narr_only_text)
         explicitly_updated = set()
 
-        # 1. Advance or set clock (explicit LLM update -> Turkish skip detection -> step_minutes / step_every_messages)
-        clock_meter = next((m for m in (norm_rb.get("meters") or []) if isinstance(m, dict) and m.get("type") == "clock"), None)
+        # 1. Advance or set clock (explicit top-level OR inside meters -> Turkish skip detection -> step_minutes)
         old_dt = None
         new_dt = None
         if clock_meter:
@@ -1994,15 +2426,42 @@ class LMStudioBridge:
             start_dt = _parse_clock_dt(start_str)
             clk = dict(new_snap.get("clock") or {"at": start_str, "day": 1})
             old_dt = _parse_clock_dt(clk.get("at") or start_str)
-            add_mins = upd.get("clock_add_minutes")
+            add_mins = self._coerce_rb_number(upd.get("clock_add_minutes"))
             set_clock = upd.get("clock_set")
-            if add_mins is None and not set_clock and clock_meter.get("detect_skips", True):
+            if add_mins is None and not set_clock and clock_meter_patch is not None:
+                if isinstance(clock_meter_patch, dict):
+                    add_mins = (
+                        self._coerce_rb_number(clock_meter_patch.get("delta"))
+                        or self._coerce_rb_number(clock_meter_patch.get("add_minutes"))
+                        or self._coerce_rb_number(clock_meter_patch.get("clock_add_minutes"))
+                        or self._coerce_rb_number(clock_meter_patch.get("minutes"))
+                    )
+                    set_clock = clock_meter_patch.get("at") or clock_meter_patch.get("set") or clock_meter_patch.get("clock_set") or clock_meter_patch.get("value")
+                elif isinstance(clock_meter_patch, (int, float)):
+                    add_mins = float(clock_meter_patch)
+                elif isinstance(clock_meter_patch, str):
+                    c_num = self._coerce_rb_number(clock_meter_patch)
+                    if c_num is not None:
+                        add_mins = c_num
+                    else:
+                        set_clock = clock_meter_patch.strip()
+            # Support bare "HH:MM" in set_clock by advancing to that time on same or next day
+            if isinstance(set_clock, str) and re.match(r"^\s*\d{1,2}[:.]\d{2}\s*$", set_clock):
+                hm_p = re.split(r"[:.]", set_clock.strip())
+                hh, mm = int(hm_p[0]), int(hm_p[1])
+                if 0 <= hh <= 23 and 0 <= mm <= 59:
+                    cand_dt = old_dt.replace(hour=hh, minute=mm)
+                    if cand_dt <= old_dt:
+                        cand_dt = (old_dt + datetime.timedelta(days=1)).replace(hour=hh, minute=mm)
+                    set_clock = cand_dt.strftime("%Y-%m-%dT%H:%M")
+
+            if (add_mins is None or add_mins == 0) and not set_clock and clock_meter.get("detect_skips", True):
                 sk_mins, sk_set = self._detect_turkish_clock_skip(turn_text, old_dt)
                 if sk_set:
                     set_clock = sk_set
                 elif sk_mins:
                     add_mins = sk_mins
-            if add_mins is None and not set_clock:
+            if (add_mins is None or add_mins == 0) and not set_clock:
                 step_m = int(clock_meter.get("step_minutes") or 0)
                 step_every = int(clock_meter.get("step_every_messages") or 0)
                 if step_m > 0 and (step_every <= 1 or turn_index % step_every == 0):
@@ -2010,8 +2469,8 @@ class LMStudioBridge:
             new_dt = old_dt
             if isinstance(set_clock, str) and re.match(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}", set_clock):
                 new_dt = _parse_clock_dt(set_clock)
-            elif isinstance(add_mins, (int, float)) and add_mins != 0:
-                new_dt = old_dt + datetime.timedelta(minutes=int(add_mins))
+            elif add_mins is not None and add_mins != 0:
+                new_dt = old_dt + datetime.timedelta(minutes=int(round(add_mins)))
             day_diff = (new_dt.date() - old_dt.date()).days
             new_day = max(1, int(clk.get("day") or 1) + day_diff)
             new_at = new_dt.strftime("%Y-%m-%dT%H:%M")
@@ -2022,142 +2481,219 @@ class LMStudioBridge:
                 "day": new_day,
                 "label": new_at.replace("T", " · "),
             }
-            cm_id = clock_meter["id"]
             cm_entry = {"value": elapsed_mins}
             if delta_mins != 0:
                 cm_entry["delta"] = delta_mins
-            new_snap["meters"][cm_id] = cm_entry
+            new_snap["meters"][clock_mid] = cm_entry
 
-        # 2. Apply explicit LLM meter updates (respecting ai.per_turn_min/max, decimals, min/max, HUD diff flags)
-        m_updates = upd.get("meters")
-        if isinstance(m_updates, dict):
-            for mid, patch in m_updates.items():
-                mdef = raw_meters_by_id.get(mid)
-                if not mdef:
-                    continue
-                mtype = mdef.get("type") or "bar"
-                if mtype == "clock":
-                    continue
-                explicitly_updated.add(mid)
-                cur = dict(new_snap["meters"].get(mid) or {"value": mdef.get("default", mdef.get("min", 0))})
-                ai_cfg = mdef.get("ai") if isinstance(mdef.get("ai"), dict) else {}
-                pt_min = ai_cfg.get("per_turn_min")
-                pt_max = ai_cfg.get("per_turn_max")
+        # 2. Apply explicit LLM meter updates (fuzzy ID/label, numeric strings, row_id/rand, per_turn_min/max, catalog items)
+        for mid, patch in resolved_m_updates.items():
+            mdef = raw_meters_by_id.get(mid)
+            if not mdef:
+                continue
+            mtype = mdef.get("type") or "bar"
+            if mtype == "clock":
+                continue
+            explicitly_updated.add(mid)
+            cur = dict(new_snap["meters"].get(mid) or {"value": mdef.get("default", mdef.get("min", 0))})
+            ai_cfg = mdef.get("ai") if isinstance(mdef.get("ai"), dict) else {}
+            pt_min = self._coerce_rb_number(ai_cfg.get("per_turn_min"))
+            pt_max = self._coerce_rb_number(ai_cfg.get("per_turn_max"))
+            rows_by_id = {str(r.get("id")): r for r in (ai_cfg.get("rows") or []) if isinstance(r, dict) and r.get("id")}
 
-                if mtype == "text":
-                    old_t = str(cur.get("text") or "")
-                    new_t = patch if isinstance(patch, str) else (str(patch["text"]) if isinstance(patch, dict) and "text" in patch else None)
-                    if new_t is not None and new_t.strip() != old_t.strip():
-                        cur["text_from"] = old_t
-                        cur["text"] = new_t.strip()
-                elif mtype == "select":
-                    raw_sel = patch.get("selected") if isinstance(patch, dict) else (str(patch) if isinstance(patch, str) else None)
-                    if raw_sel:
-                        all_its = [it for it in (mdef.get("items") or []) if isinstance(it, dict)]
-                        matched_it = next((it for it in all_its if str(it.get("id")) == str(raw_sel)), None)
-                        if not matched_it:
-                            rs_low = self._tr_lower(str(raw_sel).strip())
-                            matched_it = next(
-                                (it for it in all_its if rs_low and (rs_low == self._tr_lower(it.get("label") or "") or rs_low in self._tr_lower(it.get("label") or ""))),
-                                None,
+            if mtype == "text":
+                old_t = str(cur.get("text") or "")
+                new_t = None
+                if isinstance(patch, str):
+                    new_t = patch
+                elif isinstance(patch, dict):
+                    for tk in ("text", "value", "set"):
+                        if patch.get(tk) is not None:
+                            new_t = str(patch[tk])
+                            break
+                if new_t is not None and new_t.strip() != old_t.strip():
+                    cur["text_from"] = old_t
+                    cur["text"] = new_t.strip()
+            elif mtype == "select":
+                raw_sel = None
+                if isinstance(patch, str):
+                    raw_sel = patch
+                elif isinstance(patch, dict):
+                    raw_sel = patch.get("selected") or patch.get("item_id") or patch.get("value") or patch.get("set")
+                if raw_sel:
+                    all_its = [it for it in (mdef.get("items") or []) if isinstance(it, dict)]
+                    matched_it = next((it for it in all_its if str(it.get("id")) == str(raw_sel)), None)
+                    if not matched_it:
+                        rs_low = self._tr_lower(str(raw_sel).strip())
+                        matched_it = next(
+                            (
+                                it for it in all_its
+                                if rs_low and (
+                                    rs_low == self._tr_lower(it.get("label") or "")
+                                    or rs_low in self._tr_lower(it.get("label") or "")
+                                    or (len(self._tr_lower(it.get("label") or "")) >= 4 and self._tr_lower(it.get("label") or "") in rs_low)
+                                )
+                            ),
+                            None,
+                        )
+                    final_sel = matched_it["id"] if matched_it else str(raw_sel)
+                    if final_sel != cur.get("selected"):
+                        cur["selected"] = final_sel
+                        cur["value"] = 1
+                        cur["turn_item_id"] = final_sel
+            elif mtype in ("journal", "collection"):
+                items = list(cur.get("items") or [])
+                changed_delta = 0
+                if isinstance(patch, dict):
+                    adds = []
+                    for ak in ("add_item", "add"):
+                        if patch.get(ak):
+                            adds.append((patch[ak], str(patch.get("label") or "").strip()))
+                    if isinstance(patch.get("add_items"), list):
+                        for ai in patch["add_items"]:
+                            if isinstance(ai, dict) and (ai.get("id") or ai.get("item_id") or ai.get("label")):
+                                adds.append((ai.get("id") or ai.get("item_id") or ai.get("label"), str(ai.get("label") or "").strip()))
+                            elif ai:
+                                adds.append((ai, ""))
+                    for raw_add, expl_lbl in adds:
+                        add_id_s, cat_lbl = self._resolve_catalog_item(mdef, raw_add)
+                        if not add_id_s:
+                            continue
+                        add_lbl = expl_lbl or cat_lbl
+                        existing = next((it for it in items if isinstance(it, dict) and it.get("id") == add_id_s), None)
+                        if existing:
+                            existing["count"] = int(existing.get("count") or 1) + 1
+                            existing["delta"] = int(existing.get("delta") or 0) + 1
+                        else:
+                            new_it = {"id": add_id_s, "count": 1, "delta": 1}
+                            if add_lbl:
+                                new_it["label"] = add_lbl
+                            items.append(new_it)
+                        changed_delta += 1
+
+                    rems = []
+                    for rk in ("remove_item", "remove"):
+                        if patch.get(rk):
+                            rems.append(patch[rk])
+                    if isinstance(patch.get("remove_items"), list):
+                        rems.extend(patch["remove_items"])
+                    for raw_rem in rems:
+                        rem_id_s, _ = self._resolve_catalog_item(mdef, raw_rem)
+                        rem_low = self._tr_lower(str(raw_rem).strip())
+                        before_n = len(items)
+                        items = [
+                            it for it in items
+                            if not (
+                                isinstance(it, dict) and (
+                                    str(it.get("id")) == str(rem_id_s)
+                                    or str(it.get("id")) == str(raw_rem)
+                                    or self._tr_lower(it.get("label") or "") == rem_low
+                                )
                             )
-                        final_sel = matched_it["id"] if matched_it else str(raw_sel)
-                        if final_sel != cur.get("selected"):
-                            cur["selected"] = final_sel
-                            cur["value"] = 1
-                            cur["turn_item_id"] = final_sel
-                elif mtype in ("journal", "collection"):
-                    items = list(cur.get("items") or [])
-                    changed_delta = 0
-                    if isinstance(patch, dict):
-                        add_id = patch.get("add_item")
-                        if add_id:
-                            add_id_s = str(add_id).strip()
-                            add_lbl = str(patch.get("label") or "").strip()
-                            existing = next((it for it in items if isinstance(it, dict) and it.get("id") == add_id_s), None)
-                            if existing:
-                                existing["count"] = int(existing.get("count") or 1) + 1
-                                existing["delta"] = 1
+                        ]
+                        if len(items) < before_n:
+                            changed_delta -= (before_n - len(items))
+
+                    if isinstance(patch.get("items"), list):
+                        norm_its = []
+                        for it in patch["items"]:
+                            if isinstance(it, dict) and (it.get("id") or it.get("label")):
+                                iid_s, cat_l = self._resolve_catalog_item(mdef, it.get("id") or it.get("label"))
+                                ent = {"id": iid_s, "count": int(it.get("count") or 1)}
+                                lbl_f = str(it.get("label") or cat_l or "").strip()
+                                if lbl_f:
+                                    ent["label"] = lbl_f
+                                norm_its.append(ent)
+                            elif it:
+                                iid_s, cat_l = self._resolve_catalog_item(mdef, it)
+                                ent = {"id": iid_s, "count": 1}
+                                if cat_l:
+                                    ent["label"] = cat_l
+                                norm_its.append(ent)
+                        items = norm_its
+                cur["items"] = items
+                cur["value"] = len(items)
+                if changed_delta != 0:
+                    cur["delta"] = changed_delta
+            elif mtype == "dice":
+                sides = int(mdef.get("sides") or 20)
+                v_raw = patch.get("value", patch.get("set")) if isinstance(patch, dict) else patch
+                v_in = self._coerce_rb_number(v_raw)
+                if v_in is not None:
+                    cur["value"] = max(1, min(sides, int(round(v_in))))
+            else:
+                # Handles BOTH "number" and "bar"/"pips" cleanly (including row/rows, rand, set, numeric strings, negative_overrides_positive)
+                is_num = (mtype == "number")
+                old_v = float(cur.get("value") if cur.get("value") is not None else mdef.get("default", 0 if is_num else mdef.get("min", 0)))
+                new_v = old_v
+                direct_num = self._coerce_rb_number(patch) if not isinstance(patch, dict) else None
+                if direct_num is not None:
+                    new_v = direct_num
+                elif isinstance(patch, dict):
+                    # Check explicit row / rows references first
+                    row_refs = []
+                    if patch.get("row"):
+                        row_refs.append(str(patch["row"]))
+                    if patch.get("row_id"):
+                        row_refs.append(str(patch["row_id"]))
+                    if isinstance(patch.get("rows"), list):
+                        row_refs.extend(str(r) for r in patch["rows"] if r)
+
+                    dlt = self._coerce_rb_number(patch.get("delta"))
+                    set_v = self._coerce_rb_number(patch.get("value"))
+                    if set_v is None:
+                        set_v = self._coerce_rb_number(patch.get("set"))
+
+                    if row_refs and rows_by_id:
+                        pos_d, neg_d = 0.0, 0.0
+                        set_override = None
+                        for rref in row_refs:
+                            robj = rows_by_id.get(rref)
+                            if not robj:
+                                continue
+                            rk, rv = self._eval_ai_row_impact(robj)
+                            if rk == "set":
+                                set_override = rv
+                            elif rv < 0:
+                                neg_d += rv
                             else:
-                                new_it = {"id": add_id_s, "count": 1, "delta": 1}
-                                if add_lbl:
-                                    new_it["label"] = add_lbl
-                                items.append(new_it)
-                            changed_delta += 1
-                        rem_id = patch.get("remove_item")
-                        if rem_id:
-                            rem_low = self._tr_lower(str(rem_id).strip())
-                            before_n = len(items)
-                            items = [
-                                it for it in items
-                                if not (isinstance(it, dict) and (str(it.get("id")) == str(rem_id) or self._tr_lower(it.get("label") or "") == rem_low))
-                            ]
-                            if len(items) < before_n:
-                                changed_delta -= (before_n - len(items))
-                        if isinstance(patch.get("items"), list):
-                            items = [
-                                {"id": str(it["id"]), "count": int(it.get("count") or 1), **({"label": str(it["label"])} if it.get("label") else {})}
-                                if isinstance(it, dict) and it.get("id")
-                                else {"id": str(it), "count": 1}
-                                for it in patch["items"]
-                            ]
-                    cur["items"] = items
-                    cur["value"] = len(items)
-                    if changed_delta != 0:
-                        cur["delta"] = changed_delta
-                elif mtype == "number":
-                    old_v = float(cur.get("value") if cur.get("value") is not None else mdef.get("default", 0))
-                    new_v = old_v
-                    if isinstance(patch, (int, float)):
-                        new_v = float(patch)
-                    elif isinstance(patch, dict):
-                        if isinstance(patch.get("delta"), (int, float)):
-                            dlt = float(patch["delta"])
-                            if isinstance(pt_min, (int, float)):
-                                dlt = max(float(pt_min), dlt)
-                            if isinstance(pt_max, (int, float)):
-                                dlt = min(float(pt_max), dlt)
-                            new_v = old_v + dlt
-                        elif isinstance(patch.get("value"), (int, float)):
-                            new_v = float(patch["value"])
-                    dec = int(mdef.get("decimals") or 0)
-                    new_v = round(new_v, dec) if dec > 0 else int(round(new_v))
-                    diff = round(new_v - old_v, dec) if dec > 0 else int(round(new_v - old_v))
-                    cur["value"] = new_v
-                    if diff != 0:
-                        cur["delta"] = diff
-                elif mtype == "dice":
-                    sides = int(mdef.get("sides") or 20)
-                    v_in = patch.get("value") if isinstance(patch, dict) else patch
-                    if isinstance(v_in, (int, float)):
-                        cur["value"] = max(1, min(sides, int(v_in)))
-                else:
+                                pos_d += rv
+                        if set_override is not None:
+                            new_v = set_override
+                        else:
+                            tot_d = neg_d if (ai_cfg.get("negative_overrides_positive") and neg_d < 0) else (pos_d + neg_d)
+                            if pt_min is not None:
+                                tot_d = max(pt_min, tot_d)
+                            if pt_max is not None:
+                                tot_d = min(pt_max, tot_d)
+                            new_v = old_v + tot_d
+                    elif dlt is not None:
+                        if pt_min is not None:
+                            dlt = max(pt_min, dlt)
+                        if pt_max is not None:
+                            dlt = min(pt_max, dlt)
+                        new_v = old_v + dlt
+                    elif set_v is not None:
+                        new_v = set_v
+
+                if not is_num:
                     mn = float(mdef.get("min", 0))
                     mx = float(mdef.get("max", 100))
-                    old_v = float(cur.get("value") if cur.get("value") is not None else mdef.get("default", mn))
-                    new_v = old_v
-                    if isinstance(patch, (int, float)):
-                        new_v = float(patch)
-                    elif isinstance(patch, dict):
-                        if isinstance(patch.get("delta"), (int, float)):
-                            dlt = float(patch["delta"])
-                            if isinstance(pt_min, (int, float)):
-                                dlt = max(float(pt_min), dlt)
-                            if isinstance(pt_max, (int, float)):
-                                dlt = min(float(pt_max), dlt)
-                            new_v = old_v + dlt
-                        elif isinstance(patch.get("value"), (int, float)):
-                            new_v = float(patch["value"])
                     new_v = max(mn, min(mx, new_v))
                     if float(new_v).is_integer():
                         new_v = int(new_v)
+                    else:
+                        new_v = round(new_v, 2)
                     diff = new_v - old_v
-                    if float(diff).is_integer():
-                        diff = int(diff)
-                    cur["value"] = new_v
-                    if diff != 0:
-                        cur["delta"] = diff
-                new_snap["meters"][mid] = cur
+                    diff = int(diff) if float(diff).is_integer() else round(diff, 2)
+                else:
+                    dec = int(mdef.get("decimals") or 0)
+                    new_v = round(new_v, dec) if dec > 0 else int(round(new_v))
+                    diff = round(new_v - old_v, dec) if dec > 0 else int(round(new_v - old_v))
+                cur["value"] = new_v
+                if diff != 0:
+                    cur["delta"] = diff
+            new_snap["meters"][mid] = cur
 
         # 3. Evaluate explicit meter.keywords (supports any existing or newly created Rulebook with keywords)
         for mid, mdef in raw_meters_by_id.items():
@@ -2170,136 +2706,181 @@ class LMStudioBridge:
                 phrase = self._tr_lower(str(kw_item.get("keyword") or kw_item.get("word") or kw_item.get("text") or "").strip())
                 if not phrase or phrase not in turn_lower:
                     continue
-                imp = kw_item.get("impact", kw_item.get("delta", 0))
+                imp = self._coerce_rb_number(kw_item.get("impact", kw_item.get("delta", 0)))
                 eff_kind = str(kw_item.get("effect") or "change").lower()
-                if eff_kind == "set":
+                if eff_kind == "set" and imp is not None:
                     self._apply_trigger_effect(new_snap, mid, mdef, {"kind": "set", "value": imp})
-                elif isinstance(imp, (int, float)) and imp != 0:
+                elif imp is not None and imp != 0:
                     self._apply_trigger_effect(new_snap, mid, mdef, {"kind": "change", "delta": imp})
                 explicitly_updated.add(mid)
 
-        # 4. Conservative deterministic fallback detector (ONLY for meters LLM did NOT already update this turn)
-        user_low = self._tr_lower(user_message or "")
+        # 4. Condition-aware deterministic fallback detector (ONLY for meters LLM did NOT already update, narration-only)
+        user_narr_low = self._tr_lower(self._strip_quoted_dialogue(user_message or ""))
+        _FALLBACK_PATTERNS = [
+            (("tam-gece", "gece boyunca", "deliksiz"), r"(?:deliksiz\s+uyudu|saatlerce\s+uyudu|sabaha\s+kadar\s+uyudu|sabaha\s+kadar\s+uyur|gece\s+boyunca\s+uyudu)"),
+            (("satin-al", "sigara-paketi", "paket"), r"(?:paket\s+)?sigara\s+(?:satın\s+al|aldı|alır)"),
+            (("sigara", "yakar", "sigara-icti"), r"sigara(?:sını|yı|sından|nı)?\s+(?:yak|ateşle|iç|tüttür)"),
+            (("uyuşturucu", "uyusturucu"), r"(?:uyuşturucu|kokain|esrar|ot)\s+(?:içti|içer|çekti|çeker|kullandı|kullanır)"),
+            (("alkol", "kadeh", "sarhoş"), r"(?:bir\s+kadeh|kadeh|bardak|şişe|viski|şarap|bira|votka|rakı|tekila|cin|şampanya)\s+(?:içti|içer|yudumladı|yudumlar|dikti|devirdi)"),
+            (("enerji içeceği", "enerji-icecek"), r"enerji\s+içeceği\s+(?:içti|içer)"),
+            (("kahve",), r"(?:kahve|espresso|latte|americano)\s+(?:içti|içer|yudumladı|yudumlar)"),
+            (("atıştır", "atistirma"), r"(?:bir\s+şeyler|hafifçe)\s+(?:atıştırdı|atıştırır)"),
+            (("yemek", "karnı doyar"), r"(?:yemek|kahvaltı|akşam\s+yemeği|öğle\s+yemeği|pizza|burger|makarna|kebap)\s+(?:yedi|yer|sipariş\s+edip\s+yedi)"),
+            (("uyur", "uyku", "uyuyarak"), r"(?:uykuya\s+daldı|uykuya\s+dalar|deliksiz\s+uyudu|saatlerce\s+uyudu|sabaha\s+kadar\s+uyudu|sabaha\s+kadar\s+uyur|uyuyakaldı|bir\s+saat\s+uyudu)"),
+            (("tedavi", "fizyoterapi"), r"(?:fizyoterapi|tedavi\s+seansı|masaj\s+ve\s+tedavi)\s+(?:aldı|alır|gördü)"),
+        ]
         for mid, mdef in raw_meters_by_id.items():
             if mid in explicitly_updated:
                 continue
             mtype = mdef.get("type") or "bar"
             ai_cfg = mdef.get("ai") if isinstance(mdef.get("ai"), dict) else {}
-            rows_by_id = {r.get("id"): r for r in (ai_cfg.get("rows") or []) if isinstance(r, dict) and r.get("id")}
-            if mtype == "bar" and ai_cfg.get("enabled", True):
-                if "yakar" in rows_by_id and re.search(r"sigara(?:sını|yı|sından)?\s+(?:yak|ateşle|iç)", turn_lower):
-                    self._apply_trigger_effect(new_snap, mid, mdef, {"kind": "change", "delta": float(rows_by_id["yakar"].get("impact", -1))})
-                    explicitly_updated.add(mid)
-                elif "satin-alir" in rows_by_id and re.search(r"(?:paket\s+)?sigara\s+(?:satın\s+al|aldı|alır)", turn_lower):
-                    self._apply_trigger_effect(new_snap, mid, mdef, {"kind": "change", "delta": float(rows_by_id["satin-alir"].get("impact", 20))})
-                    explicitly_updated.add(mid)
-                if "alkol" in rows_by_id and re.search(r"(?:bir\s+kadeh|kadeh|viski|şarap|bira|votka|rakı|tekila|cin|şampanya)\s+(?:içti|içer|yudumladı|yudumlar|dikti)", turn_lower):
-                    self._apply_trigger_effect(new_snap, mid, mdef, {"kind": "change", "delta": float(rows_by_id["alkol"].get("impact", 10))})
-                    explicitly_updated.add(mid)
-            elif mtype == "select" and user_low and mdef.get("items"):
-                move_re = r"(?:gitti|gider|geldi|gelir|vardı|varır|geçti|geçer|döndü|döner|uçtu|uçar|ulaştı|ulaşır|girdi|girer)"
-                cur_sel = (new_snap["meters"].get(mid) or {}).get("selected")
-                for it in (mdef.get("items") or []):
-                    if not isinstance(it, dict) or not it.get("id") or it.get("id") == cur_sel:
+            if mtype == "bar" and ai_cfg.get("enabled", True) and ai_cfg.get("rows"):
+                matched_row = False
+                for kw_grp, rx_pat in _FALLBACK_PATTERNS:
+                    if not re.search(rx_pat, turn_lower):
                         continue
-                    lbl_base = self._tr_lower(str(it.get("label") or "").split("/")[0].strip())
-                    if len(lbl_base) >= 5 and lbl_base in user_low and re.search(move_re, user_low):
-                        self._apply_trigger_effect(new_snap, mid, mdef, {"kind": "set", "selected": it["id"]})
-                        explicitly_updated.add(mid)
+                    for r in (ai_cfg.get("rows") or []):
+                        if not isinstance(r, dict):
+                            continue
+                        r_blob = self._tr_lower(f"{r.get('id') or ''} {r.get('condition') or ''}")
+                        if any(kw in r_blob for kw in kw_grp):
+                            rk, rv = self._eval_ai_row_impact(r)
+                            if rk == "set":
+                                self._apply_trigger_effect(new_snap, mid, mdef, {"kind": "set", "value": rv})
+                            elif rv != 0:
+                                self._apply_trigger_effect(new_snap, mid, mdef, {"kind": "change", "delta": rv})
+                            explicitly_updated.add(mid)
+                            matched_row = True
+                            break
+                    if matched_row:
                         break
+            elif mtype == "select" and mdef.get("items"):
+                move_re = r"(?:gitti|gider|geldi|gelir|vardı|varır|geçti|geçer|döndü|döner|uçtu|uçar|ulaştı|ulaşır|girdi|girer|indi|iner|çıktı|çıkar)"
+                cur_sel = (new_snap["meters"].get(mid) or {}).get("selected")
+                # Check user message narration/story-beats first, then full narration
+                for scan_t in (user_narr_low, turn_lower):
+                    if scan_t and re.search(move_re, scan_t):
+                        hit_id = self._match_select_location_in_text(mdef, scan_t, cur_sel)
+                        if hit_id:
+                            self._apply_trigger_effect(new_snap, mid, mdef, {"kind": "set", "selected": hit_id})
+                            explicitly_updated.add(mid)
+                            break
 
         # 5. Apply per_message (number) and decay / decay_every (bar / pips)
         for mid, mdef in raw_meters_by_id.items():
             mtype = mdef.get("type") or "bar"
             if mtype == "number":
-                pm = mdef.get("per_message")
-                if isinstance(pm, (int, float)) and pm != 0:
+                pm = self._coerce_rb_number(mdef.get("per_message"))
+                if pm is not None and pm != 0:
                     self._apply_trigger_effect(new_snap, mid, mdef, {"kind": "change", "delta": float(pm)})
             elif mtype in ("bar", "pips"):
-                dec_v = mdef.get("decay")
+                dec_v = self._coerce_rb_number(mdef.get("decay"))
                 dec_every = max(1, int(mdef.get("decay_every") or 1))
-                if isinstance(dec_v, (int, float)) and dec_v != 0 and mid not in explicitly_updated and (turn_index % dec_every == 0):
+                if dec_v is not None and dec_v != 0 and mid not in explicitly_updated and (turn_index % dec_every == 0):
                     cur_val = float((new_snap["meters"].get(mid) or {}).get("value", mdef.get("default", 0)))
                     mn = float(mdef.get("min", 0))
                     mx = float(mdef.get("max", 100))
                     if (dec_v < 0 and cur_val > mn) or (dec_v > 0 and cur_val < mx):
                         self._apply_trigger_effect(new_snap, mid, mdef, {"kind": "change", "delta": float(dec_v)})
 
-        # 6. Evaluate ALL meter_triggers (cross including multi-day weekday jumps, once, every_turn, every_n_turns)
+        # 6. Evaluate ALL meter_triggers (2 passes for chained triggers; once-per-turn guard prevents double-firing)
         fired_once = set(new_snap.get("_fired_triggers") or [])
         trig_last_turn = dict(new_snap.get("_trigger_last_turn") or {})
-        for mt in (norm_rb.get("meter_triggers") or []):
-            if not isinstance(mt, dict) or not mt.get("enabled", True):
-                continue
-            target_mid = mt.get("meter_id")
-            mdef_t = raw_meters_by_id.get(target_mid)
-            if not mdef_t:
-                continue
-            for trig in (mt.get("triggers") or []):
-                if not isinstance(trig, dict):
+        fired_this_turn = set()
+        for _pass in range(2):
+            pass_fired = False
+            for mt in (norm_rb.get("meter_triggers") or []):
+                if not isinstance(mt, dict) or not mt.get("enabled", True):
                     continue
-                conds = trig.get("conditions") or []
-                if not conds:
+                target_mid = mt.get("meter_id")
+                mdef_t = raw_meters_by_id.get(target_mid)
+                if not mdef_t:
                     continue
-                t_key = f"{target_mid}.{trig.get('id') or 't'}"
-                fire_mode = str(trig.get("fire") or "cross").lower()
-                match_mode = str(trig.get("match") or "all").lower()
+                for trig in (mt.get("triggers") or []):
+                    if not isinstance(trig, dict):
+                        continue
+                    conds = trig.get("conditions") or []
+                    if not conds:
+                        continue
+                    t_key = f"{target_mid}.{trig.get('id') or 't'}"
+                    if t_key in fired_this_turn:
+                        continue
+                    fire_mode = str(trig.get("fire") or "cross").lower()
+                    match_mode = str(trig.get("match") or "all").lower()
 
-                if fire_mode == "once" and t_key in fired_once:
-                    continue
-                if fire_mode == "every_n_turns":
-                    every_n = max(1, int(trig.get("every_turns") or 1))
-                    last_t = trig_last_turn.get(t_key, -999999)
-                    if (turn_index - last_t) < every_n:
+                    if fire_mode == "once" and t_key in fired_once:
+                        continue
+                    if fire_mode == "every_n_turns":
+                        every_n = max(1, int(trig.get("every_turns") or 1))
+                        last_t = trig_last_turn.get(t_key, -999999)
+                        if (turn_index - last_t) < every_n:
+                            continue
+
+                    def _eval_set(snap_obj):
+                        return (
+                            any(_eval_rulebook_condition(c, snap_obj, norm_rb=norm_rb) for c in conds)
+                            if match_mode == "any"
+                            else all(_eval_rulebook_condition(c, snap_obj, norm_rb=norm_rb) for c in conds)
+                        )
+
+                    now_ok = _eval_set(new_snap)
+                    should_fire = False
+                    fire_count = 1
+
+                    if fire_mode == "cross":
+                        prev_ok = _eval_set(old_snap)
+                        if now_ok and not prev_ok:
+                            should_fire = True
+                        elif old_dt is not None and new_dt is not None and new_dt.date() > old_dt.date():
+                            wd_conds = [c for c in conds if isinstance(c, dict) and str(c.get("op") or "").lower() == "weekday_is"]
+                            if wd_conds and len(wd_conds) == len(conds):
+                                cross_hits = 0
+                                probe = old_dt.date() + datetime.timedelta(days=1)
+                                end_d = min(new_dt.date(), old_dt.date() + datetime.timedelta(days=60))
+                                while probe <= end_d:
+                                    p_wd = probe.isoweekday() % 7
+                                    if all((p_wd in (c.get("weekdays") or []) or (p_wd == 0 and 7 in (c.get("weekdays") or []))) for c in wd_conds):
+                                        cross_hits += 1
+                                    probe += datetime.timedelta(days=1)
+                                if cross_hits > 0:
+                                    should_fire = True
+                                    fire_count = cross_hits
+                    else:
+                        should_fire = now_ok
+
+                    if not should_fire:
                         continue
 
-                def _eval_set(snap_obj):
-                    return (
-                        any(_eval_rulebook_condition(c, snap_obj, norm_rb=norm_rb) for c in conds)
-                        if match_mode == "any"
-                        else all(_eval_rulebook_condition(c, snap_obj, norm_rb=norm_rb) for c in conds)
-                    )
-
-                now_ok = _eval_set(new_snap)
-                should_fire = False
-                fire_count = 1
-
-                if fire_mode == "cross":
-                    prev_ok = _eval_set(old_snap)
-                    if now_ok and not prev_ok:
-                        should_fire = True
-                    elif old_dt is not None and new_dt is not None and new_dt.date() > old_dt.date():
-                        # Handle multi-day clock skip crossing a weekday_is trigger (e.g. Wed -> next Tue crosses Monday!)
-                        wd_conds = [c for c in conds if isinstance(c, dict) and str(c.get("op") or "").lower() == "weekday_is"]
-                        if wd_conds and len(wd_conds) == len(conds):
-                            cross_hits = 0
-                            probe = old_dt.date() + datetime.timedelta(days=1)
-                            end_d = min(new_dt.date(), old_dt.date() + datetime.timedelta(days=60))
-                            while probe <= end_d:
-                                p_wd = probe.isoweekday() % 7
-                                if all((p_wd in (c.get("weekdays") or []) or (p_wd == 0 and 7 in (c.get("weekdays") or []))) for c in wd_conds):
-                                    cross_hits += 1
-                                probe += datetime.timedelta(days=1)
-                            if cross_hits > 0:
-                                should_fire = True
-                                fire_count = cross_hits
-                else:
-                    should_fire = now_ok
-
-                if not should_fire:
-                    continue
-
-                eff = trig.get("effect") or {}
-                for _ in range(fire_count):
-                    self._apply_trigger_effect(new_snap, target_mid, mdef_t, eff)
-                if fire_mode == "once":
-                    fired_once.add(t_key)
-                trig_last_turn[t_key] = turn_index
+                    eff = trig.get("effect") or {}
+                    for _ in range(fire_count):
+                        self._apply_trigger_effect(new_snap, target_mid, mdef_t, eff)
+                    fired_this_turn.add(t_key)
+                    pass_fired = True
+                    if fire_mode == "once":
+                        fired_once.add(t_key)
+                    trig_last_turn[t_key] = turn_index
+            if not pass_fired:
+                break
 
         if fired_once:
             new_snap["_fired_triggers"] = sorted(fired_once)
         if trig_last_turn:
             new_snap["_trigger_last_turn"] = trig_last_turn
+
+        # Concise audit log of every meter/clock change this turn
+        chg_parts = []
+        for mid_c, mv in (new_snap.get("meters") or {}).items():
+            if not isinstance(mv, dict):
+                continue
+            if mv.get("delta"):
+                d_v = mv["delta"]
+                chg_parts.append(f"{mid_c} {'+' if isinstance(d_v, (int, float)) and d_v > 0 else ''}{d_v}")
+            elif mv.get("turn_item_id"):
+                chg_parts.append(f"{mid_c}={mv['turn_item_id']}")
+            elif "text_from" in mv:
+                chg_parts.append(f"{mid_c}='{str(mv.get('text') or '')[:24]}'")
+        if chg_parts:
+            self._log(f"[Rulebook] Guncellendi ({upd_source}): {', '.join(chg_parts[:8])}")
 
         return clean_text, new_snap
 
@@ -3299,10 +3880,10 @@ class LMStudioBridge:
                 idx_n += 1
             if char_agency:
                 laws.append(
-                    f"{idx_n}. KARAKTER GÖRÜNÜŞ, KİŞİLİK & TAVIR SADAKATİ (/cmd KİLİDİ — MUTLAK ZORUNLULUK): "
+                    f"{idx_n}. KARAKTER GÖRÜNÜŞ, KİŞİLİK & TAVIR SADAKATİ (/cmd & RULEBOOK KİLİDİ — MUTLAK ZORUNLULUK): "
                     "Karakter kartında ve Lorebook'ta yazan fiziksel görünüşe (saç rengi/şekli, göz rengi, boy, vücut, kıyafet, gözlük vb.) ve temel kişilik/tavır özelliklerine %100 SADIK KALMAK ZORUNLUDUR. "
                     "Cilveli, tatlı, sıcakkanlı, uysal, utangaç veya sevgi dolu bir karakteri KENDİ KAFANA GÖRE durduk yere asileştirmek, inatlaştırmak, soğuklaştırmak, terslemek veya agresifleştirmek KESİNLİKLE YASAKTIR! "
-                    "Karakterin temel tavrı, ruh hali dönüşümü veya sahnedeki büyük olay/yön değişimleri YALNIZCA kullanıcı açıkça `/cmd` veya `OOC:` yönetmen komutu verdiğinde değişebilir."
+                    "Karakterin temel tavrı, ruh hali dönüşümü veya sahnedeki büyük olay/yön değişimleri YALNIZCA kullanıcı `/cmd` / `OOC:` yönetmen komutu verdiğinde, `***...***` hikaye akışı geçişi olduğunda veya aktif Rulebook zorunlu kuralları gerektirdiğinde değişebilir."
                 )
                 idx_n += 1
             if no_rushing:
@@ -3419,8 +4000,8 @@ class LMStudioBridge:
                 en_extra.append("MANDATORY: Show emotions via concrete physical cues and micro-expressions; never state bare emotion labels.")
             if char_agency:
                 en_extra.append(
-                    "MANDATORY CHARACTER APPEARANCE & PERSONALITY FIDELITY (/cmd LOCK): Stay 100% faithful to the character card & Lorebook physical appearance (hair, eyes, height, outfit, glasses) and core personality. "
-                    "NEVER randomly turn a flirty, sweet, warm, or gentle character rebellious, stubborn, hostile, or argumentative; major attitude shifts or sudden plot twists are ONLY allowed when explicitly directed via `/cmd` or `OOC:`."
+                    "MANDATORY CHARACTER APPEARANCE & PERSONALITY FIDELITY (/cmd & RULEBOOK LOCK): Stay 100% faithful to the character card & Lorebook physical appearance (hair, eyes, height, outfit, glasses) and core personality. "
+                    "NEVER randomly turn a flirty, sweet, warm, or gentle character rebellious, stubborn, hostile, or argumentative; major attitude shifts or sudden plot events are ONLY allowed when directed via `/cmd` / `OOC:`, `***...***` story transitions, or active mandatory Rulebook rules."
                 )
             if no_rushing:
                 en_extra.append("FORBIDDEN: Unauthorized time skips, scene summaries, or rushing tension.")
@@ -3827,13 +4408,17 @@ class LMStudioBridge:
                 )
 
         use_rb = bool(settings.get("enable_rulebook", True) and isinstance(rulebook_norm, dict) and mode != "autopilot")
+        rb_auto_upd = bool(settings.get("rulebook_auto_update", True))
+        rb_prompt_snap = rulebook_snapshot
         if use_rb:
+            # Preview user-initiated time skips / location transitions (e.g. ***Sabah olur...***) so active Rulebook rules fire on THIS turn!
+            rb_prompt_snap = self._preview_rulebook_snapshot_for_prompt(rulebook_norm, rulebook_snapshot, user_message)
             rb_block = self._format_rulebook_prompt(
                 rulebook_norm,
-                rulebook_snapshot,
+                rb_prompt_snap,
                 char_name,
                 user_name,
-                auto_update=bool(settings.get("rulebook_auto_update", True)),
+                auto_update=rb_auto_upd,
             )
             if rb_block:
                 sys_parts.append(rb_block)
@@ -4078,8 +4663,8 @@ class LMStudioBridge:
                         )
                     if settings.get("rp_enforce_character_agency", True):
                         lock_lines.append(
-                            "- ZORUNLU GÖRÜNÜŞ & KİŞİLİK SADAKATİ (/cmd KİLİDİ): Karakterin fiziksel görünüşüne (saç, göz, boy, kıyafet vb.) ve kişilik kartındaki doğasına %100 SADIK KAL! "
-                            "Cilveli/tatlı/uysal bir karakteri kendi kafana göre asileştirme, tersleme veya inatlaştırma; tavır değişimi ve yeni büyük olaylar YALNIZCA kullanıcı /cmd veya OOC: verdiğinde olur!"
+                            "- ZORUNLU GÖRÜNÜŞ & KİŞİLİK SADAKATİ (/cmd & RULEBOOK KİLİDİ): Karakterin fiziksel görünüşüne (saç, göz, boy, kıyafet vb.) ve kişilik kartındaki doğasına %100 SADIK KAL! "
+                            "Cilveli/tatlı/uysal bir karakteri kendi kafana göre asileştirme, tersleme veya inatlaştırma; tavır değişimi ve yeni büyük olaylar YALNIZCA /cmd, ***...*** akış geçişi veya aktif Rulebook zorunlu kuralları gerektirdiğinde olur!"
                         )
                         scene_tail = "\n".join(
                             [str(m.get("content") or "") for m in kept[-4:] if isinstance(m.get("content"), str)]
@@ -4098,6 +4683,17 @@ class LMStudioBridge:
                             lock_lines.append(f"- SAHNEDEKİ AKTİF KARAKTER (GÖRÜNÜŞ & TAVIR — ASLA KAÇIRMA): {char_anchor}")
                     if settings.get("rp_no_rushing", True) and not active_story_beats:
                         lock_lines.append("- ZORUNLU SÜREKLİLİK: İzinsiz zaman sıçraması veya sahne özetleme YASAKTIR; anın içinde kal.")
+                if use_rb:
+                    rb_d0 = self._build_rulebook_depth0_block(
+                        rulebook_norm,
+                        rb_prompt_snap,
+                        char_name,
+                        user_name,
+                        auto_update=rb_auto_upd,
+                        is_tr=True,
+                    )
+                    if rb_d0:
+                        lock_lines.append(rb_d0)
                 if active_has_image:
                     lock_lines.append(
                         "- ZORUNLU GÖRSEL ALGISI: Eklenen görselin somut detaylarını karakter gerçekten görüyormuş gibi hikayeye yedir; 'göremiyorum' veya 'açıklamaya göre' demek YASAKTIR."
@@ -4137,8 +4733,8 @@ class LMStudioBridge:
                         lock_en.append("- MANDATORY SHOW-DONT-TELL: Reveal emotion through concrete micro-expressions, posture, breath, and voice.")
                     if settings.get("rp_enforce_character_agency", True):
                         lock_en.append(
-                            "- MANDATORY APPEARANCE & PERSONALITY FIDELITY (/cmd LOCK): Stay 100% faithful to the character's defined appearance and personality. "
-                            "NEVER randomly make a flirty/sweet/warm character rebellious, stubborn, or hostile; attitude shifts or sudden plot events happen ONLY when directed via `/cmd` or `OOC:`."
+                            "- MANDATORY APPEARANCE & PERSONALITY FIDELITY (/cmd & RULEBOOK LOCK): Stay 100% faithful to the character's defined appearance and personality. "
+                            "NEVER randomly make a flirty/sweet/warm character rebellious, stubborn, or hostile; attitude shifts or sudden plot events happen ONLY via `/cmd` / `OOC:`, `***...***` transitions, or active mandatory Rulebook rules."
                         )
                         scene_tail = "\n".join(
                             [str(m.get("content") or "") for m in kept[-4:] if isinstance(m.get("content"), str)]
@@ -4157,6 +4753,17 @@ class LMStudioBridge:
                             lock_en.append(f"- ACTIVE SCENE CHARACTER ANCHOR (DO NOT DRIFT): {char_anchor}")
                     if settings.get("rp_no_rushing", True) and not active_story_beats:
                         lock_en.append("- FORBIDDEN: Unauthorized time skips or summarizing away scene tension; stay grounded in the moment.")
+                if use_rb:
+                    rb_d0_en = self._build_rulebook_depth0_block(
+                        rulebook_norm,
+                        rb_prompt_snap,
+                        char_name,
+                        user_name,
+                        auto_update=rb_auto_upd,
+                        is_tr=False,
+                    )
+                    if rb_d0_en:
+                        lock_en.append(rb_d0_en)
                 ooc_note = "\n\n[MANDATORY DIRECTIVE LOCK — ZERO EXCEPTIONS:\n" + "\n".join(lock_en) + "\n]"
                 if active_story_beats:
                     beat_lines = "\n".join(f"- {b}" for b in active_story_beats)
@@ -4367,7 +4974,11 @@ class LMStudioBridge:
                 char_name=char_name,
                 user_name=user_name,
                 user_message=user_message,
+                auto_update=rb_auto_upd,
+                allow_utility_audit=(mode in ("normal", "continue")),
             )
+        elif cleaned and "<rulebook_update" in cleaned.lower():
+            cleaned, _, _ = self._parse_rulebook_update_json(cleaned)
 
         if mode != "autopilot":
             cleaned = self._trim_incomplete_ending(cleaned)

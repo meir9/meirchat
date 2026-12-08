@@ -15190,12 +15190,12 @@
     "rp_turkish_strict": true,
     "rp_normalize_formatting": true,
     "rp_enable_few_shot": true,
-    "rp_few_shot_example": "*Odanın loş ışığı pencereden süzülürken, Selin bir anlığına sessizce karşısındaki gözlere baktı. Göğsündeki o tanıdık, sıcak heyecanı bastırmaya çalışsa da dudaklarının kenarında istemsiz, çekingen bir tebessüm belirdi; parmakları masanın kenarında hafifçe titriyordu.*\n\nSelin: \"Bunu bu kadar açık söyleyeceğini hiç beklemiyordum... Ama dürüst olmam gerekirse, tam da duymak istediğim şey buydu.\"\n\n*Derin bir nefes alıp bir adım yaklaştı; sesindeki o yumuşak ama kararlı tını odadaki gerilimi tatlı bir yakınlığa dönüştürdü.*",
+    "rp_few_shot_example": "*Selin bardağını masaya bırakıp öne eğildi, gözlerini kaçırmadan hafifçe gülümsedi.*\n\nSelin: \"Bunu bu kadar açık söyleyeceğini gerçekten beklemiyordum... Ama dürüst olayım, günlerdir ağzından tam olarak bunu duymak istiyordum. Hep kaçamak bakışlarla geçiştirip duruyordun, sonunda saklamayı bıraktın.\"\n\n*Başını yana eğip bir adım daha yaklaştı, elini masanın üstünden ona doğru uzattı.*\n\nSelin: \"Şimdi geri adım atmak yok. Ne istediğini biliyorsun, ben de ne istediğimi biliyorum — madem bu kapıyı açtın, devamını da getir.\"",
     "rp_rules": [
       {
         "id": "rule-3rd-emotion",
-        "title": "3. Kişi Hikaye & Duygu Anlatımı",
-        "text": "Hikayeyi 3. tekil şahıs roman diliyle anlat; karakterlerin bakışlarını, mimiklerini, ses tonunu, beden dilini, nefesini ve içsel duygularını canlı ve hissettirerek betimle.",
+        "title": "3. Kişi Canlı Diyalog & Kısa Anlatım",
+        "text": "Hikayeyi 3. tekil şahıs diliyle anlat; anlatım bloklarını kısa ve çarpıcı (1-2 cümle) tut, karakterlerin duygusunu ve tepkisini uzun betimleme paragrafları yerine bol, doğal ve yaşayan diyaloglarla ver.",
         "enabled": true,
         "scope": "all"
       },
@@ -15699,5 +15699,6 @@
     "max_context_length": 32768,
     "max_tokens": 700,
     "timeout_seconds": 180
-  }
+  },
+  "_dialogue_balance_migrated": true
 }

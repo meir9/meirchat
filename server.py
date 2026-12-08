@@ -4617,6 +4617,8 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
         def resolve_active_rulebook(ch_obj, per_obj, conv_id_val):
             conv_rb_store = LOCAL_STORE.get("conversation_rulebooks") or {}
             c_set = conv_rb_store.get(conv_id_val) if conv_id_val else None
+            if isinstance(c_set, dict) and (c_set.get("enabled") is False or c_set.get("disabled") is True):
+                return None, None, c_set
             rb_id = (
                 (c_set.get("rulebook_id") if isinstance(c_set, dict) else None)
                 or (per_obj.get("rulebook_id") if isinstance(per_obj, dict) else None)
@@ -5268,7 +5270,10 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 return True
             if method in ("PATCH", "PUT", "POST"):
                 body = self._read_json(raw_body)
+                prev_rb_id = c_settings.get("rulebook_id")
                 c_settings.update({k: v for k, v in body.items() if v is not None})
+                if body.get("rulebook_id") and body.get("rulebook_id") != prev_rb_id:
+                    c_settings.pop("snapshot", None)
                 save_local_store()
                 hud_out = None
                 if c_settings.get("rulebook_id"):
