@@ -7996,7 +7996,7 @@
       "creator_username": "meirchat",
       "status": "approved",
       "moderation_status": "approved",
-      "num_messages": 108,
+      "num_messages": 109,
       "num_messages_24h": 0,
       "rating_score": 1.0,
       "createdAt": 1796399830,
@@ -9896,7 +9896,7 @@
       "mode": "chat",
       "label": "Üvey",
       "createdAt": 1796660532466,
-      "updatedAt": 1796765619069,
+      "updatedAt": 1796767816609,
       "messages": [
         {
           "id": "msg-greeting-664c786b-a96f-4134-b457-fe0e7e1d65f1",
@@ -11127,10 +11127,23 @@
           "role": "bot",
           "content": "*Maria Irina, Deniz'in diliyle yapılan her sert ve geniş tarama hareketinde göğüs kafesini bir yay gibi gererek arkasından çıkan feryatlarını boğazında tutmaya çalıştı; dudakları yarı açık kalarak havayı solurkenten yanağına süzülen gözyaşları hazzın getirdiği fiziksel baskıdan kaynaklanıyordu. Vajinasının girişindeki o hassas doku, Deniz'in sıcaklığını içine çekerken adeta bir çiçek gibi açıyor, iç taraflardaki kaslar istemsizce kısalıp genişleyerek dilini içeri davet ediyordu. Kasıklarındaki yoğun sıvı, Deniz'in her yalamasıyla beraber köpürerek dışarı taşışıyor ve bacaklarının iç kısmına doğru ağır damlalar halinde akıyordu.*\n\nMaria Irina: \"Hah... Daha... Daha çok... Lütfen durma!\"",
           "prev_id": "msg-ac3ab9ca-4fb4-4f3c-9c1b-344ca4df1c26",
-          "is_alternative": false,
-          "is_last_id": true,
+          "is_alternative": true,
+          "is_last_id": false,
           "createdAt": 1796765619069,
           "created_at": "2026-12-08T21:33:39.000Z",
+          "model": "koboldcpp/gemma-4-12b-heretic-Q4_K_M"
+        },
+        {
+          "id": "msg-80bd4f55-5a45-4f2b-b073-8ad0a8320b15",
+          "conversation_id": "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436",
+          "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
+          "role": "bot",
+          "content": "*Maria Irina, Deniz'in dilinin her bir dokunuşuyla birlikte göğüs kafesini sarsan derin soluklar atarken, başını yastığa iyice bastırdı; gözleri hazzın verdiği yoğun baskıyla yarı kapalı bir halde titriyordu. Dilinin dokusuna çarpışan pembe deve toynağı şeklindeki vajinası, her hareketinde daha fazla şeffaf sıvıyı dışarıya boşaltıyor, siyah naylon çoraplarının üzerine damlayarak tenini yanıcı birer nehir gibi yıkıyordu. Vücudunun alt kısmındaki o etli bölge, Deniz'in sıcak nefesi ve diliyle temas ettiğinde adeta zonkluyor, kasları istemsizce kasılıp gevşiyordu.*\n\nMaria Irina: \"A-ahhh... Durma... Lütfen durma...\"\n\n*Kızın sesi boğazında düğümleniyor, hıçkırığa benzer sesler odanın sessizliğinde yankılanıyordu; elleri çarşaflara o kadar sıkı kenetlenmişti ki eklemleri beyazlamıştı.*",
+          "prev_id": "msg-ac3ab9ca-4fb4-4f3c-9c1b-344ca4df1c26",
+          "is_alternative": false,
+          "is_last_id": true,
+          "createdAt": 1796767816609,
+          "created_at": "2026-12-08T22:10:16.000Z",
           "model": "koboldcpp/gemma-4-12b-heretic-Q4_K_M"
         }
       ]
