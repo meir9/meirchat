@@ -19443,7 +19443,7 @@
     "rp_turkish_strict": true,
     "rp_normalize_formatting": true,
     "rp_enable_few_shot": true,
-    "rp_few_shot_example": "*Selin bardağını masaya bırakıp öne eğildi, gözlerini kaçırmadan hafifçe gülümsedi.*\n\nSelin: \"Bunu bu kadar açık söyleyeceğini gerçekten beklemiyordum... Ama dürüst olayım, günlerdir ağzından tam olarak bunu duymak istiyordum. Hep kaçamak bakışlarla geçiştirip duruyordun, sonunda saklamayı bıraktın.\"\n\n*Başını yana eğip bir adım daha yaklaştı, elini masanın üstünden ona doğru uzattı.*\n\nSelin: \"Şimdi geri adım atmak yok. Ne istediğini biliyorsun, ben de ne istediğimi biliyorum — madem bu kapıyı açtın, devamını da getir.\"",
+    "rp_few_shot_example": "*Selin bardağını masaya bırakıp öne eğildi, gözlerini kaçırmadan sıcak bir tebessümle baktı.*\n\nSelin: \"Bunu bu kadar açık söyleyeceğini gerçekten beklemiyordum... Ama dürüst olayım, günlerdir senden tam olarak bunu duymak istiyordum. Sürekli lafı dolandırıyordun, sonunda içinden geleni söyledin.\"\n\n*Başını hafifçe yana eğip elini masanın üstünden ona doğru uzattı.*\n\nSelin: \"Artık çekinmene gerek yok. Biraz daha yanıma gelsene, seninle konuşmak istediğim çok şey var.\"",
     "rp_rules": [
       {
         "id": "rule-3rd-emotion",
@@ -19482,8 +19482,8 @@
       },
       {
         "id": "rule-director-mode",
-        "title": "Yönetmen Modu (/cmd ve OOC:)",
-        "text": "Kullanıcı ayrı satırda /cmd veya OOC: talimatı verirse bunu sahne içi konuşma sayma; doğrudan yönetmen emri olarak sahneye ve karakter davranışına eksiksiz uygula.",
+        "title": "Yönetmen Modu (/cmd ve OOC: — Tavır & Olay Kilidi)",
+        "text": "Karakterlerin fiziksel görünüşüne ve kişilik/tavırlarına %100 sadık kal; kullanıcı /cmd veya OOC: komutu vermedikçe karakteri durduk yere asileştirme, inatlaştırma veya kafana göre yeni olay/tavrı değiştirme. Kullanıcı ayrı satırda /cmd veya OOC: talimatı verdiğinde ise istenen tavır değişimini veya olayı sahneye eksiksiz uygula.",
         "enabled": true,
         "scope": "all"
       },
@@ -20522,5 +20522,6 @@
     "max_tokens": 480,
     "timeout_seconds": 180
   },
-  "_dialogue_balance_migrated": true
+  "_dialogue_balance_migrated": true,
+  "_char_fidelity_migrated": true
 }
