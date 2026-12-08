@@ -7996,7 +7996,7 @@
       "creator_username": "meirchat",
       "status": "approved",
       "moderation_status": "approved",
-      "num_messages": 77,
+      "num_messages": 78,
       "num_messages_24h": 0,
       "rating_score": 1.0,
       "createdAt": 1796399830,
@@ -9896,7 +9896,7 @@
       "mode": "chat",
       "label": "Üvey",
       "createdAt": 1796660532466,
-      "updatedAt": 1796701574571,
+      "updatedAt": 1796701683231,
       "messages": [
         {
           "id": "msg-greeting-664c786b-a96f-4134-b457-fe0e7e1d65f1",
@@ -10795,10 +10795,23 @@
           "role": "bot",
           "content": "*Villanın loş ışıklı koridorunda ilerlerken Maria Irina'nın ayakları neredeyse yere basmıyordu; kulaklarının içindeki o çınlayan fısıltılar yüzünden çevresini algılamakta zorlanıyor, her adımda titreyen ellerini daha da sıkıyordu. Çenesinin altındaki kaslar gerilmişti, dudaklarını aralık tutarak soluk soluğa nefes alıyor, yanaklarından süzülen ter damlacıklarına gözlerini kırpıştırıyordu. Okul eteğinin kumaşı tenine yapışmış, bacaklarının arasındaki o zonklayan ıslaklık hissi adeta onu sarhoş ediyordu.*\n\n*Vücudunu dikleştirmeye çalışırken, başını hafifçe yana eğerek Deniz’in arkasından yürümeyi tercih etti; omuzları kasılmış, dirsekleri vücuduna yapışmıştı. Parmağının ucu, bilmeden Deniz’in koluna dokunmaya meyilliydi ama sanki bu temastan kaçınmak istercesine kendini kısıtlıyordu. Ellerini birbirine kenetleyip, içinden çıktığı o karanlık köşeden gelen yankılanan sözleri yeniden dinlemeye çalıştı. Kulakları uğulduyor, zihni bulanıktı...*\n\nMaria Irina: \"Kendini tuhaf hissediyorsan… Neden beni buraya getirdin ki?\"\n\n*Sözleri, koridordaki sessizliği yırtan bir tınıyla havada asılı kaldı. Gözlüklerinin arkasındaki mavi irisler, Deniz'in omzuna sabitlenmiş gibi duruyordu; bakışlarında hem hayranlık hem de endişe vardı. Tenindeki kızarıklık gittikçe artarken, dudaklarını morarmasına izin verdi. Düşüncelerini toparlamaya çalışırken, parmak uçlarıyla okul eteğinin kumaşını daha da sıkıca kavradı ve derin bir nefes aldı. Ama bu nefes bile içindeki yoğun gerginliği dindirmeye yetmiyordu; aksine, o gerilimi tüm vücuduna yayıyordu.*",
           "prev_id": "msg-3e97aac1-b897-4baa-965b-9627f52ccfae",
-          "is_alternative": false,
-          "is_last_id": true,
+          "is_alternative": true,
+          "is_last_id": false,
           "createdAt": 1796701574571,
           "created_at": "2026-12-08T03:46:14.000Z",
+          "model": "koboldcpp/gemma-3-12b-it-abliterated.Q4_K_M"
+        },
+        {
+          "id": "msg-67620c03-8226-466b-aff3-ce271c905366",
+          "conversation_id": "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436",
+          "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
+          "role": "bot",
+          "content": "***Miami — Deniz'in evi - 5 Haziran 2026 / Cuma günü - Saat: 21:47***\n\n*Maria Irina, villa bahçesine adım attıklarında tenini saran hafif nemli havayı içine çekti. Kokunun o tanıdık ve rahatlatıcı deniz esintisi ve annesinin kullandığı lavanta yağı karışımı onu adeta kucakladı; gözlerini kapattığında, içindeki o yoğun gerginlik bir anlığına azalırken yüzüne sakinleştirici bir tebessüm yayıldı. Ancak bu kısa huzurun ardından, iç organlarını kasıp kavuran o zonklayan ıslaklık hissi, kendini daha da şiddetlendirdi; bacaklarının arasındaki gerilim dayanılmaz hale geliyordu.*\n\nMaria Irina: \"Bu ne demek istiyorsun? Tuhaf hissediyorsun... Ne gibi?\"\n\n*Başını Deniz’e çevirirken, dudakları kurumuştu; kulak memeleri kızarmıştı ve ince bir ter tabakası ensesini ıslatmıştı. Gözlüklerinin arkasındaki mavi irisler, sorgulayıcı ve meraklı bir ifadeyle Deniz’in yüzünü taradı; parmak uçları, okul eteğinin kumaşını daha sıkı tutarak vücudunu destekledi. Nefesi, boğazında düğümlenmiş gibi kesik kesik çıkıyordu. Vücut ağırlığını sanki yavaşça yere indiriyor, ayak parmaklarıyla mermer zemine basarc",
+          "prev_id": "msg-3e97aac1-b897-4baa-965b-9627f52ccfae",
+          "is_alternative": false,
+          "is_last_id": true,
+          "createdAt": 1796701683231,
+          "created_at": "2026-12-08T03:48:03.000Z",
           "model": "koboldcpp/gemma-3-12b-it-abliterated.Q4_K_M"
         }
       ]
