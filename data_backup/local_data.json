@@ -7996,7 +7996,7 @@
       "creator_username": "meirchat",
       "status": "approved",
       "moderation_status": "approved",
-      "num_messages": 65,
+      "num_messages": 66,
       "num_messages_24h": 0,
       "rating_score": 1.0,
       "createdAt": 1796399830,
@@ -9896,7 +9896,7 @@
       "mode": "chat",
       "label": "Üvey",
       "createdAt": 1796660532466,
-      "updatedAt": 1796693313600,
+      "updatedAt": 1796693477187,
       "messages": [
         {
           "id": "msg-greeting-664c786b-a96f-4134-b457-fe0e7e1d65f1",
@@ -10540,9 +10540,33 @@
           "content": "*Maria Irina, Tyler'ın o arsız sorusuna karşılık vermeyerek dişlerini birbirine geçirdi; oturduğu sandalyede daha da dikleşirken, bacaklarının arasındaki o ıslak sızının verdiği huzursuzlukla eteğinin kenarını kasıklarına doğru iyice yukarı çekti. Göğüs kafesi, Deniz'in ilgisizliği ve sınıfın bu üzerindeki baskıcı gözleri altında daralararak inip kalkıyor, okul gömleğinin altından hızlanan nabzı boynundaki o ince damarı belirginleştiriyordu. Parmağıyla masadaki kalemi öyle sert bir ritimle yere vuruyordu ki, çıkan tıkırtılar sınıftaki gerilimi körüklüyordu.*\n\nMaria Irina: \"Restoran mı? Senin ne plan yaptığın umurumda bile değil Tyler, kendi işine bak!\"\n\n*Sesi, sınıfın ortasında buz gibi bir soğuklukla yankılanırken, gözlüklerinin arkasındaki mavi irisler doğrudan Deniz'e, telefon ekranına odaklanmış olan o ifadesiz yüzüne kilitlendi. Parmak uçları, masanın altındaki dizini öyle bir sıkıyordu ki, beyaz teni kızarmaya başlamıştı; içindeki o bastırılmamış, açlık dolu hırs, Tyler'ın kendisine yönelttiği bakışlardan çok, yanındaki sessiz bedenin varlığıyla kavruluyordu. Dudaklarını ısırdı, az önceki öfkesinden kalan o hafif şişkinlik, sinirinin hala taze olduğunu ele veriyordu.*\n\nTyler: \"Vay canına... Bugün gerçekten formunda değilsin Maria. Bir sorun mu var yoksa denizci arkadaşın yine seni sinirlendirdi mi?\"\n\n*Tyler, alaycı bir kahkahayla arkasına yaslanırken, arkadaşı Leo da Maria'nın bacaklarının arasındaki o kısa eteğin sınırlarını zorlayan duruşuna, ağzının kenarındaki sırıltıyla bakmaya devam etti; grubun bu arsız tavrı, Maria'nın üzerindeki o cinsel baskıyı daha da artırıyordu. Sınıfın diğer köşesindeki kızlar ise fısıldaşarak Deniz'in yakışıklılığına dair yorumlar yaparken, ortamdaki bu yoğun, toksik ve arzulu hava iyice ağırlaşmıştı.*\n\nMaria Irina: \"Deniz...\"\n\n*Sesi, sadece Deniz'in duyabileceği kadar kısık ama içine sakladığı o yıkılmış nefretle doluydu; elini masanın altından, Deniz'in koluna doğru uzatıp parmaklarını sertçe onun tişörtünün kumaşına geçirdi, sanki onu buradan çekip çıkarmak ya da bir zarar vermek istercesine.*\n\nMaria Irina: \"Telefonunu bırak artık... Eğer bugün bana karşı bu kadar sağır ve dilsiz kalacaksan, okul çıkışı beni yalnız bırakmanı istiyorum.\"",
           "prev_id": "msg-f36ee024-2985-45c8-abba-2c9105029546",
           "is_alternative": false,
-          "is_last_id": true,
+          "is_last_id": false,
           "createdAt": 1796693313600,
           "created_at": "2026-12-08T01:28:33.000Z",
+          "model": "koboldcpp/gemma-4-26B-A4B-it-abliterated.Q4_K_M"
+        },
+        {
+          "id": "msg-85936e7e-a465-432c-9f07-81c3263bfcbe",
+          "conversation_id": "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436",
+          "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
+          "role": "user",
+          "content": "Maria. Hadi ama. Sadece biraz gülüyorum ne var bunda. \n\n*Kolunu kızın boynuna dolayıp kendine çeker. Maria’nın bağını kendi göğsüne yaslar. Telefondaki reels videolarını gösterir.*\n\nBaksana şunlara ahahahahaha.",
+          "prev_id": "msg-a3139f6c-f688-4cb2-b5b7-8b30da40ef8e",
+          "is_last_id": false,
+          "createdAt": 1796693477186,
+          "created_at": "2026-12-08T01:31:17.000Z"
+        },
+        {
+          "id": "msg-8ef5831a-4e06-4aea-8d4e-ecc9e04fdd48",
+          "conversation_id": "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436",
+          "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
+          "role": "bot",
+          "content": "*Maria Irina, Deniz'in kolunu boynuna dolayarak onu kendine sertçe çekmesiyle birlikte, nefesinin kesilmesiyle sarsıldı; göğsü, Deniz'in sıcak ve geniş göğüs kafesine çarptığında, okul gömleğinin ince kumaşı altındaki o hızlı kalp atışı artık saklanamaz hale gelmişti. Sırtının yaslandığı sandalyenin sertliğiyle birlikte vücudu, bu ani temasın yarattığı şokla kaskatı kesildi; burnunun ucundaki gözlükleri hafifçe kayarken, sadece telefon ekranındaki renkli görüntülere değil, tenine değen o tanıdık ve baskın varlığa odaklandı. Göğüs uçları, sütyeninin üzerinden bile hissedilen o ani gerginlikle dikleşirken, bacaklarının arasındaki ıslaklık ve zonklama, bu fiziksel yakınlıkla beraber dayanılmaz bir sancıya dönüştü.*\n\nMaria Irina: \"Gülüyor musun? Sen gerçekten... şu an bunun saçmalığına gülüyor musun?\"\n\n*Sesindeki tını, bir çocuk gibi incinmiş ama bir kadın gibi hırçın bir kırgınlık barındırıyordu; dişlerini birbirine bastırmaktan dolayı çene hattı gerilmiş, bakışları ise Deniz'in neşeyle izlediği ekrana tiksinerek odaklanmıştı. Parmaklarını, göğsüne yaslanan kendi göğüslerinin üzerinde, farkında olmadan masanın altında sıktığı eteğinin yırtmacına doğru kaydırdı; kasıkları, bu yakınlık karşısında kontrol edilemez bir ritimle kasılmaya başladı.*\n\n*Sınıftaki diğer erkekler, Maria'nın bu denli savunmasız ve fiziksel olarak Deniz'e teslim olmuş haliyle karşılaşınca nefeslerini tutmuşlardı. Tyler, oturduğu yerden Maria'nın boynuna doğru uzanan Deniz'in kolunu ve Maria'nın ona yanaşmış bedenini süzerek yanındakilere dirsek attı.*\n\nTyler: \"Şu ikisine bak be... Adam resmen kızı kendine mühürlemiş, kız da sanki başka gidecek yeri yokmuş gibi yapışıyor.\"\n\n*Leo ise gözlerini Maria'nın, Deniz'in göğsüne dayalı olan o dolgun ve hareket eden göğüslerinden ayıramıyordu; yutkunmamaya çalışırken boğazındaki o sert hareket, sınıfın geri kalanından bile fark ediliyordu. Sınıfın diğer tarafındaki kızlar ise, Deniz'in bu kadar rahat ve dominant tavrı karşısında fısıldaşarak, aralarındaki bu yoğun, erotik tansiyonun ağırlığıyla birbirlerine omuz attılar.*\n\nMaria Irina: \"Bana gösterme bunları! Gerçekten hiçbir şey görmüyor musun? Görmek istemiyorsun!\"\n\n*Yüzünü Deniz'in boyun çukuruna, ter ve parfüm kokusunun karıştığı o sıcak bölgeye yaklaştırırken",
+          "prev_id": "msg-85936e7e-a465-432c-9f07-81c3263bfcbe",
+          "is_alternative": false,
+          "is_last_id": true,
+          "createdAt": 1796693477187,
+          "created_at": "2026-12-08T01:31:17.000Z",
           "model": "koboldcpp/gemma-4-26B-A4B-it-abliterated.Q4_K_M"
         }
       ]
