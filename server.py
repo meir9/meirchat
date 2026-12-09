@@ -2487,10 +2487,87 @@ def _infer_char_mode(ch: dict) -> str:
     return "single"
 
 
-def enrich_character(ch: dict) -> dict:
+def _extract_sub_char_ids(raw_obj: dict) -> list:
+    if not isinstance(raw_obj, dict):
+        return []
+    ids = []
+    for k in ("sub_character_ids", "member_ids"):
+        v = raw_obj.get(k)
+        if isinstance(v, list):
+            for item in v:
+                if isinstance(item, dict):
+                    sid = str(item.get("id") or item.get("character_id") or "").strip()
+                else:
+                    sid = str(item or "").strip()
+                if sid and sid not in ids:
+                    ids.append(sid)
+    for k in ("sub_characters", "members"):
+        v = raw_obj.get(k)
+        if isinstance(v, list):
+            for item in v:
+                if isinstance(item, dict):
+                    sid = str(item.get("id") or item.get("character_id") or "").strip()
+                else:
+                    sid = str(item or "").strip()
+                if sid and sid not in ids:
+                    ids.append(sid)
+    return ids
+
+
+def _hydrate_sub_characters(ch: dict, _depth: int = 0) -> tuple:
+    """Resolve ALL group sub-characters from sub_character_ids / sub_characters / members into full enriched dicts."""
+    if not isinstance(ch, dict) or _depth > 1:
+        return [], []
+    hydrated = []
+    seen_ids = set()
+    ordered_ids = []
+    # 1. Start with explicit inline sub_characters / members dicts (preserve inline fields if char not in store)
+    inline_by_id = {}
+    raw_inline = []
+    for k in ("sub_characters", "members"):
+        arr = ch.get(k)
+        if isinstance(arr, list):
+            for item in arr:
+                if isinstance(item, dict):
+                    sid = str(item.get("id") or item.get("character_id") or "").strip()
+                    if sid:
+                        inline_by_id.setdefault(sid, item)
+                    elif item.get("name"):
+                        raw_inline.append(dict(item))
+    all_ids = _extract_sub_char_ids(ch)
+    for sid in all_ids:
+        if sid in seen_ids:
+            continue
+        seen_ids.add(sid)
+        ordered_ids.append(sid)
+        base = _find_char_global(sid)
+        inl = inline_by_id.get(sid)
+        if isinstance(base, dict):
+            merged = dict(base)
+            if isinstance(inl, dict):
+                for fk, fv in inl.items():
+                    if fv and not merged.get(fk):
+                        merged[fk] = fv
+            hydrated.append(enrich_character(merged, _depth=_depth + 1))
+        elif isinstance(inl, dict):
+            hydrated.append(enrich_character(dict(inl), _depth=_depth + 1))
+    for inl_only in raw_inline:
+        hydrated.append(inl_only)
+    return hydrated, ordered_ids
+
+
+def enrich_character(ch: dict, _depth: int = 0) -> dict:
     if not isinstance(ch, dict):
         return ch
     out = dict(ch)
+    if _depth == 0:
+        hydrated_subs, sub_ids = _hydrate_sub_characters(out, _depth=0)
+        if hydrated_subs or sub_ids:
+            out["sub_characters"] = hydrated_subs
+            out["sub_character_ids"] = sub_ids
+            out["sub_characters_count"] = len(hydrated_subs)
+            if not out.get("type") or str(out.get("type")).upper() == "STANDARD":
+                out["type"] = "META"
     out["rp_character_mode"] = _infer_char_mode(out)
     cid = out.get("id") or out.get("character_id") or ""
     lbs = LOCAL_STORE.get("lorebooks") or []
@@ -3132,7 +3209,7 @@ def create_new_conversation(char_id: str, user_persona_id: str = None, mode: str
         prev_id = ""
         for idx, cm in enumerate(custom_messages):
             mid = cm.get("id") or f"msg-{uuid.uuid4()}"
-            msgs.append({
+            m_out = {
                 "id": mid,
                 "conversation_id": conv_id,
                 "character_id": cm.get("character_id") or char_id,
@@ -3142,14 +3219,22 @@ def create_new_conversation(char_id: str, user_persona_id: str = None, mode: str
                 "is_last_id": idx == len(custom_messages) - 1,
                 "createdAt": cm.get("createdAt") or (now_ms + idx),
                 "created_at": cm.get("created_at") or now_iso,
-            })
+            }
+            if isinstance(cm.get("rulebook"), dict):
+                m_out["rulebook"] = copy.deepcopy(cm["rulebook"])
+            if cm.get("image_url"):
+                m_out["image_url"] = cm["image_url"]
+            if cm.get("image_description"):
+                m_out["image_description"] = cm["image_description"]
+            msgs.append(m_out)
             prev_id = mid
     else:
+        greet_char_id = (ch or {}).get("greeting_character_id") or char_id
         msgs = [
             {
                 "id": f"msg-greeting-{uuid.uuid4()}",
                 "conversation_id": conv_id,
-                "character_id": char_id,
+                "character_id": greet_char_id,
                 "role": "bot",
                 "content": greeting,
                 "prev_id": "",
@@ -4160,6 +4245,8 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                     return True
             if method == "DELETE":
                 LOCAL_STORE["personas"] = [p_item for p_item in personas if p_item.get("id") != per_id]
+                LOCAL_STORE.setdefault("lorebook_attachments", {}).pop(f"persona:{per_id}", None)
+                LOCAL_STORE.setdefault("rulebook_attachments", {}).pop(f"persona:{per_id}", None)
                 save_local_store()
                 self._send_json({"deleted": True})
                 return True
@@ -4405,6 +4492,13 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 for k in list(rb_atts.keys()):
                     if rb_atts[k] == rb_id:
                         del rb_atts[k]
+                conv_rbs = LOCAL_STORE.get("conversation_rulebooks") or {}
+                for ck in list(conv_rbs.keys()):
+                    cv = conv_rbs.get(ck)
+                    if isinstance(cv, dict):
+                        snap_rb_id = (cv.get("snapshot") or {}).get("rulebook_id") if isinstance(cv.get("snapshot"), dict) else None
+                        if cv.get("rulebook_id") == rb_id or snap_rb_id == rb_id:
+                            del conv_rbs[ck]
                 rb_versions_map.pop(rb_id, None)
                 save_local_store()
                 self._send_json({"deleted": True})
@@ -4480,12 +4574,17 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
             found_idx = next((idx for idx, l in enumerate(lbs) if l.get("id") == lb_id or l.get("lorebook_id") == lb_id), None)
             found = lbs[found_idx] if found_idx is not None else None
 
-            # Attach / detach character, group, or persona (supports multiple Lorebooks)
+            # Attach / detach character, group, persona, or conversation (supports multiple Lorebooks)
             if sub == "attach" and method == "POST":
                 body = self._read_json(raw_body)
                 target_char_id = body.get("characterId") or body.get("character_id") or body.get("groupId") or body.get("group_id")
                 target_per_id = body.get("personaId") or body.get("persona_id")
-                owner_key = f"character:{target_char_id}" if target_char_id else (f"persona:{target_per_id}" if target_per_id else "")
+                target_conv_id = body.get("conversationId") or body.get("conversation_id")
+                owner_key = (
+                    f"character:{target_char_id}" if target_char_id
+                    else (f"persona:{target_per_id}" if target_per_id
+                    else (f"conversation:{target_conv_id}" if target_conv_id else ""))
+                )
                 if owner_key:
                     cur_v = lb_atts.get(owner_key)
                     if isinstance(cur_v, list):
@@ -4497,14 +4596,14 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                     else:
                         lb_atts[owner_key] = lb_id
                     save_local_store()
-                self._send_json({"ok": True, "lorebook_id": lb_id, "character_id": target_char_id, "persona_id": target_per_id})
+                self._send_json({"ok": True, "lorebook_id": lb_id, "character_id": target_char_id, "persona_id": target_per_id, "conversation_id": target_conv_id})
                 return True
 
             if sub.startswith("detach") and method == "DELETE":
                 d_parts = sub.split("/")
                 if len(d_parts) >= 2:
                     target_id = d_parts[1]
-                    for prefix in ("character:", "persona:"):
+                    for prefix in ("character:", "persona:", "conversation:"):
                         ok_key = f"{prefix}{target_id}"
                         cur_v = lb_atts.get(ok_key)
                         if cur_v == lb_id:
@@ -4632,7 +4731,7 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
             def_p = next((x for x in personas if x.get("is_default")), None) or (personas[0] if personas else None)
             return enrich_persona(def_p) if def_p else None
 
-        def resolve_active_rulebook(ch_obj, per_obj, conv_id_val):
+        def resolve_active_rulebook(ch_obj, per_obj, conv_id_val, sub_ch_obj=None):
             conv_rb_store = LOCAL_STORE.get("conversation_rulebooks") or {}
             rb_atts_map = LOCAL_STORE.get("rulebook_attachments") or {}
             c_set = conv_rb_store.get(conv_id_val) if conv_id_val else None
@@ -4643,6 +4742,7 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 or (rb_atts_map.get(f"conversation:{conv_id_val}") if conv_id_val else None)
                 or (per_obj.get("rulebook_id") if isinstance(per_obj, dict) else None)
                 or (ch_obj.get("rulebook_id") if isinstance(ch_obj, dict) else None)
+                or (sub_ch_obj.get("rulebook_id") if isinstance(sub_ch_obj, dict) else None)
             )
             if not rb_id:
                 return None, None, (c_set if isinstance(c_set, dict) else {})
@@ -4730,16 +4830,30 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
             else:
                 history_msgs = build_linear_history(conv["messages"], chosen_alt_id=alt_message_id)
 
-            # Collect attached Lorebooks (character + persona)
+            # Collect ALL attached Lorebooks (character + active/all group sub_characters + persona + conversation)
             attached_lbs = []
             seen_lb_ids = set()
-            for src in (ch.get("lorebooks") or []) + ((persona or {}).get("lorebooks") or []):
-                if isinstance(src, dict) and src.get("id") not in seen_lb_ids:
+            all_lbs_store = LOCAL_STORE.get("lorebooks") or []
+            lb_sources = list(ch.get("lorebooks") or [])
+            if isinstance(sub_char, dict):
+                lb_sources.extend(sub_char.get("lorebooks") or [])
+            for sc_item in (ch.get("sub_characters") or []):
+                if isinstance(sc_item, dict):
+                    lb_sources.extend(sc_item.get("lorebooks") or [])
+            if isinstance(persona, dict):
+                lb_sources.extend(persona.get("lorebooks") or [])
+            conv_lb_ids = _resolve_attached_lorebook_ids(f"conversation:{conv['conversation_id']}", conv)
+            for clid in conv_lb_ids:
+                cl_obj = next((l for l in all_lbs_store if l.get("id") == clid or l.get("lorebook_id") == clid), None)
+                if cl_obj:
+                    lb_sources.append(normalize_lorebook(cl_obj))
+            for src in lb_sources:
+                if isinstance(src, dict) and src.get("id") and src.get("id") not in seen_lb_ids:
                     seen_lb_ids.add(src.get("id"))
                     attached_lbs.append(src)
 
             # Resolve active Rulebook and state snapshot (and merge any newly added/initialized meters)
-            norm_rb, rb_hud, conv_rb_settings = resolve_active_rulebook(ch, persona, conv["conversation_id"])
+            norm_rb, rb_hud, conv_rb_settings = resolve_active_rulebook(ch, persona, conv["conversation_id"], sub_ch_obj=sub_char)
             current_snap = None
             if norm_rb and rb_hud:
                 init_state = rb_hud["initial_state"]
@@ -5133,6 +5247,19 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                         ch["persona"] = body.get("description") or body.get("personality")
                     if body.get("example_dialogue") and not body.get("dialogue"):
                         ch["dialogue"] = body["example_dialogue"]
+                    if any(k in body for k in ("sub_character_ids", "sub_characters", "members")):
+                        s_ids = _extract_sub_char_ids(body)
+                        ch["sub_character_ids"] = s_ids
+                        if isinstance(body.get("sub_characters"), list):
+                            ch["sub_characters"] = body["sub_characters"]
+                        elif isinstance(body.get("members"), list):
+                            ch["sub_characters"] = body["members"]
+                        elif s_ids:
+                            ch["sub_characters"] = [{"id": sid} for sid in s_ids]
+                        else:
+                            ch["sub_characters"] = []
+                        if s_ids:
+                            ch["type"] = "META"
                     req_cmode = _normalize_char_mode(body.get("rp_character_mode") or body.get("character_mode"))
                     if req_cmode:
                         ch["rp_character_mode"] = req_cmode
@@ -5153,6 +5280,8 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                     c for c in LOCAL_STORE.get("custom_characters", [])
                     if c.get("id") != cid and c.get("character_id") != cid
                 ]
+                LOCAL_STORE.setdefault("lorebook_attachments", {}).pop(f"character:{cid}", None)
+                LOCAL_STORE.setdefault("rulebook_attachments", {}).pop(f"character:{cid}", None)
                 save_local_store()
                 self._send_json({"deleted": True})
                 return True
@@ -5164,7 +5293,9 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 body = self._read_json(raw_body)
                 new_id = str(uuid.uuid4())
                 now = int(time.time())
-                char_type = body.get("type") or ("META" if body.get("sub_characters") or body.get("members") else "STANDARD")
+                sub_ids_in = _extract_sub_char_ids(body)
+                raw_subs_in = body.get("sub_characters") or body.get("members") or ([{"id": sid} for sid in sub_ids_in] if sub_ids_in else [])
+                char_type = body.get("type") or ("META" if (sub_ids_in or raw_subs_in) else "STANDARD")
                 tags = body.get("tags") or []
                 is_nsfw = bool(body.get("is_nsfw", False)) or any(
                     str(t).upper() == "NSFW" for t in tags
@@ -5189,7 +5320,8 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                     "group_addable": bool(body.get("group_addable", True)),
                     "voice_id": body.get("voice_id") or "",
                     "tags": tags,
-                    "sub_characters": body.get("sub_characters") or body.get("members") or [],
+                    "sub_character_ids": sub_ids_in,
+                    "sub_characters": raw_subs_in,
                     "greeting_character_id": body.get("greeting_character_id") or "",
                     "creator_user_id": LOCAL_USER_ID,
                     "creator_username": LOCAL_USER_PROFILE["username"],
@@ -5228,6 +5360,7 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
             if meter_id and method in ("PUT", "PATCH", "POST"):
                 body = self._read_json(raw_body)
                 msg_id = body.get("message_id") or ""
+                is_undo = bool(body.get("undo"))
                 val = body.get("value")
                 conv = get_conversation_by_id(conv_id)
                 char_id = (conv.get("character_id") if isinstance(conv, dict) else None) or (conv_id[5:] if conv_id.startswith("conv-") else conv_id)
@@ -5242,37 +5375,50 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 cur_m = dict(meters_map.get(meter_id) or {"value": 0})
                 mdef = next((m for m in ((norm_rb or {}).get("meters") or []) if isinstance(m, dict) and m.get("id") == meter_id), {})
                 mtype = mdef.get("type") or ""
-                if isinstance(val, dict):
-                    cur_m.update(val)
-                    if "at" in val or "day" in val or mtype == "clock":
-                        clk_cur = dict(snap.get("clock") or {})
-                        clk_cur.update({k: v for k, v in val.items() if k in ("at", "day", "label")})
-                        if "at" in clk_cur and "label" not in val:
-                            clk_cur["label"] = str(clk_cur["at"]).replace("T", " · ")
-                        snap["clock"] = clk_cur
-                elif isinstance(val, list) and mtype in ("collection", "journal"):
-                    cur_m["items"] = [
-                        {"id": str(it["id"]), "count": int(it.get("count") or 1)}
-                        if isinstance(it, dict) and it.get("id")
-                        else {"id": str(it), "count": 1}
-                        for it in val
-                    ]
-                    cur_m["value"] = len(cur_m["items"])
-                elif isinstance(val, str):
-                    if mtype == "select":
-                        cur_m["selected"] = val
-                        cur_m["value"] = 1
+                if is_undo:
+                    prev_m = cur_m.get("_prev_state")
+                    if isinstance(prev_m, dict):
+                        cur_m = copy.deepcopy(prev_m)
+                        if mtype == "clock" and isinstance(cur_m.get("_prev_clock"), dict):
+                            snap["clock"] = copy.deepcopy(cur_m.pop("_prev_clock"))
                     else:
-                        cur_m["text"] = val
-                elif isinstance(val, (int, float)):
-                    cur_m["value"] = val
-                    if mtype == "clock":
-                        start_dt = lmstudio_bridge._parse_clock_dt(mdef.get("start"))
-                        new_dt = start_dt + datetime.timedelta(minutes=int(val))
-                        new_at = new_dt.strftime("%Y-%m-%dT%H:%M")
-                        day_diff = (new_dt.date() - start_dt.date()).days
-                        snap["clock"] = {"at": new_at, "day": max(1, 1 + day_diff), "label": new_at.replace("T", " · ")}
-                cur_m["_user_modified"] = True
+                        cur_m.pop("_user_modified", None)
+                else:
+                    prev_clean = {k: v for k, v in cur_m.items() if k not in ("_prev_state", "_prev_clock")}
+                    if mtype == "clock" and isinstance(snap.get("clock"), dict):
+                        prev_clean["_prev_clock"] = copy.deepcopy(snap["clock"])
+                    if isinstance(val, dict):
+                        cur_m.update(val)
+                        if "at" in val or "day" in val or mtype == "clock":
+                            clk_cur = dict(snap.get("clock") or {})
+                            clk_cur.update({k: v for k, v in val.items() if k in ("at", "day", "label")})
+                            if "at" in clk_cur and "label" not in val:
+                                clk_cur["label"] = str(clk_cur["at"]).replace("T", " · ")
+                            snap["clock"] = clk_cur
+                    elif isinstance(val, list) and mtype in ("collection", "journal"):
+                        cur_m["items"] = [
+                            {"id": str(it["id"]), "count": int(it.get("count") or 1)}
+                            if isinstance(it, dict) and it.get("id")
+                            else {"id": str(it), "count": 1}
+                            for it in val
+                        ]
+                        cur_m["value"] = len(cur_m["items"])
+                    elif isinstance(val, str):
+                        if mtype == "select":
+                            cur_m["selected"] = val
+                            cur_m["value"] = 1
+                        else:
+                            cur_m["text"] = val
+                    elif isinstance(val, (int, float)):
+                        cur_m["value"] = val
+                        if mtype == "clock":
+                            start_dt = lmstudio_bridge._parse_clock_dt(mdef.get("start"))
+                            new_dt = start_dt + datetime.timedelta(minutes=int(val))
+                            new_at = new_dt.strftime("%Y-%m-%dT%H:%M")
+                            day_diff = (new_dt.date() - start_dt.date()).days
+                            snap["clock"] = {"at": new_at, "day": max(1, 1 + day_diff), "label": new_at.replace("T", " · ")}
+                    cur_m["_prev_state"] = prev_clean
+                    cur_m["_user_modified"] = True
                 meters_map[meter_id] = cur_m
                 snap["meters"] = meters_map
                 c_settings["snapshot"] = snap

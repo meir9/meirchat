@@ -1422,15 +1422,55 @@ class LMStudioBridge:
             return ""
         return str(text).replace("İ", "i").replace("I", "ı").lower().replace("\u0307", "")
 
-    def _collect_lorebook_context(self, lorebooks: list, recent_text: str, char_name: str, user_name: str) -> str:
+    def _tr_ascii_fold(self, text: str) -> str:
+        """Fold Turkish diacritics to ASCII after _tr_lower for resilient keyword matching (e.g. Daşenka <-> Dasenka)."""
+        s = self._tr_lower(text or "")
+        return s.translate(str.maketrans("çğıöşü", "cgiosu"))
+
+    def _collect_lorebook_context(
+        self,
+        lorebooks: list,
+        recent_text: str,
+        char_name: str,
+        user_name: str,
+        priority_text: str = "",
+        ctx_limit: int = 32768,
+    ) -> str:
         if not lorebooks:
             return ""
         haystack = self._tr_lower(recent_text or "")
-        blocks = []
+        haystack_ascii = self._tr_ascii_fold(recent_text or "")
+        prio_low = self._tr_lower(priority_text or "")
+        prio_ascii = self._tr_ascii_fold(priority_text or "")
+
+        def _term_hits(term: str, h_low: str, h_asc: str) -> bool:
+            if not term or not h_low:
+                return False
+            if term in h_low:
+                return True
+            if len(term) >= 3 and term[-1] in ("k", "p", "ç", "t"):
+                soft = term[:-1] + {"k": "ğ", "p": "b", "ç": "c", "t": "d"}[term[-1]]
+                if soft in h_low:
+                    return True
+            if len(term) >= 4:
+                t_asc = self._tr_ascii_fold(term)
+                if t_asc and t_asc in h_asc:
+                    return True
+            return False
+
+        # Budget scales gracefully with context window so multi-entry / multi-lorebook worlds never drop active entries
+        try:
+            c_lim = int(ctx_limit or 32768)
+        except Exception:
+            c_lim = 32768
+        budget = 8500 if c_lim <= 8192 else (13000 if c_lim <= 16384 else 18000)
+
+        tier_const = []
+        tier_prio = []
+        tier_bg = []
         unmatched_names = []
         seen = set()
-        total_chars = 0
-        budget = 8500
+
         for lb in lorebooks:
             if not isinstance(lb, dict):
                 continue
@@ -1447,36 +1487,52 @@ class LMStudioBridge:
                 kws = ent.get("keywords") or ent.get("keys") or []
                 if isinstance(kws, str):
                     kws = [k.strip() for k in kws.split(",") if k.strip()]
-                # Also match entry name (full or distinct words >= 4 chars) in addition to explicit keywords
-                match_terms = list(kws)
+                match_terms = []
+                for kw in list(kws):
+                    k_c = self._tr_lower(self._replace_vars(str(kw), char_name, user_name).strip())
+                    if k_c and k_c not in match_terms:
+                        match_terms.append(k_c)
                 if title:
-                    match_terms.append(title)
-                    for w in re.split(r"[\s,./()\-]+", title):
-                        if len(w) >= 4:
+                    t_c = self._tr_lower(title)
+                    if t_c and t_c not in match_terms:
+                        match_terms.append(t_c)
+                    for w in re.split(r"[\s,./()\-]+", t_c):
+                        if len(w) >= 4 and w not in match_terms:
                             match_terms.append(w)
 
-                matched = False
-                if not kws or ent.get("always_active") or ent.get("constant"):
-                    matched = True
-                else:
-                    for kw in match_terms:
-                        k_clean = self._tr_lower(self._replace_vars(str(kw), char_name, user_name).strip())
-                        if k_clean and k_clean in haystack:
-                            matched = True
-                            break
-                if not matched:
+                dedup_key = content[:140].lower()
+                if dedup_key in seen:
+                    continue
+
+                is_const = bool(not kws or ent.get("always_active") or ent.get("constant"))
+                hit_prio = bool(prio_low and any(_term_hits(tm, prio_low, prio_ascii) for tm in match_terms))
+                hit_bg = bool(not is_const and not hit_prio and any(_term_hits(tm, haystack, haystack_ascii) for tm in match_terms))
+
+                if not (is_const or hit_prio or hit_bg):
                     if title and title not in unmatched_names:
                         unmatched_names.append(title)
                     continue
-                dedup_key = content[:120].lower()
-                if dedup_key in seen:
-                    continue
+
                 seen.add(dedup_key)
                 line = f"- {title}: {content}" if title else f"- {content}"
-                if total_chars + len(line) > budget:
-                    break
-                blocks.append(line)
-                total_chars += len(line)
+                if is_const:
+                    tier_const.append((title, line))
+                elif hit_prio:
+                    tier_prio.append((title, line))
+                else:
+                    tier_bg.append((title, line))
+
+        blocks = []
+        total_chars = 0
+        for title, line in (tier_const + tier_prio + tier_bg):
+            if total_chars + len(line) > budget:
+                # Never silently break over smaller remaining entries; keep packing & list skipped titles in directory
+                if title and title not in unmatched_names:
+                    unmatched_names.append(title)
+                continue
+            blocks.append(line)
+            total_chars += len(line)
+
         if not blocks and not unmatched_names:
             return ""
         out_lines = ["### DÜNYA BİLGİSİ / LOREBOOK (KARAKTERLER VE EVREN)"]
@@ -1484,9 +1540,70 @@ class LMStudioBridge:
         if unmatched_names:
             out_lines.append(
                 "Bu evrende mevcut diğer Lorebook karakter/kayıtları (adları geçtiğinde detayları otomatik açılır): "
-                + ", ".join(unmatched_names[:20])
+                + ", ".join(unmatched_names[:40])
             )
         return "\n".join(out_lines)
+
+    def _extract_persona_character_sections(self, persona_text: str, user_name: str = "") -> list:
+        """Parse character sub-sections inside multi-character simulator personas (e.g. '#ANNE - Valeria Pavlova', '### Selin')."""
+        if not persona_text:
+            return []
+        u_low = self._tr_lower(user_name or "")
+        skip_hdrs = (
+            "hakkında temel bilgiler",
+            "dünya kuralları",
+            "dunya kurallari",
+            "kurallar",
+            "senaryo",
+            "hayatındaki önemli kişiler",
+            "hayatindaki onemli kisiler",
+            "dünya",
+            "dunya",
+            "özet",
+            "ozet",
+            "notlar",
+        )
+        sections = []
+        cur_name = ""
+        cur_lines = []
+
+        def _flush():
+            nonlocal cur_name, cur_lines
+            if cur_name and cur_lines:
+                body = " ".join(l.strip() for l in cur_lines if l.strip()).strip()
+                if len(body) >= 20:
+                    sections.append((cur_name, body))
+            cur_name = ""
+            cur_lines = []
+
+        for raw_ln in str(persona_text).splitlines():
+            s = raw_ln.strip()
+            m_h = re.match(r"^#{1,4}\s*(.+?)\s*$", s)
+            if m_h:
+                _flush()
+                hdr = re.sub(r"[*_`]+", "", m_h.group(1)).strip()
+                h_low = self._tr_lower(hdr)
+                if not hdr or any(sk in h_low for sk in skip_hdrs):
+                    continue
+                if u_low and (h_low == u_low or h_low.startswith(u_low + " ")):
+                    continue
+                cur_name = hdr
+                continue
+            if cur_name:
+                cur_lines.append(s)
+        _flush()
+
+        # Also extract bold/dash character entries (e.g. "- **Alara (24)**: ..." or "**Daria**: ...") if no # character headings matched
+        if not sections:
+            for raw_ln in str(persona_text).splitlines():
+                s = raw_ln.strip()
+                m_b = re.match(r"^(?:[-*•]\s*)?\*\*([^*\n:]{2,45})\*\*\s*[:\-–]\s*(.{20,})$", s)
+                if m_b:
+                    nm = m_b.group(1).strip()
+                    n_low = self._tr_lower(nm)
+                    if n_low and n_low != u_low and not any(sk in n_low for sk in skip_hdrs):
+                        sections.append((nm, m_b.group(2).strip()))
+        return sections
 
     def _build_active_character_anchor(
         self,
@@ -1506,7 +1623,7 @@ class LMStudioBridge:
             re.I,
         )
 
-        def _compact_profile(raw_txt: str, max_len: int = 230) -> str:
+        def _compact_profile(raw_txt: str, max_len: int = 240) -> str:
             t = re.sub(r"\s+", " ", (raw_txt or "")).strip()
             if not t:
                 return ""
@@ -1529,13 +1646,36 @@ class LMStudioBridge:
         anchors = []
         seen_names = set()
         haystack = self._tr_lower(recent_scene_text or "")
+        haystack_ascii = self._tr_ascii_fold(recent_scene_text or "")
+        max_anchors = 3
+
+        def _name_in_scene(nm: str, extra_terms=None) -> bool:
+            if not haystack:
+                return False
+            terms = []
+            nl = self._tr_lower(nm or "")
+            if nl:
+                terms.append(nl)
+                for seg in re.split(r"[\s,./()\-–—]+", nl):
+                    if len(seg) >= 3 and seg not in ("anne", "baba", "abla", "kız", "kardeş", "ikiz", "büyük", "küçük", "üvey"):
+                        terms.append(seg)
+            for et in (extra_terms or []):
+                el = self._tr_lower(str(et or "").strip())
+                if el and len(el) >= 3:
+                    terms.append(el)
+            for tm in terms:
+                if tm in haystack:
+                    return True
+                if len(tm) >= 4 and self._tr_ascii_fold(tm) in haystack_ascii:
+                    return True
+            return False
 
         # 1. Active group sub-character
         if isinstance(sub_character, dict):
             sn = str(sub_character.get("name") or "").strip()
             sp = self._replace_vars(
                 sub_character.get("persona") or sub_character.get("description") or sub_character.get("title") or "",
-                char_name,
+                sn or char_name,
                 user_name,
             )
             cp = _compact_profile(sp)
@@ -1543,12 +1683,31 @@ class LMStudioBridge:
                 anchors.append(f"{sn}: {cp}")
                 seen_names.add(self._tr_lower(sn))
 
-        # 2. Characters from Lorebook explicitly present in the recent 4 messages + current turn
-        if lorebooks and haystack:
+        # 1b. Other group sub_characters present in the recent scene
+        if isinstance((character or {}).get("sub_characters"), list) and haystack:
+            for sc in character["sub_characters"]:
+                if len(anchors) >= max_anchors:
+                    break
+                if not isinstance(sc, dict) or not sc.get("name"):
+                    continue
+                sn = str(sc["name"]).strip()
+                sn_l = self._tr_lower(sn)
+                if sn_l in seen_names or not _name_in_scene(sn):
+                    continue
+                sp = self._replace_vars(sc.get("persona") or sc.get("description") or sc.get("title") or "", sn, user_name)
+                cp = _compact_profile(sp)
+                if cp:
+                    anchors.append(f"{sn}: {cp}")
+                    seen_names.add(sn_l)
+
+        # 2. Characters from Lorebooks explicitly present in the recent 4 messages + current turn
+        if lorebooks and haystack and len(anchors) < max_anchors:
             for lb in lorebooks:
                 if not isinstance(lb, dict):
                     continue
                 for ent in (lb.get("entries") or []):
+                    if len(anchors) >= max_anchors:
+                        break
                     if not isinstance(ent, dict) or ent.get("enabled") is False:
                         continue
                     title = self._replace_vars(ent.get("name") or ent.get("title") or "", char_name, user_name).strip()
@@ -1558,40 +1717,48 @@ class LMStudioBridge:
                     t_low = self._tr_lower(title)
                     if t_low in seen_names or (user_name and t_low == self._tr_lower(user_name)):
                         continue
-                    terms = [t_low] + [w for w in re.split(r"[\s,./()\-]+", t_low) if len(w) >= 4]
                     kws = ent.get("keywords") or ent.get("keys") or []
                     if isinstance(kws, str):
                         kws = [k.strip() for k in kws.split(",") if k.strip()]
-                    for kw in kws:
-                        kl = self._tr_lower(self._replace_vars(str(kw), char_name, user_name).strip())
-                        if kl and len(kl) >= 3:
-                            terms.append(kl)
-                    if any(tm and tm in haystack for tm in terms):
+                    kws_rep = [self._replace_vars(str(kw), char_name, user_name).strip() for kw in kws]
+                    if _name_in_scene(title, extra_terms=kws_rep):
                         cp = _compact_profile(content)
                         if cp:
                             anchors.append(f"{title}: {cp}")
                             seen_names.add(t_low)
-                            if len(anchors) >= 2:
-                                break
-                if len(anchors) >= 2:
+                if len(anchors) >= max_anchors:
                     break
 
-        # 3. Single-character card persona (when not a generic simulator or when no lorebook character matched)
+        # 2b. Characters defined as sections inside multi-character simulator personas (e.g. Fam / Üvey / Free World)
+        c_per_full = self._replace_vars(
+            (character or {}).get("persona")
+            or (character or {}).get("description")
+            or (character or {}).get("personality")
+            or "",
+            char_name,
+            user_name,
+        ).strip()
+        if c_per_full and haystack and len(anchors) < max_anchors:
+            for sec_name, sec_body in self._extract_persona_character_sections(c_per_full, user_name=user_name):
+                if len(anchors) >= max_anchors:
+                    break
+                sn_l = self._tr_lower(sec_name)
+                if sn_l in seen_names:
+                    continue
+                if _name_in_scene(sec_name):
+                    cp = _compact_profile(sec_body)
+                    if cp:
+                        anchors.append(f"{sec_name}: {cp}")
+                        seen_names.add(sn_l)
+
+        # 3. Single-character card persona (when not a generic simulator or when no specific scene character matched)
         if not anchors or not is_simulator:
-            c_per = self._replace_vars(
-                (character or {}).get("persona")
-                or (character or {}).get("description")
-                or (character or {}).get("personality")
-                or "",
-                char_name,
-                user_name,
-            ).strip()
-            if c_per and self._tr_lower(char_name) not in seen_names:
-                cp = _compact_profile(c_per)
+            if c_per_full and self._tr_lower(char_name) not in seen_names:
+                cp = _compact_profile(c_per_full)
                 if cp:
                     anchors.insert(0, f"{char_name}: {cp}")
 
-        return " | ".join(anchors[:2])
+        return " | ".join(anchors[:max_anchors])
 
     @staticmethod
     def _coerce_rb_number(val):
@@ -1735,6 +1902,21 @@ class LMStudioBridge:
         cond_s = re.sub(r"^" + re.escape(user_name) + r"\s+", "", cond_s, flags=re.I).rstrip(".")
         return f"{cond_s[:52]}({imp_s})"
 
+    @staticmethod
+    def _is_meter_ai_updatable(mdef: dict) -> bool:
+        if not isinstance(mdef, dict):
+            return False
+        mtype = mdef.get("type") or "bar"
+        if mtype == "text":
+            return mdef.get("ai_enabled", True) is not False
+        if mtype in ("bar", "pips", "number"):
+            ai_cfg = mdef.get("ai")
+            if isinstance(ai_cfg, dict) and ai_cfg.get("enabled") is False:
+                return False
+        if mdef.get("ai_enabled") is False:
+            return False
+        return True
+
     def _collect_rulebook_state(self, norm_rb: dict, snapshot: dict, char_name: str, user_name: str, auto_update: bool) -> dict:
         """Collect structured live state, active/mandatory rules, and update hints for system prompt, Depth-0, and auditor."""
         if not isinstance(norm_rb, dict):
@@ -1762,9 +1944,11 @@ class LMStudioBridge:
             mid = m["id"]
             mtype = m.get("type") or "bar"
             can_narrate = (m.get("tell_model") is not False)
+            ai_ok = self._is_meter_ai_updatable(m)
             label = self._replace_vars(m.get("label") or mid, char_name, user_name)
             st = snap_meters.get(mid) or {}
-            updatable_ids.append(mid)
+            if ai_ok or mtype == "clock":
+                updatable_ids.append(mid)
 
             if mtype == "clock":
                 has_clock = True
@@ -1792,12 +1976,12 @@ class LMStudioBridge:
                 tval = str(st.get("text") if st.get("text") is not None else (m.get("default") or "")).strip()
                 t_disp = tval if tval else "(Boş — sahneden doldur)"
                 audit_state.append(f"{mid}({label})={tval or '(Boş)'}")
-                if not tval and m.get("ai_enabled", True) is not False:
+                if not tval and ai_ok:
                     empty_text_ids.append(f"{mid} ({label})")
                 if can_narrate:
                     state_parts.append(f"{label}: {t_disp}")
                     compact_state.append(f"{label}={tval[:36] if tval else '(Boş)'}")
-                if auto_update and m.get("ai_enabled", True) is not False:
+                if auto_update and ai_ok:
                     dh = self._replace_vars(str(m.get("detect_hint") or "").strip(), char_name, user_name)
                     if dh:
                         meter_update_hints.append(f"{mid}(text): {dh[:110]}")
@@ -1819,7 +2003,7 @@ class LMStudioBridge:
                         inst = self._replace_vars(lv["instruction"], char_name, user_name)
                         (mandatory_rules if lv.get("override") else active_rules).append(inst)
                 ai_cfg = m.get("ai") if isinstance(m.get("ai"), dict) else {}
-                if auto_update and ai_cfg.get("enabled", True):
+                if auto_update and ai_ok:
                     if ai_cfg.get("extract_hint"):
                         eh = self._replace_vars(str(ai_cfg["extract_hint"]).strip(), char_name, user_name)
                         meter_update_hints.append(f"{mid}(delta): {eh[:135]}")
@@ -1845,12 +2029,12 @@ class LMStudioBridge:
                         (mandatory_rules if sel_obj.get("override") else active_rules).append(
                             self._replace_vars(sel_obj["instruction"], char_name, user_name)
                         )
-                if all_items and auto_update:
+                if all_items and auto_update and ai_ok:
                     opts_s = ", ".join(self._replace_vars(str(it.get("label") or it.get("id")), char_name, user_name) for it in all_items[:30])
                     select_options_hint.append(f"{mid} ({label}): {opts_s}")
                     if len(ex_meters) < 5 and not any(isinstance(v, dict) and "selected" in v for v in ex_meters.values()):
                         ex_meters[mid] = {"selected": self._replace_vars(str(all_items[0].get("label") or all_items[0].get("id")), char_name, user_name)}
-                if auto_update:
+                if auto_update and ai_ok:
                     dh = self._replace_vars(str(m.get("detect_hint") or "").strip(), char_name, user_name)
                     if dh:
                         meter_update_hints.append(f"{mid}(selected): {dh[:110]}")
@@ -1873,30 +2057,7 @@ class LMStudioBridge:
                     state_parts.append(f"{label}: {', '.join(cur_labels[:12]) if cur_labels else 'Boş'}")
                     if cur_labels:
                         compact_state.append(f"{label}=[{', '.join(cur_labels[:4])}]")
-                    for mrule in (m.get("rules") or []):
-                        if not isinstance(mrule, dict):
-                            continue
-                        r_inst = self._replace_vars(str(mrule.get("instruction") or "").strip(), char_name, user_name)
-                        if not r_inst:
-                            continue
-                        r_conds = []
-                        if isinstance(mrule.get("conditions"), list) and mrule["conditions"]:
-                            r_conds = [dict(c, meter_id=c.get("meter_id") or mid) for c in mrule["conditions"] if isinstance(c, dict)]
-                        elif isinstance(mrule.get("condition"), dict):
-                            c_one = dict(mrule["condition"])
-                            c_one.setdefault("meter_id", mid)
-                            r_conds = [c_one]
-                        r_match = str(mrule.get("match") or "all").lower()
-                        r_ok = (
-                            True if not r_conds else (
-                                any(_eval_rulebook_condition(c, snapshot, norm_rb=norm_rb) for c in r_conds)
-                                if r_match == "any"
-                                else all(_eval_rulebook_condition(c, snapshot, norm_rb=norm_rb) for c in r_conds)
-                            )
-                        )
-                        if r_ok:
-                            (mandatory_rules if mrule.get("override") else active_rules).append(r_inst)
-                if auto_update:
+                if auto_update and ai_ok:
                     if m.get("detect_hint"):
                         dh = self._replace_vars(str(m["detect_hint"]).strip(), char_name, user_name)
                         meter_update_hints.append(f"{mid}(add_item/remove_item): {dh[:105]}")
@@ -1929,20 +2090,51 @@ class LMStudioBridge:
                         inst = self._replace_vars(lv["instruction"], char_name, user_name)
                         (mandatory_rules if lv.get("override") else active_rules).append(inst)
                 ai_cfg = m.get("ai") if isinstance(m.get("ai"), dict) else {}
-                if auto_update and ai_cfg.get("enabled", True) and ai_cfg.get("rows"):
-                    row_parts = [self._format_ai_row_hint(r, char_name, user_name) for r in ai_cfg["rows"][:8] if isinstance(r, dict)]
-                    row_parts = [rp for rp in row_parts if rp]
-                    if row_parts:
-                        meter_update_hints.append(f"{mid}: " + ", ".join(row_parts))
+                if auto_update and ai_ok:
+                    if ai_cfg.get("rows"):
+                        row_parts = [self._format_ai_row_hint(r, char_name, user_name) for r in ai_cfg["rows"][:8] if isinstance(r, dict)]
+                        row_parts = [rp for rp in row_parts if rp]
+                        if row_parts:
+                            meter_update_hints.append(f"{mid}: " + ", ".join(row_parts))
+                    elif ai_cfg.get("extract_hint") or m.get("detect_hint"):
+                        eh = self._replace_vars(str(ai_cfg.get("extract_hint") or m.get("detect_hint") or "").strip(), char_name, user_name)
+                        if eh:
+                            meter_update_hints.append(f"{mid}(delta): {eh[:135]}")
                     if len(ex_meters) < 5 and not any(isinstance(v, dict) and "delta" in v for v in ex_meters.values()):
                         ex_meters[mid] = {"delta": 5}
+
+            # Evaluate per-meter conditional `rules` across ALL meter types (not just collection/journal)
+            if can_narrate and isinstance(m.get("rules"), list):
+                for mrule in m["rules"]:
+                    if not isinstance(mrule, dict) or mrule.get("enabled") is False:
+                        continue
+                    r_inst = self._replace_vars(str(mrule.get("instruction") or "").strip(), char_name, user_name)
+                    if not r_inst:
+                        continue
+                    r_conds = []
+                    if isinstance(mrule.get("conditions"), list) and mrule["conditions"]:
+                        r_conds = [dict(c, meter_id=c.get("meter_id") or mid) for c in mrule["conditions"] if isinstance(c, dict)]
+                    elif isinstance(mrule.get("condition"), dict):
+                        c_one = dict(mrule["condition"])
+                        c_one.setdefault("meter_id", mid)
+                        r_conds = [c_one]
+                    r_match = str(mrule.get("match") or "all").lower()
+                    r_ok = (
+                        True if not r_conds else (
+                            any(_eval_rulebook_condition(c, snapshot, norm_rb=norm_rb) for c in r_conds)
+                            if r_match == "any"
+                            else all(_eval_rulebook_condition(c, snapshot, norm_rb=norm_rb) for c in r_conds)
+                        )
+                    )
+                    if r_ok:
+                        (mandatory_rules if mrule.get("override") else active_rules).append(r_inst)
 
         comb = norm_rb.get("combined_rules")
         if isinstance(comb, str) and comb.strip():
             mandatory_rules.append(self._replace_vars(comb.strip(), char_name, user_name))
         elif isinstance(comb, list):
             for cr in comb:
-                if not isinstance(cr, dict):
+                if not isinstance(cr, dict) or cr.get("enabled") is False:
                     continue
                 conds = cr.get("conditions") or []
                 match_mode = str(cr.get("match") or "all").lower()
@@ -2009,13 +2201,13 @@ class LMStudioBridge:
             "Güncel Canlı Durum: " + " | ".join(state_parts) if state_parts else "",
         ]
         if dedup_mandatory:
-            lines.append("ZORUNLU AKTİF KURALLAR (HİKAYEYE MUTLAKA YANSIT — İHLAL YASAK): " + " | ".join(dedup_mandatory[:12]))
+            lines.append("ZORUNLU AKTİF KURALLAR (HİKAYEYE MUTLAKA YANSIT — İHLAL YASAK): " + " | ".join(dedup_mandatory[:25]))
         if dedup_active:
-            lines.append("Aktif Durum Kuralları (Sahneyi ve karakter tepkilerini bunlara göre şekillendir): " + " | ".join(dedup_active[:18]))
+            lines.append("Aktif Durum Kuralları (Sahneyi ve karakter tepkilerini bunlara göre şekillendir): " + " | ".join(dedup_active[:30]))
         if select_options_hint:
-            lines.append("Seçilebilir Konum/Durum Seçenekleri: " + " ; ".join(select_options_hint[:8]))
+            lines.append("Seçilebilir Konum/Durum Seçenekleri: " + " ; ".join(select_options_hint[:15]))
         if catalog_items_hint:
-            lines.append("Katalog Eşya/Kayıt ID'leri: " + " ; ".join(catalog_items_hint[:6]))
+            lines.append("Katalog Eşya/Kayıt ID'leri: " + " ; ".join(catalog_items_hint[:12]))
         lines.append(
             "UYGULAMA KURALI: Yukarıdaki tüm canlı sayaç değerleri, zaman, konum ve aktif kurallar hikayenin KESİN GERÇEĞİDİR; "
             "karakter tepkilerini, imkanlarını ve olay akışını bunlara %100 uygun oyna. "
@@ -2043,9 +2235,9 @@ class LMStudioBridge:
             if info["compact_state"]:
                 lines.append(f"- AKTİF RULEBOOK CANLI DURUM ({info['name']}): " + " | ".join(info["compact_state"][:30]))
             if info["mandatory_rules"]:
-                lines.append("- ZORUNLU RULEBOOK KURALLARI (HİKAYEYE MUTLAKA YANSIT): " + " | ".join(info["mandatory_rules"][:8]))
+                lines.append("- ZORUNLU RULEBOOK KURALLARI (HİKAYEYE MUTLAKA YANSIT): " + " | ".join(info["mandatory_rules"][:16]))
             if info["active_rules"]:
-                lines.append("- AKTİF RULEBOOK ETKİLERİ (TAVIR/SAHNE TUTARLILIĞI): " + " | ".join(info["active_rules"][:8]))
+                lines.append("- AKTİF RULEBOOK ETKİLERİ (TAVIR/SAHNE TUTARLILIĞI): " + " | ".join(info["active_rules"][:16]))
             if auto_update and info["updatable_ids"]:
                 ids_s = ", ".join(info["updatable_ids"][:32])
                 empty_note = (f" Boş metin alanlarını ({', '.join(info['empty_text_ids'][:4])}) sahnedeki detaylara göre doldur!" if info["empty_text_ids"] else "")
@@ -2057,9 +2249,9 @@ class LMStudioBridge:
             if info["compact_state"]:
                 lines.append(f"- ACTIVE RULEBOOK LIVE STATE ({info['name']}): " + " | ".join(info["compact_state"][:30]))
             if info["mandatory_rules"]:
-                lines.append("- MANDATORY RULEBOOK RULES (MUST APPLY TO STORY): " + " | ".join(info["mandatory_rules"][:8]))
+                lines.append("- MANDATORY RULEBOOK RULES (MUST APPLY TO STORY): " + " | ".join(info["mandatory_rules"][:16]))
             if info["active_rules"]:
-                lines.append("- ACTIVE RULEBOOK EFFECTS: " + " | ".join(info["active_rules"][:8]))
+                lines.append("- ACTIVE RULEBOOK EFFECTS: " + " | ".join(info["active_rules"][:16]))
             if auto_update and info["updatable_ids"]:
                 ids_s = ", ".join(info["updatable_ids"][:32])
                 lines.append(
@@ -2387,6 +2579,13 @@ class LMStudioBridge:
                 mn = float(mdef.get("min", 0))
                 mx = float(mdef.get("max", 100))
                 new_v = max(mn, min(mx, new_v))
+            elif mtype == "number":
+                if mdef.get("min") is not None:
+                    new_v = max(float(mdef["min"]), new_v)
+                elif mdef.get("spendable") is True and new_v < 0:
+                    new_v = 0.0
+                if mdef.get("max") is not None:
+                    new_v = min(float(mdef["max"]), new_v)
             nv = _fmt_num(new_v)
             diff = _fmt_num(float(nv) - old_v)
             cur["value"] = nv
@@ -2445,7 +2644,7 @@ class LMStudioBridge:
                 pass
         return {}
 
-    def _detect_turkish_money_delta(self, user_message: str, bot_reply: str) -> float:
+    def _detect_turkish_money_delta(self, user_message: str, bot_reply: str, meter_unit: str = "", extract_hint: str = "") -> float:
         """Deterministic Turkish money spending/earning parser when LLM omitted a number/money delta."""
         def _parse_tr_amt(num_s: str):
             s = num_s.strip()
@@ -2461,6 +2660,25 @@ class LMStudioBridge:
                 return val if 0 < val <= 1e9 else None
             except Exception:
                 return None
+
+        # Detect optional TL -> EUR/USD conversion factor explicitly configured in extract_hint (e.g. "€1=₺55" / "55'e böl")
+        tl_div = 1.0
+        unit_s = str(meter_unit or "").strip().lower()
+        hint_l = self._tr_lower(extract_hint or "")
+        if unit_s in ("€", "eur", "euro", "$", "usd", "dolar") and hint_l:
+            m_div = re.search(r"(?:[€$]\s*1\s*=\s*(?:₺|tl)?\s*(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s*['’]?(?:e|a|ye|ya)\s*böl)", hint_l)
+            if m_div:
+                try:
+                    cand_div = float(m_div.group(1) or m_div.group(2))
+                    if 2.0 <= cand_div <= 1000.0:
+                        tl_div = cand_div
+                except Exception:
+                    pass
+
+        def _conv(amt: float, matched_span: str) -> float:
+            if tl_div > 1.0 and re.search(r"(?:₺|\btl\b|\blira\b|türk\s+lirası)", matched_span):
+                return round(amt / tl_div, 2)
+            return amt
 
         cur_re = r"(?:tl|türk\s+lirası|lira|₺|euro|eur|€|dolar|usd|\$|sterlin|£|altın|gold|kredi)"
         num_re = r"(\d+(?:[.,]\d{3})*(?:[.,]\d{1,2})?)"
@@ -2482,18 +2700,20 @@ class LMStudioBridge:
                 for m in re.finditer(r"(?:[€$₺£]\s*" + num_re + r"|" + num_re + r"\s*" + cur_re + r")(?:\s*['’]?(?:ye|ya|e|a|lik|lık|luk|lük|yi|yı))?(?:\s+\S+){0,4}\s+" + spend_verbs + r"\b", clause):
                     amt = _parse_tr_amt(m.group(1) or m.group(2) or "")
                     if amt is not None:
-                        key = (-1, round(amt, 2))
+                        amt_c = _conv(amt, m.group(0))
+                        key = (-1, round(amt_c, 2))
                         if key not in seen_keys:
                             seen_keys.add(key)
-                            events.append((-1, amt))
-                # Pattern B: "hesabı 500 TL ödedi" / "500 lira bahşiş bıraktı" already covered; also "ödedim 500 TL" / "harcadım: 500 TL"
+                            events.append((-1, amt_c))
+                # Pattern B: "ödedim 500 TL" / "harcadım: 500 TL"
                 for m in re.finditer(r"\b(?:harcadım|harcadı|ödedim|ödedi|verdim|verdi)\s*[:,-]?\s*(?:[€$₺£]\s*" + num_re + r"|" + num_re + r"\s*" + cur_re + r")", clause):
                     amt = _parse_tr_amt(m.group(1) or m.group(2) or "")
                     if amt is not None:
-                        key = (-1, round(amt, 2))
+                        amt_c = _conv(amt, m.group(0))
+                        key = (-1, round(amt_c, 2))
                         if key not in seen_keys:
                             seen_keys.add(key)
-                            events.append((-1, amt))
+                            events.append((-1, amt_c))
                 # Pattern B2: Bare number immediately before unambiguous money verbs ("500 harcadım", "250 ödedim", "1500 kazandım")
                 for m in re.finditer(r"(?<![:.\d])\b" + num_re + r"\s+(?:harcadım|harcadı|harcar|harcıyor|ödedim|ödedi|öder|ödüyor)\b", clause):
                     amt = _parse_tr_amt(m.group(1) or "")
@@ -2513,10 +2733,56 @@ class LMStudioBridge:
                 for m in re.finditer(r"(?:[€$₺£]\s*" + num_re + r"|" + num_re + r"\s*" + cur_re + r")(?:\s*['’]?(?:ye|ya|e|a|lik|lık))?(?:\s+\S+){0,4}\s+" + earn_verbs + r"\b", clause):
                     amt = _parse_tr_amt(m.group(1) or m.group(2) or "")
                     if amt is not None:
-                        key = (1, round(amt, 2))
-                        if key not in seen_keys and (-1, round(amt, 2)) not in seen_keys:
+                        amt_c = _conv(amt, m.group(0))
+                        key = (1, round(amt_c, 2))
+                        if key not in seen_keys and (-1, round(amt_c, 2)) not in seen_keys:
                             seen_keys.add(key)
-                            events.append((1, amt))
+                            events.append((1, amt_c))
+        return sum(sgn * val for sgn, val in events)
+
+    def _detect_turkish_debt_delta(self, user_message: str, bot_reply: str) -> float:
+        """Deterministic Turkish debt borrow (+) / repay (-) parser when LLM omitted a debt meter delta."""
+        num_re = r"(\d+(?:[.,]\d{3})*(?:[.,]\d{1,2})?)"
+        cur_opt = r"(?:\s*(?:tl|türk\s+lirası|lira|₺|euro|eur|€|dolar|usd|\$|sterlin|£))?"
+        future_re = r"\b(?:yarın|haftaya|ister\s+misin|lazım|gerekir|olsa|ödeyeceğim|alacağım)\b"
+        events = []
+        seen = set()
+
+        def _parse_amt(ns: str):
+            s = ns.strip()
+            if re.match(r"^\d{1,3}(?:\.\d{3})+$", s):
+                s = s.replace(".", "")
+            elif re.match(r"^\d{1,3}(?:,\d{3})+$", s):
+                s = s.replace(",", "")
+            else:
+                s = s.replace(",", ".")
+            try:
+                v = float(s)
+                return v if 0 < v <= 1e9 else None
+            except Exception:
+                return None
+
+        for src_txt in (user_message or "", self._strip_quoted_dialogue(bot_reply or "")):
+            if not src_txt:
+                continue
+            low = self._tr_lower(src_txt)
+            for clause in re.split(r"(?:[!?\n]+|(?<!\d)\.(?!\d))", low):
+                if not clause.strip() or re.search(future_re, clause):
+                    continue
+                if not re.search(r"\b(?:borç|borc|kredi|taksit)\w*\b", clause):
+                    continue
+                # Repay debt (-): "500 dolar borç ödedim", "borcumun 500 dolarını ödedim", "500 TL kredi ödedim"
+                for m in re.finditer(r"(?:[€$₺£]\s*" + num_re + r"|" + num_re + cur_opt + r")(?:\s+\S+){0,4}\s+(?:ödedim|ödedi|kapattım|kapattı|yatırdım|yatırdı)\b", clause):
+                    amt = _parse_amt(m.group(1) or m.group(2) or "")
+                    if amt and (-1, round(amt, 2)) not in seen:
+                        seen.add((-1, round(amt, 2)))
+                        events.append((-1, amt))
+                # Take debt (+): "1000 dolar borç aldım", "5000 TL kredi çektim"
+                for m in re.finditer(r"(?:[€$₺£]\s*" + num_re + r"|" + num_re + cur_opt + r")(?:\s+\S+){0,3}\s+(?:borç|kredi)\w*\s+(?:aldım|aldı|çektim|çekti)\b", clause):
+                    amt = _parse_amt(m.group(1) or m.group(2) or "")
+                    if amt and (1, round(amt, 2)) not in seen and (-1, round(amt, 2)) not in seen:
+                        seen.add((1, round(amt, 2)))
+                        events.append((1, amt))
         return sum(sgn * val for sgn, val in events)
 
     def _detect_turkish_outfit_text(self, user_message: str, bot_reply: str) -> str:
@@ -2793,20 +3059,20 @@ class LMStudioBridge:
                 cm_entry["delta"] = delta_mins
             new_snap["meters"][clock_mid] = cm_entry
 
-        # 2. Apply explicit LLM meter updates (fuzzy ID/label, numeric strings, row_id/rand, per_turn_min/max, catalog items)
+        # 2. Apply explicit LLM meter updates (respects ai.enabled, tracks real changes so no-ops don't block decay/fallbacks)
         for mid, patch in resolved_m_updates.items():
             mdef = raw_meters_by_id.get(mid)
-            if not mdef:
+            if not mdef or not self._is_meter_ai_updatable(mdef):
                 continue
             mtype = mdef.get("type") or "bar"
             if mtype == "clock":
                 continue
-            explicitly_updated.add(mid)
             cur = dict(new_snap["meters"].get(mid) or {"value": mdef.get("default", mdef.get("min", 0))})
             ai_cfg = mdef.get("ai") if isinstance(mdef.get("ai"), dict) else {}
             pt_min = self._coerce_rb_number(ai_cfg.get("per_turn_min"))
             pt_max = self._coerce_rb_number(ai_cfg.get("per_turn_max"))
             rows_by_id = {str(r.get("id")): r for r in (ai_cfg.get("rows") or []) if isinstance(r, dict) and r.get("id")}
+            did_change = False
 
             if mtype == "text":
                 old_t = str(cur.get("text") or "")
@@ -2821,6 +3087,7 @@ class LMStudioBridge:
                 if new_t is not None and new_t.strip() != old_t.strip():
                     cur["text_from"] = old_t
                     cur["text"] = new_t.strip()[:60]
+                    did_change = True
             elif mtype == "select":
                 raw_sel = None
                 if isinstance(patch, str):
@@ -2851,6 +3118,7 @@ class LMStudioBridge:
                         cur["selected"] = final_sel
                         cur["value"] = 1
                         cur["turn_item_id"] = final_sel
+                        did_change = True
                         if matched_it and matched_it.get("revealed") is False:
                             rev_l = list(cur.get("revealed_items") or [])
                             if final_sel not in rev_l:
@@ -2925,17 +3193,21 @@ class LMStudioBridge:
                                 if cat_l:
                                     ent["label"] = cat_l
                                 norm_its.append(ent)
+                        if norm_its != items:
+                            did_change = True
                         items = norm_its
                 cur["items"] = items
                 cur["value"] = len(items)
                 if changed_delta != 0:
                     cur["delta"] = changed_delta
+                    did_change = True
             elif mtype == "dice":
                 sides = int(mdef.get("sides") or 20)
                 v_raw = patch.get("value", patch.get("set")) if isinstance(patch, dict) else patch
                 v_in = self._coerce_rb_number(v_raw)
                 if v_in is not None:
                     cur["value"] = max(1, min(sides, int(round(v_in))))
+                    did_change = True
             else:
                 # Handles BOTH "number" and "bar"/"pips" cleanly (including row/rows, rand, set, numeric strings, negative_overrides_positive)
                 is_num = (mtype == "number")
@@ -2945,7 +3217,6 @@ class LMStudioBridge:
                 if direct_num is not None:
                     new_v = direct_num
                 elif isinstance(patch, dict):
-                    # Check explicit row / rows references first
                     row_refs = []
                     if patch.get("row"):
                         row_refs.append(str(patch["row"]))
@@ -3002,12 +3273,21 @@ class LMStudioBridge:
                     diff = new_v - old_v
                     diff = int(diff) if float(diff).is_integer() else round(diff, 2)
                 else:
+                    if mdef.get("min") is not None:
+                        new_v = max(float(mdef["min"]), new_v)
+                    elif mdef.get("spendable") is True and new_v < 0:
+                        new_v = 0.0
+                    if mdef.get("max") is not None:
+                        new_v = min(float(mdef["max"]), new_v)
                     dec = int(mdef.get("decimals") or 0)
                     new_v = round(new_v, dec) if dec > 0 else int(round(new_v))
                     diff = round(new_v - old_v, dec) if dec > 0 else int(round(new_v - old_v))
                 cur["value"] = new_v
                 if diff != 0:
                     cur["delta"] = diff
+                    did_change = True
+            if did_change:
+                explicitly_updated.add(mid)
             new_snap["meters"][mid] = cur
 
         # 3. Evaluate explicit meter.keywords (supports any existing or newly created Rulebook with keywords)
@@ -3092,8 +3372,25 @@ class LMStudioBridge:
                 m_blob = self._tr_lower(f"{mid} {mdef.get('label') or ''} {mdef.get('unit') or ''} {ai_cfg.get('extract_hint') or ''}")
                 is_money_m = any(k in m_blob for k in ("para", "money", "bakiye", "nakit", "cüzdan", "wallet", "cash", "altın", "gold", "₺", "€", "$", "tl", "dolar", "euro", "harcama"))
                 is_debt_m = any(k in m_blob for k in ("borç", "borc", "debt", "kredi"))
-                if is_money_m and not is_debt_m:
-                    m_delta = self._detect_turkish_money_delta(user_message or "", clean_text or "")
+                if is_debt_m:
+                    d_delta = self._detect_turkish_debt_delta(user_message or "", clean_text or "")
+                    if d_delta != 0:
+                        pt_min = self._coerce_rb_number(ai_cfg.get("per_turn_min"))
+                        pt_max = self._coerce_rb_number(ai_cfg.get("per_turn_max"))
+                        if pt_min is not None:
+                            d_delta = max(pt_min, d_delta)
+                        if pt_max is not None:
+                            d_delta = min(pt_max, d_delta)
+                        if d_delta != 0:
+                            self._apply_trigger_effect(new_snap, mid, mdef, {"kind": "change", "delta": float(d_delta)})
+                            explicitly_updated.add(mid)
+                elif is_money_m:
+                    m_delta = self._detect_turkish_money_delta(
+                        user_message or "",
+                        clean_text or "",
+                        meter_unit=str(mdef.get("unit") or ""),
+                        extract_hint=str(ai_cfg.get("extract_hint") or ""),
+                    )
                     if m_delta != 0:
                         pt_min = self._coerce_rb_number(ai_cfg.get("per_turn_min"))
                         pt_max = self._coerce_rb_number(ai_cfg.get("per_turn_max"))
@@ -4786,18 +5083,49 @@ class LMStudioBridge:
         if c_dialogue:
             sys_parts.append(f"### EXAMPLE DIALOGUE\n{c_dialogue}")
 
-        if isinstance(sub_character, dict) and (sub_character.get("persona") or sub_character.get("description")):
-            sp = self._replace_vars(sub_character.get("persona") or sub_character.get("description") or "", char_name, user_name).strip()
-            sys_parts.append(f"### ACTIVE GROUP MEMBER ({char_name})\n{sp}")
-        elif has_subs:
+        active_sub_id = sub_character.get("id") if isinstance(sub_character, dict) else None
+        if isinstance(sub_character, dict):
+            s_parts = []
+            s_title = self._replace_vars(sub_character.get("title") or "", char_name, user_name).strip()
+            s_per = self._replace_vars(sub_character.get("persona") or sub_character.get("description") or sub_character.get("personality") or "", char_name, user_name).strip()
+            s_scen = self._replace_vars(sub_character.get("scenario") or "", char_name, user_name).strip()
+            s_dial = self._replace_vars(sub_character.get("dialogue") or sub_character.get("example_dialogue") or "", char_name, user_name).strip()
+            if s_title:
+                s_parts.append(f"Özet: {s_title}")
+            if s_per:
+                s_parts.append(s_per)
+            if s_scen:
+                s_parts.append(f"Senaryo: {s_scen}")
+            if s_dial:
+                s_parts.append(f"Örnek Diyalog: {s_dial[:600]}")
+            if s_parts:
+                sys_parts.append(f"### BU TURDA AKTİF GRUP ÜYESİ ({char_name})\n" + "\n".join(s_parts))
+        if has_subs:
             sub_lines = []
-            for sc in ((character or {}).get("sub_characters") or [])[:8]:
+            for sc in ((character or {}).get("sub_characters") or []):
                 if not isinstance(sc, dict) or not sc.get("name"):
                     continue
-                sc_p = self._replace_vars(str(sc.get("persona") or sc.get("description") or sc.get("title") or "").strip(), sc["name"], user_name)
-                sub_lines.append(f"- {sc['name']}: {sc_p[:450]}" if sc_p else f"- {sc['name']}")
+                if active_sub_id and sc.get("id") == active_sub_id:
+                    continue
+                sc_nm = str(sc["name"]).strip()
+                sc_bits = []
+                sc_t = self._replace_vars(str(sc.get("title") or "").strip(), sc_nm, user_name)
+                sc_p = self._replace_vars(str(sc.get("persona") or sc.get("description") or sc.get("personality") or "").strip(), sc_nm, user_name)
+                sc_sc = self._replace_vars(str(sc.get("scenario") or "").strip(), sc_nm, user_name)
+                sc_dl = self._replace_vars(str(sc.get("dialogue") or sc.get("example_dialogue") or "").strip(), sc_nm, user_name)
+                if sc_t:
+                    sc_bits.append(sc_t[:200])
+                if sc_p:
+                    sc_bits.append(sc_p[:1400])
+                if sc_sc:
+                    sc_bits.append(f"Senaryo: {sc_sc[:350]}")
+                if sc_dl:
+                    sc_bits.append(f"Örnek Diyalog: {sc_dl[:350]}")
+                detail = " | ".join(b for b in sc_bits if b)
+                sub_lines.append(f"- {sc_nm}: {detail}" if detail else f"- {sc_nm}")
             if sub_lines:
-                sys_parts.append("### GRUP KARAKTERLERİ\n" + "\n".join(sub_lines))
+                hdr_subs = "### DİĞER GRUP KARAKTERLERİ (HEPSİNİ BİL VE SAHNE TUTARLILIĞINI KORU)" if isinstance(sub_character, dict) else "### GRUP KARAKTERLERİ (SOHBETTE TANIMLI TÜM KARAKTERLER)"
+                sys_parts.append(hdr_subs + "\n" + "\n".join(sub_lines))
 
         p_desc = self._replace_vars((persona or {}).get("highlights") or (persona or {}).get("description") or "", char_name, user_name).strip()
         if p_desc:
@@ -4814,15 +5142,34 @@ class LMStudioBridge:
             current_img_desc = self.get_or_analyze_chat_image(image_key, language=("tr" if is_tr else "en"))
 
         if settings.get("enable_lorebook", True) and lorebooks:
-            recent_for_lore = "\n".join(
-                [c_persona, str((character or {}).get("greeting") or ""), p_desc]
-                + [
+            sub_lore_text = "\n".join(
+                f"{sc.get('name', '')} {sc.get('persona', '') or sc.get('description', '')}"
+                for sc in ((character or {}).get("sub_characters") or [])
+                if isinstance(sc, dict)
+            )
+            prio_for_lore = "\n".join(
+                [
                     (str(m.get("content") or "") + (" " + str(m.get("image_description") or "") if m.get("image_description") else ""))
-                    for m in (history_messages or [])[-12:]
+                    for m in (history_messages or [])[-4:]
                 ]
                 + [str(user_message or ""), current_img_desc]
             )
-            lb_block = self._collect_lorebook_context(lorebooks, recent_for_lore, char_name, user_name)
+            recent_for_lore = "\n".join(
+                [c_persona, c_scenario, str((character or {}).get("greeting") or ""), sub_lore_text, p_desc, str(rolling_summary or "")]
+                + [
+                    (str(m.get("content") or "") + (" " + str(m.get("image_description") or "") if m.get("image_description") else ""))
+                    for m in (history_messages or [])[-16:]
+                ]
+                + [str(user_message or ""), current_img_desc]
+            )
+            lb_block = self._collect_lorebook_context(
+                lorebooks,
+                recent_for_lore,
+                char_name,
+                user_name,
+                priority_text=prio_for_lore,
+                ctx_limit=ctx_limit,
+            )
             if lb_block:
                 sys_parts.append(lb_block)
 
