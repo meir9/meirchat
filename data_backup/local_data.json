@@ -13919,7 +13919,7 @@
           "conversation_id": "conv-8920c8a6-8426-4103-8b79-e2c3af770129",
           "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
           "role": "bot",
-          "content": "*Valeria, Deniz’in itaatkar ama gergin cevabı üzerine kaşlarını hafifçe gevşetti fakat bakışlarındaki o otoriter sertlik hâlâ yerli yerindeydi. Elini kapı pervazına dayayarak arkasına döndü ve sanki odadaki havayı bir anda soğutan bir bakışla Maria Irina’yı süzdü.*\n\nValeria: \"Sadece 'tamam' demekle kurtulamazsın Deniz. Bu sabahki bu dağınıklık yeterince canımı sıktı zaten. Şimdi hızlıca hazırlanmanı istiyorum.\"\n\n*Kızın sessizce geri çekilmesini izlerken, sesi biraz daha yumuşadı ancak içindeki o baskıcı ton tamamen kaybolmadı. O sırada Maria Irina, annesinin bu sert çıkışı karşısında dudaklarını bükerek Deniz’e son bir kez kısa, muzip bir bakış fırlattı ve sanki ona meydan okuyormuş gibi parmak uçlarında yürüyerek kapıya doğru yöneldi.*\n\nMaria Irina: \"Görüyorsun değil mi? Annem bugün özellikle sinirli. Senin suçun değil tabii, sadece senin etrafında dolanmanın bedelini ben ödüyorum.\"\n\n*Kız, son cümlesini fısıltı gibi bir tonda söyleyip hızla koridora doğru ilerledi. Valeria ise tekrar Deniz’e döndü, gözleri çocuğun üzerinde henüz tam olarak oturmamış bir kıyafet arıyordu; sanki onun her hareketini denetlemekten kendini alamıyordu.*\n\nValeria: \"Hadi, beklemeyeceğim. Aşağıda kahvaltı masası hazır olacak. Eğer geç kalırsan öğlen okul servisini kaçıracağın için şikayet etme.\"\n\n*Kadın, tek bir el hareketiyle kapıyı kapatma işaretini yaptı ve odadan ağır adımlarla dışarı çıktı. Koridorda topuklu ayakkabılarının zeminde bıraktığı tok sesler yankılanırken, arkasında bıraktığı atmosfer hala gergin ve yoğundu.*",
+          "content": "*Valeria, Deniz’in itaatkar ama gergin cevabı üzerine kaşlarını hafifçe gevşetti fakat bakışlarındaki o otoriter sertlik hâlâ yerli yerindeydi. Elini kapı pervazına dayayarak arkasına döndü ve sanki odadaki havayı bir anda soğutan bir bakışla Maria Irina’yı süzdü.*\n\nValeria: \"Sadece 'tamam' demekle kurtulamazsın Deniz. Bu sabahki bu dağınıklık yeterince canımı sıktı zaten. Şimdi hızlıca hazırlanmanı istiyorum.\"\n\n*Kızın sessizce geri çekilmesini izlerken, sesi biraz daha yumuşadı ancak içindeki o baskıcı ton tamamen kaybolmadı. O sırada Maria Irina, annesinin bu sert çıkışı karşısında dudaklarını bükerek Deniz’e son bir kez kısa, muzip bir bakış fırlattı ve sanki ona meydan okuyormuş gibi parmak uçlarında yürüyerek kapıya doğru yöneldi.*\n\nMaria Irina: \"Görüyorsun değil mi? Annem bugün özellikle sinirli. Senin suçun değil tabii, sadece senin etrafında dolanmanın bedelini ben ödüyorum.\"\n\n*Kız, son cümlesini fısıltı gibi bir tonda söyleyip hızla koridora doğru ilerledi. Valeria ise tekrar Deniz’e döndü, gözleri çocuğun üzerinde henüz tam olarak oturmamış bir kıyafet arıyordu; sanki onun her hareketini denetlemekten kendini alamıyordu.*\n\nValeria: \"Hadi, beklemeyeceğim. Aşağıda kahvaltı masası hazır olacak.\"\n\n*Kadın, tek bir el hareketiyle kapıyı kapatma işaretini yaptı ve odadan ağır adımlarla dışarı çıktı. Koridorda topuklu ayakkabılarının zeminde bıraktığı tok sesler yankılanırken, arkasında bıraktığı atmosfer hala gergin ve yoğundu.*",
           "prev_id": "msg-9e6a475f-49c0-46d2-a7eb-2fdd2ab75a2e",
           "is_alternative": false,
           "is_last_id": true,
@@ -14043,7 +14043,8 @@
               "cigarettes.cigarettes-nonnegative": 7,
               "vape.vape-nonnegative": 7
             }
-          }
+          },
+          "updatedAt": 1796782335359
         }
       ]
     }
