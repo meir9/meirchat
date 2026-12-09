@@ -20186,9 +20186,14 @@
                 "text": "Yalnız / Partner Yok"
               },
               "alcohol": {
-                "value": 98,
+                "value": 60,
                 "_user_modified": true,
-                "delta": 10
+                "delta": 10,
+                "_prev_state": {
+                  "value": 98,
+                  "_user_modified": true,
+                  "delta": 10
+                }
               },
               "cigarettes": {
                 "value": 0
@@ -30767,9 +30772,14 @@
             "text": "Yalnız / Partner Yok"
           },
           "alcohol": {
-            "value": 98,
+            "value": 60,
             "_user_modified": true,
-            "delta": 10
+            "delta": 10,
+            "_prev_state": {
+              "value": 98,
+              "_user_modified": true,
+              "delta": 10
+            }
           },
           "cigarettes": {
             "value": 0
