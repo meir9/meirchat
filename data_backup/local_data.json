@@ -13059,7 +13059,7 @@
           "conversation_id": "conv-8920c8a6-8426-4103-8b79-e2c3af770129",
           "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
           "role": "bot",
-          "content": "***Miami, Florida — 5 Haziran 2026 / Cuma - Saat: 07:10***\n\n*Maria Irina, yatağının üzerinde sırtüstü uzanmış, tavanı seyrediyordu ancak zihni tamamen yan odadan gelen su sesine odaklanmıştı. Gözlüklerini hafifçe burnunun üzerine itip kulağını duvara yaklaştırdı.*\n\nMaria Irina: \"Ah, yine başladı... Şu gürültüden dolayı sabahları uyanmak bile zorlaşıyor.\"\n\n*Duda hafifçe yukarı kıvrıldı, yüzünde hem bir tahammülsüzlük hem de gizli bir merak ifadesi belirdi. Su sesinin ritmi, içerideki hareketliliği belli ediyordu.*\n\nMaria Irina: \"Acaba bugün de o kadar uzun süre içeride kalacak mı? Bazı günler sanki bütün sabahı sadece orada geçirecekmiş gibi davranıyor. Gerçekten çok garip biri.\"\n\n*Yatakta hafifçe doğruldu, saçlarını parmaklarıyla geriye doğru savururken gözleri kapı aralığından sızan ışığa takıldı. İçindeki o tanıdık, muzır ama bir o kadar da derin hisle hafifçe kıkırdadı.*\n\nMaria Irina: \"Hadi ama Deniz, okulun son günü diye bu kadar ağır ağır hazırlanmana gerek yok. Yoksa her şeyi unutup sadece banyoda yaşayacak mısın?\"",
+          "content": "*Maria Irina, yatağının üzerinde sırtüstü uzanmış, tavanı seyrediyordu ancak zihni tamamen yan odadan gelen su sesine odaklanmıştı. Gözlüklerini hafifçe burnunun üzerine itip kulağını duvara yaklaştırdı.*\n\nMaria Irina: \"Ah, yine başladı... Şu gürültüden dolayı sabahları uyanmak bile zorlaşıyor.\"\n\n*Duda hafifçe yukarı kıvrıldı, yüzünde hem bir tahammülsüzlük hem de gizli bir merak ifadesi belirdi. Su sesinin ritmi, içerideki hareketliliği belli ediyordu.*\n\nMaria Irina: \"Acaba bugün de o kadar uzun süre içeride kalacak mı? Bazı günler sanki bütün sabahı sadece orada geçirecekmiş gibi davranıyor. Gerçekten çok garip biri.\"\n\n*Yatakta hafifçe doğruldu, saçlarını parmaklarıyla geriye doğru savururken gözleri kapı aralığından sızan ışığa takıldı. İçindeki o tanıdık, muzır ama bir o kadar da derin hisle hafifçe kıkırdadı.*\n\nMaria Irina: \"Hadi ama Deniz, okulun son günü diye bu kadar ağır ağır hazırlanmana gerek yok. Yoksa her şeyi unutup sadece banyoda yaşayacak mısın?\"",
           "prev_id": "msg-e70e8c27-67a8-4ac1-9ca2-f1efb936fb2c",
           "is_alternative": false,
           "is_last_id": true,
@@ -13184,7 +13184,8 @@
               "cigarettes.cigarettes-nonnegative": 1,
               "vape.vape-nonnegative": 1
             }
-          }
+          },
+          "updatedAt": 1796776348901
         }
       ]
     }
