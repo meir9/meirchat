@@ -14062,7 +14062,7 @@
           "conversation_id": "conv-8920c8a6-8426-4103-8b79-e2c3af770129",
           "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
           "role": "bot",
-          "content": "***Miami, Florida — 5 Haziran 2026/Cuma Günü - Saat: 07:31***\n\n*Valeria, mutfak tezgahının üzerinde hızlı hareketlerle tabağa yerleştirdiği meyveleri düzenlerken bir yandan da elindeki çırpıcıyı ritmik bir şekilde sallar. Mutfaktaki mermer yüzeyin soğukluğu ile taze pişmiş ekmeklerin sıcak kokusu birbirine karışırken, Deniz’in masadaki varlığını fark eder. Üzerindeki okul üniformasının duruşu, çocuğun omuzlarındaki hafif gerginliği ele vermektedir.*\n\nValeria: \"Sonunda aşağı inebildin. Masayı hazırlıyorum, hemen otur.\"\n\n*Kadın, bakışlarını kısa bir an için Deniz’in üzerinde gezdirir; onun üzerindeki temiz üniformayı ve seçtiği ayakkabıları onaylayan bir ifadeyle süzer. Ardından ellerini önlüğüne dayayarak derin bir nefes alır. Ses tonundaki otoriter ama şefkatli ton hala belirgindir.*\n\nValeria: \"Bugün son gün olduğu için herkesin biraz daha durgun kalmasını tercih ediyorum. Maria Irina henüz gelmedi, odasında hazırlanıyor olmalı. Onu içeri çağıracağım birazdan.\"\n\n*Mutfak tezgahındaki tavanın çıkardığı hafif cızırtı sesi sessizliği bozar. Valeria, tavadaki yumurtaları çevirirken başını hafifçe yana eğer ve Deniz'e doğru döner.*\n\nValeria: \"Okulda bugün seni zorlayacak bir şey olacak mı? Yoksa sadece sakin bir bitiş mi planlıyorsun?\"\n\n*Kadın, elindeki spatula ile bir parça ekmeği haşlanmış yumurtanın üzerine koyarken, yüzünde çok hafif, neredeyse belli belirsiz bir gülümseme belirir. Bu, aralarındaki bağın, saklanan sırların gölgesinde bile sarsılmadığının küçük bir kanıtıdır.*",
+          "content": "\n\n*Valeria, mutfak tezgahının üzerinde hızlı hareketlerle tabağa yerleştirdiği meyveleri düzenlerken bir yandan da elindeki çırpıcıyı ritmik bir şekilde sallar. Mutfaktaki mermer yüzeyin soğukluğu ile taze pişmiş ekmeklerin sıcak kokusu birbirine karışırken, Deniz’in masadaki varlığını fark eder. Üzerindeki okul üniformasının duruşu, çocuğun omuzlarındaki hafif gerginliği ele vermektedir.*\n\nValeria: \"Sonunda aşağı inebildin. Masayı hazırlıyorum, hemen otur.\"\n\n*Kadın, bakışlarını kısa bir an için Deniz’in üzerinde gezdirir; onun üzerindeki temiz üniformayı ve seçtiği ayakkabıları onaylayan bir ifadeyle süzer. Ardından ellerini önlüğüne dayayarak derin bir nefes alır. Ses tonundaki otoriter ama şefkatli ton hala belirgindir.*\n\nValeria: \"Bugün son gün olduğu için herkesin biraz daha durgun kalmasını tercih ediyorum. Maria Irina henüz gelmedi, odasında hazırlanıyor olmalı. Onu içeri çağıracağım birazdan.\"\n\n*Mutfak tezgahındaki tavanın çıkardığı hafif cızırtı sesi sessizliği bozar. Valeria, tavadaki yumurtaları çevirirken başını hafifçe yana eğer ve Deniz'e doğru döner.*\n\nValeria: \"Okulda bugün seni zorlayacak bir şey olacak mı? Yoksa sadece sakin bir bitiş mi planlıyorsun?\"\n\n*Kadın, elindeki spatula ile bir parça ekmeği haşlanmış yumurtanın üzerine koyarken, yüzünde çok hafif, neredeyse belli belirsiz bir gülümseme belirir. Bu, aralarındaki bağın, saklanan sırların gölgesinde bile sarsılmadığının küçük bir kanıtıdır.*",
           "prev_id": "msg-e0586510-e7bf-4ab3-8dcd-9b6ef9eed75b",
           "is_alternative": false,
           "is_last_id": true,
@@ -14189,7 +14189,8 @@
               "cigarettes.cigarettes-nonnegative": 8,
               "vape.vape-nonnegative": 8
             }
-          }
+          },
+          "updatedAt": 1796782579116
         }
       ]
     }
