@@ -19851,8 +19851,18 @@
             "version": 1,
             "meters": {
               "story-clock": {
-                "value": 2895,
-                "delta": 1440
+                "value": 435,
+                "delta": 1440,
+                "_prev_state": {
+                  "value": 2895,
+                  "delta": 1440,
+                  "_prev_clock": {
+                    "at": "2026-06-07T07:15",
+                    "day": 3,
+                    "label": "2026-06-07 · 07:15"
+                  }
+                },
+                "_user_modified": true
               },
               "bank-usd": {
                 "value": 49985.0,
@@ -19955,9 +19965,9 @@
               }
             },
             "clock": {
-              "at": "2026-06-07T07:15",
-              "day": 3,
-              "label": "2026-06-07 · 07:15"
+              "at": "2026-06-05T14:15",
+              "day": 1,
+              "label": "2026-06-05 · 14:15"
             },
             "_turn_index": 48,
             "_trigger_last_turn": {
@@ -30432,8 +30442,18 @@
         "version": 1,
         "meters": {
           "story-clock": {
-            "value": 2895,
-            "delta": 1440
+            "value": 435,
+            "delta": 1440,
+            "_prev_state": {
+              "value": 2895,
+              "delta": 1440,
+              "_prev_clock": {
+                "at": "2026-06-07T07:15",
+                "day": 3,
+                "label": "2026-06-07 · 07:15"
+              }
+            },
+            "_user_modified": true
           },
           "bank-usd": {
             "value": 49985.0,
@@ -30536,9 +30556,9 @@
           }
         },
         "clock": {
-          "at": "2026-06-07T07:15",
-          "day": 3,
-          "label": "2026-06-07 · 07:15"
+          "at": "2026-06-05T14:15",
+          "day": 1,
+          "label": "2026-06-05 · 14:15"
         },
         "_turn_index": 48,
         "_trigger_last_turn": {
