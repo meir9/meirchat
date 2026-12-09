@@ -9900,7 +9900,7 @@
       "creator_username": "meirchat",
       "status": "approved",
       "moderation_status": "approved",
-      "num_messages": 131,
+      "num_messages": 132,
       "num_messages_24h": 0,
       "rating_score": 1.0,
       "createdAt": 1796399830,
@@ -13030,7 +13030,7 @@
       "mode": "chat",
       "label": "Üvey",
       "createdAt": 1796776299116,
-      "updatedAt": 1796784135286,
+      "updatedAt": 1796784269774,
       "messages": [
         {
           "id": "msg-greeting-f3a19b07-e140-4431-9676-6036fde1fef8",
@@ -14929,7 +14929,7 @@
           "content": "\n\n*Maria Irina, masanın üzerindeki sandalyeye iliştiğinde sanki bir podyumun ortasındaymış gibi hafifçe dikleşti. Boyunun kısalığı ona avantaj sağlıyordu; oturduğu anda tam olarak Deniz’in göz hizasına geliyordu. Bu yakınlık, aralarındaki o tuhaf, tarif edilemez gerilimi besleyen görünmez bir köprü kuruyordu. Kız, Deniz’in sessizliğini ve kahvaltıya odaklanmasını bir meydan okuma olarak kabul etti.*\n\n*Bakışlarını yavaşça Deniz’in yüz hatlarında gezdirdi. Dudaklarında hala o muzip, neredeyse ürkütücü kadar derin gülümseme asılıydı. Parmak uçlarıyla masanın üzerinde küçük, rastgele daireler çizmeye başladı; her hareketi, Deniz’in tepkisini ölçen sabırlı bir avcının titizliğini barındırıyordu.*\n\nMaria Irina: \"Sessizlikten besleniyorsun demek... Ne kadar güzel. Ama biliyorsun ki bu sessizlik çok uzun sürmez. Bugün okulun son günü ve ben seninle geçecek her saniyenin tadını çıkarmak istiyorum.\"\n\n*Kız, ses tonundaki alaycı tınıyı biraz daha yumuşatarak, sanki sadece ikisinin duyabileceği bir fısıltıyla devam etti. Nefesi, Deniz'in tenine çok yakın bir noktada yankılanıyordu.*\n\nMaria Irina: \"Odanın duvarlarını yıkma teklifimi ciddiye almazsan bile, en azından bugün yanında olacağım için şanslı olduğunu bilmelisin. Başka kimsenin seni benim gibi 'korumasına' izin vermeyeceğini biliyorsun.\"\n\n*Valeria, mutfak tezgahına yaslanmış, çocuklarının arasındaki bu yoğun atmosferi izliyordu. Bakışları Maria'nın aşırı kısa eteğine ve Deniz'e olan bakışındaki o açlığa takıldı. İçinde bir fırtına kopuyordu ama dışarıya sadece kontrollü bir otorite yansıtıyordu. Elindeki kahve fincanını sıktı, parmak boğumları beyazladı.*\n\nValeria: \"Yeter Maria.\"",
           "prev_id": "msg-22e98549-adda-4d0d-a4bb-b6749ebc2fc6",
           "is_alternative": false,
-          "is_last_id": true,
+          "is_last_id": false,
           "createdAt": 1796784135286,
           "created_at": "2026-12-09T02:42:15.000Z",
           "model": "koboldcpp/gemma-4-12b-heretic-Q4_K_M",
@@ -15054,6 +15054,138 @@
             }
           },
           "updatedAt": 1796784210296
+        },
+        {
+          "id": "msg-fe9b2beb-42f2-45f8-9bdc-ff70c0aa7f5f",
+          "conversation_id": "conv-8920c8a6-8426-4103-8b79-e2c3af770129",
+          "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
+          "role": "bot",
+          "content": "***Miami, Florida — 5 Haziran 2026/Cuma Günü - Saat: 07:50***\n\n*Valeria, mutfaktaki gerilimi bir bıçak gibi keserek çocuklarına doğru sert bir bakış fırlattı. Göğsü öfkeyle inip kalkarken sesindeki o soğuk otorite mermer tezgahın üzerine yayıldı.*\n\nValeria: \"Yeter Maria! Sabahın bu saatinde bu cüretkar tavırların ve Deniz’i sürekli huzursuz etmen yeterli. Okula giderken düzgünce davranmanı bekliyorum.\"\n\n*Kız, annesinin bu çıkışı karşısında sanki bir suç yakalanmış gibi dudaklarını büktü ama gözlerindeki o muzip parıltıyı söndürmedi. Sandalyesinde hafifçe yayılırken bakışlarını tekrar Deniz’in yüzüne çevirdi. Parmak uçları masanın üzerinde daha hızlı hareket etmeye başladı; her hareketi, Deniz’in sessizliğini bir zafer gibi kutluyordu.*\n\nMaria Irina: \"Sadece biraz eğlenmek istedim anne... Ayrıca Deniz de pek itiraz etmedi, sadece sessizce kahvaltısını yaptı.\"\n\n*Maria Irina, bu cümleyi kurarken Deniz'e doğru iyice yaklaştı. Boyunun kısalığı ona tuhaf bir avantaj sağlıyordu; otururken başı doğrudan Deniz’in göğüs hizasına geliyordu. Nefesi, Deniz’in tenine dokunacak kadar yakın bir mesafeden yankılanırken, sesi neredeyse duyulmayacak kadar kısık bir tona büründü.*\n\nMaria Irina: \"Sessizlik bazen en güçlü tepkidir, değil mi Deniz? Belki de sadece benim ne kadar çok çabaladığımı izlemekten hoşlanıyorsundur.\"\n\n*Valeria araya girmeden önce derin bir nefes aldı; ellerini önlüğünün üzerine koyup sırtını dikleştirdi. Bakışları hala çocukların üzerindeydi ama ses tonu şimdi daha tehditkar bir sakinliğe bürünmüştü.*\n\nValeria: \"Kahvaltınızı bitirin ve hazırlanmaya başlayın. Maria, o eteğin boyunu düzeltmeden evden dışarı adım atmayacaksın. Deniz, sen de lütfen bugün okulda dengeli kalmayı dene.\"",
+          "prev_id": "msg-aa03a802-c92e-4d39-aa85-bc3d78b42132",
+          "is_alternative": false,
+          "is_last_id": true,
+          "createdAt": 1796784269774,
+          "created_at": "2026-12-09T02:44:29.000Z",
+          "model": "koboldcpp/gemma-4-12b-heretic-Q4_K_M",
+          "rulebook": {
+            "rulebook_id": "63e475fa-2de2-465e-8481-043361bfcddb",
+            "version": 1,
+            "meters": {
+              "story-clock": {
+                "value": 47,
+                "delta": 3
+              },
+              "bank-usd": {
+                "value": 50000.0
+              },
+              "btc-balance": {
+                "value": 37853
+              },
+              "investment-usd": {
+                "value": 42963.0
+              },
+              "story-journal": {
+                "value": 1,
+                "items": [
+                  {
+                    "id": "journal-year-2026",
+                    "count": 1
+                  }
+                ]
+              },
+              "age": {
+                "value": 15
+              },
+              "libido": {
+                "value": 20
+              },
+              "partner_bilgisi": {
+                "value": 0,
+                "text": "Yalnız / Partner Yok"
+              },
+              "alcohol": {
+                "value": 0
+              },
+              "cigarettes": {
+                "value": 20
+              },
+              "vape": {
+                "value": 60000
+              },
+              "nicotine": {
+                "value": 65
+              },
+              "drug-effects": {
+                "value": 0
+              },
+              "appearance": {
+                "value": 0,
+                "text": "Okul gömleği, pantolon | Dağınık low fade kumral saç",
+                "_user_modified": true
+              },
+              "phone": {
+                "value": 0,
+                "text": "iPhone 16 Pro Max"
+              },
+              "cars": {
+                "value": 0,
+                "text": "2026 Siyah BMW XM"
+              },
+              "property": {
+                "value": 0,
+                "text": "Miami/Villa (Üvey Anne)"
+              },
+              "accessories": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "piercings": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "neck-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "chest-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "abdomen-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "back-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "left-arm-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "right-arm-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "location": {
+                "value": 1,
+                "selected": "valeria-restaurant"
+              }
+            },
+            "clock": {
+              "at": "2026-06-05T07:47",
+              "day": 1,
+              "label": "2026-06-05 · 07:47"
+            },
+            "_turn_index": 15,
+            "_trigger_last_turn": {
+              "bank-usd.bank-usd-nonnegative": 15,
+              "btc-balance.btc-balance-nonnegative": 15,
+              "investment-usd.investment-usd-nonnegative": 15,
+              "cigarettes.cigarettes-nonnegative": 15,
+              "vape.vape-nonnegative": 15
+            }
+          }
         }
       ]
     }
@@ -25518,7 +25650,7 @@
         "version": 1,
         "meters": {
           "story-clock": {
-            "value": 44,
+            "value": 47,
             "delta": 3
           },
           "bank-usd": {
@@ -25559,8 +25691,7 @@
             "value": 60000
           },
           "nicotine": {
-            "value": 65,
-            "delta": -5
+            "value": 65
           },
           "drug-effects": {
             "value": 0
@@ -25620,17 +25751,17 @@
           }
         },
         "clock": {
-          "at": "2026-06-05T07:44",
+          "at": "2026-06-05T07:47",
           "day": 1,
-          "label": "2026-06-05 · 07:44"
+          "label": "2026-06-05 · 07:47"
         },
-        "_turn_index": 14,
+        "_turn_index": 15,
         "_trigger_last_turn": {
-          "bank-usd.bank-usd-nonnegative": 14,
-          "btc-balance.btc-balance-nonnegative": 14,
-          "investment-usd.investment-usd-nonnegative": 14,
-          "cigarettes.cigarettes-nonnegative": 14,
-          "vape.vape-nonnegative": 14
+          "bank-usd.bank-usd-nonnegative": 15,
+          "btc-balance.btc-balance-nonnegative": 15,
+          "investment-usd.investment-usd-nonnegative": 15,
+          "cigarettes.cigarettes-nonnegative": 15,
+          "vape.vape-nonnegative": 15
         }
       }
     }
