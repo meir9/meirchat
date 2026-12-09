@@ -1298,10 +1298,16 @@
       "  <div class=\"mc-lms-field\" style=\"margin-top:2px;\">" +
       "    <label><span>Diyalog / Anlat\u0131m Dengesi</span><span class=\"mc-lms-tag green\">Konu\u015fma Oran\u0131</span></label>" +
       "    <select class=\"mc-lms-select\" id=\"f-dialratio\">" +
-      "      <option value=\"dialogue_heavy\"" + ((s.rp_dialogue_ratio || "dialogue_heavy") === "dialogue_heavy" ? " selected" : "") + ">Diyalog A\u011f\u0131rl\u0131kl\u0131 (%65 Konu\u015fma / %35 K\u0131sa Anlat\u0131m)</option>" +
+      "      <option value=\"dialogue_pure\"" + (s.rp_dialogue_ratio === "dialogue_pure" ? " selected" : "") + ">Saf Diyalog / Mesajla\u015fma (%90 Konu\u015fma / %10 Mini Jest)</option>" +
       "      <option value=\"dialogue_max\"" + (s.rp_dialogue_ratio === "dialogue_max" ? " selected" : "") + ">\u00c7ok Y\u00fcksek Diyalog (%80 Konu\u015fma / %20 K\u0131sa Anlat\u0131m)</option>" +
-      "      <option value=\"balanced\"" + (s.rp_dialogue_ratio === "balanced" ? " selected" : "") + ">Dengeli (%50 Konu\u015fma / %50 Anlat\u0131m)</option>" +
+      "      <option value=\"cinematic_script\"" + (s.rp_dialogue_ratio === "cinematic_script" ? " selected" : "") + ">Sinematik Senaryo Ritmi (%75 H\u0131zl\u0131 Diyalog / %25 Keskin Aksiyon)</option>" +
+      "      <option value=\"dialogue_heavy\"" + ((s.rp_dialogue_ratio || "dialogue_heavy") === "dialogue_heavy" ? " selected" : "") + ">Diyalog A\u011f\u0131rl\u0131kl\u0131 (%65 Konu\u015fma / %35 K\u0131sa Anlat\u0131m) \u2014 \u00d6nerilen</option>" +
+      "      <option value=\"dialogue_slight\"" + (s.rp_dialogue_ratio === "dialogue_slight" ? " selected" : "") + ">Hafif Diyalog A\u011f\u0131rl\u0131kl\u0131 (%60 Konu\u015fma / %40 Anlat\u0131m)</option>" +
+      "      <option value=\"balanced\"" + (s.rp_dialogue_ratio === "balanced" ? " selected" : "") + ">Tam Dengeli (%50 Konu\u015fma / %50 Anlat\u0131m)</option>" +
+      "      <option value=\"adaptive\"" + (s.rp_dialogue_ratio === "adaptive" ? " selected" : "") + ">Sahneye G\u00f6re Dinamik (Sohbet %70 / Aksiyon &amp; Tutku %50-%50)</option>" +
+      "      <option value=\"narration_slight\"" + (s.rp_dialogue_ratio === "narration_slight" ? " selected" : "") + ">Hafif Anlat\u0131m A\u011f\u0131rl\u0131kl\u0131 (%40 Konu\u015fma / %60 Anlat\u0131m)</option>" +
       "      <option value=\"narration_heavy\"" + (s.rp_dialogue_ratio === "narration_heavy" ? " selected" : "") + ">Anlat\u0131m / Roman A\u011f\u0131rl\u0131kl\u0131 (%30 Konu\u015fma / %70 Anlat\u0131m)</option>" +
+      "      <option value=\"narration_deep\"" + (s.rp_dialogue_ratio === "narration_deep" ? " selected" : "") + ">Derin Roman / Edebi Anlat\u0131m (%20 Konu\u015fma / %80 Anlat\u0131m)</option>" +
       "    </select>" +
       "  </div>" +
       "  <div style=\"display:flex;gap:8px;margin-top:4px;\">" +

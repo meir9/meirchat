@@ -93,6 +93,19 @@ DEFAULT_FEW_SHOT_EXAMPLE = (
     "Selin: \"Artık çekinmene gerek yok. Biraz daha yanıma gelsene, seninle konuşmak istediğim çok şey var.\""
 )
 
+VALID_DIALOGUE_RATIOS = (
+    "dialogue_pure",
+    "dialogue_max",
+    "cinematic_script",
+    "dialogue_heavy",
+    "dialogue_slight",
+    "balanced",
+    "adaptive",
+    "narration_slight",
+    "narration_heavy",
+    "narration_deep",
+)
+
 DEFAULT_LMS_SETTINGS = {
     "base_url": "http://127.0.0.1:1234",
     "api_key": "lm-studio",
@@ -593,7 +606,7 @@ class LMStudioBridge:
             out["rp_pacing"] = "proactive"
         if out.get("rp_dialogue_style") not in ("sharp_authentic", "subtext_heavy", "bold_direct"):
             out["rp_dialogue_style"] = "sharp_authentic"
-        if out.get("rp_dialogue_ratio") not in ("dialogue_max", "dialogue_heavy", "balanced", "narration_heavy"):
+        if out.get("rp_dialogue_ratio") not in VALID_DIALOGUE_RATIOS:
             out["rp_dialogue_ratio"] = "dialogue_heavy"
         # Migrate legacy narration-heavy default few-shot & rule once (never overwrites user-customized text)
         if not store.get("_dialogue_balance_migrated"):
@@ -715,7 +728,7 @@ class LMStudioBridge:
             cur["rp_pacing"] = "proactive"
         if cur.get("rp_dialogue_style") not in ("sharp_authentic", "subtext_heavy", "bold_direct"):
             cur["rp_dialogue_style"] = "sharp_authentic"
-        if cur.get("rp_dialogue_ratio") not in ("dialogue_max", "dialogue_heavy", "balanced", "narration_heavy"):
+        if cur.get("rp_dialogue_ratio") not in VALID_DIALOGUE_RATIOS:
             cur["rp_dialogue_ratio"] = "dialogue_heavy"
         cur["rp_few_shot_example"] = str(cur.get("rp_few_shot_example") or "")[:2400]
         try:
@@ -3737,7 +3750,7 @@ class LMStudioBridge:
                     "BAKIŞ AÇISI ZORUNLULUĞU (SENARYO / TİYATRO): Keskin, görsel sahne direktifleri ve doğrudan çarpıcı diyaloglarla senaryo disiplininde yazmak ZORUNLUDUR."
                 )
 
-            is_dial_focus = dialogue_ratio in ("dialogue_heavy", "dialogue_max")
+            is_dial_focus = dialogue_ratio in ("dialogue_pure", "dialogue_max", "dialogue_heavy", "dialogue_slight", "cinematic_script")
             style_map = {
                 "cinematic_raw": (
                     "ANLATIM ÜSLUBU (KESKİN & HAM GERÇEKÇİ): Anlatım satırlarını kısa, vurucu ve somut tut; yapay süslü/şiirsel şişirme ve uzun tasvir duvarları KESİNLİKLE YASAKTIR."
@@ -3781,6 +3794,11 @@ class LMStudioBridge:
             emo_law = emo_map.get(emotion_depth, emo_map["visceral"])
 
             ratio_map = {
+                "dialogue_pure": (
+                    "DİYALOG & ANLATIM ORANI ZORUNLULUĞU (SAF DİYALOG / MESAJLAŞMA — %90 KONUŞMA / %10 MİNİ JEST): "
+                    "Yanıtın neredeyse tamamı (%85-%90) karakterin canlı, akıcı, bol ve çok cümleli konuşmalarından (\"...\") oluşmak ZORUNDADIR! "
+                    "*Anlatım* satırları yalnızca 3-10 kelimelik tek bir mini mimik veya jestle sınırlıdır (örn: *Gülümseyerek başını yana eğdi.*). Uzun betimleme ve tasvir KESİNLİKLE YASAKTIR!"
+                ),
                 "dialogue_max": (
                     "DİYALOG & ANLATIM ORANI ZORUNLULUĞU (ÇOK YÜKSEK DİYALOG — %80 KONUŞMA / %20 KISA ANLATIM): "
                     "Yanıtın en az %75-%80'i karakterlerin uzun, canlı, akıcı ve çok cümleli konuşmalarından (\"...\") oluşmak ZORUNDADIR! "
@@ -3793,13 +3811,37 @@ class LMStudioBridge:
                     "Her *anlatım* bloğu KISA ve ÖZ (en fazla 1-2 kısa cümle) olmak ZORUNDADIR; 4-6 satırlık uzun betimleme duvarları, abartılı nefes/kas/nabız paragrafları ve konuşmasız arka arkaya 2 anlatım paragrafı yazmak KESİNLİKLE YASAKTIR! "
                     "Her kısa hareketin hemen ardından karakterin 2-4 cümlelik dolgun, sahici ve tepki dolu konuşması gelmelidir."
                 ),
+                "dialogue_slight": (
+                    "DİYALOG & ANLATIM ORANI ZORUNLULUĞU (HAFİF DİYALOG AĞIRLIKLI — %60 KONUŞMA / %40 ANLATIM): "
+                    "Konuşmalar ön planda (%60) ama sahne akışı ve hareketler de canlı (%40) olmalıdır. "
+                    "Her *anlatım* bloğu en fazla 2 akıcı cümle olsun; konuşmalar tek satırda kesilmesin, doğal ve doyurucu diyaloglar kur."
+                ),
                 "balanced": (
-                    "DİYALOG & ANLATIM ORANI ZORUNLULUĞU (DENGELİ — %50 KONUŞMA / %50 ANLATIM): "
-                    "Anlatım ve diyalog yarı yarıya dengeli olmalıdır. Her *anlatım* bloğu en fazla 2-3 cümle olsun; karakterin konuşmaları tek cümlede kesilmesin, en az 2-3 dolgun konuşma bloğu içersin."
+                    "DİYALOG & ANLATIM ORANI ZORUNLULUĞU (TAM DENGELİ — %50 KONUŞMA / %50 ANLATIM): "
+                    "Anlatım ve diyalog yarı yarıya dengeli olmalıdır. Her *anlatım* bloğu 2-3 cümle civarında olsun; karakterin konuşmaları tek cümlede kesilmesin, en az 2-3 dolgun konuşma bloğu içersin."
+                ),
+                "narration_slight": (
+                    "DİYALOG & ANLATIM ORANI ZORUNLULUĞU (HAFİF ANLATIM AĞIRLIKLI — %40 KONUŞMA / %60 ANLATIM): "
+                    "Sahne atmosferi, beden dili ve duyusal detaylar biraz daha önde (%60) olsun; karakterin replikleri (%40) akıcı, vurucu ve sahnenin duygusunu destekler nitelikte gelsin."
                 ),
                 "narration_heavy": (
-                    "DİYALOG & ANLATIM ORANI (ROMAN & BETİMLEME AĞIRLIKLI — %30 KONUŞMA / %70 ANLATIM): "
-                    "Zengin roman anlatımı ve atmosfer betimlemeleri ön planda olsun; karakterin kilit replikleri çarpıcı konuşmalarla sahneyi desteklesin."
+                    "DİYALOG & ANLATIM ORANI (ANLATIM / ROMAN AĞIRLIKLI — %30 KONUŞMA / %70 ANLATIM): "
+                    "Zengin roman anlatımı, duyusal sahne tasviri ve atmosfer betimlemeleri ön planda (%70) olsun; karakterin kilit replikleri (%30) çarpıcı ve anlamlı konuşmalarla sahneyi desteklesin."
+                ),
+                "narration_deep": (
+                    "DİYALOG & ANLATIM ORANI (DERİN ROMAN / EDEBİ ANLATIM — %20 KONUŞMA / %80 ANLATIM): "
+                    "Yoğun, katmanlı, edebi ve duyusal roman anlatımı baskın (%80) olsun; mekan dokusunu, duygusal atmosferi ve fiziksel detayları derinlemesine işle. "
+                    "Konuşmalar (%20) az ama her biri çok seçkin, yoğun ve unutulmaz replikler olsun."
+                ),
+                "adaptive": (
+                    "DİYALOG & ANLATIM ORANI ZORUNLULUĞU (SAHNEYE GÖRE DİNAMİK): "
+                    "Sohbet, flört, tartışma veya günlük konuşma anlarında %70 konuşma / %30 kısa anlatım ritmiyle bol diyalog yaz; "
+                    "yoğun fiziksel aksiyon, yakınlaşma, erotik temas veya dramatik sahnelerde ise %50 canlı fiziksel anlatım / %50 tutkulu konuşma dengesine geç."
+                ),
+                "cinematic_script": (
+                    "DİYALOG & ANLATIM ORANI ZORUNLULUĞU (SİNEMATİK SENARYO RİTMİ — %75 HIZLI DİYALOG / %25 KESKİN KAMERA AKSİYONU): "
+                    "Yüksek tempolu bir dizi/film sahnesi gibi yaz: *anlatım* satırları keskin, görsel, kamera açısı gibi net ve 1 kısa cümlelik aksiyonlardan oluşsun (%25); "
+                    "sahneyi hızla akıtan, ritimli, keskin ve yaşayan karakter diyalogları ağırlıkta olsun (%75)."
                 ),
             }
             ratio_law = ratio_map.get(dialogue_ratio, ratio_map["dialogue_heavy"])
@@ -3982,10 +4024,16 @@ class LMStudioBridge:
                     f"FORBIDDEN to invent speaking side characters unless {user_name} introduces them."
                 )
             en_ratio_map = {
+                "dialogue_pure": "MANDATORY DIALOGUE-TO-NARRATION RATIO (90% PURE DIALOGUE / 10% MICRO-ACTION): Make 85-90% of your reply lively, multi-sentence spoken dialogue (\"...\"). Limit *narration* to tiny 3-10 word micro-gestures only.",
                 "dialogue_max": "MANDATORY DIALOGUE-TO-NARRATION RATIO (80% DIALOGUE / 20% BRIEF ACTION): At least 75-80% of your reply MUST be rich, multi-sentence spoken dialogue (\"...\"). Keep EVERY *narration* beat to strictly 1 short sentence (max 15-20 words). Long prose walls are STRICTLY FORBIDDEN.",
                 "dialogue_heavy": "MANDATORY DIALOGUE-TO-NARRATION RATIO (65% DIALOGUE / 35% SHORT NARRATION): Most of your reply (~65%) MUST be expressive, multi-sentence spoken dialogue (\"...\"). Cap EVERY *narration* block at 1-2 short sentences; NEVER write 4-6 line walls of prose or two narration paragraphs in a row without dialogue.",
+                "dialogue_slight": "MANDATORY DIALOGUE-TO-NARRATION RATIO (60% DIALOGUE / 40% NARRATION): Keep dialogue slightly in the lead (~60%) paired with crisp 2-sentence *narration* beats (~40%).",
                 "balanced": "MANDATORY DIALOGUE-TO-NARRATION RATIO (50% DIALOGUE / 50% NARRATION): Keep narration blocks concise (2-3 sentences max) paired with substantial multi-sentence dialogue.",
-                "narration_heavy": "DIALOGUE-TO-NARRATION RATIO (30% DIALOGUE / 70% NOVEL NARRATION): Prioritize rich literary prose and atmosphere punctuated by impactful dialogue.",
+                "narration_slight": "DIALOGUE-TO-NARRATION RATIO (40% DIALOGUE / 60% NARRATION): Let atmosphere, body language, and sensory prose lead (~60%) supported by expressive dialogue (~40%).",
+                "narration_heavy": "DIALOGUE-TO-NARRATION RATIO (30% DIALOGUE / 70% NOVEL NARRATION): Prioritize rich literary prose and atmosphere (~70%) punctuated by impactful dialogue (~30%).",
+                "narration_deep": "DIALOGUE-TO-NARRATION RATIO (20% DIALOGUE / 80% DEEP LITERARY PROSE): Write immersive, richly layered novel prose (~80%) punctuated by sparse, unforgettable dialogue lines (~20%).",
+                "adaptive": "MANDATORY ADAPTIVE RATIO: Use ~70% dialogue / 30% short action during conversation or flirting, and smoothly shift to 50/50 vivid action + dialogue during intense physical, dramatic, or intimate moments.",
+                "cinematic_script": "MANDATORY CINEMATIC SCRIPT PACE (75% SNAPPY DIALOGUE / 25% VISUAL CAMERA ACTION): Pair sharp, visual 1-sentence *action* beats (~25%) with fast, punchy, film-like spoken \"dialogue\" (~75%).",
             }
             en_extra = [
                 en_ratio_map.get(dialogue_ratio, en_ratio_map["dialogue_heavy"]),
@@ -4637,12 +4685,20 @@ class LMStudioBridge:
                 pov_v = settings.get("rp_pov") or "3rd_person"
                 dial_ratio_v = settings.get("rp_dialogue_ratio") or "dialogue_heavy"
                 pov_lbl = "3. tekil şahıs roman dili" if (pov_v == "3rd_person" or story_mode) else ("1. tekil şahıs" if pov_v == "1st_person" else "senaryo biçimi")
-                if dial_ratio_v == "dialogue_max":
-                    lock_lines.append("- ZORUNLU DİYALOG ORANI (%80 KONUŞMA / %20 ANLATIM): Uzun anlatım paragrafları KESİNLİKLE YASAKTIR! Her *anlatım* bloğu EN FAZLA 1 kısa cümle olsun; yanıtın neredeyse tamamını karakterin bol, doğal, çok cümleli \"konuşmaları\" oluştursun!")
-                elif dial_ratio_v == "dialogue_heavy":
-                    lock_lines.append("- ZORUNLU DİYALOG AĞIRLIĞI (%65 KONUŞMA / %35 KISA ANLATIM): 3-6 satırlık uzun anlatım duvarları ve arka arkaya 2 anlatım paragrafı KESİNLİKLE YASAKTIR! Her *anlatım* bloğunu en fazla 1-2 kısa cümle tut; ağırlığı karakterin bol, akıcı ve çok cümleli \"konuşmalarına\" ver!")
-                elif dial_ratio_v == "balanced":
-                    lock_lines.append("- ZORUNLU DİYALOG DENGESİ (%50 KONUŞMA / %50 ANLATIM): Anlatım bloklarını 2-3 cümlede tut; karakterin konuşmalarını tek satırda kesme, dolgun ve doğal diyaloglar yaz.")
+                d0_ratio_tr = {
+                    "dialogue_pure": "- ZORUNLU SAF DİYALOG (%90 KONUŞMA / %10 MİNİ JEST): Uzun anlatım YASAK! Sadece 3-10 kelimelik tek mini hareket (*...*) yaz; yanıtın neredeyse tamamı kesintisiz, canlı \"konuşma\" olsun!",
+                    "dialogue_max": "- ZORUNLU DİYALOG ORANI (%80 KONUŞMA / %20 ANLATIM): Uzun anlatım paragrafları KESİNLİKLE YASAKTIR! Her *anlatım* bloğu EN FAZLA 1 kısa cümle olsun; yanıtın neredeyse tamamını karakterin bol, doğal, çok cümleli \"konuşmaları\" oluştursun!",
+                    "dialogue_heavy": "- ZORUNLU DİYALOG AĞIRLIĞI (%65 KONUŞMA / %35 KISA ANLATIM): 3-6 satırlık uzun anlatım duvarları ve arka arkaya 2 anlatım paragrafı KESİNLİKLE YASAKTIR! Her *anlatım* bloğunu en fazla 1-2 kısa cümle tut; ağırlığı karakterin bol, akıcı ve çok cümleli \"konuşmalarına\" ver!",
+                    "dialogue_slight": "- ZORUNLU DİYALOG RİTMİ (%60 KONUŞMA / %40 ANLATIM): *Anlatım* bloklarını en fazla 2 akıcı cümlede tut; karakterin doğal ve doyurucu \"konuşmaları\" ön planda olsun.",
+                    "balanced": "- ZORUNLU DİYALOG DENGESİ (%50 KONUŞMA / %50 ANLATIM): Anlatım bloklarını 2-3 cümlede tut; karakterin konuşmalarını tek satırda kesme, dolgun ve doğal diyaloglar yaz.",
+                    "narration_slight": "- ZORUNLU ANLATIM RİTMİ (%40 KONUŞMA / %60 ANLATIM): Atmosfer, mekan ve beden dili anlatımı (%60) önde olsun; konuşmalar (%40) doğal ve etkili aksın.",
+                    "narration_heavy": "- ZORUNLU ROMAN ANLATIMI (%30 KONUŞMA / %70 ANLATIM): Zengin, duyusal ve derin roman anlatımını (%70) öne çıkar; karakterin kilit ve çarpıcı \"repliklerini\" (%30) sahneye yedir.",
+                    "narration_deep": "- ZORUNLU DERİN EDEBİ ANLATIM (%20 KONUŞMA / %80 ANLATIM): Yoğun, katmanlı roman tasvirleri ve duyusal derinlik (%80) baskın olsun; az ama çok vurucu \"replikler\" (%20) kullan.",
+                    "adaptive": "- ZORUNLU DİNAMİK DENGE: Sohbet ve flört anlarında %70 bol konuşma / %30 kısa jest yaz; yoğun fiziksel aksiyon veya tutkulu anlarda %50 canlı anlatım / %50 konuşma dengesine geç.",
+                    "cinematic_script": "- ZORUNLU SİNEMATİK SENARYO (%75 HIZLI DİYALOG / %25 KESKİN AKSİYON): Kamera açısı gibi 1 kısa cümlelik görsel *aksiyon* satırları ve tempolu, keskin \"diyaloglarla\" film gibi ak!",
+                }
+                if dial_ratio_v in d0_ratio_tr:
+                    lock_lines.append(d0_ratio_tr[dial_ratio_v])
                 lock_lines.append(f"- ZORUNLU BAŞLANGIÇ: Yanıta doğrudan sahnedeki karşı karakterin kısa fiziksel tepkisi ve canlı diyaloğuyla ({pov_lbl}) başla.")
                 if fmt_strict:
                     lock_lines.append(
@@ -4658,7 +4714,7 @@ class LMStudioBridge:
                     if settings.get("rp_show_dont_tell", True):
                         lock_lines.append(
                             "- ZORUNLU GÖSTER-SÖYLEME: Duyguyu kuru etiketle veya uzun betimlemeyle değil; kısa 1 cümlelik jest ve karakterin konuşma tonuyla GÖSTER."
-                            if dial_ratio_v in ("dialogue_heavy", "dialogue_max")
+                            if dial_ratio_v in ("dialogue_pure", "dialogue_max", "dialogue_heavy", "dialogue_slight", "cinematic_script")
                             else "- ZORUNLU GÖSTER-SÖYLEME: Duyguyu kuru etiketle söyleme; bakış, nefes, ses tonu ve beden diliyle GÖSTER."
                         )
                     if settings.get("rp_enforce_character_agency", True):
@@ -4718,12 +4774,20 @@ class LMStudioBridge:
                     f"- ABSOLUTE PROHIBITION: NEVER speak, act, think, or feel for {user_name}.",
                     "- MANDATORY: Start immediately with the other character's brief physical action (*asterisks*) and expressive dialogue (\"quotes\").",
                 ]
-                if dial_ratio_v == "dialogue_max":
-                    lock_en.append("- MANDATORY 80% DIALOGUE RATIO: Cap EVERY *narration* line at 1 short sentence (max 15-20 words); make ~80% of the reply rich, multi-sentence spoken \"dialogue\"!")
-                elif dial_ratio_v == "dialogue_heavy":
-                    lock_en.append("- MANDATORY 65% DIALOGUE RATIO: Long prose walls and back-to-back narration paragraphs are FORBIDDEN! Cap each *narration* block at 1-2 short sentences and focus heavily on rich, multi-sentence spoken \"dialogue\"!")
-                elif dial_ratio_v == "balanced":
-                    lock_en.append("- MANDATORY 50/50 DIALOGUE BALANCE: Keep *narration* concise (2-3 sentences max) paired with substantial multi-sentence \"dialogue\".")
+                d0_ratio_en = {
+                    "dialogue_pure": "- MANDATORY 90% PURE DIALOGUE: Keep *narration* to tiny 3-10 word micro-gestures; make ~90% continuous spoken \"dialogue\"!",
+                    "dialogue_max": "- MANDATORY 80% DIALOGUE RATIO: Cap EVERY *narration* line at 1 short sentence (max 15-20 words); make ~80% of the reply rich, multi-sentence spoken \"dialogue\"!",
+                    "dialogue_heavy": "- MANDATORY 65% DIALOGUE RATIO: Long prose walls and back-to-back narration paragraphs are FORBIDDEN! Cap each *narration* block at 1-2 short sentences and focus heavily on rich, multi-sentence spoken \"dialogue\"!",
+                    "dialogue_slight": "- MANDATORY 60/40 DIALOGUE-LEAD: Keep *narration* to max 2 crisp sentences paired with substantial spoken \"dialogue\".",
+                    "balanced": "- MANDATORY 50/50 DIALOGUE BALANCE: Keep *narration* concise (2-3 sentences max) paired with substantial multi-sentence \"dialogue\".",
+                    "narration_slight": "- MANDATORY 40/60 NARRATION-LEAD: Emphasize atmosphere and physical prose (~60%) paired with natural \"dialogue\" (~40%).",
+                    "narration_heavy": "- MANDATORY 30/70 NOVEL PROSE: Rich sensory narration (~70%) punctuated by impactful spoken \"dialogue\" (~30%).",
+                    "narration_deep": "- MANDATORY 20/80 DEEP LITERARY PROSE: Layered novel narration and atmosphere (~80%) with sparse, unforgettable \"dialogue\" (~20%).",
+                    "adaptive": "- MANDATORY ADAPTIVE BALANCE: ~70% dialogue during conversation/flirting, shifting to 50/50 vivid action + dialogue during intense physical or dramatic scenes.",
+                    "cinematic_script": "- MANDATORY CINEMATIC SCRIPT (75% DIALOGUE / 25% ACTION): Sharp 1-sentence visual *action* beats driving rapid, punchy \"dialogue\".",
+                }
+                if dial_ratio_v in d0_ratio_en:
+                    lock_en.append(d0_ratio_en[dial_ratio_v])
                 if depth0_lock:
                     if (settings.get("rp_content_mode") or "uncensored_nsfw") == "uncensored_nsfw":
                         lock_en.append("- MANDATORY UNCENSORED: Refusals, moralizing, softening, or fade-to-black are STRICTLY FORBIDDEN.")
