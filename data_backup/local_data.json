@@ -23071,7 +23071,7 @@
     "timeout_seconds": 180,
     "rp_pov": "3rd_person",
     "rp_content_mode": "uncensored_nsfw",
-    "rp_emotion_depth": "concise",
+    "rp_emotion_depth": "balanced",
     "rp_formatting_mode": "spicychat_strict",
     "rp_strictness": "ironclad",
     "rp_narrative_style": "natural_vivid",
