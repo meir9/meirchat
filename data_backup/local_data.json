@@ -9900,7 +9900,7 @@
       "creator_username": "meirchat",
       "status": "approved",
       "moderation_status": "approved",
-      "num_messages": 124,
+      "num_messages": 125,
       "num_messages_24h": 0,
       "rating_score": 1.0,
       "createdAt": 1796399830,
@@ -13030,7 +13030,7 @@
       "mode": "chat",
       "label": "Üvey",
       "createdAt": 1796776299116,
-      "updatedAt": 1796782254275,
+      "updatedAt": 1796782524367,
       "messages": [
         {
           "id": "msg-greeting-f3a19b07-e140-4431-9676-6036fde1fef8",
@@ -13922,7 +13922,7 @@
           "content": "*Valeria, Deniz’in itaatkar ama gergin cevabı üzerine kaşlarını hafifçe gevşetti fakat bakışlarındaki o otoriter sertlik hâlâ yerli yerindeydi. Elini kapı pervazına dayayarak arkasına döndü ve sanki odadaki havayı bir anda soğutan bir bakışla Maria Irina’yı süzdü.*\n\nValeria: \"Sadece 'tamam' demekle kurtulamazsın Deniz. Bu sabahki bu dağınıklık yeterince canımı sıktı zaten. Şimdi hızlıca hazırlanmanı istiyorum.\"\n\n*Kızın sessizce geri çekilmesini izlerken, sesi biraz daha yumuşadı ancak içindeki o baskıcı ton tamamen kaybolmadı. O sırada Maria Irina, annesinin bu sert çıkışı karşısında dudaklarını bükerek Deniz’e son bir kez kısa, muzip bir bakış fırlattı ve sanki ona meydan okuyormuş gibi parmak uçlarında yürüyerek kapıya doğru yöneldi.*\n\nMaria Irina: \"Görüyorsun değil mi? Annem bugün özellikle sinirli. Senin suçun değil tabii, sadece senin etrafında dolanmanın bedelini ben ödüyorum.\"\n\n*Kız, son cümlesini fısıltı gibi bir tonda söyleyip hızla koridora doğru ilerledi. Valeria ise tekrar Deniz’e döndü, gözleri çocuğun üzerinde henüz tam olarak oturmamış bir kıyafet arıyordu; sanki onun her hareketini denetlemekten kendini alamıyordu.*\n\nValeria: \"Hadi, beklemeyeceğim. Aşağıda kahvaltı masası hazır olacak.\"\n\n*Kadın, tek bir el hareketiyle kapıyı kapatma işaretini yaptı ve odadan ağır adımlarla dışarı çıktı. Koridorda topuklu ayakkabılarının zeminde bıraktığı tok sesler yankılanırken, arkasında bıraktığı atmosfer hala gergin ve yoğundu.*",
           "prev_id": "msg-9e6a475f-49c0-46d2-a7eb-2fdd2ab75a2e",
           "is_alternative": false,
-          "is_last_id": true,
+          "is_last_id": false,
           "createdAt": 1796782254275,
           "created_at": "2026-12-09T02:10:54.000Z",
           "model": "koboldcpp/gemma-4-12b-heretic-Q4_K_M",
@@ -14045,6 +14045,150 @@
             }
           },
           "updatedAt": 1796782335359
+        },
+        {
+          "id": "msg-e0586510-e7bf-4ab3-8dcd-9b6ef9eed75b",
+          "conversation_id": "conv-8920c8a6-8426-4103-8b79-e2c3af770129",
+          "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
+          "role": "user",
+          "content": "***Deniz, odada yalnız kalınca üzerine okul gömleğini ve okul pantolonunu giyinir. Ayaklarına beyaz Nike Air Force giyinir.***\n\n***5 Dakika Sonra***\n\n*Deniz, çantasını alıp odadan çıkıp alt kata iner. Geniş salondaki kahvaltı masasına oturur. Masa hala boştur. Valeria Amerikan mutfakta aceleyle kahvaltı hazırlamaya çalışmaktadır.*",
+          "prev_id": "msg-c22ec108-8db8-4adc-960e-f628f3e69168",
+          "is_last_id": false,
+          "createdAt": 1796782524366,
+          "created_at": "2026-12-09T02:15:24.000Z"
+        },
+        {
+          "id": "msg-1e3400fb-6e3b-497a-ae40-7f9c47d7bfba",
+          "conversation_id": "conv-8920c8a6-8426-4103-8b79-e2c3af770129",
+          "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
+          "role": "bot",
+          "content": "***Miami, Florida — 5 Haziran 2026/Cuma Günü - Saat: 07:31***\n\n*Valeria, mutfak tezgahının üzerinde hızlı hareketlerle tabağa yerleştirdiği meyveleri düzenlerken bir yandan da elindeki çırpıcıyı ritmik bir şekilde sallar. Mutfaktaki mermer yüzeyin soğukluğu ile taze pişmiş ekmeklerin sıcak kokusu birbirine karışırken, Deniz’in masadaki varlığını fark eder. Üzerindeki okul üniformasının duruşu, çocuğun omuzlarındaki hafif gerginliği ele vermektedir.*\n\nValeria: \"Sonunda aşağı inebildin. Masayı hazırlıyorum, hemen otur.\"\n\n*Kadın, bakışlarını kısa bir an için Deniz’in üzerinde gezdirir; onun üzerindeki temiz üniformayı ve seçtiği ayakkabıları onaylayan bir ifadeyle süzer. Ardından ellerini önlüğüne dayayarak derin bir nefes alır. Ses tonundaki otoriter ama şefkatli ton hala belirgindir.*\n\nValeria: \"Bugün son gün olduğu için herkesin biraz daha durgun kalmasını tercih ediyorum. Maria Irina henüz gelmedi, odasında hazırlanıyor olmalı. Onu içeri çağıracağım birazdan.\"\n\n*Mutfak tezgahındaki tavanın çıkardığı hafif cızırtı sesi sessizliği bozar. Valeria, tavadaki yumurtaları çevirirken başını hafifçe yana eğer ve Deniz'e doğru döner.*\n\nValeria: \"Okulda bugün seni zorlayacak bir şey olacak mı? Yoksa sadece sakin bir bitiş mi planlıyorsun?\"\n\n*Kadın, elindeki spatula ile bir parça ekmeği haşlanmış yumurtanın üzerine koyarken, yüzünde çok hafif, neredeyse belli belirsiz bir gülümseme belirir. Bu, aralarındaki bağın, saklanan sırların gölgesinde bile sarsılmadığının küçük bir kanıtıdır.*",
+          "prev_id": "msg-e0586510-e7bf-4ab3-8dcd-9b6ef9eed75b",
+          "is_alternative": false,
+          "is_last_id": true,
+          "createdAt": 1796782524367,
+          "created_at": "2026-12-09T02:15:24.000Z",
+          "model": "koboldcpp/gemma-4-12b-heretic-Q4_K_M",
+          "rulebook": {
+            "rulebook_id": "63e475fa-2de2-465e-8481-043361bfcddb",
+            "version": 1,
+            "meters": {
+              "story-clock": {
+                "value": 26,
+                "delta": 5
+              },
+              "bank-usd": {
+                "value": 50000.0
+              },
+              "btc-balance": {
+                "value": 37853
+              },
+              "investment-usd": {
+                "value": 42963.0
+              },
+              "story-journal": {
+                "value": 1,
+                "items": [
+                  {
+                    "id": "journal-year-2026",
+                    "count": 1
+                  }
+                ]
+              },
+              "age": {
+                "value": 15
+              },
+              "libido": {
+                "value": 20
+              },
+              "partner_bilgisi": {
+                "value": 0,
+                "text": "Yalnız / Partner Yok"
+              },
+              "alcohol": {
+                "value": 0
+              },
+              "cigarettes": {
+                "value": 20
+              },
+              "vape": {
+                "value": 60000
+              },
+              "nicotine": {
+                "value": 80,
+                "delta": -5
+              },
+              "drug-effects": {
+                "value": 0
+              },
+              "appearance": {
+                "value": 0,
+                "text": "Boxer | Dağınık low fade kumral saç"
+              },
+              "phone": {
+                "value": 0,
+                "text": "iPhone 16 Pro Max"
+              },
+              "cars": {
+                "value": 0,
+                "text": "2026 Siyah BMW XM"
+              },
+              "property": {
+                "value": 0,
+                "text": "Miami/Villa (Üvey Anne)"
+              },
+              "accessories": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "piercings": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "neck-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "chest-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "abdomen-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "back-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "left-arm-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "right-arm-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "location": {
+                "value": 1,
+                "selected": "miami-family-villa",
+                "turn_item_id": "miami-family-villa"
+              }
+            },
+            "clock": {
+              "at": "2026-06-05T07:26",
+              "day": 1,
+              "label": "2026-06-05 · 07:26"
+            },
+            "_turn_index": 8,
+            "_trigger_last_turn": {
+              "bank-usd.bank-usd-nonnegative": 8,
+              "btc-balance.btc-balance-nonnegative": 8,
+              "investment-usd.investment-usd-nonnegative": 8,
+              "cigarettes.cigarettes-nonnegative": 8,
+              "vape.vape-nonnegative": 8
+            }
+          }
         }
       ]
     }
@@ -24509,8 +24653,8 @@
         "version": 1,
         "meters": {
           "story-clock": {
-            "value": 21,
-            "delta": 3
+            "value": 26,
+            "delta": 5
           },
           "bank-usd": {
             "value": 50000.0
@@ -24550,7 +24694,8 @@
             "value": 60000
           },
           "nicotine": {
-            "value": 85
+            "value": 80,
+            "delta": -5
           },
           "drug-effects": {
             "value": 0
@@ -24605,21 +24750,22 @@
           },
           "location": {
             "value": 1,
-            "selected": "valeria-restaurant"
+            "selected": "miami-family-villa",
+            "turn_item_id": "miami-family-villa"
           }
         },
         "clock": {
-          "at": "2026-06-05T07:21",
+          "at": "2026-06-05T07:26",
           "day": 1,
-          "label": "2026-06-05 · 07:21"
+          "label": "2026-06-05 · 07:26"
         },
-        "_turn_index": 7,
+        "_turn_index": 8,
         "_trigger_last_turn": {
-          "bank-usd.bank-usd-nonnegative": 7,
-          "btc-balance.btc-balance-nonnegative": 7,
-          "investment-usd.investment-usd-nonnegative": 7,
-          "cigarettes.cigarettes-nonnegative": 7,
-          "vape.vape-nonnegative": 7
+          "bank-usd.bank-usd-nonnegative": 8,
+          "btc-balance.btc-balance-nonnegative": 8,
+          "investment-usd.investment-usd-nonnegative": 8,
+          "cigarettes.cigarettes-nonnegative": 8,
+          "vape.vape-nonnegative": 8
         }
       }
     }
@@ -25234,8 +25380,8 @@
       "last_summarized_msg_id": "msg-2ff94ada-f354-4476-a7d8-bb78d81c0dd0"
     },
     "conv-8920c8a6-8426-4103-8b79-e2c3af770129": {
-      "last_utility_llm_ts": 1796781941.1116233,
-      "last_auto_memory_count": 13,
+      "last_utility_llm_ts": 1796782524.6049519,
+      "last_auto_memory_count": 17,
       "last_summary_msg_count": 11
     }
   },
