@@ -23376,7 +23376,7 @@
     "rp_narrative_style": "natural_vivid",
     "rp_pacing": "dynamic_fast",
     "rp_dialogue_style": "bold_direct",
-    "rp_dialogue_ratio": "balanced",
+    "rp_dialogue_ratio": "narration_heavy",
     "rp_anti_cliche": true,
     "rp_show_dont_tell": true,
     "rp_enforce_character_agency": false,
