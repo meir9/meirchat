@@ -17684,8 +17684,9 @@
             "version": 1,
             "meters": {
               "story-clock": {
-                "value": 330,
-                "delta": 15
+                "value": 390,
+                "delta": 15,
+                "_user_modified": true
               },
               "bank-usd": {
                 "value": 49985.0,
@@ -17789,9 +17790,9 @@
               }
             },
             "clock": {
-              "at": "2026-06-05T12:30",
+              "at": "2026-06-05T13:30",
               "day": 1,
-              "label": "2026-06-05 · 12:30"
+              "label": "2026-06-05 · 13:30"
             },
             "_turn_index": 33,
             "_trigger_last_turn": {
@@ -28266,8 +28267,9 @@
         "version": 1,
         "meters": {
           "story-clock": {
-            "value": 330,
-            "delta": 15
+            "value": 390,
+            "delta": 15,
+            "_user_modified": true
           },
           "bank-usd": {
             "value": 49985.0,
@@ -28371,9 +28373,9 @@
           }
         },
         "clock": {
-          "at": "2026-06-05T12:30",
+          "at": "2026-06-05T13:30",
           "day": 1,
-          "label": "2026-06-05 · 12:30"
+          "label": "2026-06-05 · 13:30"
         },
         "_turn_index": 33,
         "_trigger_last_turn": {
