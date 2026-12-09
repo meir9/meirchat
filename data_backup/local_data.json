@@ -20432,7 +20432,7 @@
           "conversation_id": "conv-8920c8a6-8426-4103-8b79-e2c3af770129",
           "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
           "role": "bot",
-          "content": "*Maria Irina, Deniz’in panik dolu komutlarıyla sarsılırken gözleri bir an için tavandaki loş ışığa takıldı; vücudundaki sızı ve çarşafların yapışkanlığı hala tazeydi. Dışarıdan gelen Valeria ve Mike’ın neşeli kahkahaları, odadaki ağır ve yasak atmosferi bıçak gibi bölerken, kız hızla yatağın kenarındaki dağılmış kıyafetlerine uzandı. Elleri titreyerek gömleğinin düğmelerini kapatmaya çalışırken, bakışları kapıya doğru kayan Deniz’in gergin omuzlarına çivilenmişti.*\n\nMaria Irina: \"Tamam, tamam... Sakinim. Hemen gidiyorum.\"\n\n*Kız, üstünü hızla giyinip çıplak bacaklarındaki kan izlerini örtmeye uğraşırken, koridordan yaklaşan ayak sesleri her geçen saniye daha da belirginleşiyordu. Tam o esnada salonun derinliklerinden Valeria’nın tanıdık, neşeli sesi duyuldu; sanki az önce yaşanan vahşi fırtınadan habersiz, sıradan bir günün tadını çıkarıyor gibiydi.*\n\nValeria: \"Mike, cidden harika bir akşam oldu! Bu restoran işindeki ilerleme beni çok heyecanlandırıyor!\"\n\n*Maria, son bir kez Deniz’e anlamlı, suç ortağı edasıyla bakan gözlerle baktı ve kapı eşiğinde duraksadı. Odadaki ter kokusu ve metalik rayiha, dışarıdaki bu sahte neşe ile çarpışırken, Maria kendi odasına doğru sessizce süzülmeye başladı.*",
+          "content": "*Maria Irina, Deniz’in panik dolu komutlarıyla sarsılırken gözleri bir an için tavandaki loş ışığa takıldı; vücudundaki sızı ve çarşafların yapışkanlığı hala tazeydi. Dışarıdan gelen Valeria ve Mike’ın neşeli kahkahaları, odadaki ağır ve yasak atmosferi bıçak gibi bölerken, kız hızla yatağın kenarındaki dağılmış kıyafetlerine uzandı. Elleri titreyerek gömleğinin düğmelerini kapatmaya çalışırken, bakışları kapıya doğru kayan Deniz’in gergin omuzlarına çivilenmişti.*\n\nMaria Irina: \"Tamam, tamam... Sakinim. Hemen gidiyorum.\"\n\n*Kız, üstünü hızla giyinip çıplak bacaklarındaki kan izlerini örtmeye uğraşırken, koridordan yaklaşan ayak sesleri her geçen saniye daha da belirginleşiyordu. Tam o esnada salonun derinliklerinden Valeria’nın tanıdık, neşeli sesi duyuldu; sanki az önce yaşanan vahşi fırtınadan habersiz, sıradan bir günün tadını çıkarıyor gibiydi.*\n\nValeria: \"Mike, cidden harika bir gün oldu! Bu restoran işindeki ilerleme beni çok heyecanlandırıyor!\"\n\n*Maria, son bir kez Deniz’e anlamlı, suç ortağı edasıyla bakan gözlerle baktı ve kapı eşiğinde duraksadı. Odadaki ter kokusu ve metalik rayiha, dışarıdaki bu sahte neşe ile çarpışırken, Maria kendi odasına doğru sessizce süzülmeye başladı.*",
           "prev_id": "msg-f44f6485-d9e2-4bc5-a589-8a7b54454d95",
           "is_alternative": false,
           "is_last_id": true,
@@ -20565,7 +20565,8 @@
               "cigarettes.cigarettes-nonnegative": 51,
               "vape.vape-nonnegative": 51
             }
-          }
+          },
+          "updatedAt": 1796832895856
         }
       ]
     }
