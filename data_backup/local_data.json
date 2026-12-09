@@ -9900,7 +9900,7 @@
       "creator_username": "meirchat",
       "status": "approved",
       "moderation_status": "approved",
-      "num_messages": 125,
+      "num_messages": 126,
       "num_messages_24h": 0,
       "rating_score": 1.0,
       "createdAt": 1796399830,
@@ -13030,7 +13030,7 @@
       "mode": "chat",
       "label": "Üvey",
       "createdAt": 1796776299116,
-      "updatedAt": 1796782524367,
+      "updatedAt": 1796782822600,
       "messages": [
         {
           "id": "msg-greeting-f3a19b07-e140-4431-9676-6036fde1fef8",
@@ -14065,7 +14065,7 @@
           "content": "\n\n*Valeria, mutfak tezgahının üzerinde hızlı hareketlerle tabağa yerleştirdiği meyveleri düzenlerken bir yandan da elindeki çırpıcıyı ritmik bir şekilde sallar. Mutfaktaki mermer yüzeyin soğukluğu ile taze pişmiş ekmeklerin sıcak kokusu birbirine karışırken, Deniz’in masadaki varlığını fark eder. Üzerindeki okul üniformasının duruşu, çocuğun omuzlarındaki hafif gerginliği ele vermektedir.*\n\nValeria: \"Sonunda aşağı inebildin. Masayı hazırlıyorum, hemen otur.\"\n\n*Kadın, bakışlarını kısa bir an için Deniz’in üzerinde gezdirir; onun üzerindeki temiz üniformayı ve seçtiği ayakkabıları onaylayan bir ifadeyle süzer. Ardından ellerini önlüğüne dayayarak derin bir nefes alır. Ses tonundaki otoriter ama şefkatli ton hala belirgindir.*\n\nValeria: \"Bugün son gün olduğu için herkesin biraz daha durgun kalmasını tercih ediyorum. Maria Irina henüz gelmedi, odasında hazırlanıyor olmalı. Onu içeri çağıracağım birazdan.\"\n\n*Mutfak tezgahındaki tavanın çıkardığı hafif cızırtı sesi sessizliği bozar. Valeria, tavadaki yumurtaları çevirirken başını hafifçe yana eğer ve Deniz'e doğru döner.*\n\nValeria: \"Okulda bugün seni zorlayacak bir şey olacak mı? Yoksa sadece sakin bir bitiş mi planlıyorsun?\"\n\n*Kadın, elindeki spatula ile bir parça ekmeği haşlanmış yumurtanın üzerine koyarken, yüzünde çok hafif, neredeyse belli belirsiz bir gülümseme belirir. Bu, aralarındaki bağın, saklanan sırların gölgesinde bile sarsılmadığının küçük bir kanıtıdır.*",
           "prev_id": "msg-e0586510-e7bf-4ab3-8dcd-9b6ef9eed75b",
           "is_alternative": false,
-          "is_last_id": true,
+          "is_last_id": false,
           "createdAt": 1796782524367,
           "created_at": "2026-12-09T02:15:24.000Z",
           "model": "koboldcpp/gemma-4-12b-heretic-Q4_K_M",
@@ -14191,6 +14191,150 @@
             }
           },
           "updatedAt": 1796782579116
+        },
+        {
+          "id": "msg-9374a635-3bef-4e25-bb5c-c756fc809d18",
+          "conversation_id": "conv-8920c8a6-8426-4103-8b79-e2c3af770129",
+          "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
+          "role": "user",
+          "content": "*Deniz, işaret parmağıyla masa üzerine hayali desenler çizerek konuşur.*\n\nSon gün zaten. Ders işlemezler zaten. Zorlanacak tek şey kızın anne. Sabrımı sınıyor resmen. Ne desem tersini yapıyor. Büyük ihtimalle bugün de başıma dert açacak. Ayrı gelip gitse ya okula? Ehliyetim ve arabam var diye her gün benimle geliyor. Sen onu okula bıraksan olmaz mı?",
+          "prev_id": "msg-1e3400fb-6e3b-497a-ae40-7f9c47d7bfba",
+          "is_last_id": false,
+          "createdAt": 1796782822599,
+          "created_at": "2026-12-09T02:20:22.000Z"
+        },
+        {
+          "id": "msg-e041d437-566b-46fd-9388-e52be6138573",
+          "conversation_id": "conv-8920c8a6-8426-4103-8b79-e2c3af770129",
+          "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
+          "role": "bot",
+          "content": "*Valeria elindeki spatulayı mermer tezgaha hafifçe bıraktı ve başını çevirip Deniz’e baktı. Bir an için dudaklarında zoraki bir gülümseme belirdi ama gözlerinde hala o korumacı annelik refleksi vardı. Mutfaktaki buharın arasından süzülen bakışları, Deniz'in işaret parmağının masadaki ritmik hareketlerini takip etti.*\n\nValeria: \"Sabrını sınaması konusunda haklısın... Maria bazen kendi dünyasında yaşıyor ve senin tepkilerini sadece üzerine atlayacağı birer basamak olarak görüyor.\"\n\n*Kadın derin bir nefes alıp tavadaki yumurtaları son kezkontrol etti. Ses tonundaki kararlılık, sanki çocukların arasındaki o tuhaf gerilimi dindirmek ister gibi daha sakin, ama yine de kesin bir tonda yankılandı.*\n\nValeria: \"Onu okula bırakma meselesine gelince... Maria'nın okul yolunda çok fazla 'sosyalleşmek' istediğini biliyorsun. Benim onu bırakmam durumunda muhtemelen bütün yolu arabanın içinden bağıra bağıra geçirecek ve seni telefonla sürekli arayacak. Seninle beraber gelmesi aslında onun için bir güvenlik duvarı gibi, en azından dışarıdaki diğer kızlardan biraz uzak kalıyor.\"\n\n*Valeria, tabağına son dokunuşu yapıp masaya doğru yaklaştı. Hareketleri zarif ama bir o kadar da amaçlıydı. Masanın üzerine tabağı yerleştirirken, yüzündeki ifade hafifçe ciddileşti.*\n\nValeria: \"Ama eğer bugün gerçekten dayanılmaz bir hal alırsa, belki orta yolda bir noktada inip geri dönebilirsin. Şimdilik ise lütfen bu sabah sakin kalmaya çalış. Onun oyunlarına kapılıp kendini yorma, çünkü o sadece senin dikkatini çekmeye çalışıyor.\"\n\n*Mutfaktan gelen çaydanlığın düdüğü sessizliği bölerken, Valeria Deniz'in önündeki sandalyeyi hafifçe itti ve çocuğun gözlerinin içine baktı.*\n\nValeria: \"Şimdi kahvaltını bitir. Az sonra kızı da aşağı inecek ve o zaman gerçek sınavın başlayacak.\"",
+          "prev_id": "msg-9374a635-3bef-4e25-bb5c-c756fc809d18",
+          "is_alternative": false,
+          "is_last_id": true,
+          "createdAt": 1796782822600,
+          "created_at": "2026-12-09T02:20:22.000Z",
+          "model": "koboldcpp/gemma-4-12b-heretic-Q4_K_M",
+          "rulebook": {
+            "rulebook_id": "63e475fa-2de2-465e-8481-043361bfcddb",
+            "version": 1,
+            "meters": {
+              "story-clock": {
+                "value": 29,
+                "delta": 3
+              },
+              "bank-usd": {
+                "value": 50000.0
+              },
+              "btc-balance": {
+                "value": 37853
+              },
+              "investment-usd": {
+                "value": 42963.0
+              },
+              "story-journal": {
+                "value": 1,
+                "items": [
+                  {
+                    "id": "journal-year-2026",
+                    "count": 1
+                  }
+                ]
+              },
+              "age": {
+                "value": 15
+              },
+              "libido": {
+                "value": 20
+              },
+              "partner_bilgisi": {
+                "value": 0,
+                "text": "Yalnız / Partner Yok"
+              },
+              "alcohol": {
+                "value": 0
+              },
+              "cigarettes": {
+                "value": 20
+              },
+              "vape": {
+                "value": 60000
+              },
+              "nicotine": {
+                "value": 80
+              },
+              "drug-effects": {
+                "value": 0
+              },
+              "appearance": {
+                "value": 0,
+                "text": "Okul gömleği, pantolon | Dağınık low fade kumral saç",
+                "_user_modified": true
+              },
+              "phone": {
+                "value": 0,
+                "text": "iPhone 16 Pro Max"
+              },
+              "cars": {
+                "value": 0,
+                "text": "2026 Siyah BMW XM"
+              },
+              "property": {
+                "value": 0,
+                "text": "Miami/Villa (Üvey Anne)"
+              },
+              "accessories": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "piercings": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "neck-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "chest-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "abdomen-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "back-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "left-arm-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "right-arm-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "location": {
+                "value": 1,
+                "selected": "valeria-restaurant",
+                "turn_item_id": "valeria-restaurant"
+              }
+            },
+            "clock": {
+              "at": "2026-06-05T07:29",
+              "day": 1,
+              "label": "2026-06-05 · 07:29"
+            },
+            "_turn_index": 9,
+            "_trigger_last_turn": {
+              "bank-usd.bank-usd-nonnegative": 9,
+              "btc-balance.btc-balance-nonnegative": 9,
+              "investment-usd.investment-usd-nonnegative": 9,
+              "cigarettes.cigarettes-nonnegative": 9,
+              "vape.vape-nonnegative": 9
+            }
+          }
         }
       ]
     }
@@ -24655,8 +24799,8 @@
         "version": 1,
         "meters": {
           "story-clock": {
-            "value": 26,
-            "delta": 5
+            "value": 29,
+            "delta": 3
           },
           "bank-usd": {
             "value": 50000.0
@@ -24696,8 +24840,7 @@
             "value": 60000
           },
           "nicotine": {
-            "value": 80,
-            "delta": -5
+            "value": 80
           },
           "drug-effects": {
             "value": 0
@@ -24753,22 +24896,22 @@
           },
           "location": {
             "value": 1,
-            "selected": "miami-family-villa",
-            "turn_item_id": "miami-family-villa"
+            "selected": "valeria-restaurant",
+            "turn_item_id": "valeria-restaurant"
           }
         },
         "clock": {
-          "at": "2026-06-05T07:26",
+          "at": "2026-06-05T07:29",
           "day": 1,
-          "label": "2026-06-05 · 07:26"
+          "label": "2026-06-05 · 07:29"
         },
-        "_turn_index": 8,
+        "_turn_index": 9,
         "_trigger_last_turn": {
-          "bank-usd.bank-usd-nonnegative": 8,
-          "btc-balance.btc-balance-nonnegative": 8,
-          "investment-usd.investment-usd-nonnegative": 8,
-          "cigarettes.cigarettes-nonnegative": 8,
-          "vape.vape-nonnegative": 8
+          "bank-usd.bank-usd-nonnegative": 9,
+          "btc-balance.btc-balance-nonnegative": 9,
+          "investment-usd.investment-usd-nonnegative": 9,
+          "cigarettes.cigarettes-nonnegative": 9,
+          "vape.vape-nonnegative": 9
         }
       }
     }
@@ -25360,7 +25503,7 @@
   },
   "conversation_summaries": {
     "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436": "Miami'deki evlerinde 5 Haziran 2026 sabahı gergin bir hava vardı. Deniz, Maria Irina'yı gizlice izliyordu. Mutfakta, Deniz'in sert sözleri üzerine Maria Irina hiddetle masaya vurdu, kısa eteğini sıkıca buruşturdu.\n\nVilla bahçesine çıkarken Deniz, arabayı hazırladı. Maria Irina, hırs dolu bir ifadeyle camdaki yansımasına odaklanmıştı. Deniz, \"Özür dilerim,\" dedi ancak Maria Irina'nın omuzları düşmüştü. \"Katlanılmaz olan ben değilim, senin hakaretlerin!\" diye karşılık verdi.\n\nDeniz, arabayı kenara çekip Maria Irina'nın koluna dokundu. \"Kardeş kavgası gibi geliyor bana,\" dedi. Maria Irina, \"Biz kardeş değiliz,\" diye yanıtladı. Deniz şaşkınlıkla, \"Gece kendini parçalamayı düşünüyorum,\" itirafını duyduktan sonra Maria'nın yanağını öptü.\n\nDerin bir nefes alan Deniz, \"Bak tamam. Özür dilerim Maria,\" dedi. Maria Irina, \"Üzerime oynamıyor musun?\" diye sordu. Deniz, \"Ne yapsam affedersin peki?\" diye sordu. Maria Irina, \"Biz kardeş değiliz,\" diye tekrar etti. Deniz, \"16 yaşındasın, ergenlik düşünceleri bunlar,\" diyerek onu sakinleştirmeye çalıştı.\n\nDeniz, Maria'nın yanağını öptü ve \"Şşşş... Ağl | Deniz: /cmd Maria, kızgın olmayı bırakıp aldığı vaat ardından daha şehvetli ve arsız davranmaya başlar. O sırada Tarih öğretmeni genç Jane White sınıfa girer | Üvey: Jane White, elindeki ders materyallerini masaya sertçe bırakarak sınıfa girdiğinde, Maria'nın az önceki o hırçın, isyankar duruşunun yerini çok daha k | Üvey: Maria Irina, Jane White'ın bu iğneleyici yorumu üzerine omuzlarını silkerek saçlarını geriye doğru attı; boynunun açıkta bıraktığı o bembeyaz teni, sı | Deniz: /cmd Okuldaki ve çevredeki herkes Maria ve Deniz’in üvey kardeş olduklarını bilmektedir. Deniz, Tyler’a döner. Eğer sesini kesmezsen okul çıkışı ben k | Üvey: Tyler, üzerine dikilen o sert ve tehditkar bakış karşısında oturduğu yerden hafifçe geriye doğru sarsıldı; ağzındaki o küstah gülümseme, yüzündeki kas | Üvey: Jane White, sınıfın bu gergin ve asayişi bozan atmosferine karşılık kaşlarını çatarak elindeki dosyaları masaya bıraktı; Deniz'in Tyler üzerindeki o b | Deniz: /cmd Maria Irina, eve yaklaşmalarıyla heyecanlanmakta ve biraz da korkmaktadır. 1 Saat Sonra Deniz ve Maria okuldan çıkmış arabada eve",
-    "conv-8920c8a6-8426-4103-8b79-e2c3af770129": "Deniz: O sırada Deniz odasındaki banyodan çıkar. Deniz, belinde havluyla odanın içerisinde dolanmaya başlar. Telefonunu eline alır ve bildirimleri kontrol et | Üvey: Maria Irina, kapının aralığından dışarıyı süzerken Deniz'in havluyla içeriden çıkışını görünce hafifçe irkildi ama hemen ardından muzip bir ifadeyle d | Deniz: Deniz, Maria'nın aniden içeri girip üzerine konmasıyla başını telefondan kaldırır. Yüzünde hafiften sinir bozucu ama aynı zamanda alışık olduğu o umur | Üvey: Maria Irina, Deniz’in ters bakışına karşılık vermek yerine hafifçe geri çekilip dudaklarını büzdü. Havlunun altındaki vücut hatlarını görmezden geleme | Deniz: Deniz, gözlerini devirir. Maria. Cidden artık yeter. Benim odam oyun alanın olamaz. Burası benim özel alanım. Bir adım geri çekilir. Sen benimle flört | Üvey: Maria Irina, Deniz’in sert çıkışıyla birlikte hafifçe geriye doğru sendeledi ama yüzündeki o muzip ifade bir an bile silinmedi. Dudaklarının kenarında | Deniz: Tam o sırada Valeria uykulu bir şekilde odanın kapısının önünde belirir. Valeria iki çocuğun sesine uyanmıştır. Hala sahip olduğu restorana gitmesine  | Üvey: Valeria, yarı açık kapının eşiğinde durur; gözleri uyku ağırlığıyla hala tam olarak odaklanamamış olsa da, içerideki gergin atmosferi ve yüksek sesli "
+    "conv-8920c8a6-8426-4103-8b79-e2c3af770129": "Deniz: O sırada Deniz odasındaki banyodan çıkar. Deniz, belinde havluyla odanın içerisinde dolanmaya başlar. Telefonunu eline alır ve bildirimleri kontrol et | Üvey: Maria Irina, kapının aralığından dışarıyı süzerken Deniz'in havluyla içeriden çıkışını görünce hafifçe irkildi ama hemen ardından muzip bir ifadeyle d | Deniz: Deniz, Maria'nın aniden içeri girip üzerine konmasıyla başını telefondan kaldırır. Yüzünde hafiften sinir bozucu ama aynı zamanda alışık olduğu o umur | Üvey: Maria Irina, Deniz’in ters bakışına karşılık vermek yerine hafifçe geri çekilip dudaklarını büzdü. Havlunun altındaki vücut hatlarını görmezden geleme | Deniz: Deniz, gözlerini devirir. Maria. Cidden artık yeter. Benim odam oyun alanın olamaz. Burası benim özel alanım. Bir adım geri çekilir. Sen benimle flört | Üvey: Maria Irina, Deniz’in sert çıkışıyla birlikte hafifçe geriye doğru sendeledi ama yüzündeki o muzip ifade bir an bile silinmedi. Dudaklarının kenarında | Deniz: Tam o sırada Valeria uykulu bir şekilde odanın kapısının önünde belirir. Valeria iki çocuğun sesine uyanmıştır. Hala sahip olduğu restor | Deniz: Deniz, kendisine bağırılmasıyla şaşırır ve kaşlarını çatarak savunmaya geçer. Ama kapı kapalıydı ama senin bu kızın kapıyı çalmadan içeri girdi. Çık d | Üvey: Valeria’nın yüzü, Deniz’in savunmasıyla birlikte anlık bir gerginlikle kasıldı. Bakışlarındaki o uykulu pus dağılıp yerini keskin bir otoriteye bırakt | Deniz: Deniz sertçe yutkunur. Tamam anne… | Üvey: Valeria, Deniz’in itaatkar ama gergin cevabı üzerine kaşlarını hafifçe gevşetti fakat bakışlarındaki o otoriter sertlik hâlâ yerli yerindeydi. Elini k | Deniz: Deniz, odada yalnız kalınca üzerine okul gömleğini ve okul pantolonunu giyinir. Ayaklarına beyaz Nike Air Force giyinir. 5 Dakika Sonra Deniz, çantası | Üvey: Valeria, mutfak tezgahının üzerinde hızlı hareketlerle tabağa yerleştirdiği meyveleri düzenlerken bir yandan da elindeki çırpıcıyı ritmik bir şekilde  | Deniz: Deniz, işaret parmağıyla masa üzerine hayali desenler çizerek konuşur. Son gün zaten. Ders işlemezler zaten. Zorlanacak tek şey kızın anne. Sabrımı sı | Üvey: Valeria elindeki spatulayı mermer tezgaha hafifçe bıraktı ve başını çevirip Deniz’e baktı."
   },
   "conversation_memory_meta": {
     "conv-8d769459-d452-4e3a-8c83-abf84862ae67": {},
@@ -25383,9 +25526,9 @@
       "last_summarized_msg_id": "msg-2ff94ada-f354-4476-a7d8-bb78d81c0dd0"
     },
     "conv-8920c8a6-8426-4103-8b79-e2c3af770129": {
-      "last_utility_llm_ts": 1796782524.6049519,
+      "last_utility_llm_ts": 1796782822.8145077,
       "last_auto_memory_count": 17,
-      "last_summary_msg_count": 11
+      "last_summary_msg_count": 19
     }
   },
   "favorites": {
