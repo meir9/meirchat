@@ -9904,7 +9904,7 @@
       "num_messages_24h": 0,
       "rating_score": 1.0,
       "createdAt": 1796399830,
-      "updatedAt": 1796634922,
+      "updatedAt": 1796775864,
       "language": "tr",
       "application_ids": [
         "spicychat"
@@ -23037,7 +23037,8 @@
   },
   "rulebook_attachments": {
     "character:8d769459-d452-4e3a-8c83-abf84862ae67": "292abc51-8116-4262-aa7e-4c8794f5c122",
-    "character:dd27fb45-373e-41b0-b772-10fa3a84697f": "f76c4063-342d-4449-ad8b-b684f6f2d9a0"
+    "character:dd27fb45-373e-41b0-b772-10fa3a84697f": "f76c4063-342d-4449-ad8b-b684f6f2d9a0",
+    "character:4e8bd2f2-f9f4-4663-86dc-b418fa498a41": "63e475fa-2de2-465e-8481-043361bfcddb"
   },
   "lorebook_attachments": {
     "character:8d769459-d452-4e3a-8c83-abf84862ae67": "52622024-e86b-4fe4-a266-b447ac33288d",
