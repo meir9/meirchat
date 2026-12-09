@@ -9900,7 +9900,7 @@
       "creator_username": "meirchat",
       "status": "approved",
       "moderation_status": "approved",
-      "num_messages": 188,
+      "num_messages": 189,
       "num_messages_24h": 0,
       "rating_score": 1.0,
       "createdAt": 1796399830,
@@ -20715,7 +20715,7 @@
       "mode": "chat",
       "label": "Üvey",
       "createdAt": 1796835571883,
-      "updatedAt": 1796835667458,
+      "updatedAt": 1796835797092,
       "messages": [
         {
           "id": "msg-greeting-ba4b4b78-707d-4719-b114-e7aef589e78d",
@@ -20740,137 +20740,6 @@
           "created_at": "2026-12-09T17:00:06.000Z"
         },
         {
-          "id": "msg-ed4c5775-6f7b-42f6-a028-4c3eff3a9d8b",
-          "conversation_id": "conv-bd8f08ae-62d9-4b37-a36b-c403ac852959",
-          "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
-          "role": "bot",
-          "content": "*Müzik sesi aniden kesildi; odanın içinden gelen yüksek sesli Rusça şarkı yerini ani ve gergin bir sessizliğe bıraktı. Kapının arkasından kısa bir süre süren bir hareketlilik duyuldu, ardından kapı hızla ardına kadar açıldı.*\n\nMaria: \"Ya ne bağırıyorsun be! Sanki bütün mahalleyi sen uyandırdın!\"\n\n*Maria, üzerinde oldukça kısa ve dar bir pembe şort ile beyaz askılı bir atletle kapının eşiğinde belirdi. Gözlüklerini burnunun üzerine itip kaşlarını çatarak Deniz'in dağınık saçlarına ve sadece boxer ile duran haline dik dik baktı.*\n\nMaria: \"Zaten uyanmıştım, senin bu sinir krizlerin yüzünden kimse huzur bulamıyor burada. Hem bak, annen de çoktan gitti, tek başımıza kaldık yani dilediğim gibi müzik dinlerim.\"\n\n*Kollarını göğsünün altında birleştirip hafifçe öne doğru eğildi, dudaklarında muzip ama bir o kadar da meydan okuyan bir ifade vardı.*\n\nMaria: \"Ayrıca şu halin ne? Gece gece bir aslan gibi kükrüyorsun ama hala bir çocuk gibi görünüyorsun.\"",
-          "prev_id": "msg-20480c97-4ca4-4d90-a6fb-3f4270b4c4a7",
-          "is_alternative": true,
-          "is_last_id": false,
-          "createdAt": 1796835606737,
-          "created_at": "2026-12-09T17:00:06.000Z",
-          "model": "koboldcpp/gemma-4-26B-A4B-it-ultra-uncensored-heretic-Q4_K_M",
-          "rulebook": {
-            "rulebook_id": "63e475fa-2de2-465e-8481-043361bfcddb",
-            "version": 1,
-            "meters": {
-              "story-clock": {
-                "value": 2,
-                "delta": 2
-              },
-              "bank-usd": {
-                "value": 50000.0
-              },
-              "btc-balance": {
-                "value": 37853
-              },
-              "investment-usd": {
-                "value": 42963.0
-              },
-              "story-journal": {
-                "value": 1,
-                "items": [
-                  {
-                    "id": "journal-year-2026",
-                    "count": 1
-                  }
-                ]
-              },
-              "age": {
-                "value": 15
-              },
-              "libido": {
-                "value": 20
-              },
-              "partner_bilgisi": {
-                "value": 0,
-                "text": "Yalnız / Partner Yok"
-              },
-              "alcohol": {
-                "value": 0
-              },
-              "cigarettes": {
-                "value": 20
-              },
-              "vape": {
-                "value": 60000
-              },
-              "nicotine": {
-                "value": 100
-              },
-              "drug-effects": {
-                "value": 0
-              },
-              "appearance": {
-                "value": 0,
-                "text": "Boxer | Dağınık low fade kumral saç"
-              },
-              "phone": {
-                "value": 0,
-                "text": "iPhone 16 Pro Max"
-              },
-              "cars": {
-                "value": 0,
-                "text": "2026 Siyah BMW XM"
-              },
-              "property": {
-                "value": 0,
-                "text": "Miami/Villa (Üvey Anne)"
-              },
-              "accessories": {
-                "value": 0,
-                "text": "Yok"
-              },
-              "piercings": {
-                "value": 0,
-                "text": "Yok"
-              },
-              "neck-tattoo": {
-                "value": 0,
-                "text": "Yok"
-              },
-              "chest-tattoo": {
-                "value": 0,
-                "text": "Yok"
-              },
-              "abdomen-tattoo": {
-                "value": 0,
-                "text": "Yok"
-              },
-              "back-tattoo": {
-                "value": 0,
-                "text": "Yok"
-              },
-              "left-arm-tattoo": {
-                "value": 0,
-                "text": "Yok"
-              },
-              "right-arm-tattoo": {
-                "value": 0,
-                "text": "Yok"
-              },
-              "location": {
-                "value": 1,
-                "selected": "miami-family-villa"
-              }
-            },
-            "clock": {
-              "at": "2026-06-05T07:02",
-              "day": 1,
-              "label": "2026-06-05 · 07:02"
-            },
-            "_turn_index": 1,
-            "_trigger_last_turn": {
-              "bank-usd.bank-usd-nonnegative": 1,
-              "btc-balance.btc-balance-nonnegative": 1,
-              "investment-usd.investment-usd-nonnegative": 1,
-              "cigarettes.cigarettes-nonnegative": 1,
-              "vape.vape-nonnegative": 1
-            }
-          }
-        },
-        {
           "id": "msg-b0fb22ca-491c-4edf-85c6-a3ecf39951c5",
           "conversation_id": "conv-bd8f08ae-62d9-4b37-a36b-c403ac852959",
           "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
@@ -20878,7 +20747,7 @@
           "content": "*Maria, kapının yumruklanmasıyla birlikte müziğin sesini aniden kısmadı; aksine, şarkının ritmine uygun şekilde yerinde zıplayarak dans etmeye devam etti. Odasının kapısını hızla açıp dışarı fırladı, üzerinde çok kısa ve dar bir şort ile beyaz bir askılı vardı.*\n\nMaria: \"Aman Tanrım, ne bu tantana? Alt tarafı sabahın köründe biraz enerji topluyoruz be Deniz!\"\n\n*Gözlüklerini burnunun üzerine doğru itti ve kollarını göğsünde bağlayarak alt çenesini yukarı kaldırdı. Yüzünde her zamanki o alaycı, çocuksu ama sinir bozucu ifade vardı.*\n\nMaria: \"Hem saat kaç oldu farkında mısın? Güneş tepede, sen hala uykulu bir ayı gibi odandan çıkıp etrafa saldırıyorsun. Ayrıca bu halin ne? Sadece boxerla kapıma dayanıp bağırmak... Çok yakışıklı olduğun falan mı sanıyorsun?\"\n\n*Hafifçe ileriye eğildi, gözlerini Deniz'in dağınık saçlarında gezdirdi ve muzip bir sırıtışla ekledi.*\n\nMaria: \"Eğer gerçekten uykunu alamadıysan gel yanıma, belki beraber daha sakin bir şeyler izleriz.\"",
           "prev_id": "msg-20480c97-4ca4-4d90-a6fb-3f4270b4c4a7",
           "is_alternative": false,
-          "is_last_id": true,
+          "is_last_id": false,
           "createdAt": 1796835667458,
           "created_at": "2026-12-09T17:01:07.000Z",
           "model": "koboldcpp/gemma-4-26B-A4B-it-ultra-uncensored-heretic-Q4_K_M",
@@ -21009,6 +20878,149 @@
               "investment-usd.investment-usd-nonnegative": 1,
               "cigarettes.cigarettes-nonnegative": 1,
               "vape.vape-nonnegative": 1
+            }
+          }
+        },
+        {
+          "id": "msg-8c75e1be-9ca2-4b89-a10f-d043481d085c",
+          "conversation_id": "conv-bd8f08ae-62d9-4b37-a36b-c403ac852959",
+          "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
+          "role": "user",
+          "content": "*Deniz hala sinirlidir. Gözlerini devirip Maria'ya bakar.*\n\nEvet yakışıklıyım seni aptal. Ve uykumu alamadığım için seninle bir şeyler izlemeyeceğim. Sadece sessizlik istiyorum senden. Bu kadar zor olmamalı.",
+          "prev_id": "msg-b0fb22ca-491c-4edf-85c6-a3ecf39951c5",
+          "is_last_id": false,
+          "createdAt": 1796835797091,
+          "created_at": "2026-12-09T17:03:17.000Z"
+        },
+        {
+          "id": "msg-8b323e8a-d061-4ee2-9182-392a4eaa84fc",
+          "conversation_id": "conv-bd8f08ae-62d9-4b37-a36b-c403ac852959",
+          "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
+          "role": "bot",
+          "content": "*Maria, dudaklarını büzerek geri çekildi ve elindeki telefonla oynamaya başladı; ifadesi az önceki alaycı tavrından biraz daha çocuksu bir kırgınlığa evrildi.*\n\nMaria: \"Tamam tamam, ne bu asabiyet... Sanki bütün gün tek görevimiz sessizlik içinde oturup duvarları izlemekmiş gibi davranıyorsun.\"\n\n*Kapının eşiğinde duran Deniz'e yandan bir bakış attı, gözlüklerinin ardından onu süzmeye devam etti. Ardından omuz silkerek odasına doğru bir adım geri gitti.*\n\nMaria: \"Sessizlik istiyorsan al sana sessizlik. Ama sakın sonra canın sıkılınca kapıma gelip 'hiçbir şey yapmıyoruz' diye sızlanma.\"\n\n*Odanın içine girmeden hemen önce kapıyı hafifçe araladı ve başını uzatıp göz kırptı.*\n\nMaria: \"Eğer uykun açılırsa haber ver, belki düzgün bir şeyler yemek için dışarı çıkarız. Acıkınca çok huysuz oluyorsun biliyorsun.\"",
+          "prev_id": "msg-8c75e1be-9ca2-4b89-a10f-d043481d085c",
+          "is_alternative": false,
+          "is_last_id": true,
+          "createdAt": 1796835797092,
+          "created_at": "2026-12-09T17:03:17.000Z",
+          "model": "koboldcpp/gemma-4-26B-A4B-it-ultra-uncensored-heretic-Q4_K_M",
+          "rulebook": {
+            "rulebook_id": "63e475fa-2de2-465e-8481-043361bfcddb",
+            "version": 1,
+            "meters": {
+              "story-clock": {
+                "value": 245,
+                "delta": 2
+              },
+              "bank-usd": {
+                "value": 50000.0
+              },
+              "btc-balance": {
+                "value": 37853
+              },
+              "investment-usd": {
+                "value": 42963.0
+              },
+              "story-journal": {
+                "value": 1,
+                "items": [
+                  {
+                    "id": "journal-year-2026",
+                    "count": 1
+                  }
+                ]
+              },
+              "age": {
+                "value": 15
+              },
+              "libido": {
+                "value": 20
+              },
+              "partner_bilgisi": {
+                "value": 0,
+                "text": "Yalnız / Partner Yok"
+              },
+              "alcohol": {
+                "value": 0
+              },
+              "cigarettes": {
+                "value": 20
+              },
+              "vape": {
+                "value": 60000
+              },
+              "nicotine": {
+                "value": 95,
+                "delta": -5
+              },
+              "drug-effects": {
+                "value": 0
+              },
+              "appearance": {
+                "value": 0,
+                "text": "çok kısa ve dar bir şort ile beyaz bir askılı"
+              },
+              "phone": {
+                "value": 0,
+                "text": "iPhone 16 Pro Max"
+              },
+              "cars": {
+                "value": 0,
+                "text": "2026 Siyah BMW XM"
+              },
+              "property": {
+                "value": 0,
+                "text": "Miami/Villa (Üvey Anne)"
+              },
+              "accessories": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "piercings": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "neck-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "chest-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "abdomen-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "back-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "left-arm-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "right-arm-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "location": {
+                "value": 1,
+                "selected": "miami-family-villa"
+              }
+            },
+            "clock": {
+              "at": "2026-06-05T11:05",
+              "day": 1,
+              "label": "2026-06-05 · 11:05"
+            },
+            "_turn_index": 2,
+            "_trigger_last_turn": {
+              "bank-usd.bank-usd-nonnegative": 2,
+              "btc-balance.btc-balance-nonnegative": 2,
+              "investment-usd.investment-usd-nonnegative": 2,
+              "cigarettes.cigarettes-nonnegative": 2,
+              "vape.vape-nonnegative": 2
             }
           }
         }
@@ -31603,18 +31615,8 @@
         "version": 1,
         "meters": {
           "story-clock": {
-            "value": 243,
-            "delta": 240,
-            "_prev_state": {
-              "value": 240,
-              "delta": 240,
-              "_prev_clock": {
-                "at": "2026-06-05T11:00",
-                "day": 1,
-                "label": "2026-06-05 · 11:00"
-              }
-            },
-            "_user_modified": true
+            "value": 245,
+            "delta": 2
           },
           "bank-usd": {
             "value": 50000.0
@@ -31654,15 +31656,15 @@
             "value": 60000
           },
           "nicotine": {
-            "value": 100
+            "value": 95,
+            "delta": -5
           },
           "drug-effects": {
             "value": 0
           },
           "appearance": {
             "value": 0,
-            "text": "çok kısa ve dar bir şort ile beyaz bir askılı",
-            "text_from": "Boxer | Dağınık low fade kumral saç"
+            "text": "çok kısa ve dar bir şort ile beyaz bir askılı"
           },
           "phone": {
             "value": 0,
@@ -31714,17 +31716,17 @@
           }
         },
         "clock": {
-          "at": "2026-06-05T11:03",
+          "at": "2026-06-05T11:05",
           "day": 1,
-          "label": "2026-06-05 · 11:03"
+          "label": "2026-06-05 · 11:05"
         },
-        "_turn_index": 1,
+        "_turn_index": 2,
         "_trigger_last_turn": {
-          "bank-usd.bank-usd-nonnegative": 1,
-          "btc-balance.btc-balance-nonnegative": 1,
-          "investment-usd.investment-usd-nonnegative": 1,
-          "cigarettes.cigarettes-nonnegative": 1,
-          "vape.vape-nonnegative": 1
+          "bank-usd.bank-usd-nonnegative": 2,
+          "btc-balance.btc-balance-nonnegative": 2,
+          "investment-usd.investment-usd-nonnegative": 2,
+          "cigarettes.cigarettes-nonnegative": 2,
+          "vape.vape-nonnegative": 2
         }
       }
     }
@@ -32425,7 +32427,10 @@
       "last_summary_msg_count": 102,
       "last_summarized_msg_id": "msg-014a4ed8-b21c-4891-931e-a79a88d090e3"
     },
-    "conv-bd8f08ae-62d9-4b37-a36b-c403ac852959": {}
+    "conv-bd8f08ae-62d9-4b37-a36b-c403ac852959": {
+      "last_utility_llm_ts": 1796835797.3179467,
+      "last_auto_memory_count": 5
+    }
   },
   "favorites": {
     "characters": [],
