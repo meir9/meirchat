@@ -31026,9 +31026,9 @@
     ]
   },
   "colab_settings": {
-    "base_url": "https://est-shipment-nursery-lectures.trycloudflare.com/v1",
+    "base_url": "https://contests-rice-barrel-adaptor.trycloudflare.com/v1",
     "api_key": "",
-    "selected_model": "koboldcpp/gemma-4-12b-heretic-Q4_K_M",
+    "selected_model": "koboldcpp/gemma-4-26B-A4B-it-ultra-uncensored-heretic-Q4_K_M",
     "max_context_length": 16384,
     "max_tokens": 350,
     "timeout_seconds": 180
