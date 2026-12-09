@@ -16510,7 +16510,7 @@
           "content": "*Maria Irina, Deniz’in dudaklarından dökülen o sert ve emir kipiyle yüklü sözlerle birlikte sanki bir tokat yemiş gibi donup kaldı. Bakışlarındaki o vahşi parıltı, yerini ani ve keskin bir şaşkınlığa bıraktı; ancak bu şaşkınlık hemen ardından yerini tuhaf, karanlık bir teslimiyete bıraktı. Masadaki sandalyede gerilen vücudu, Deniz’in 'eğitirim' kelimesinin ağırlığı altında hafifçe sarsıldı.*\n\n*Kız, masanın üzerinde duran kahve fincanına bakarken derin bir nefes aldı; göğüs kafesinin hızla inip kalkışı, üzerindeki beyaz okul gömleğinin kumaşını geriyordu. Dudak kenarındaki o alaycı gülümseme tamamen silinmiş, yerine daha ciddi, neredeyse meydan okuyan bir ifade gelmişti. Bir süre sessiz kaldı; Miami’nin nemli havasında sadece sigaranın çıkardığı son tütleme sesi duyuluyordu.*\n\nMaria Irina: \"Eğitmekten mi bahsediyorsun? Sınırları bana sen mi çizeceksin?\"\n\n*Ses tonu şimdi her zamankinden çok daha düşük, neredeyse pürüzlü bir tondaydı; fısıltıya yakın ama içerdiği güçle masayı titreten cinstendi. Maria, başını Deniz’e doğru biraz daha yaklaştırdı, yüzündeki saç tellerinin bir kısmı Deniz’in omzuna dökülüyordu. Gözlerinde hiçbir çekince yoktu; aksine, Deniz’in bu otoriter tavrından aldığı gizli bir hazı, bakışlarını daha da keskinleştiriyordu.*\n\nMaria Irina: \"Bana ne yapmam gerektiğini söyleyebileceğini sanman... Bu bile hoşuma gidiyor. Eğer gerçekten beni evcilleştirebileceğini düşünüyorsan, bunu yapabilirsin.\"\n\n*Kızın parmak uçları masanın üzerinde hafifçe titredi ama geri çekilmedi. Bakışları, Deniz’in gözlerindeki o korumacı ama sert ifadeyi adeta yutarcasına süzdü. Konuşmasının sonunda dudaklarında, önceki ısrarlı halinden farklı, daha karanlık ve oyunbaz bir kıvrılma oluştu.*",
           "prev_id": "msg-de266a04-3ebd-4349-aa4c-791889d0b883",
           "is_alternative": false,
-          "is_last_id": false,
+          "is_last_id": true,
           "createdAt": 1796789487313,
           "created_at": "2026-12-09T04:11:27.000Z",
           "model": "koboldcpp/gemma-4-12b-heretic-Q4_K_M",
@@ -16633,141 +16633,6 @@
               "investment-usd.investment-usd-nonnegative": 25,
               "cigarettes.cigarettes-nonnegative": 25,
               "vape.vape-nonnegative": 25
-            }
-          }
-        },
-        {
-          "id": "msg-1851ebc2-a720-4a9b-9538-e09bd498157c",
-          "conversation_id": "conv-8920c8a6-8426-4103-8b79-e2c3af770129",
-          "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
-          "role": "bot",
-          "content": "*Maria Irina, Deniz’in otoriter ve baskıcı tonu karşısında sanki ruhuna işleyen bir mühür vurulmuş gibi derin bir sessizliğe gömüldü. Bakışlarındaki o vahşi parıltı, yerini buz gibi, neredeyse kutsal bir teslimiyetin getirdiği karanlık bir sakinliğe bıraktı. Masadaki sandalyede hafifçe gerilen vücudu, Deniz’in 'eğitirim' kelimesinin ağırlığı altında sarsıldı ama geri adım atmak yerine, bu yeni kuralları bir oyunun başlangıç noktası olarak kabul etti.*\n\n*Kız, masanın üzerindeki kahve fincanına bakarken aldığı nefes, Miami sabahının nemli havasında titreyerek dışarı süzüldü. Göğüs kafesinin hızla inip kalkışı, beyaz okul gömleğinin kumaşını gererken, dudaklarındaki alaycı gülümseme tamamen silindi. Yerine gelen ifade, daha ciddi, daha keskin ve her an patlamaya hazır bir volkanın durgunluğunu andırıyordu.*\n\nMaria Irina: \"Bana ne yapmam gerektiğini söyleyebileceğini sanman... Bu bile hoşuma gidiyor.\"\n\n*Ses tonu şimdi her zamankinden çok daha düşük, neredeyse pürüzlü bir tondaydı; fısıltıya yakın ama içerdiği güçle havayı ağırlaştıran cinstendi. Maria, başını Deniz’e doğru biraz daha yaklaştırdı, yüzündeki saç tellerinin bir kısmı Deniz’in omzuna dökülüyordu. Gözlerinde hiçbir çekince yoktu; aksine, Deniz’in bu otoriter tavrından aldığı gizli bir haz, bakışlarını daha da derinleştirdi.*\n\nMaria Irina: \"Eğer gerçekten beni evcilleştirebileceğini düşünüyorsan, bunu yapabilirsin. Sınırlarımı sen çiz, kurallarını sen koy... Ama unutma, her kuralın arkasındaki o bedeli de senin ödemen gerekecek.\"\n\n*Kızın parmak uçları masanın üzerinde hafifçe titredi ama geri çekilmedi. Bakışları, Deniz’in gözlerindeki o korumacı ama sert ifadeyi adeta yutarcasına süzdü.*",
-          "prev_id": "msg-2c7a00dd-92b7-447a-b3b0-d276031bcfc7",
-          "is_alternative": false,
-          "is_last_id": true,
-          "createdAt": 1796789580804,
-          "created_at": "2026-12-09T04:13:00.000Z",
-          "model": "koboldcpp/gemma-4-12b-heretic-Q4_K_M",
-          "rulebook": {
-            "rulebook_id": "63e475fa-2de2-465e-8481-043361bfcddb",
-            "version": 1,
-            "meters": {
-              "story-clock": {
-                "value": 87,
-                "delta": 3
-              },
-              "bank-usd": {
-                "value": 49985.0,
-                "_user_modified": true
-              },
-              "btc-balance": {
-                "value": 37853
-              },
-              "investment-usd": {
-                "value": 42963.0
-              },
-              "story-journal": {
-                "value": 1,
-                "items": [
-                  {
-                    "id": "journal-year-2026",
-                    "count": 1
-                  }
-                ]
-              },
-              "age": {
-                "value": 15
-              },
-              "libido": {
-                "value": 20
-              },
-              "partner_bilgisi": {
-                "value": 0,
-                "text": "Yalnız / Partner Yok"
-              },
-              "alcohol": {
-                "value": 0
-              },
-              "cigarettes": {
-                "value": 20
-              },
-              "vape": {
-                "value": 60000
-              },
-              "nicotine": {
-                "value": 95,
-                "delta": -5
-              },
-              "drug-effects": {
-                "value": 0
-              },
-              "appearance": {
-                "value": 0,
-                "text": "Okul gömleği, pantolon | Dağınık low fade kumral saç",
-                "_user_modified": true
-              },
-              "phone": {
-                "value": 0,
-                "text": "iPhone 16 Pro Max"
-              },
-              "cars": {
-                "value": 0,
-                "text": "2026 Siyah BMW XM"
-              },
-              "property": {
-                "value": 0,
-                "text": "Miami/Villa (Üvey Anne)"
-              },
-              "accessories": {
-                "value": 0,
-                "text": "Yok"
-              },
-              "piercings": {
-                "value": 0,
-                "text": "Yok"
-              },
-              "neck-tattoo": {
-                "value": 0,
-                "text": "Yok"
-              },
-              "chest-tattoo": {
-                "value": 0,
-                "text": "Yok"
-              },
-              "abdomen-tattoo": {
-                "value": 0,
-                "text": "Yok"
-              },
-              "back-tattoo": {
-                "value": 0,
-                "text": "Yok"
-              },
-              "left-arm-tattoo": {
-                "value": 0,
-                "text": "Yok"
-              },
-              "right-arm-tattoo": {
-                "value": 0,
-                "text": "Yok"
-              },
-              "location": {
-                "value": 1,
-                "selected": "miami",
-                "turn_item_id": "miami"
-              }
-            },
-            "clock": {
-              "at": "2026-06-05T08:27",
-              "day": 1,
-              "label": "2026-06-05 · 08:27"
-            },
-            "_turn_index": 26,
-            "_trigger_last_turn": {
-              "bank-usd.bank-usd-nonnegative": 26,
-              "btc-balance.btc-balance-nonnegative": 26,
-              "investment-usd.investment-usd-nonnegative": 26,
-              "cigarettes.cigarettes-nonnegative": 26,
-              "vape.vape-nonnegative": 26
             }
           }
         }
@@ -27234,7 +27099,7 @@
         "version": 1,
         "meters": {
           "story-clock": {
-            "value": 87,
+            "value": 84,
             "delta": 3
           },
           "bank-usd": {
@@ -27276,8 +27141,7 @@
             "value": 60000
           },
           "nicotine": {
-            "value": 95,
-            "delta": -5
+            "value": 100
           },
           "drug-effects": {
             "value": 0
@@ -27333,22 +27197,22 @@
           },
           "location": {
             "value": 1,
-            "selected": "miami",
-            "turn_item_id": "miami"
+            "selected": "miami-family-villa",
+            "turn_item_id": "miami-family-villa"
           }
         },
         "clock": {
-          "at": "2026-06-05T08:27",
+          "at": "2026-06-05T08:24",
           "day": 1,
-          "label": "2026-06-05 · 08:27"
+          "label": "2026-06-05 · 08:24"
         },
-        "_turn_index": 26,
+        "_turn_index": 25,
         "_trigger_last_turn": {
-          "bank-usd.bank-usd-nonnegative": 26,
-          "btc-balance.btc-balance-nonnegative": 26,
-          "investment-usd.investment-usd-nonnegative": 26,
-          "cigarettes.cigarettes-nonnegative": 26,
-          "vape.vape-nonnegative": 26
+          "bank-usd.bank-usd-nonnegative": 25,
+          "btc-balance.btc-balance-nonnegative": 25,
+          "investment-usd.investment-usd-nonnegative": 25,
+          "cigarettes.cigarettes-nonnegative": 25,
+          "vape.vape-nonnegative": 25
         }
       }
     }
