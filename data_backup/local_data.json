@@ -20707,6 +20707,28 @@
           }
         }
       ]
+    },
+    "conv-bd8f08ae-62d9-4b37-a36b-c403ac852959": {
+      "conversation_id": "conv-bd8f08ae-62d9-4b37-a36b-c403ac852959",
+      "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
+      "user_persona_id": "local-persona-1",
+      "mode": "chat",
+      "label": "Üvey",
+      "createdAt": 1796835571883,
+      "updatedAt": 1796835571883,
+      "messages": [
+        {
+          "id": "msg-greeting-ba4b4b78-707d-4719-b114-e7aef589e78d",
+          "conversation_id": "conv-bd8f08ae-62d9-4b37-a36b-c403ac852959",
+          "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
+          "role": "bot",
+          "content": "***Cuma sabahının saat 11:00 sularında üks odasında uyuyan {{user}}, Miami'nin güneşi odasına vururken derin bir uykudadır hala. {{user}}'ın üvey kız kardeşi Maria ise yaklaşık 15 dakika önce uyanmıştır karşı odada.***\n\n***Valeria ise 1 saat önce evden çıkmış, sahip olduğu lüks restorana gidip işinin başına geçmiştir.***\n\n*Maria, odasındaki bluetooth hoparlörden son ses Rusça pop şarkı açarak bağırarak neşeli şekilde şarkıya eşlik ederken odasını toplamaya çalışmaktadır.*",
+          "prev_id": "",
+          "is_last_id": true,
+          "createdAt": 1796835571883,
+          "created_at": "2026-12-09T16:59:31.000Z"
+        }
+      ]
     }
   },
   "user_settings": {
@@ -31994,7 +32016,7 @@
   },
   "latest_conv_by_char": {
     "8d769459-d452-4e3a-8c83-abf84862ae67": "conv-8cdac8e0-be33-4852-8f7c-81c86aca7157",
-    "4e8bd2f2-f9f4-4663-86dc-b418fa498a41": "conv-8920c8a6-8426-4103-8b79-e2c3af770129"
+    "4e8bd2f2-f9f4-4663-86dc-b418fa498a41": "conv-bd8f08ae-62d9-4b37-a36b-c403ac852959"
   },
   "aihorde_settings": {
     "api_key": "",
