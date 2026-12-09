@@ -15798,7 +15798,8 @@
                 "delta": 3
               },
               "bank-usd": {
-                "value": 50000.0
+                "value": 49985,
+                "_user_modified": true
               },
               "btc-balance": {
                 "value": 37853
@@ -26376,7 +26377,8 @@
             "delta": 3
           },
           "bank-usd": {
-            "value": 50000.0
+            "value": 49985,
+            "_user_modified": true
           },
           "btc-balance": {
             "value": 37853
