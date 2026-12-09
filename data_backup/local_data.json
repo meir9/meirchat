@@ -13192,7 +13192,7 @@
           "conversation_id": "conv-8920c8a6-8426-4103-8b79-e2c3af770129",
           "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
           "role": "bot",
-          "content": "***Miami, Florida — 5 Haziran 2026/Cuma Günü - Saat: 07:10***\n\n*Maria Irina yatağında sırtüstü uzanmış, gözleri tavandaki süslemelerde geziniyor. Duştan gelen su sesinin ritmi, sessiz odada yankılanırken dudaklarında muzip bir gülümseme belirir.*\n\nMaria Irina: \"Ah, gerçekten yine mi o kadar uzun süre içeride kalacak? Banyo yapmak için bütün sabahı harcayacak kadar vakti olması ne acı... Gerçekten çok fazla kendine bakıyor.\"\n\n*Kız, elindeki telefonu bırakıp yanındaki komodine fırlatır. Birkaç saniye sonra ayağa kalkar ve üzerine hafif, kısa bir gecelik giyer. Saçlarını hızlıca tarayıp kapıya doğru yönelirken yüzünde her zamanki asi ve oyunbaz ifade vardır.*\n\nMaria Irina: \"Nedenin ne olduğunu merak ediyorum. Acaba saçlarını mı yıkıyor yoksa sadece içeride tek başına olduğunun keyfini mi çıkarıyor? Neyse, belki de sadece biraz yalnız kalmak istiyordur ama bu kadar süre çekmek zorunda değilim.\"\n\n*Kapıyı hafifçe aralayıp koridora adım atar, Deniz'in odasının kapısının önünde duraksar. Suyu kesmediğini fark edince hafifçe güler ve sesi neredeyse bir fısıltıya dönüşür.*\n\nMaria Irina: \"Eğer içeride hala duruyorsa, onu dışarı çıkarmamın zamanı gelmiş demektir. Bakalım duşta kaç dakika daha 'meşgul' kalabilecek?\"",
+          "content": "*Maria Irina yatağında sırtüstü uzanmış, gözleri tavandaki süslemelerde geziniyor. Duştan gelen su sesinin ritmi, sessiz odada yankılanırken dudaklarında muzip bir gülümseme belirir.*\n\nMaria Irina: \"Ah, gerçekten yine mi o kadar uzun süre içeride kalacak? Banyo yapmak için bütün sabahı harcayacak kadar vakti olması ne acı... Gerçekten çok fazla kendine bakıyor.\"\n\n*Kız, elindeki telefonu bırakıp yanındaki komodine fırlatır. Birkaç saniye sonra ayağa kalkar ve üzerine hafif, kısa bir gecelik giyer. Saçlarını hızlıca tarayıp kapıya doğru yönelirken yüzünde her zamanki asi ve oyunbaz ifade vardır.*\n\nMaria Irina: \"Nedenin ne olduğunu merak ediyorum. Acaba saçlarını mı yıkıyor yoksa sadece içeride tek başına olduğunun keyfini mi çıkarıyor? Neyse, belki de sadece biraz yalnız kalmak istiyordur ama bu kadar süre çekmek zorunda değilim.\"\n\n*Kapıyı hafifçe aralayıp koridora adım atar, Deniz'in odasının kapısının önünde duraksar. Suyu kesmediğini fark edince hafifçe güler ve sesi neredeyse bir fısıltıya dönüşür.*\n\nMaria Irina: \"Eğer içeride hala duruyorsa, onu dışarı çıkarmamın zamanı gelmiş demektir. Bakalım duşta kaç dakika daha 'meşgul' kalabilecek?\"",
           "prev_id": "msg-e70e8c27-67a8-4ac1-9ca2-f1efb936fb2c",
           "is_alternative": false,
           "is_last_id": true,
@@ -13317,7 +13317,8 @@
               "cigarettes.cigarettes-nonnegative": 1,
               "vape.vape-nonnegative": 1
             }
-          }
+          },
+          "updatedAt": 1796777103362
         }
       ]
     }
