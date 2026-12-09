@@ -5458,6 +5458,7 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
             conv_id = urllib.parse.unquote(m_mem_prop.group(1))
             msg_id = urllib.parse.unquote(m_mem_prop.group(2))
             conv = get_conversation_by_id(conv_id)
+            body_p = self._read_json(raw_body) if raw_body else {}
             msg_obj = None
             if conv:
                 msg_obj = next((m for m in (conv.get("messages") or []) if m.get("id") == msg_id), None)
@@ -5469,7 +5470,7 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
             author_name = char_name if (msg_obj or {}).get("role") == "bot" else user_name
             existing = (LOCAL_STORE.get("conversation_memories") or {}).get(conv_id) or []
             cands = LMS_BRIDGE.propose_message_memories(
-                message_content=(msg_obj or {}).get("content") or "",
+                message_content=(msg_obj or {}).get("content") or body_p.get("content") or "",
                 author_name=author_name,
                 char_name=char_name,
                 user_name=user_name,
@@ -5503,19 +5504,21 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 if c.get("replace") and c.get("replacesId"):
                     existing_m = next((m for m in mem_store if m.get("id") == c["replacesId"]), None)
                     if existing_m:
-                        existing_m["content"] = txt[:250]
+                        existing_m["content"] = txt[:400]
                         existing_m["corrected"] = True
                         existing_m["updatedAt"] = now_ms + idx
                         saved.append(existing_m)
                         continue
-                owners = c.get("knownBy") if isinstance(c.get("knownBy"), list) and c.get("knownBy") else default_owners
+                raw_ow = c.get("knownBy") if isinstance(c.get("knownBy"), list) and c.get("knownBy") else (
+                    c.get("owners") if isinstance(c.get("owners"), list) and c.get("owners") else default_owners
+                )
                 new_m = {
                     "id": f"mem-{uuid.uuid4()}",
                     "conversation_id": conv_id,
-                    "content": txt[:250],
+                    "content": txt[:400],
                     "is_pinned": False,
                     "memory_type": "user",
-                    "owners": [str(o) for o in owners if o],
+                    "owners": [str(o).strip() for o in raw_ow if str(o).strip()],
                     "rating": None,
                     "reason": None,
                     "corrected": False,
@@ -5656,6 +5659,10 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                     found_mem["corrected"] = True
                 if "is_pinned" in body and body["is_pinned"] is not None:
                     found_mem["is_pinned"] = bool(body["is_pinned"])
+                if "owners" in body and isinstance(body["owners"], list):
+                    cleaned_owners = [str(o).strip() for o in body["owners"] if str(o).strip()]
+                    if cleaned_owners:
+                        found_mem["owners"] = cleaned_owners[:6]
                 if "correction" in body and body["correction"] is not None:
                     found_mem["correction"] = body["correction"]
                     found_mem["corrected"] = True

@@ -1935,8 +1935,8 @@ class LMStudioBridge:
         select_options_hint = []
         catalog_items_hint = []
         empty_text_ids = []
-        ex_meters = {}
         has_clock = False
+        has_types = set()
 
         for m in meters:
             if not isinstance(m, dict) or not m.get("id"):
@@ -1952,6 +1952,7 @@ class LMStudioBridge:
 
             if mtype == "clock":
                 has_clock = True
+                has_types.add("clock")
                 dt = _parse_clock_dt((clock or {}).get("at") or m.get("start"))
                 wd_name = _TR_WEEKDAYS[dt.isoweekday() % 7]
                 day_num = int((clock or {}).get("day") or 1)
@@ -1982,13 +1983,12 @@ class LMStudioBridge:
                     state_parts.append(f"{label}: {t_disp}")
                     compact_state.append(f"{label}={tval[:36] if tval else '(Boş)'}")
                 if auto_update and ai_ok:
+                    has_types.add("text")
                     dh = self._replace_vars(str(m.get("detect_hint") or "").strip(), char_name, user_name)
                     if dh:
                         meter_update_hints.append(f"{mid}(text): {dh[:110]}")
                     else:
                         meter_update_hints.append(f"{mid}(text): {label} bilgisini hikayedeki güncel duruma göre kısa metin (max 60 karakter) olarak güncelle")
-                    if len(ex_meters) < 5 and not any(isinstance(v, dict) and "text" in v for v in ex_meters.values()):
-                        ex_meters[mid] = {"text": "..."}
             elif mtype == "number":
                 unit = m.get("unit") or ""
                 val = st.get("value", m.get("default", 0))
@@ -2004,6 +2004,7 @@ class LMStudioBridge:
                         (mandatory_rules if lv.get("override") else active_rules).append(inst)
                 ai_cfg = m.get("ai") if isinstance(m.get("ai"), dict) else {}
                 if auto_update and ai_ok:
+                    has_types.add("number")
                     if ai_cfg.get("extract_hint"):
                         eh = self._replace_vars(str(ai_cfg["extract_hint"]).strip(), char_name, user_name)
                         meter_update_hints.append(f"{mid}(delta): {eh[:135]}")
@@ -2014,8 +2015,6 @@ class LMStudioBridge:
                             meter_update_hints.append(f"{mid}: " + ", ".join(row_parts))
                     else:
                         meter_update_hints.append(f"{mid}(delta): {label}{(' (' + unit + ')') if unit else ''} harcandıysa (-) veya kazanıldıysa (+) net farkı delta olarak yaz")
-                    if len(ex_meters) < 5 and not any(isinstance(v, dict) and "delta" in v for v in ex_meters.values()):
-                        ex_meters[mid] = {"delta": -100}
             elif mtype == "select":
                 sel = st.get("selected") or m.get("default") or ""
                 all_items = [it for it in (m.get("items") or []) if isinstance(it, dict)]
@@ -2030,11 +2029,11 @@ class LMStudioBridge:
                             self._replace_vars(sel_obj["instruction"], char_name, user_name)
                         )
                 if all_items and auto_update and ai_ok:
+                    has_types.add("select")
                     opts_s = ", ".join(self._replace_vars(str(it.get("label") or it.get("id")), char_name, user_name) for it in all_items[:30])
                     select_options_hint.append(f"{mid} ({label}): {opts_s}")
-                    if len(ex_meters) < 5 and not any(isinstance(v, dict) and "selected" in v for v in ex_meters.values()):
-                        ex_meters[mid] = {"selected": self._replace_vars(str(all_items[0].get("label") or all_items[0].get("id")), char_name, user_name)}
                 if auto_update and ai_ok:
+                    has_types.add("select")
                     dh = self._replace_vars(str(m.get("detect_hint") or "").strip(), char_name, user_name)
                     if dh:
                         meter_update_hints.append(f"{mid}(selected): {dh[:110]}")
@@ -2058,15 +2057,13 @@ class LMStudioBridge:
                     if cur_labels:
                         compact_state.append(f"{label}=[{', '.join(cur_labels[:4])}]")
                 if auto_update and ai_ok:
+                    has_types.add("collection")
                     if m.get("detect_hint"):
                         dh = self._replace_vars(str(m["detect_hint"]).strip(), char_name, user_name)
                         meter_update_hints.append(f"{mid}(add_item/remove_item): {dh[:105]}")
                     if items_def:
                         cat_s = ", ".join(f"{self._replace_vars(str(it.get('label') or iid), char_name, user_name)}[{iid}]" for iid, it in list(items_def.items())[:14])
                         catalog_items_hint.append(f"{mid}: {cat_s}")
-                    if len(ex_meters) < 5 and not any(isinstance(v, dict) and "add_item" in v for v in ex_meters.values()):
-                        first_iid = next(iter(items_def.keys()), "item-id")
-                        ex_meters[mid] = {"add_item": first_iid}
             elif mtype == "dice":
                 sides = m.get("sides") or 20
                 val = st.get("value", 0)
@@ -2091,6 +2088,7 @@ class LMStudioBridge:
                         (mandatory_rules if lv.get("override") else active_rules).append(inst)
                 ai_cfg = m.get("ai") if isinstance(m.get("ai"), dict) else {}
                 if auto_update and ai_ok:
+                    has_types.add("bar")
                     if ai_cfg.get("rows"):
                         row_parts = [self._format_ai_row_hint(r, char_name, user_name) for r in ai_cfg["rows"][:8] if isinstance(r, dict)]
                         row_parts = [rp for rp in row_parts if rp]
@@ -2100,8 +2098,6 @@ class LMStudioBridge:
                         eh = self._replace_vars(str(ai_cfg.get("extract_hint") or m.get("detect_hint") or "").strip(), char_name, user_name)
                         if eh:
                             meter_update_hints.append(f"{mid}(delta): {eh[:135]}")
-                    if len(ex_meters) < 5 and not any(isinstance(v, dict) and "delta" in v for v in ex_meters.values()):
-                        ex_meters[mid] = {"delta": 5}
 
             # Evaluate per-meter conditional `rules` across ALL meter types (not just collection/journal)
             if can_narrate and isinstance(m.get("rules"), list):
@@ -2161,13 +2157,25 @@ class LMStudioBridge:
 
         dedup_mandatory = _dedup(mandatory_rules)
         dedup_active = [r for r in _dedup(active_rules) if r.lower() not in {m.lower() for m in dedup_mandatory}]
-        ex_obj = {}
+        # Build SAFE abstract schema syntax (NEVER put fake numbers like 12:00 / -100 / +5 that local LLMs blindly copy!)
+        meter_ops = []
+        if "number" in has_types or "bar" in has_types:
+            meter_ops.append('{"delta": <net_sayi>}')
+        if "select" in has_types:
+            meter_ops.append('{"selected": "<secenek_id_veya_ad>"}')
+        if "text" in has_types:
+            meter_ops.append('{"text": "<kisa_metin>"}')
+        if "collection" in has_types:
+            meter_ops.append('{"add_item": "<esya_id>"}')
+        op_syntax = " veya ".join(meter_ops) if meter_ops else '{"delta": <net_sayi>}'
+        schema_parts = []
         if has_clock:
-            ex_obj["clock_set"] = "12:00"
-            ex_obj["clock_add_minutes"] = 5
-        if ex_meters:
-            ex_obj["meters"] = ex_meters
-        example_json = json.dumps(ex_obj or {"meters": {}}, ensure_ascii=False)
+            schema_parts.append('istege bagli saat degistiyse "clock_set": "SS:DD" veya "clock_add_minutes": <dakika>')
+        schema_parts.append(f'"meters": {{"<degisen_sayac_id>": {op_syntax}}}')
+        example_json = "{" + ", ".join(
+            (['"clock_set": "SS:DD"'] if has_clock else [])
+            + [f'"meters": {{"<sayac_id>": {meter_ops[0] if meter_ops else "{\"delta\": <sayi>}"}}}']
+        ) + "}"
         return {
             "name": norm_rb.get("name") or "Rulebook",
             "state_parts": state_parts,
@@ -2181,7 +2189,9 @@ class LMStudioBridge:
             "catalog_items_hint": catalog_items_hint,
             "empty_text_ids": empty_text_ids,
             "example_json": example_json,
+            "schema_guide": "; ".join(schema_parts),
             "has_clock": has_clock,
+            "has_types": has_types,
         }
 
     def _format_rulebook_prompt(self, norm_rb: dict, snapshot: dict, char_name: str, user_name: str, auto_update: bool) -> str:
@@ -2197,66 +2207,97 @@ class LMStudioBridge:
         updatable_ids = info["updatable_ids"]
 
         lines = [
-            f"### AKTİF RULEBOOK OYUN SİSTEMİ ({info['name']}) — HİKAYEYİ YÖNETEN CANLI KURALLAR",
-            "Güncel Canlı Durum: " + " | ".join(state_parts) if state_parts else "",
+            f"### AKTİF RULEBOOK OYUN SİSTEMİ ({info['name']}) — HİKAYENİN KESİN GERÇEĞİ VE KURALLARI",
         ]
+        if state_parts:
+            lines.append("**Güncel Canlı Durum (Bu değerleri ASLA unutma, göz ardı etme veya çelişme):**\n" + "\n".join(f"- {sp}" for sp in state_parts))
         if dedup_mandatory:
-            lines.append("ZORUNLU AKTİF KURALLAR (HİKAYEYE MUTLAKA YANSIT — İHLAL YASAK): " + " | ".join(dedup_mandatory[:25]))
+            lines.append(
+                "**ZORUNLU AKTİF KURALLAR (HİKAYEYE MUTLAKA YANSIT — İHLAL YASAK):**\n"
+                + "\n".join(f"{i + 1}. {r}" for i, r in enumerate(dedup_mandatory[:25]))
+            )
         if dedup_active:
-            lines.append("Aktif Durum Kuralları (Sahneyi ve karakter tepkilerini bunlara göre şekillendir): " + " | ".join(dedup_active[:30]))
+            lines.append(
+                "**Aktif Durum Etkileri (Sahneyi, mekanı ve karakter tepkilerini bunlara göre şekillendir):**\n"
+                + "\n".join(f"- {r}" for r in dedup_active[:30])
+            )
         if select_options_hint:
-            lines.append("Seçilebilir Konum/Durum Seçenekleri: " + " ; ".join(select_options_hint[:15]))
+            lines.append("**Seçilebilir Konum/Durum Seçenekleri:**\n" + "\n".join(f"- {s}" for s in select_options_hint[:15]))
         if catalog_items_hint:
-            lines.append("Katalog Eşya/Kayıt ID'leri: " + " ; ".join(catalog_items_hint[:12]))
+            lines.append("**Katalog Eşya/Kayıt ID'leri:**\n" + "\n".join(f"- {c}" for c in catalog_items_hint[:12]))
         lines.append(
-            "UYGULAMA KURALI: Yukarıdaki tüm canlı sayaç değerleri, zaman, konum ve aktif kurallar hikayenin KESİN GERÇEĞİDİR; "
+            "UYGULAMA KURALI: Yukarıdaki tüm canlı sayaç değerleri, saat, konum ve aktif kurallar hikayenin KESİN GERÇEĞİDİR; "
             "karakter tepkilerini, imkanlarını ve olay akışını bunlara %100 uygun oyna. "
             "Ancak yanıt metninin içine ASLA ham durum tablosu, sayaç listesi veya kural metni kopyalama (zorunlu bir kural özellikle ekrana yazmanı istemedikçe)."
         )
         if auto_update and updatable_ids:
             if meter_update_hints:
-                lines.append("Sayaç Denetim & Güncelleme Kuralları (Her tur sonunda kontrol et):\n" + "\n".join("- " + h for h in meter_update_hints[:35]))
+                lines.append("Sayaç Değişim Koşulları (YALNIZCA bu turda somut olay gerçekleştiyse uygula):\n" + "\n".join("- " + h for h in meter_update_hints[:35]))
+            clock_rule = (
+                "Saat YALNIZCA kullanıcı açıkça yeni saat söylediyse/zaman atladıysa (`clock_set`: \"SS:DD\") veya sahnede gerçek zaman geçtiyse (`clock_add_minutes`: <dakika>) güncellenir; normal sohbette SAATİ ASLA KENDİ KAFANDAN İLERLETME! "
+                if info.get("has_clock")
+                else ""
+            )
             lines.append(
-                "SAYAÇ GÜNCELLEME ETİKETİ (ZORUNLU DENETİM): Bu turda (kullanıcı mesajı + senin yanıtın birlikte) saat değiştiyse (`clock_set: \"HH:MM\"` veya `clock_add_minutes`), "
-                "para harcandı/kazanıldıysa (`delta`), konum/seçim değiştiyse (`selected`), metin alanı (örn. kıyafet/görünüm/not) boşsa veya değiştiyse (`text`), "
-                "ya da herhangi bir sayaç/envanter değiştiyse yanıtın EN SONUNA (son hikaye cümlesinden sonra) SADECE değişen alanları geçerli JSON olarak ekle:\n"
-                f"<rulebook_update>{info['example_json']}</rulebook_update>\n"
-                f"- Geçerli ID'ler: {', '.join(updatable_ids[:35])}. JSON sayılarında '+' işareti koyma (`5` yaz, `+5` yazma!). Hiçbir şey değişmediyse etiket ekleme."
+                "SAYAÇ GÜNCELLEME ETİKETİ (SADECE GERÇEK DEĞİŞİM VARSA): "
+                + clock_rule
+                + "Bu turda (kullanıcı mesajı + senin yanıtın birlikte) gerçekten somut bir değişiklik olduysa (harcama/kazanç, konum değişimi, boş metin/kıyafet dolumu, eşya veya kural tetiklenmesi) "
+                "yanıtın EN SONUNA SADECE değişen alanları geçerli JSON olarak ekle:\n"
+                f"Biçim: `<rulebook_update>{{{info['schema_guide']}}}</rulebook_update>`\n"
+                f"- Geçerli ID'ler: {', '.join(updatable_ids[:35])}. JSON sayılarında '+' koyma (`5` yaz, `+5` yazma!).\n"
+                "- KESİN YASAK: Hiçbir sayaç gerçekten değişmediyse `<rulebook_update>` etiketini HİÇ EKLEME! Değişmeyen sayaçlara ufak + veya - puan uydurma, şablon metnini kopyalama!"
             )
         return "\n".join(l for l in lines if l)
 
-    def _build_rulebook_depth0_block(self, norm_rb: dict, snapshot: dict, char_name: str, user_name: str, auto_update: bool, is_tr: bool = True) -> str:
-        """Compact, high-priority Depth-0 reinforcement so 9B-35B models ALWAYS apply Rulebook rules & emit updates."""
+    def _build_rulebook_depth0_block(self, norm_rb: dict, snapshot: dict, char_name: str, user_name: str, auto_update: bool, is_tr: bool = True, is_continuation: bool = False) -> str:
+        """Structured, high-salience Depth-0 Rulebook anchor placed at the TOP of Depth-0 so models reliably obey rules without hallucinating updates."""
         info = self._collect_rulebook_state(norm_rb, snapshot, char_name, user_name, auto_update)
         if not info:
             return ""
         lines = []
+        # Split compact_state into readable lines of max 4 items each instead of one unreadable 1000-char wall
+        cs = info["compact_state"][:30]
+        state_chunks = [" | ".join(cs[i : i + 4]) for i in range(0, len(cs), 4)]
         if is_tr:
-            if info["compact_state"]:
-                lines.append(f"- AKTİF RULEBOOK CANLI DURUM ({info['name']}): " + " | ".join(info["compact_state"][:30]))
+            if state_chunks:
+                lines.append(f"- AKTİF RULEBOOK CANLI DURUM ({info['name']} — ASLA UNUTMA & ÇELİŞME):")
+                for sc in state_chunks:
+                    lines.append(f"  * {sc}")
             if info["mandatory_rules"]:
-                lines.append("- ZORUNLU RULEBOOK KURALLARI (HİKAYEYE MUTLAKA YANSIT): " + " | ".join(info["mandatory_rules"][:16]))
+                lines.append("- ZORUNLU RULEBOOK KURALLARI (HİKAYEYE MUTLAKA YANSIT):")
+                for mr in info["mandatory_rules"][:14]:
+                    lines.append(f"  * {mr}")
             if info["active_rules"]:
-                lines.append("- AKTİF RULEBOOK ETKİLERİ (TAVIR/SAHNE TUTARLILIĞI): " + " | ".join(info["active_rules"][:16]))
+                lines.append("- AKTİF RULEBOOK ETKİLERİ (TAVIR & SAHNE TUTARLILIĞI):")
+                for ar in info["active_rules"][:12]:
+                    lines.append(f"  * {ar}")
             if auto_update and info["updatable_ids"]:
                 ids_s = ", ".join(info["updatable_ids"][:32])
-                empty_note = (f" Boş metin alanlarını ({', '.join(info['empty_text_ids'][:4])}) sahnedeki detaylara göre doldur!" if info["empty_text_ids"] else "")
+                empty_note = (f" Boş metin alanlarını ({', '.join(info['empty_text_ids'][:4])}) sahnede detay varsa doldur." if (info["empty_text_ids"] and not is_continuation) else "")
+                cont_note = " (Bu bir devam turudur; yeni somut olay yoksa etiket ekleme.)" if is_continuation else ""
                 lines.append(
-                    f"- ZORUNLU RULEBOOK GÜNCELLEME ETİKETİ (SAF TÜRKÇE KURALINDAN MUAFTIR): Son hikaye cümlesinden sonra bu turda saat (`clock_set`/`clock_add_minutes`), para (`delta`), konum (`selected`), metin/kıyafet (`text`) veya herhangi bir sayaç değiştiyse "
-                    f"`<rulebook_update>{info['example_json']}</rulebook_update>` (geçerli JSON, `+` olmadan, id'ler: {ids_s}) ekle!{empty_note}"
+                    f"- RULEBOOK GÜNCELLEME (SADECE GERÇEK DEĞİŞİM VARSA — SAF TÜRKÇE KURALINDAN MUAFTIR): "
+                    f"Yalnızca bu turda somut değişim olduysa son cümleden sonra `<rulebook_update>{{{info['schema_guide']}}}</rulebook_update>` (geçerli JSON, '+' olmadan, id'ler: {ids_s}) ekle. "
+                    f"GERÇEK DEĞİŞİM YOKSA ETİKET EKLEME; kendi kafandan saat veya +/- puan ASLA uydurma!{empty_note}{cont_note}"
                 )
         else:
-            if info["compact_state"]:
-                lines.append(f"- ACTIVE RULEBOOK LIVE STATE ({info['name']}): " + " | ".join(info["compact_state"][:30]))
+            if state_chunks:
+                lines.append(f"- ACTIVE RULEBOOK LIVE STATE ({info['name']} — NEVER FORGET OR CONTRADICT):")
+                for sc in state_chunks:
+                    lines.append(f"  * {sc}")
             if info["mandatory_rules"]:
-                lines.append("- MANDATORY RULEBOOK RULES (MUST APPLY TO STORY): " + " | ".join(info["mandatory_rules"][:16]))
+                lines.append("- MANDATORY RULEBOOK RULES (MUST APPLY TO STORY):")
+                for mr in info["mandatory_rules"][:14]:
+                    lines.append(f"  * {mr}")
             if info["active_rules"]:
-                lines.append("- ACTIVE RULEBOOK EFFECTS: " + " | ".join(info["active_rules"][:16]))
+                lines.append("- ACTIVE RULEBOOK EFFECTS:")
+                for ar in info["active_rules"][:12]:
+                    lines.append(f"  * {ar}")
             if auto_update and info["updatable_ids"]:
                 ids_s = ", ".join(info["updatable_ids"][:32])
                 lines.append(
-                    f"- MANDATORY RULEBOOK AUDIT TAG: After your final story sentence, if time (`clock_set`/`clock_add_minutes`), money (`delta`), location (`selected`), text/outfit (`text`), or any meter changed this turn, append valid JSON "
-                    f"`<rulebook_update>{info['example_json']}</rulebook_update>` (no '+' before numbers; ids: {ids_s})."
+                    f"- RULEBOOK UPDATE TAG (ONLY IF SOMETHING GENUINELY CHANGED): Append valid JSON `<rulebook_update>{{{info['schema_guide']}}}</rulebook_update>` (no '+', ids: {ids_s}). "
+                    f"OMIT the tag if nothing genuinely changed; NEVER invent clock jumps or random +/- deltas!"
                 )
         return "\n".join(lines)
 
@@ -2396,13 +2437,14 @@ class LMStudioBridge:
         targets = []
         if beats:
             targets.append((self._tr_lower(" ".join(beats)), True))
-        if narr_only.strip():
-            targets.append((self._tr_lower(narr_only), False))
-        # If user wrote directly (even inside quotes) e.g. 'Saat 12 oldu', allow declarative time-check on user text too
-        if is_user_msg and raw_s.strip():
-            raw_low = self._tr_lower(raw_s)
-            if not targets or raw_low != targets[-1][0]:
-                targets.append((raw_low, False))
+        # On bot replies, ONLY trust explicit ***...*** scene beats so casual bot prose/flashbacks/plans NEVER jump the clock!
+        if is_user_msg:
+            if narr_only.strip():
+                targets.append((self._tr_lower(narr_only), False))
+            if raw_s.strip():
+                raw_low = self._tr_lower(raw_s)
+                if not targets or raw_low != targets[-1][0]:
+                    targets.append((raw_low, False))
 
         def _jump_to_hour(hour: int, minute: int, force_next_day: bool = False):
             hour = hour % 24
@@ -2423,9 +2465,23 @@ class LMStudioBridge:
                 return hh + 12
             return hh
 
-        # Declarative Turkish clock verbs (excludes future plans like "saat 12'de buluşalım" or "saat 12 olunca")
+        # Declarative Turkish clock verbs (excludes future plans like "saat 12'de buluşalım", "yarın saat 12:00'de toplantı var", "saat 12 olunca")
         _DECL_END = r"(?:\s*(?:oldu|olur|olmuş|olmuştu|geldi|geliyor|geçti|geçiyor|vurdu|gösteriyor|gösteriyordu|bile|artık)\b|\s*['’]?(?:ye|ya|e|a)\s+(?:geldi|geliyor|yaklaştı)|\s*['’]?(?:yi|yı|i|ı)\s+(?:geçti|geçiyor))"
-        _FUTURE_GUARD = r"^\s*(?:olunca|olursa|olduğunda|gibi\s+buluş|['’]?(?:de|da|te|ta)\s+(?:buluş|görüş|gider|gelir|başla|çık|git|toplan)|için|kadar)\b"
+        _FUTURE_GUARD = r"^\s*(?:olunca|olursa|olduğunda|gibi\s+buluş|['’]?(?:de|da|te|ta)\s+(?:(?:\w+\s+){0,3})?(?:var|vardı|olacak|buluş|görüş|gider|gidecek|gelir|gelecek|başla|çık|git|toplan|oyna|kalk|uç|yap)|['’]?(?:den|dan|ten|tan)\s+(?:sonra|önce|itibaren)|için|kadar|mı|mi)\b"
+        _BEFORE_TIME_GUARD = r"\b(?:yarın|dün|geçen|haftaya|önceki|ertesi\s+hafta|hatırl\w*)\s*(?:sabah|öğlen?|öğleden\s+sonra|akşam|gece)?\s*$"
+        _REL_FUTURE_GUARD = r"^\s*(?:(?:bir|iki|üç|bu|o|bizim|senin|benim)?\s*(?:maç|toplantı|ders|buluşma|randevu|sınav|uçuş|parti|etkinlik|program|yemek|gezi)\w*\s+(?:var|vardı|olacak|başla)|var|vardı|olacak|kalmış|kaldı|buluş|görüş|gider|gidecek|gidelim|gelir|gelecek|gelelim|yapacağ|yapalım|başlayacak|için|kadar|\?)"
+        _PAST_CTX_GUARD = r"\b(?:dün|geçen|önceki|hatırl\w*|anlat\w*|demişti|söylemişti|planla\w*)\s*$"
+
+        def _is_guarded_rel(full_t: str, m_obj, is_b: bool) -> bool:
+            if is_b:
+                return False
+            after_s = full_t[m_obj.end() : m_obj.end() + 55]
+            before_s = full_t[max(0, m_obj.start() - 35) : m_obj.start()]
+            if re.search(_REL_FUTURE_GUARD, after_s):
+                return True
+            if re.search(_PAST_CTX_GUARD, before_s):
+                return True
+            return False
 
         for t, is_beat in targets:
             if not t:
@@ -2433,10 +2489,11 @@ class LMStudioBridge:
             # 1a. Explicit HH:MM / HH.MM (in ***...***, narration with declarative verb, OR direct user message)
             for m_hm in re.finditer(r"\b(?:(sabah|öğlen?|öğleden\s+sonra|akşam|gece)\s+)?saat\s+(\d{1,2})[:.](\d{2})\b", t):
                 hh, mm = int(m_hm.group(2)), int(m_hm.group(3))
-                after = t[m_hm.end() : m_hm.end() + 45]
+                after = t[m_hm.end() : m_hm.end() + 55]
+                before = t[max(0, m_hm.start() - 35) : m_hm.start()]
                 if not (0 <= hh <= 23 and 0 <= mm <= 59):
                     continue
-                if re.search(_FUTURE_GUARD, after):
+                if not is_beat and (re.search(_FUTURE_GUARD, after) or re.search(_BEFORE_TIME_GUARD, before)):
                     continue
                 if is_beat or is_user_msg or re.match(_DECL_END, after):
                     hh = _adjust_period(hh, m_hm.group(1) or t[max(0, m_hm.start() - 25) : m_hm.start()])
@@ -2447,12 +2504,13 @@ class LMStudioBridge:
                 hh = int(m_hr.group(2))
                 frac = m_hr.group(3) or ""
                 mm = 30 if frac == "buçuk" else (15 if frac == "çeyrek" else 0)
-                after = t[m_hr.end() : m_hr.end() + 45]
+                after = t[m_hr.end() : m_hr.end() + 55]
+                before = t[max(0, m_hr.start() - 35) : m_hr.start()]
                 if not (0 <= hh <= 24):
                     continue
                 if hh == 24:
                     hh = 0
-                if re.search(_FUTURE_GUARD, after):
+                if not is_beat and (re.search(_FUTURE_GUARD, after) or re.search(_BEFORE_TIME_GUARD, before)):
                     continue
                 if is_beat or re.match(_DECL_END, after):
                     hh = _adjust_period(hh, m_hr.group(1) or t[max(0, m_hr.start() - 25) : m_hr.start()])
@@ -2463,42 +2521,53 @@ class LMStudioBridge:
             for m_wr in re.finditer(r"\b(?:(sabah|öğlen?|öğleden\s+sonra|akşam|gece)\s+)?saat\s+(" + words_pat + r")(?:\s+(buçuk))?\b", t):
                 hh = self._TR_NUM_HOURS.get(m_wr.group(2))
                 mm = 30 if m_wr.group(3) == "buçuk" else 0
-                after = t[m_wr.end() : m_wr.end() + 45]
-                if hh is None or re.search(_FUTURE_GUARD, after):
+                after = t[m_wr.end() : m_wr.end() + 55]
+                before = t[max(0, m_wr.start() - 35) : m_wr.start()]
+                if hh is None or (not is_beat and (re.search(_FUTURE_GUARD, after) or re.search(_BEFORE_TIME_GUARD, before))):
                     continue
                 if is_beat or re.match(_DECL_END, after):
                     hh = _adjust_period(hh, m_wr.group(1) or t[max(0, m_wr.start() - 25) : m_wr.start()])
                     return _jump_to_hour(hh, mm, force_next_day=False)
 
-            # 2. Relative/named Turkish time jumps
-            if re.search(r"\b(ertesi\s+sabah|yarın\s+sabah|ertesi\s+gün\s+sabah)\b", t):
+            # 2. Relative/named Turkish time jumps (with future/plan & flashback guards outside ***...***)
+            m_rel = re.search(r"\b(ertesi\s+sabah|yarın\s+sabah|ertesi\s+gün\s+sabah)\b", t)
+            if m_rel and not _is_guarded_rel(t, m_rel, is_beat):
                 return _jump_to_hour(9, 0, force_next_day=True)
-            if re.search(r"\b(sabah\s+olur|sabah\s+oldu|sabah\s+olduğunda|sabaha\s+uyandı|sabah\s+uyanır|güneş\s+doğar|gün\s+ağarır)\b", t):
+            m_rel = re.search(r"\b(sabah\s+olur|sabah\s+oldu|sabaha\s+uyandı|sabah\s+uyanır|güneş\s+doğar|gün\s+ağarır)\b", t)
+            if m_rel and not _is_guarded_rel(t, m_rel, is_beat):
                 return _jump_to_hour(9, 0, force_next_day=(cur_dt.hour >= 6))
-            if re.search(r"\b(ertesi\s+akşam|yarın\s+akşam|ertesi\s+gün\s+akşam)\b", t):
+            m_rel = re.search(r"\b(ertesi\s+akşam|yarın\s+akşam|ertesi\s+gün\s+akşam)\b", t)
+            if m_rel and not _is_guarded_rel(t, m_rel, is_beat):
                 return _jump_to_hour(19, 30, force_next_day=True)
-            if re.search(r"\b(öğle\s+olur|öğlen\s+olur|öğle\s+oldu|öğlen\s+oldu|öğle\s+vakti\s+ol)\b", t):
+            m_rel = re.search(r"\b(öğle\s+olur|öğlen\s+olur|öğle\s+oldu|öğlen\s+oldu|öğle\s+vakti\s+ol)\b", t)
+            if m_rel and not _is_guarded_rel(t, m_rel, is_beat):
                 return _jump_to_hour(13, 0, force_next_day=(cur_dt.hour >= 13))
-            if re.search(r"\b(akşam\s+olur|akşam\s+oldu|hava\s+kararır|hava\s+karardı)\b", t):
+            m_rel = re.search(r"\b(akşam\s+olur|akşam\s+oldu|hava\s+kararır|hava\s+karardı)\b", t)
+            if m_rel and not _is_guarded_rel(t, m_rel, is_beat):
                 return _jump_to_hour(19, 30, force_next_day=(cur_dt.hour >= 19))
-            if re.search(r"\b(gece\s+yarısı\s+olur|gece\s+yarısı\s+oldu)\b", t):
+            m_rel = re.search(r"\b(gece\s+yarısı\s+olur|gece\s+yarısı\s+oldu)\b", t)
+            if m_rel and not _is_guarded_rel(t, m_rel, is_beat):
                 return _jump_to_hour(0, 0, force_next_day=True)
-            if re.search(r"\b(gece\s+olur|gece\s+oldu)\b", t):
+            m_rel = re.search(r"\b(gece\s+olur|gece\s+oldu)\b", t)
+            if m_rel and not _is_guarded_rel(t, m_rel, is_beat):
                 return _jump_to_hour(23, 0, force_next_day=(cur_dt.hour >= 23))
-            if re.search(r"\b(ertesi\s+gün|bir\s+gün\s+sonra)\b", t):
+            m_rel = re.search(r"\b(ertesi\s+gün|bir\s+gün\s+sonra)\b", t)
+            if m_rel and not _is_guarded_rel(t, m_rel, is_beat):
                 return 1440, None
             m_days = re.search(r"\b(\d{1,2})\s+gün\s+sonra\b", t)
-            if m_days:
+            if m_days and not _is_guarded_rel(t, m_days, is_beat):
                 return min(30, max(1, int(m_days.group(1)))) * 1440, None
             m_hrs = re.search(r"\b(\d{1,2})\s+saat\s+sonra\b", t)
-            if m_hrs:
+            if m_hrs and not _is_guarded_rel(t, m_hrs, is_beat):
                 return min(24, max(1, int(m_hrs.group(1)))) * 60, None
-            if re.search(r"\b(birkaç\s+saat\s+sonra|saatler\s+sonra)\b", t):
+            m_rel = re.search(r"\b(birkaç\s+saat\s+sonra|saatler\s+sonra)\b", t)
+            if m_rel and not _is_guarded_rel(t, m_rel, is_beat):
                 return 180, None
-            if re.search(r"\b(yarım\s+saat\s+sonra)\b", t):
+            m_rel = re.search(r"\b(yarım\s+saat\s+sonra)\b", t)
+            if m_rel and not _is_guarded_rel(t, m_rel, is_beat):
                 return 30, None
             m_mins = re.search(r"\b(\d{1,3})\s+dakika\s+sonra\b", t)
-            if m_mins:
+            if m_mins and not _is_guarded_rel(t, m_mins, is_beat):
                 return min(360, max(1, int(m_mins.group(1)))), None
         return None, None
 
@@ -2593,6 +2662,119 @@ class LMStudioBridge:
                 cur["delta"] = _fmt_num(float(cur.get("delta") or 0) + float(diff))
         new_snap["meters"][target_mid] = cur
 
+    def _turn_has_time_evidence(self, user_message: str, bot_reply: str) -> tuple:
+        """Return (has_explicit_clock_or_skip, has_mild_duration_cue) to reject hallucinated LLM clock jumps."""
+        u_raw = str(user_message or "")
+        b_raw = str(bot_reply or "")
+        u_low = self._tr_lower(u_raw)
+        beats = re.findall(r"\*\*\*(.+?)\*\*\*", f"{u_raw}\n{b_raw}", flags=re.S)
+        beats_low = self._tr_lower(" ".join(beats))
+        exp_pat = (
+            r"(?:\bsaat\s+\d{1,2}|\b\d{1,2}[:.]\d{2}\b|\b(?:sabah|öğlen?|akşam|gece|gece\s+yarısı)\s+(?:oldu|olur|uyan|uyandı|vakti)\b|"
+            r"\b(?:ertesi\s+(?:gün|sabah|akşam)|yarın\s+(?:sabah|akşam)|bir\s+gün\s+sonra|güneş\s+doğ|gün\s+ağar|hava\s+karar)\b|"
+            r"\b(?:\d+\s+(?:saat|dakika|gün)\s+sonra|yarım\s+saat|birkaç\s+saat|saatler\s+sonra|uyudu|uyuyakaldı|deliksiz\s+uy)\b|"
+            r"\b(?:o'clock|next\s+morning|hours?\s+later|minutes?\s+later|the\s+next\s+day)\b)"
+        )
+        has_explicit = bool(re.search(exp_pat, u_low) or (beats_low and re.search(exp_pat, beats_low)))
+        mild_pat = (
+            r"\b(?:kahvaltı|öğle\s+yemeği|akşam\s+yemeği|yemek\s+ye|duş\s+al|hazırlan|antrenman|maç\s+oyna|toplantı|"
+            r"yolculuk|alışveriş|yürüyüş|dinlen|uyku|uyudu|uyur|film\s+izle|seans|fizyoterapi|dakika|saat\s+sür)\b"
+        )
+        combined_narr = self._tr_lower(self._strip_quoted_dialogue(f"{u_raw}\n{b_raw}"))
+        has_mild = bool(re.search(mild_pat, combined_narr) or re.search(mild_pat, u_low))
+        return has_explicit, has_mild
+
+    def _turn_needs_rulebook_audit(
+        self,
+        norm_rb: dict,
+        prev_snapshot: dict,
+        user_message: str,
+        bot_reply: str,
+        char_name: str = "",
+        user_name: str = "",
+    ) -> bool:
+        """Fast textual evidence pre-check so utility Rulebook auditor NEVER runs on uneventful small talk."""
+        if not isinstance(norm_rb, dict):
+            return False
+        u_raw = str(user_message or "")
+        b_raw = str(bot_reply or "")
+        turn_all = f"{u_raw}\n{b_raw}".strip()
+        if len(turn_all) < 12:
+            return False
+        t_low = self._tr_lower(turn_all)
+        u_low = self._tr_lower(u_raw)
+        narr_low = self._tr_lower(self._strip_quoted_dialogue(turn_all))
+        meters = norm_rb.get("meters") or []
+        snap_m = (prev_snapshot or {}).get("meters") or {}
+
+        has_clock = any(isinstance(m, dict) and m.get("type") == "clock" for m in meters)
+        has_select = any(isinstance(m, dict) and m.get("type") == "select" and self._is_meter_ai_updatable(m) for m in meters)
+        has_number = any(isinstance(m, dict) and m.get("type") == "number" and self._is_meter_ai_updatable(m) for m in meters)
+        has_text = any(isinstance(m, dict) and m.get("type") == "text" and self._is_meter_ai_updatable(m) for m in meters)
+        has_coll = any(isinstance(m, dict) and m.get("type") in ("collection", "journal") and self._is_meter_ai_updatable(m) for m in meters)
+
+        # 1. Explicit time/clock cue or ***...*** story beat
+        if has_clock:
+            exp_t, _ = self._turn_has_time_evidence(u_raw, b_raw)
+            if exp_t or "***" in turn_all:
+                return True
+
+        # 2. Money / currency / transaction cue
+        if has_number and re.search(
+            r"(?:₺|€|\$|\btl\b|\blira\b|\beuro\b|\bdolar\b|\bpara\b|\bharca|\böde|\bsatın\s+al|\bkazan|\bmaaş|\bfatura|\bhesab|\bborç|\bkredi|\bbahşiş|\bfiyat|\bücret)",
+            t_low,
+        ) and re.search(r"\d", t_low):
+            return True
+
+        # 3. Location / movement cue for select meters
+        if has_select and (re.search(self._TR_MOVE_OR_LOC_RE, narr_low) or re.search(self._TR_MOVE_OR_LOC_RE, u_low)):
+            return True
+
+        # 4. Empty required text meter OR outfit/appearance change cue
+        if has_text:
+            for m in meters:
+                if not isinstance(m, dict) or m.get("type") != "text" or not self._is_meter_ai_updatable(m):
+                    continue
+                cur_t = str((snap_m.get(m.get("id")) or {}).get("text") or "").strip()
+                if not cur_t and len(turn_all) >= 40:
+                    return True
+            if re.search(
+                r"\b(?:kıyafet|elbise|tişört|pantolon|etek|ceket|gömlek|pijama|şort|etek|üniforma|iç\s+çamaşır|soyun|giyin|giydi|çıkardı|üzerinde|üstünde)\b",
+                t_low,
+            ):
+                return True
+
+        # 5. Inventory / item gain or loss cue
+        if has_coll and re.search(
+            r"\b(?:satın\s+al|envanter|çanta|eşya|anahtar|silah|bıçak|telefon|ilaç|yüzük|hediye|paket|belge|kart|verdi|uzattı|buldu|kaybetti|kullandı)\b",
+            narr_low,
+        ):
+            return True
+
+        # 6. Domain action cues matching bar/number AI row conditions
+        _TR_STOP = {
+            "için", "olarak", "birlikte", "kadar", "gibi", "daha", "çok", "sonra", "önce", "karşı",
+            "üzerine", "tarafından", "ancak", "fakat", "veya", "yada", "olan", "olur", "oldu",
+            "etmek", "eder", "etti", "yapar", "yaptı", "halinde", "durumunda", "zaman", "sadece",
+            "değil", "kendi", "kullanıcı", "karakter", "oyuncu", "sahne", "mesaj", "turu", "turda",
+        }
+        cond_tokens = set()
+        for m in meters:
+            if not isinstance(m, dict) or not self._is_meter_ai_updatable(m):
+                continue
+            ai_cfg = m.get("ai") if isinstance(m.get("ai"), dict) else {}
+            for r in (ai_cfg.get("rows") or []):
+                if isinstance(r, dict) and r.get("condition"):
+                    c_txt = self._tr_lower(self._replace_vars(str(r["condition"]), char_name, user_name))
+                    for w in re.findall(r"[a-zA-Z\u00C0-\u024F]{5,}", c_txt):
+                        if w not in _TR_STOP:
+                            cond_tokens.add(w[:6])
+        if cond_tokens:
+            turn_stems = {w[:6] for w in re.findall(r"[a-zA-Z\u00C0-\u024F]{5,}", t_low) if w not in _TR_STOP}
+            if len(cond_tokens & turn_stems) >= 2:
+                return True
+        return False
+
     def _audit_rulebook_with_utility_llm(
         self,
         norm_rb: dict,
@@ -2602,32 +2784,33 @@ class LMStudioBridge:
         char_name: str,
         user_name: str,
     ) -> dict:
-        """Safety-net JSON-only Rulebook auditor when the primary LLM omitted <rulebook_update> (works across Cloud + Colab)."""
+        """Safety-net JSON-only Rulebook auditor (ONLY invoked when textual evidence exists; zero fake numbers in prompt)."""
         if not isinstance(norm_rb, dict):
             return {}
         info = self._collect_rulebook_state(norm_rb, prev_snapshot, char_name, user_name, auto_update=True)
         if not info or not info.get("updatable_ids"):
             return {}
         sys_p = (
-            "Sen hassas bir RPG Rulebook denetçisisin. SADECE bu turda (kullanıcı mesajı + yanıt) gerçekten gerçekleşen olaylara göre "
-            "değişen TÜM sayaçları TEK SATIR geçerli JSON olarak döndür:\n"
-            "1) SAAT: Yeni saat belirtildiyse (örn. 'Saat 12 oldu' -> \"clock_set\": \"12:00\") veya zaman geçtiyse (\"clock_add_minutes\": 30).\n"
-            "2) PARA/SAYI: Harcama (-) veya kazanç (+) olduysa net farkı {\"delta\": -500} yaz.\n"
-            "3) METİN (kıyafet/görünüm/partner/not vb.): Alan boşsa ve sahnede bilgi geçtiyse veya kıyafet/durum değiştiyse kısa özet (max 60 karakter) olarak {\"text\": \"...\"} yaz.\n"
-            "4) KONUM/SEÇİM: Lokasyon veya durum değiştiyse seçeneklerden uygun olanı {\"selected\": \"...\"} yaz.\n"
-            "5) BAR/ENVANTER: Gerçekleşen kural veya alınan/verilen eşya varsa ekle.\n"
-            f"Örnek biçim: {info['example_json']}\n"
-            "Kurallar: JSON sayılarında '+' kullanma; uydurma yapma; hiçbir şey değişmediyse {} döndür. Sadece saf JSON yaz."
+            "Sen ultra-titiz bir RPG Rulebook denetçisisin. SADECE bu turda (kullanıcı mesajı + yanıt) AÇIK VE SOMUT OLARAK gerçekleşen olaylara göre "
+            "değişen sayaçları TEK SATIR geçerli JSON olarak döndür:\n"
+            "1) SAAT: Yalnızca kullanıcı açıkça yeni saat söylediyse/zaman atladıysa \"clock_set\": \"SS:DD\" veya sahnede somut zaman geçtiyse \"clock_add_minutes\": <dakika> yaz. Normal sohbette saate DOKUNMA!\n"
+            "2) PARA/SAYI: Somut harcama (-) veya kazanç (+) olduysa net farkı {\"delta\": <sayi>} yaz.\n"
+            "3) METİN (kıyafet/görünüm/not): Alan boşsa ve sahnede açık detay geçtiyse veya kıyafet/durum değiştiyse kısa özet (max 60 karakter) olarak {\"text\": \"<metin>\"} yaz.\n"
+            "4) KONUM/SEÇİM: Lokasyon veya durum açıkça değiştiyse seçeneklerden uygun olanı {\"selected\": \"<secenek>\"} yaz.\n"
+            "5) BAR/ENVANTER: Yalnızca denetim kurallarındaki net bir koşul gerçekleştiyse veya eşya alınıp verildiyse ekle.\n"
+            f"Biçim: {{{info['schema_guide']}}}\n"
+            "KESİN KURALLAR: JSON sayılarında '+' kullanma; KESİNLİKLE uydurma veya küçük tahmin puanları (+/-) ekleme; "
+            "şüpheliysen veya bu turda somut bir değişiklik olmadıysa MUTLAKA `{}` döndür. Sadece saf JSON yaz."
         )
         hints_txt = "\n".join(info["meter_update_hints"][:32])
         sel_txt = "\n".join(info["select_options_hint"][:8])
         cat_txt = "\n".join(info["catalog_items_hint"][:6])
         usr_p = (
-            f"Güncel Durum: {' | '.join(info['audit_state'][:30])}\n"
+            f"Güncel Durum:\n" + "\n".join(f"- {a}" for a in info["audit_state"][:30]) + "\n"
             + (f"Denetim Kuralları:\n{hints_txt}\n" if hints_txt else "")
             + (f"Seçenekler:\n{sel_txt}\n" if sel_txt else "")
             + (f"Katalog:\n{cat_txt}\n" if cat_txt else "")
-            + f"\n--- BU TUR ---\n{user_name}: {(user_message or '')[:700]}\n{char_name}: {(bot_reply or '')[:1200]}\n\nSadece JSON:"
+            + f"\n--- BU TUR ---\n{user_name}: {(user_message or '')[:700]}\n{char_name}: {(bot_reply or '')[:1200]}\n\nSadece JSON (değişim yoksa {{}}):"
         )
         ok, raw = self._complete_utility_llm(sys_p, usr_p, max_tokens=200, temperature=0.05, allow_horde=False, allow_colab=True)
         if not ok or not raw:
@@ -2884,6 +3067,7 @@ class LMStudioBridge:
         user_message: str = "",
         auto_update: bool = True,
         allow_utility_audit: bool = True,
+        is_continuation: bool = False,
     ):
         if not isinstance(norm_rb, dict):
             return text, None
@@ -2924,7 +3108,7 @@ class LMStudioBridge:
         if not auto_update:
             return clean_text, old_snap
 
-        turn_index = int(old_snap.get("_turn_index") or 0) + 1
+        turn_index = int(old_snap.get("_turn_index") or 0) + (0 if is_continuation else 1)
         new_snap["_turn_index"] = turn_index
 
         # Clear transient per-turn HUD diff markers before applying this turn
@@ -2939,7 +3123,13 @@ class LMStudioBridge:
                             it.pop("delta", None)
 
         upd_source = "inline" if upd else "oto"
-        if not upd and not had_tag and allow_utility_audit:
+        if (
+            not upd
+            and not had_tag
+            and allow_utility_audit
+            and not is_continuation
+            and self._turn_needs_rulebook_audit(norm_rb, old_snap, user_message, clean_text, char_name=char_name, user_name=user_name)
+        ):
             aud_upd = self._audit_rulebook_with_utility_llm(
                 norm_rb=norm_rb,
                 prev_snapshot=old_snap,
@@ -2951,6 +3141,16 @@ class LMStudioBridge:
             if isinstance(aud_upd, dict) and aud_upd:
                 upd = aud_upd
                 upd_source = "auditor"
+
+        def _is_placeholder_str(v) -> bool:
+            if not isinstance(v, str):
+                return False
+            s = v.strip()
+            if not s or s in ("...", "SS:DD", "HH:MM", "item-id", "(Boş)", "(Seçilmedi)"):
+                return True
+            if s.startswith("<") and s.endswith(">"):
+                return True
+            return False
 
         raw_meters_by_id = {}
         norm_lookup = {}
@@ -3016,6 +3216,22 @@ class LMStudioBridge:
                         add_mins = c_num
                     else:
                         set_clock = clock_meter_patch.strip()
+            # Reject placeholder strings copied from schema guide
+            if _is_placeholder_str(set_clock):
+                set_clock = None
+
+            # Hallucination guard on LLM/auditor clock updates: NEVER let an LLM invent random clock jumps without real time evidence!
+            has_exp_time, has_mild_time = self._turn_has_time_evidence(user_message or "", clean_text or "")
+            if set_clock and not has_exp_time:
+                set_clock = None
+            if add_mins is not None and add_mins != 0:
+                if add_mins < 0 and "***" not in f"{user_message or ''}\n{clean_text or ''}":
+                    add_mins = None
+                elif upd_source == "auditor" and not has_exp_time and not has_mild_time:
+                    add_mins = None
+                elif abs(add_mins) > 15 and not has_exp_time and not has_mild_time:
+                    add_mins = None
+
             # Support bare "HH:MM" in set_clock by advancing to that time on same or next day
             if isinstance(set_clock, str) and re.match(r"^\s*\d{1,2}[:.]\d{2}\s*$", set_clock):
                 hm_p = re.split(r"[:.]", set_clock.strip())
@@ -3034,7 +3250,7 @@ class LMStudioBridge:
                     set_clock = sk_set
                 elif sk_mins:
                     add_mins = sk_mins
-            if (add_mins is None or add_mins == 0) and not set_clock:
+            if (add_mins is None or add_mins == 0) and not set_clock and not is_continuation:
                 step_m = int(clock_meter.get("step_minutes") or 0)
                 step_every = int(clock_meter.get("step_every_messages") or 0)
                 if step_m > 0 and (step_every <= 1 or turn_index % step_every == 0):
@@ -3084,7 +3300,7 @@ class LMStudioBridge:
                         if patch.get(tk) is not None:
                             new_t = str(patch[tk])
                             break
-                if new_t is not None and new_t.strip() != old_t.strip():
+                if new_t is not None and not _is_placeholder_str(new_t) and new_t.strip() != old_t.strip():
                     cur["text_from"] = old_t
                     cur["text"] = new_t.strip()[:60]
                     did_change = True
@@ -3094,7 +3310,7 @@ class LMStudioBridge:
                     raw_sel = patch
                 elif isinstance(patch, dict):
                     raw_sel = patch.get("selected") or patch.get("item_id") or patch.get("value") or patch.get("set")
-                if raw_sel:
+                if raw_sel and not _is_placeholder_str(str(raw_sel)):
                     all_its = [it for it in (mdef.get("items") or []) if isinstance(it, dict)]
                     matched_it = next((it for it in all_its if str(it.get("id")) == str(raw_sel)), None)
                     if not matched_it:
@@ -3139,6 +3355,8 @@ class LMStudioBridge:
                             elif ai:
                                 adds.append((ai, ""))
                     for raw_add, expl_lbl in adds:
+                        if _is_placeholder_str(str(raw_add)):
+                            continue
                         add_id_s, cat_lbl = self._resolve_catalog_item(mdef, raw_add)
                         if not add_id_s:
                             continue
@@ -3409,22 +3627,23 @@ class LMStudioBridge:
                         self._apply_trigger_effect(new_snap, mid, mdef, {"kind": "set", "text": outfit_txt[:60]})
                         explicitly_updated.add(mid)
 
-        # 5. Apply per_message (number) and decay / decay_every (bar / pips)
-        for mid, mdef in raw_meters_by_id.items():
-            mtype = mdef.get("type") or "bar"
-            if mtype == "number":
-                pm = self._coerce_rb_number(mdef.get("per_message"))
-                if pm is not None and pm != 0:
-                    self._apply_trigger_effect(new_snap, mid, mdef, {"kind": "change", "delta": float(pm)})
-            elif mtype in ("bar", "pips"):
-                dec_v = self._coerce_rb_number(mdef.get("decay"))
-                dec_every = max(1, int(mdef.get("decay_every") or 1))
-                if dec_v is not None and dec_v != 0 and mid not in explicitly_updated and (turn_index % dec_every == 0):
-                    cur_val = float((new_snap["meters"].get(mid) or {}).get("value", mdef.get("default", 0)))
-                    mn = float(mdef.get("min", 0))
-                    mx = float(mdef.get("max", 100))
-                    if (dec_v < 0 and cur_val > mn) or (dec_v > 0 and cur_val < mx):
-                        self._apply_trigger_effect(new_snap, mid, mdef, {"kind": "change", "delta": float(dec_v)})
+        # 5. Apply per_message (number) and decay / decay_every (bar / pips) — skipped on `continue` so same-moment continuations don't double-tick!
+        if not is_continuation:
+            for mid, mdef in raw_meters_by_id.items():
+                mtype = mdef.get("type") or "bar"
+                if mtype == "number":
+                    pm = self._coerce_rb_number(mdef.get("per_message"))
+                    if pm is not None and pm != 0:
+                        self._apply_trigger_effect(new_snap, mid, mdef, {"kind": "change", "delta": float(pm)})
+                elif mtype in ("bar", "pips"):
+                    dec_v = self._coerce_rb_number(mdef.get("decay"))
+                    dec_every = max(1, int(mdef.get("decay_every") or 1))
+                    if dec_v is not None and dec_v != 0 and mid not in explicitly_updated and (turn_index % dec_every == 0):
+                        cur_val = float((new_snap["meters"].get(mid) or {}).get("value", mdef.get("default", 0)))
+                        mn = float(mdef.get("min", 0))
+                        mx = float(mdef.get("max", 100))
+                        if (dec_v < 0 and cur_val > mn) or (dec_v > 0 and cur_val < mx):
+                            self._apply_trigger_effect(new_snap, mid, mdef, {"kind": "change", "delta": float(dec_v)})
 
         # 6. Evaluate ALL meter_triggers (2 passes for chained triggers; once-per-turn guard prevents double-firing)
         fired_once = set(new_snap.get("_fired_triggers") or [])
@@ -3452,6 +3671,8 @@ class LMStudioBridge:
                     match_mode = str(trig.get("match") or "all").lower()
 
                     if fire_mode == "once" and t_key in fired_once:
+                        continue
+                    if is_continuation and fire_mode in ("every_n_turns", "always", "each_turn"):
                         continue
                     if fire_mode == "every_n_turns":
                         every_n = max(1, int(trig.get("every_turns") or 1))
@@ -3739,6 +3960,65 @@ class LMStudioBridge:
 
         return "\n\n".join(sections)
 
+    def _build_memory_depth0_anchor(
+        self,
+        memories: list,
+        rolling_summary: str,
+        recent_text: str,
+        char_name: str,
+        user_name: str,
+        is_tr: bool = True,
+    ) -> str:
+        """Compact Depth-0 anchor for pinned & most relevant saved memories so LLMs NEVER forget Manage Memories."""
+        valid_mems = [
+            m for m in (memories or [])
+            if isinstance(m, dict) and str(m.get("content") or "").strip()
+        ]
+        if not valid_mems:
+            if rolling_summary and str(rolling_summary).strip():
+                rs = self._replace_vars(str(rolling_summary).strip(), char_name, user_name)[:260]
+                return (
+                    f"- HİKAYE ÖZETİ (UNUTMA): {rs}"
+                    if is_tr
+                    else f"- STORY SUMMARY (DO NOT FORGET): {rs}"
+                )
+            return ""
+        pinned = [m for m in valid_mems if m.get("is_pinned")]
+        unpinned = [m for m in valid_mems if not m.get("is_pinned")]
+        recent_tokens = set(re.findall(r"[a-zA-Z0-9\u00C0-\u024F]{3,}", self._tr_lower(recent_text or "")))
+        scored = []
+        tot_u = max(1, len(unpinned))
+        for idx, m in enumerate(unpinned):
+            txt = str(m.get("content") or "")
+            owners_txt = " ".join(str(o) for o in (m.get("owners") or []) if o)
+            m_tokens = set(re.findall(r"[a-zA-Z0-9\u00C0-\u024F]{3,}", self._tr_lower(txt + " " + owners_txt)))
+            overlap = len(recent_tokens & m_tokens) if recent_tokens else 0
+            manual_bonus = 1.2 if m.get("memory_type") == "user" else 0.0
+            recency = (idx + 1) / tot_u
+            scored.append((overlap * 2.0 + manual_bonus + recency, idx, m))
+        scored.sort(key=lambda x: (x[0], x[1]), reverse=True)
+        chosen = list(pinned[:4])
+        rem_slots = max(0, 5 - len(chosen))
+        chosen.extend(item[2] for item in scored[:rem_slots])
+        lines = []
+        used = 0
+        for m in chosen:
+            c = self._replace_vars(str(m.get("content") or "").strip(), char_name, user_name)[:140]
+            tag = "[SABİT] " if (m.get("is_pinned") and is_tr) else ("[PINNED] " if m.get("is_pinned") else "")
+            ln = f"  * {tag}{c}"
+            if lines and used + len(ln) > 640:
+                break
+            lines.append(ln)
+            used += len(ln)
+        if not lines:
+            return ""
+        hdr = (
+            "- KAYITLI HAFIZALAR / ANILAR (KESİN GERÇEK — ASLA UNUTMA VE ÇELİŞME):"
+            if is_tr
+            else "- SAVED MEMORIES (ESTABLISHED CANON — NEVER FORGET OR CONTRADICT):"
+        )
+        return hdr + "\n" + "\n".join(lines)
+
     def _extract_inline_memories(self, text: str, char_name: str, user_name: str):
         """Extract and strip inline <memory_add>[...]</memory_add> pivotal event memories from LLM output."""
         if not text:
@@ -3753,6 +4033,12 @@ class LMStudioBridge:
             raw_json = re.sub(r"^```(?:json)?\s*", "", raw_json, flags=re.I)
             raw_json = re.sub(r"\s*```$", "", raw_json).strip()
             parsed = _extract_json_from_cli(raw_json)
+            if parsed is None:
+                try:
+                    san = self._sanitize_rb_json_str(raw_json)
+                    parsed = _extract_json_from_cli(san)
+                except Exception:
+                    parsed = None
             if isinstance(parsed, dict):
                 parsed = [parsed]
             if not isinstance(parsed, list):
@@ -3767,6 +4053,8 @@ class LMStudioBridge:
                 else:
                     continue
                 if not txt or len(txt) < 10:
+                    continue
+                if txt.startswith("<") and txt.endswith(">"):
                     continue
                 txt = self._replace_vars(txt, char_name, user_name)[:320]
                 if isinstance(raw_owners, list) and raw_owners:
@@ -3917,7 +4205,7 @@ class LMStudioBridge:
             f"Mevcut Hafizalar:\n{existing_preview or '(Yok)'}\n\n"
             f"Mesaj:\n{clean_msg[:1800]}"
         )
-        ok_req, raw = self._complete_utility_llm(sys_p, usr_p, max_tokens=320, temperature=0.25, allow_horde=True)
+        ok_req, raw = self._complete_utility_llm(sys_p, usr_p, max_tokens=320, temperature=0.25, allow_horde=True, allow_colab=True)
         if ok_req and raw:
             parsed = _extract_json_from_cli(raw)
             if isinstance(parsed, list):
@@ -3944,36 +4232,42 @@ class LMStudioBridge:
 
         # Fallback if active engine returned nothing
         if not candidates:
-            sents = [s.strip() for s in re.split(r"(?<=[.!?])\s+|\n+", clean_msg) if len(s.strip()) >= 12]
-            picked = sents[:2] if sents else [clean_msg[:220]]
+            plain_msg = re.sub(r"\s+", " ", re.sub(r"[*_`]+", "", clean_msg)).strip()
+            sents = [s.strip() for s in re.split(r"(?<=[.!?])\s+|\n+", plain_msg) if len(s.strip()) >= 14]
+            picked = sents[:2] if sents else ([plain_msg[:220]] if plain_msg else [])
             for idx, s in enumerate(picked):
                 txt = s[:235]
+                ents = list(dict.fromkeys(x for x in [author_name or char_name, user_name, char_name] if x))
+                known_by = list(dict.fromkeys(x for x in [user_name, char_name] if x))
                 candidates.append({
                     "candidateId": f"cand-{uuid.uuid4()}",
                     "key": f"fact-{idx + 1}",
                     "type": "event",
                     "text": txt,
                     "status": "known" if self._is_duplicate_memory(txt, existing) else "new",
-                    "entities": [author_name or char_name],
+                    "entities": ents,
                     "cues": [],
-                    "knownBy": [user_name, char_name],
+                    "knownBy": known_by,
                 })
         return candidates
 
+    _PIVOTAL_MEMORY_RE = re.compile(
+        r"(?:evlen|evlenme\s+teklif|evlenir\s+misin|nişanlan|boşan|ayrıl|ayrılıyorum|bitti\s+artık|"
+        r"ihanet|aldat|hamile|çocuğumuz|söz\s+ver|yemin\s+ed|anlaşma|transfer\s+ol|sözleşme\s+imza|"
+        r"itiraf|sevgili\s+ol|aşık\s+old|seni\s+seviyorum|terk\s+et|taşın|satın\s+al|hediye\s+(?:et|ver|aldı)|"
+        r"kavga|tartış|barış|affet|sır\s+ver|sırrım|gizli|yalan\s+söyle|skandal|ameliyat|sakatlan|kaza\s+geçir|öldü|tehdit|"
+        r"sözleş|randevu|buluş|tanış|tanıt|davet\s+et|karar\s+ver|kabul\s+et|reddet|terfi|işe\s+gir|istifa|borç|yüzük|anahtar|"
+        r"öpüş|öpücük|birlikte\s+ol|yakınlaş|kıskan|numara\w*\s+ver|adres\w*\s+ver|evine\s+git|odasına\s+git|"
+        r"propose|marry\s+me|break\s+up|broke\s+up|cheated|betray|pregnant|engaged|divorce|promise|confess|secret|agreed\s+to|moved\s+in|bought|kissed)",
+        re.I,
+    )
+
     def _has_pivotal_event(self, text: str) -> bool:
-        """Detect whether a turn contains a significant story/relationship milestone worth immediate memory extraction."""
+        """Detect whether a turn contains a meaningful story, relationship, plan, or world fact worth saving to memory."""
         if not text:
             return False
         t = self._tr_lower(text)
-        pivotal_re = re.compile(
-            r"(?:evlen|evlenme\s+teklif|evlenir\s+misin|nişanlan|boşan|ayrıl|ayrılıyorum|bitti\s+artık|"
-            r"ihanet|aldat|hamile|çocuğumuz|söz\s+ver|yemin\s+ed|anlaşma\s+yap|transfer\s+ol|sözleşme\s+imza|"
-            r"itiraf\s+ed|sevgili\s+ol|aşık\s+oldum|seni\s+seviyorum|terk\s+et|taşın|satın\s+aldı|satın\s+al|"
-            r"büyük\s+kavga|sır\s+ver|sırrım|skandal|ameliyat|sakatlan|kaza\s+geçir|öldü|tehdit\s+et|"
-            r"propose|marry\s+me|break\s+up|broke\s+up|cheated|betray|pregnant|engaged|divorce)",
-            re.I,
-        )
-        return bool(pivotal_re.search(t))
+        return bool(self._PIVOTAL_MEMORY_RE.search(t))
 
     def _extract_pivotal_turn_memories(
         self,
@@ -4027,23 +4321,40 @@ class LMStudioBridge:
         return out
 
     def _fallback_extract_memories(self, msgs: list, char_name: str, user_name: str) -> list:
-        """High-signal deterministic fallback: only records clear pivotal events when utility LLM is unavailable."""
-        pivotal_re = re.compile(
-            r"(?:evlen|evlenme\s+teklif|nişanlan|boşan|ayrıl|ihanet|aldattı|aldat|hamile|"
-            r"söz\s+ver|yemin\s+et|anlaşma|transfer|sözleşme\s+imza|itiraf\s+et|sevgili\s+ol|"
-            r"büyük\s+kavga|terk\s+et|taşındı|satın\s+aldı|sır\s+ver|skandal|ameliyat|sakatlan)",
-            re.I,
-        )
+        """High-signal deterministic memory extractor (zero GPU stall on Colab; captures meaningful facts, plans, relationships & events)."""
         out = []
+        seen_norms = set()
+        _STOP_PN = {"ama", "fakat", "ancak", "çünkü", "sonra", "önce", "artık", "şimdi", "bugün", "yarın", "bir", "için", "evet", "hayır", "tamam", "peki"}
         for m in reversed(msgs or []):
-            txt = self._replace_vars(str(m.get("content") or ""), char_name, user_name).strip()
-            txt = re.sub(r"[*_`]+", "", txt)
+            raw_c = self._replace_vars(str(m.get("content") or ""), char_name, user_name).strip()
+            txt = re.sub(r"[*_`]+", "", raw_c)
             txt = re.sub(r"\s+", " ", txt).strip()
-            if len(txt) < 24 or not pivotal_re.search(self._tr_lower(txt)):
+            if len(txt) < 20 or not self._PIVOTAL_MEMORY_RE.search(self._tr_lower(txt)):
                 continue
-            sents = [s.strip() for s in re.split(r"(?<=[.!?])\s+", txt) if pivotal_re.search(self._tr_lower(s))]
-            cand = (sents[0] if sents else txt)[:240]
-            out.append({"text": cand, "owners": [x for x in [user_name, char_name] if x]})
+            sents = [s.strip() for s in re.split(r"(?<=[.!?])\s+", txt) if len(s.strip()) >= 14 and self._PIVOTAL_MEMORY_RE.search(self._tr_lower(s))]
+            cand = (sents[0] if sents else txt).strip()
+            # Attribute 1st-person/bare spoken quotes clearly to the speaker so memory stays self-contained
+            who = char_name if m.get("role") in ("bot", "assistant") else user_name
+            if who and cand.startswith("\"") and not cand.lower().startswith(who.lower()):
+                cand = f"{who}: {cand}"
+            elif who and not any(n and self._tr_lower(n) in self._tr_lower(cand) for n in (user_name, char_name)):
+                cand = f"{who} — {cand}"
+            cand = cand[:240]
+            norm_k = re.sub(r"[^\w\s]", "", self._tr_lower(cand))[:80]
+            if norm_k in seen_norms:
+                continue
+            seen_norms.add(norm_k)
+            owners = []
+            for base_n in (user_name, char_name):
+                if base_n and self._tr_lower(base_n) in self._tr_lower(cand) and base_n not in owners:
+                    owners.append(base_n)
+            for m_pn in re.finditer(r"(?:(?<=\s)|(?<=,\s)|(?<=^))([A-ZÇĞİÖŞÜ][a-zçğıöşü]{2,18})(?=['’\s,.:;!?]|$)", cand):
+                pn = m_pn.group(1).strip()
+                if pn.lower() not in _STOP_PN and not any(self._tr_lower(pn) in self._tr_lower(x) for x in owners):
+                    owners.append(pn)
+            if not owners:
+                owners = [x for x in [user_name, char_name] if x]
+            out.append({"text": cand, "owners": owners[:5]})
             if len(out) >= 2:
                 break
         return out
@@ -4093,14 +4404,16 @@ class LMStudioBridge:
         interval = max(2, int(settings.get("auto_memory_interval") or 4))
         msg_count = len(all_linear_messages or [])
         last_ext_count = int(mem_meta.get("last_auto_memory_count") or 0)
-        should_extract = want_auto_mem and msg_count >= 4 and (msg_count - last_ext_count) >= interval
+        should_extract = want_auto_mem and msg_count >= 2 and (
+            (last_ext_count == 0) or (msg_count - last_ext_count) >= interval
+        )
 
         last_trim_id = trimmed_messages[-1].get("id") if trimmed_messages else ""
         last_sum_count = int(mem_meta.get("last_summary_msg_count") or 0)
-        # Summarize both when messages age past the 32-message window AND proactively every 8 messages once chat >= 10 msgs
+        # Summarize both when messages age past the history window AND proactively every 6 messages once chat >= 6 msgs
         should_summarize = want_summary and (
             (bool(last_trim_id) and last_trim_id != mem_meta.get("last_summarized_msg_id"))
-            or (msg_count >= 10 and (msg_count - last_sum_count) >= 8)
+            or (msg_count >= 6 and (msg_count - last_sum_count) >= 6)
         )
 
         if not should_extract and not should_summarize:
@@ -4456,53 +4769,54 @@ class LMStudioBridge:
 
             ratio_map = {
                 "dialogue_pure": (
-                    "DİYALOG & ANLATIM ORANI ZORUNLULUĞU (SAF DİYALOG / MESAJLAŞMA — %90 KONUŞMA / %10 MİNİ JEST): "
-                    "Yanıtın neredeyse tamamı (%85-%90) karakterin canlı, akıcı, bol ve çok cümleli konuşmalarından (\"...\") oluşmak ZORUNDADIR! "
-                    "*Anlatım* satırları yalnızca 3-10 kelimelik tek bir mini mimik veya jestle sınırlıdır (örn: *Gülümseyerek başını yana eğdi.*). Uzun betimleme ve tasvir KESİNLİKLE YASAKTIR!"
+                    "DİYALOG & ANLATIM ORANI ZORUNLULUĞU (SAF DİYALOG — %90 KONUŞMA / %10 MİNİ JEST):\n"
+                    "  SOMUT YAPI ŞABLONU: Yanıtı `*3-8 kelimelik tek mini jest*` -> `\"3-5 cümlelik kesintisiz, canlı konuşma\"` -> `*3-8 kelimelik tek mini jest*` -> `\"3-5 cümlelik konuşma\"` şeklinde kur!\n"
+                    "  KESİN SINIR: Tüm yanıtta en fazla 2 mini jest satırı kullan; tam cümleli tasvir paragrafları, ortam betimlemeleri ve uzun iç anlatım KESİNLİKLE YASAKTIR!"
                 ),
                 "dialogue_max": (
-                    "DİYALOG & ANLATIM ORANI ZORUNLULUĞU (ÇOK YÜKSEK DİYALOG — %80 KONUŞMA / %20 KISA ANLATIM): "
-                    "Yanıtın en az %75-%80'i karakterlerin uzun, canlı, akıcı ve çok cümleli konuşmalarından (\"...\") oluşmak ZORUNDADIR! "
-                    "Her *anlatım* satırı EN FAZLA 1 kısa cümle (max 15-20 kelime) olmak ZORUNDADIR; 2+ cümlelik betimleme paragrafları KESİNLİKLE YASAKTIR. "
-                    "Konuşmaları tek satırda kesme — karakter duygusunu, tepkisini, itirazını veya arzusunu dolu dolu 2-4 cümlelik konuşmalarla anlatsın!"
-                ),
-                "dialogue_heavy": (
-                    "DİYALOG & ANLATIM ORANI ZORUNLULUĞU (DİYALOG AĞIRLIKLI — %65 KONUŞMA / %35 KISA ANLATIM): "
-                    "Yanıtın ana ağırlığı (%60-%70) karakterlerin canlı, doğal, çok cümleli ve akıcı konuşmalarından (\"...\") oluşmak ZORUNDADIR! "
-                    "Her *anlatım* bloğu KISA ve ÖZ (en fazla 1-2 kısa cümle) olmak ZORUNDADIR; 4-6 satırlık uzun betimleme duvarları, abartılı nefes/kas/nabız paragrafları ve konuşmasız arka arkaya 2 anlatım paragrafı yazmak KESİNLİKLE YASAKTIR! "
-                    "Her kısa hareketin hemen ardından karakterin 2-4 cümlelik dolgun, sahici ve tepki dolu konuşması gelmelidir."
-                ),
-                "dialogue_slight": (
-                    "DİYALOG & ANLATIM ORANI ZORUNLULUĞU (HAFİF DİYALOG AĞIRLIKLI — %60 KONUŞMA / %40 ANLATIM): "
-                    "Konuşmalar ön planda (%60) ama sahne akışı ve hareketler de canlı (%40) olmalıdır. "
-                    "Her *anlatım* bloğu en fazla 2 akıcı cümle olsun; konuşmalar tek satırda kesilmesin, doğal ve doyurucu diyaloglar kur."
-                ),
-                "balanced": (
-                    "DİYALOG & ANLATIM ORANI ZORUNLULUĞU (TAM DENGELİ — %50 KONUŞMA / %50 ANLATIM): "
-                    "Anlatım ve diyalog yarı yarıya dengeli olmalıdır. Her *anlatım* bloğu 2-3 cümle civarında olsun; karakterin konuşmaları tek cümlede kesilmesin, en az 2-3 dolgun konuşma bloğu içersin."
-                ),
-                "narration_slight": (
-                    "DİYALOG & ANLATIM ORANI ZORUNLULUĞU (HAFİF ANLATIM AĞIRLIKLI — %40 KONUŞMA / %60 ANLATIM): "
-                    "Sahne atmosferi, beden dili ve duyusal detaylar biraz daha önde (%60) olsun; karakterin replikleri (%40) akıcı, vurucu ve sahnenin duygusunu destekler nitelikte gelsin."
-                ),
-                "narration_heavy": (
-                    "DİYALOG & ANLATIM ORANI (ANLATIM / ROMAN AĞIRLIKLI — %30 KONUŞMA / %70 ANLATIM): "
-                    "Zengin roman anlatımı, duyusal sahne tasviri ve atmosfer betimlemeleri ön planda (%70) olsun; karakterin kilit replikleri (%30) çarpıcı ve anlamlı konuşmalarla sahneyi desteklesin."
-                ),
-                "narration_deep": (
-                    "DİYALOG & ANLATIM ORANI (DERİN ROMAN / EDEBİ ANLATIM — %20 KONUŞMA / %80 ANLATIM): "
-                    "Yoğun, katmanlı, edebi ve duyusal roman anlatımı baskın (%80) olsun; mekan dokusunu, duygusal atmosferi ve fiziksel detayları derinlemesine işle. "
-                    "Konuşmalar (%20) az ama her biri çok seçkin, yoğun ve unutulmaz replikler olsun."
-                ),
-                "adaptive": (
-                    "DİYALOG & ANLATIM ORANI ZORUNLULUĞU (SAHNEYE GÖRE DİNAMİK): "
-                    "Sohbet, flört, tartışma veya günlük konuşma anlarında %70 konuşma / %30 kısa anlatım ritmiyle bol diyalog yaz; "
-                    "yoğun fiziksel aksiyon, yakınlaşma, erotik temas veya dramatik sahnelerde ise %50 canlı fiziksel anlatım / %50 tutkulu konuşma dengesine geç."
+                    "DİYALOG & ANLATIM ORANI ZORUNLULUĞU (ÇOK YÜKSEK DİYALOG — %80 KONUŞMA / %20 KISA ANLATIM):\n"
+                    "  SOMUT YAPI ŞABLONU: `*1 kısa hareket cümlesi (maks. 12 kelime)*` -> `\"3-4 cümlelik uzun, dolgun konuşma\"` -> `*1 kısa hareket cümlesi (maks. 12 kelime)*` -> `\"3-4 cümlelik uzun konuşma\"`!\n"
+                    "  KESİN SINIR: Her *anlatım* bloğu KESİNLİKLE 1 kısa cümleyle sınırlıdır; 2+ cümlelik anlatım paragrafı yazmak KESİNLİKLE YASAKTIR!"
                 ),
                 "cinematic_script": (
-                    "DİYALOG & ANLATIM ORANI ZORUNLULUĞU (SİNEMATİK SENARYO RİTMİ — %75 HIZLI DİYALOG / %25 KESKİN KAMERA AKSİYONU): "
-                    "Yüksek tempolu bir dizi/film sahnesi gibi yaz: *anlatım* satırları keskin, görsel, kamera açısı gibi net ve 1 kısa cümlelik aksiyonlardan oluşsun (%25); "
-                    "sahneyi hızla akıtan, ritimli, keskin ve yaşayan karakter diyalogları ağırlıkta olsun (%75)."
+                    "DİYALOG & ANLATIM ORANI ZORUNLULUĞU (SİNEMATİK SENARYO — %75 HIZLI DİYALOG / %25 KESKİN KAMERA AKSİYONU):\n"
+                    "  SOMUT YAPI ŞABLONU: 3 hızlı değişimli sahne turu kur: `*1 keskin görsel kamera hareketi (maks. 12 kelime)*` -> `\"2-3 hızlı, ritimli replik\"` (x3).\n"
+                    "  KESİN SINIR: Uzun iç monolog ve ağır betimleme paragrafları YASAKTIR; film senaryosu temposunda keskin aksiyon + canlı konuşma ak!"
+                ),
+                "dialogue_heavy": (
+                    "DİYALOG & ANLATIM ORANI ZORUNLULUĞU (DİYALOG AĞIRLIKLI — %65 KONUŞMA / %35 KISA ANLATIM):\n"
+                    "  SOMUT YAPI ŞABLONU: `*1-2 kısa cümle anlatım*` -> `\"2-4 cümlelik dolgun, tepkili konuşma\"` -> `*1-2 kısa cümle anlatım*` -> `\"2-3 cümlelik konuşma\"`.\n"
+                    "  KESİN SINIR: 3+ cümlelik anlatım duvarları ve konuşmasız arka arkaya 2 anlatım paragrafı KESİNLİKLE YASAKTIR; konuşma kelime sayısı anlatımın açıkça üstünde olmalıdır!"
+                ),
+                "dialogue_slight": (
+                    "DİYALOG & ANLATIM ORANI ZORUNLULUĞU (HAFİF DİYALOG AĞIRLIKLI — %60 KONUŞMA / %40 ANLATIM):\n"
+                    "  SOMUT YAPI ŞABLONU: `*2 akıcı cümle anlatım*` -> `\"2-3 cümle konuşma\"` -> `*2 akıcı cümle anlatım*` -> `\"2-3 cümle konuşma\"`.\n"
+                    "  KESİN SINIR: Anlatım blokları 2 cümleyi geçmesin; konuşma toplamı anlatımdan belirgin şekilde biraz daha fazla olsun."
+                ),
+                "balanced": (
+                    "DİYALOG & ANLATIM ORANI ZORUNLULUĞU (TAM DENGELİ — %50 KONUŞMA / %50 ANLATIM):\n"
+                    "  SOMUT YAPI ŞABLONU: `*2-3 cümle canlı anlatım*` -> `\"2-3 cümle dolgun konuşma\"` -> `*2-3 cümle anlatım*` -> `\"2-3 cümle konuşma\"`.\n"
+                    "  KESİN SINIR: Anlatım ve konuşma kelime sayısı birbirine eşit (~yarı yarıya) olsun; ne tek satır konuşma ne de tek satır anlatım bırak."
+                ),
+                "adaptive": (
+                    "DİYALOG & ANLATIM ORANI ZORUNLULUĞU (SAHNEYE GÖRE DİNAMİK):\n"
+                    "  SOMUT YAPI ŞABLONU: Sohbet, flört veya tartışma anlarında `*1-2 kısa cümle*` + `\"3-4 cümle konuşma\"` (%70 konuşma) kalıbını uygula; "
+                    "yoğun fiziksel yakınlaşma, erotik temas veya yüksek aksiyon anlarında `*2-3 cümle duyusal anlatım*` + `\"2 cümle tutkulu konuşma\"` (%50/%50) kalıbına geç."
+                ),
+                "narration_slight": (
+                    "DİYALOG & ANLATIM ORANI ZORUNLULUĞU (HAFİF ANLATIM AĞIRLIKLI — %40 KONUŞMA / %60 ANLATIM):\n"
+                    "  SOMUT YAPI ŞABLONU: `*3-4 cümle duyusal atmosfer/beden dili anlatımı*` -> `\"1-2 cümle konuşma\"` -> `*3 cümle hareket/tepki anlatımı*` -> `\"1-2 cümle konuşma\"`.\n"
+                    "  KESİN SINIR: Anlatım cümleleri konuşmadan belirgin şekilde daha fazla olsun."
+                ),
+                "narration_heavy": (
+                    "DİYALOG & ANLATIM ORANI ZORUNLULUĞU (ANLATIM / ROMAN AĞIRLIKLI — %30 KONUŞMA / %70 ANLATIM):\n"
+                    "  SOMUT YAPI ŞABLONU: `*4-5 cümle zengin roman tasviri ve atmosfer*` -> `\"1-2 vurucu konuşma cümlesi\"` -> `*3-4 cümle derin fiziksel/duygusal anlatım*` (isteğe bağlı son `\"1 kısa replik\"`).\n"
+                    "  KESİN SINIR: Toplam metnin büyük çoğunluğu zengin roman anlatımı olsun; konuşmaları en fazla 1-2 kısa, çarpıcı blokla sınırla."
+                ),
+                "narration_deep": (
+                    "DİYALOG & ANLATIM ORANI ZORUNLULUĞU (DERİN EDEBİ ROMAN — %20 KONUŞMA / %80 ANLATIM):\n"
+                    "  SOMUT YAPI ŞABLONU: 2 uzun, katmanlı roman `*anlatım*` paragrafı (paragraf başına 4-6 duyusal cümle) ve tüm yanıtta YALNIZCA 1 adet çok seçkin, unutulmaz `\"konuşma\"` bloğu (1-2 cümle).\n"
+                    "  KESİN SINIR: Karşılıklı çoklu diyalog bloklarına bölme; edebi roman derinliği açık ara baskın olsun."
                 ),
             }
             ratio_law = ratio_map.get(dialogue_ratio, ratio_map["dialogue_heavy"])
@@ -4688,16 +5002,16 @@ class LMStudioBridge:
                     f"FORBIDDEN to invent speaking side characters unless {user_name} introduces them."
                 )
             en_ratio_map = {
-                "dialogue_pure": "MANDATORY DIALOGUE-TO-NARRATION RATIO (90% PURE DIALOGUE / 10% MICRO-ACTION): Make 85-90% of your reply lively, multi-sentence spoken dialogue (\"...\"). Limit *narration* to tiny 3-10 word micro-gestures only.",
-                "dialogue_max": "MANDATORY DIALOGUE-TO-NARRATION RATIO (80% DIALOGUE / 20% BRIEF ACTION): At least 75-80% of your reply MUST be rich, multi-sentence spoken dialogue (\"...\"). Keep EVERY *narration* beat to strictly 1 short sentence (max 15-20 words). Long prose walls are STRICTLY FORBIDDEN.",
-                "dialogue_heavy": "MANDATORY DIALOGUE-TO-NARRATION RATIO (65% DIALOGUE / 35% SHORT NARRATION): Most of your reply (~65%) MUST be expressive, multi-sentence spoken dialogue (\"...\"). Cap EVERY *narration* block at 1-2 short sentences; NEVER write 4-6 line walls of prose or two narration paragraphs in a row without dialogue.",
-                "dialogue_slight": "MANDATORY DIALOGUE-TO-NARRATION RATIO (60% DIALOGUE / 40% NARRATION): Keep dialogue slightly in the lead (~60%) paired with crisp 2-sentence *narration* beats (~40%).",
-                "balanced": "MANDATORY DIALOGUE-TO-NARRATION RATIO (50% DIALOGUE / 50% NARRATION): Keep narration blocks concise (2-3 sentences max) paired with substantial multi-sentence dialogue.",
-                "narration_slight": "DIALOGUE-TO-NARRATION RATIO (40% DIALOGUE / 60% NARRATION): Let atmosphere, body language, and sensory prose lead (~60%) supported by expressive dialogue (~40%).",
-                "narration_heavy": "DIALOGUE-TO-NARRATION RATIO (30% DIALOGUE / 70% NOVEL NARRATION): Prioritize rich literary prose and atmosphere (~70%) punctuated by impactful dialogue (~30%).",
-                "narration_deep": "DIALOGUE-TO-NARRATION RATIO (20% DIALOGUE / 80% DEEP LITERARY PROSE): Write immersive, richly layered novel prose (~80%) punctuated by sparse, unforgettable dialogue lines (~20%).",
-                "adaptive": "MANDATORY ADAPTIVE RATIO: Use ~70% dialogue / 30% short action during conversation or flirting, and smoothly shift to 50/50 vivid action + dialogue during intense physical, dramatic, or intimate moments.",
-                "cinematic_script": "MANDATORY CINEMATIC SCRIPT PACE (75% SNAPPY DIALOGUE / 25% VISUAL CAMERA ACTION): Pair sharp, visual 1-sentence *action* beats (~25%) with fast, punchy, film-like spoken \"dialogue\" (~75%).",
+                "dialogue_pure": "MANDATORY RATIO BLUEPRINT (90% PURE DIALOGUE / 10% MICRO-GESTURE): Follow exact structure: `*3-8 word micro-gesture*` -> `\"3-5 sentences of lively speech\"` -> `*3-8 word micro-gesture*` -> `\"3-5 sentences of speech\"`. Full narration paragraphs are FORBIDDEN.",
+                "dialogue_max": "MANDATORY RATIO BLUEPRINT (80% DIALOGUE / 20% BRIEF ACTION): Follow exact structure: `*1 short action sentence (max 12 words)*` -> `\"3-4 sentences of rich speech\"` -> `*1 short action sentence*` -> `\"3-4 sentences of speech\"`. Any 2+ sentence narration block is FORBIDDEN.",
+                "cinematic_script": "MANDATORY RATIO BLUEPRINT (75% SNAPPY DIALOGUE / 25% VISUAL CAMERA ACTION): Build 3 rapid-fire beats of `*1 sharp visual camera sentence (max 12 words)*` -> `\"2-3 punchy dialogue lines\"`. Heavy prose walls are FORBIDDEN.",
+                "dialogue_heavy": "MANDATORY RATIO BLUEPRINT (65% DIALOGUE / 35% SHORT NARRATION): Follow exact structure: `*1-2 short narration sentences*` -> `\"2-4 sentences of expressive speech\"` -> `*1-2 short narration sentences*` -> `\"2-3 sentences of speech\"`. Never write 3+ sentence prose walls or two narration blocks in a row.",
+                "dialogue_slight": "MANDATORY RATIO BLUEPRINT (60% DIALOGUE / 40% NARRATION): Pair `*2 crisp narration sentences*` with `\"2-3 sentences of natural speech\"` (x2), keeping total spoken words clearly ahead of narration.",
+                "balanced": "MANDATORY RATIO BLUEPRINT (50% DIALOGUE / 50% NARRATION): Alternate `*2-3 vivid narration sentences*` with `\"2-3 substantial dialogue sentences\"` (x2) so narration and dialogue word counts stay equal.",
+                "adaptive": "MANDATORY ADAPTIVE BLUEPRINT: During conversation/flirting use `*1-2 short sentences*` + `\"3-4 dialogue sentences\"` (70/30); during intense physical/dramatic action shift to `*2-3 sensory sentences*` + `\"2 passionate dialogue sentences\"` (50/50).",
+                "narration_slight": "MANDATORY RATIO BLUEPRINT (40% DIALOGUE / 60% NARRATION): Use `*3-4 sensory narration sentences*` -> `\"1-2 dialogue sentences\"` -> `*3 action/atmosphere sentences*` -> `\"1-2 dialogue sentences\"`.",
+                "narration_heavy": "MANDATORY RATIO BLUEPRINT (30% DIALOGUE / 70% NOVEL NARRATION): Use `*4-5 rich literary narration sentences*` -> `\"1-2 impactful speech lines\"` -> `*3-4 deep physical/emotional narration sentences*` (max 1-2 short dialogue blocks total).",
+                "narration_deep": "MANDATORY RATIO BLUEPRINT (20% DIALOGUE / 80% DEEP LITERARY PROSE): Write 2 rich, multi-layered `*narration*` paragraphs (4-6 sensory sentences each) and ONLY ONE single unforgettable `\"dialogue\"` block (1-2 sentences) in the entire reply.",
             }
             en_extra = [
                 en_ratio_map.get(dialogue_ratio, en_ratio_map["dialogue_heavy"]),
@@ -4756,7 +5070,7 @@ class LMStudioBridge:
                     continue
                 if rid == "rule-3rd-emotion" and (
                     pov != "3rd_person"
-                    or dialogue_ratio in ("balanced", "narration_slight", "narration_heavy", "narration_deep")
+                    or dialogue_ratio not in ("dialogue_heavy", "dialogue_slight")
                 ):
                     continue
             r_txt = self._replace_vars(raw_txt, char_name, user_name)
@@ -4767,19 +5081,144 @@ class LMStudioBridge:
         if active_rules:
             parts.append("### AKTİF ZORUNLU LLM KURALLARI (OPSİYONSUZ — EKSİKSİZ UYGULA)\n" + "\n".join(active_rules))
 
-        # Few-Shot Style Training Anchor (skip untouched 3rd-person/* default if user switched to 1st_person or free format)
+        # Few-Shot Style & Ratio Anchor (preserves custom user example; auto-matches exact dialogue_ratio & POV for built-in default)
         if settings.get("rp_enable_few_shot", True):
             raw_ex = str(settings.get("rp_few_shot_example") or "").strip()
-            is_default_ex = (raw_ex == DEFAULT_FEW_SHOT_EXAMPLE.strip())
-            if raw_ex and not (is_default_ex and (pov != "3rd_person" or fmt_mode == "free" or dialogue_ratio in ("narration_heavy", "narration_deep"))):
+            is_default_ex = (not raw_ex) or (raw_ex == DEFAULT_FEW_SHOT_EXAMPLE.strip())
+            if not is_default_ex:
                 ex = self._replace_vars(raw_ex, char_name, user_name)
                 if ex:
                     parts.append(
                         "### ZORUNLU ÜSLUP VE BİÇİM REFERANSI (AYNI DUYGU KALİTESİNİ VE BİÇİMİ UYGULA; ÖRNEK METNİ KOPYALAMA)\n"
                         + ex
                     )
+            elif fmt_mode != "free" and pov in ("3rd_person", "1st_person"):
+                auto_ex = self._select_ratio_few_shot(
+                    dialogue_ratio=dialogue_ratio,
+                    pov=("3rd_person" if story_mode else pov),
+                    is_simulator=is_simulator,
+                    is_tr=is_tr,
+                )
+                if auto_ex:
+                    hdr_fs = (
+                        "### ZORUNLU KONUŞMA/ANLATIM ORANI & BİÇİM ŞABLONU (ÖRNEK METNİ/İSMİ KOPYALAMA — SADECE BU KONUŞMA/ANLATIM ORANINI VE BLOK YAPISINI UYGULA)\n"
+                        if is_tr
+                        else "### MANDATORY DIALOGUE/NARRATION RATIO & FORMAT TEMPLATE (DO NOT COPY SAMPLE TEXT/NAMES — MATCH THIS EXACT RATIO AND BLOCK STRUCTURE)\n"
+                    )
+                    parts.append(hdr_fs + auto_ex)
 
         return parts
+
+    @staticmethod
+    def _select_ratio_few_shot(dialogue_ratio: str, pov: str = "3rd_person", is_simulator: bool = False, is_tr: bool = True) -> str:
+        """Return a concise, visually accurate Few-Shot structure matching the exact selected dialogue_ratio and POV."""
+        is_1st = (pov == "1st_person")
+        pfx = "" if is_1st else ("Selin: " if is_tr else "Elena: ")
+        r = dialogue_ratio or "dialogue_heavy"
+        if is_tr:
+            if r == "dialogue_pure":
+                if is_1st:
+                    return (
+                        "*Hafifçe gülümseyip öne eğildim.*\n\n"
+                        "\"Bunu bu kadar açık söyleyeceğini hiç beklemiyordum, biliyor musun? Günlerdir hep kaçamak cevaplar verip konuyu değiştiriyordun, sonunda içinden geleni saklamadan söyledin. Dürüst olmam gerekirse ben de tam bunu duymak istiyordum.\"\n\n"
+                        "*Başımı yana eğdim.*\n\n"
+                        "\"Şimdi geri adım atmak yok. Ne hissettiğini biliyorsun, ben de ne istediğimi biliyorum; biraz daha yanıma gelsene, konuşacak çok şeyimiz var.\""
+                    )
+                return (
+                    "*Hafifçe gülümseyip öne eğildi.*\n\n"
+                    f"{pfx}\"Bunu bu kadar açık söyleyeceğini hiç beklemiyordum, biliyor musun? Günlerdir hep kaçamak cevaplar verip konuyu değiştiriyordun, sonunda içinden geleni saklamadan söyledin. Dürüst olmam gerekirse ben de tam bunu duymak istiyordum.\"\n\n"
+                    "*Başını yana eğdi.*\n\n"
+                    f"{pfx}\"Şimdi geri adım atmak yok. Ne hissettiğini biliyorsun, ben de ne istediğimi biliyorum; biraz daha yanıma gelsene, konuşacak çok şeyimiz var.\""
+                )
+            if r in ("dialogue_max", "cinematic_script"):
+                if is_1st:
+                    return (
+                        "*Bardağımı masaya bırakıp gözlerine bakarak gülümsedim.*\n\n"
+                        "\"Bunu bu kadar açık söyleyeceğini gerçekten beklemiyordum. Günlerdir lafı dolandırıp duruyordun, sonunda saklamayı bıraktın. Dürüst olayım, benim de beklediğim tam olarak buydu.\"\n\n"
+                        "*Elini tutmak için masanın üstünden uzandım.*\n\n"
+                        "\"Artık çekinmene gerek yok. Ne istediğini biliyorsun, ben de ne istediğimi biliyorum; bu geceyi boş konuşarak harcamayalım.\""
+                    )
+                return (
+                    "*Selin bardağını masaya bırakıp gözlerini kaçırmadan gülümsedi.*\n\n"
+                    f"{pfx}\"Bunu bu kadar açık söyleyeceğini gerçekten beklemiyordum. Günlerdir lafı dolandırıp duruyordun, sonunda saklamayı bıraktın. Dürüst olayım, benim de beklediğim tam olarak buydu.\"\n\n"
+                    "*Başını yana eğip elini masanın üstünden uzattı.*\n\n"
+                    f"{pfx}\"Artık çekinmene gerek yok. Ne istediğini biliyorsun, ben de ne istediğimi biliyorum; bu geceyi boş konuşarak harcamayalım.\""
+                )
+            if r in ("dialogue_heavy", "dialogue_slight"):
+                if is_1st:
+                    return (
+                        "*Bardağımı masaya bırakıp öne eğildim, gözlerini kaçırmadan sıcak bir tebessümle baktım.*\n\n"
+                        "\"Bunu bu kadar açık söyleyeceğini gerçekten beklemiyordum... Ama dürüst olayım, günlerdir senden tam olarak bunu duymak istiyordum. Sürekli lafı dolandırıyordun, sonunda içinden geleni söyledin.\"\n\n"
+                        "*Başımı hafifçe yana eğip elimi masanın üstünden ona doğru uzattım.*\n\n"
+                        "\"Artık çekinmene gerek yok. Biraz daha yanıma gelsene, seninle konuşmak istediğim çok şey var.\""
+                    )
+                return DEFAULT_FEW_SHOT_EXAMPLE
+            if r in ("balanced", "adaptive"):
+                if is_1st:
+                    return (
+                        "*Loş ışığın vurduğu masada bardağımı yavaşça kenara ittim ve öne eğildim. Parmaklarım masanın serin yüzeyinde hafifçe kayarken dudaklarımda sıcak, kendinden emin bir tebessüm belirdi.*\n\n"
+                        "\"Bunu bu kadar açık söyleyeceğini beklemiyordum... Ama dürüst olayım, günlerdir ağzından tam olarak bu cümleyi duymak istiyordum.\"\n\n"
+                        "*Aramızdaki mesafeyi kapatmak için bir adım daha yaklaştım, bakışlarımı gözlerinden ayırmadan elimi uzattım. Odadaki sessizlik yerini tatlı bir yakınlığa bırakmıştı.*\n\n"
+                        "\"Artık saklanmana gerek yok. Biraz daha yakınıma gel, bu akşamı yarım bırakmayalım.\""
+                    )
+                return (
+                    "*Loş ışığın vurduğu masada Selin bardağını yavaşça kenara itip öne eğildi. Parmakları masanın serin yüzeyinde hafifçe kayarken dudaklarında sıcak, kendinden emin bir tebessüm belirdi.*\n\n"
+                    f"{pfx}\"Bunu bu kadar açık söyleyeceğini beklemiyordum... Ama dürüst olayım, günlerdir ağzından tam olarak bu cümleyi duymak istiyordum.\"\n\n"
+                    "*Aradaki mesafeyi kapatmak için bir adım yaklaşıp elini masanın üstünden uzattı. Odadaki ağır sessizlik yerini tatlı ve çekici bir yakınlığa bırakmıştı.*\n\n"
+                    f"{pfx}\"Artık saklanmana gerek yok. Biraz daha yakınıma gel, bu akşamı yarım bırakmayalım.\""
+                )
+            if r == "narration_slight":
+                if is_1st:
+                    return (
+                        "*Pencereden süzülen loş akşam ışığı masanın kenarına vururken bardağımı yavaşça kenara ittim. Göğsümde biriken sıcak heyecanı gizlemeye çalışmadan öne eğildim, parmaklarım ahşap yüzeyde hafifçe dolaşırken gözlerimi yüzünden ayırmadım. Sesim normalden daha yumuşak ama kararlı çıkıyordu.*\n\n"
+                        "\"Bunu bu kadar açık söyleyeceğini beklemiyordum... Ama tam da duymak istediğim buydu.\"\n\n"
+                        "*Sandalyemi hafifçe geriye itip ayağa kalktım, aramızdaki birkaç adımlık mesafeyi ağır ve emin adımlarla kapattım. Yaklaştıkça odanın sessizliğinde nefes alış verişimiz bile duyulur hale gelmişti; elimi nazikçe omzuna koydum.*\n\n"
+                        "\"Artık geri adım atma.\""
+                    )
+                return (
+                    "*Pencereden süzülen loş akşam ışığı masanın kenarına vururken Selin bardağını yavaşça kenara itti. Göğsünde biriken sıcak heyecanı gizlemeye çalışmadan öne eğildi; parmakları ahşap yüzeyde hafifçe dolaşırken gözlerini karşısındakinin yüzünden ayırmadı. Dudaklarının kenarında derin, çekici bir tebessüm belirdi.*\n\n"
+                    f"{pfx}\"Bunu bu kadar açık söyleyeceğini beklemiyordum... Ama tam da duymak istediğim buydu.\"\n\n"
+                    "*Sandalyesini geriye itip ayağa kalktı, aradaki birkaç adımlık mesafeyi ağır ve kendinden emin adımlarla kapattı. Yaklaştıkça odanın sessizliğinde ikisinin de nefes alış verişi belirginleşmişti; parmak uçları nazikçe omzuna dokundu.*\n\n"
+                    f"{pfx}\"Artık geri adım atma.\""
+                )
+            # narration_heavy / narration_deep (30/70 & 20/80)
+            if is_1st:
+                return (
+                    "*Pencereden süzülen solgun akşam ışığı odanın ahşap zeminine uzun gölgeler düşürüyordu. Bardağımı masaya bırakırken parmaklarımın ucundaki serinliği hissettim; içerideki sessizlik neredeyse elle tutulacak kadar yoğundu. Bir an duraksayıp karşımdaki bakışların ağırlığını tarttım, göğsümdeki sıcak dalgalanmayı bastırmadan yavaşça öne eğildim. Aramızda günlerdir biriken o görünmez gerilim, tek bir cümleyle yerini derin ve kararlı bir yakınlığa bırakmıştı.*\n\n"
+                    "\"Bunu senden duymayı günlerdir bekliyordum.\"\n\n"
+                    "*Başka tek bir söz söylemeye gerek duymadan sandalyemi geriye itip ayağa kalktım ve ağır adımlarla yanına yürüdüm. Yaklaştıkça parfümün hafif kokusu odanın durgun havasına karışıyor, pencere camına vuran rüzgarın uğultusu dışarıdaki dünyayı tamamen uzaklaştırıyordu. Elimi uzatıp parmak uçlarımla çenesine hafifçe dokundum; bakışlarımız buluştuğunda ikimiz de bu anın geri dönüşü olmadığını biliyorduk.*"
+                )
+            return (
+                "*Pencereden süzülen solgun akşam ışığı odanın ahşap zeminine uzun gölgeler düşürüyordu. Selin bardağını masaya bırakırken parmaklarının ucundaki serinliği hissetti; içerideki sessizlik neredeyse elle tutulacak kadar yoğundu. Bir an duraksayıp karşısındaki bakışların ağırlığını tarttı, göğsündeki sıcak dalgalanmayı gizlemeden yavaşça öne eğildi. Aralarında günlerdir biriken o görünmez gerilim, tek bir cümleyle yerini derin ve kararlı bir yakınlığa bırakmıştı.*\n\n"
+                f"{pfx}\"Bunu senden duymayı günlerdir bekliyordum.\"\n\n"
+                "*Başka tek bir söz eklemeden sandalyesini geriye itip ayağa kalktı ve ağır, kendinden emin adımlarla yanına yürüdü. Yaklaştıkça parfümünün hafif kokusu odanın durgun havasına karışıyor, cama vuran rüzgarın uğultusu dışarıdaki dünyayı tamamen uzaklaştırıyordu. Elini uzatıp parmak uçlarıyla hafifçe dokunduğunda, gözlerindeki o duru ışıltı bu anın geri dönüşü olmadığını sessizce ilan ediyordu.*"
+            )
+        # English ratio-matched examples
+        if r in ("dialogue_pure", "dialogue_max", "cinematic_script"):
+            act1 = "*I set my glass down with a warm smile.*" if is_1st else "*Elena sets her glass down with a warm smile.*"
+            act2 = "*I lean across the table.*" if is_1st else "*She leans across the table.*"
+            return (
+                f"{act1}\n\n{pfx}\"I really didn't expect you to say that out loud. You've been dodging the subject for days, and honestly, I've been waiting to hear it straight from you.\"\n\n"
+                f"{act2}\n\n{pfx}\"No backing down now. You know what you want, and I know what I want — come a little closer.\""
+            )
+        if r in ("narration_heavy", "narration_deep"):
+            if is_1st:
+                return (
+                    "*Pale evening light stretched across the wooden floor as I set my glass aside. The silence between us felt heavy and electric, charged with everything left unspoken over the past week. I leaned forward slowly, letting the quiet linger while reading every subtle shift in expression across the table. Something irreversible had finally clicked into place.*\n\n"
+                    "\"I've been waiting days to hear you say that.\"\n\n"
+                    "*Without adding another word, I pushed my chair back and crossed the narrow space between us. The muted hum of the city faded behind the windowpane as my fingers brushed gently along the edge of the table, letting the closeness speak louder than any sentence could.*"
+                )
+            return (
+                "*Pale evening light stretched across the wooden floor as Elena set her glass aside. The silence between them felt heavy and electric, charged with everything left unspoken over the past week. She leaned forward slowly, letting the quiet linger while reading every subtle shift in expression across the table. Something irreversible had finally clicked into place.*\n\n"
+                f"{pfx}\"I've been waiting days to hear you say that.\"\n\n"
+                "*Without adding another word, she pushed her chair back and crossed the narrow space between them. The muted hum of the city faded behind the windowpane as her fingers brushed gently along the edge of the table, letting the closeness speak louder than any sentence could.*"
+            )
+        act1 = "*I set my glass down and lean forward, smiling warmly.*" if is_1st else "*Elena sets her glass down and leans forward, smiling warmly.*"
+        act2 = "*I tilt my head and reach across the table.*" if is_1st else "*She tilts her head and reaches across the table.*"
+        return (
+            f"{act1}\n\n{pfx}\"I didn't expect you to be that direct... Honestly, I've been hoping you'd finally say it. No more dancing around it.\"\n\n"
+            f"{act2}\n\n{pfx}\"Come sit closer. We have plenty left to talk about tonight.\""
+        )
 
     def _trim_incomplete_ending(self, text: str) -> str:
         """Prevent replies cut off by max_tokens from ending mid-sentence or with broken unclosed */\" tags."""
@@ -4907,6 +5346,82 @@ class LMStudioBridge:
             fixed_lines.append(s)
 
         return "\n".join(fixed_lines).strip()
+
+    @staticmethod
+    def _extract_last_sentences(text: str, max_chars: int = 240) -> str:
+        """Extract the exact final 1-2 complete sentences from a previous assistant reply for tight Continue anchoring."""
+        s = re.sub(r"\s+", " ", str(text or "")).strip()
+        if not s:
+            return ""
+        if len(s) <= max_chars:
+            return s
+        sents = [seg.strip() for seg in re.split(r"(?<=[.!?…\"\*])\s+", s) if seg.strip()]
+        if not sents:
+            return s[-max_chars:].strip()
+        tail = sents[-1]
+        if len(sents) >= 2 and len(sents[-2]) + 1 + len(tail) <= max_chars:
+            tail = sents[-2] + " " + tail
+        if len(tail) > max_chars:
+            tail = "…" + tail[-(max_chars - 1):].lstrip()
+        return tail
+
+    def _is_repetitive_continuation(self, prev_text: str, new_text: str) -> tuple:
+        """Detect whether a Continue reply duplicates/paraphrases the previous assistant turn. Returns (is_rep, score)."""
+        if not prev_text or not new_text:
+            return False, 0.0
+
+        def _norm_words(txt: str) -> list:
+            clean_s = re.sub(r"[*_`\"“”«»'’]+", " ", self._tr_lower(str(txt or "")))
+            return re.findall(r"[a-z0-9\u00C0-\u024F]{2,}", clean_s)
+
+        prev_w = _norm_words(prev_text)
+        new_w = _norm_words(new_text)
+        if len(prev_w) < 8 or len(new_w) < 8:
+            return False, 0.0
+
+        max_score = 0.0
+        # 1. Opening sentence overlap vs any sentence in previous reply
+        prev_sents = [s.strip() for s in re.split(r"(?<=[.!?…])\s+|\n+", str(prev_text)) if len(s.strip()) >= 16]
+        new_sents = [s.strip() for s in re.split(r"(?<=[.!?…])\s+|\n+", str(new_text)) if len(s.strip()) >= 16]
+        if new_sents and prev_sents:
+            nw0 = set(_norm_words(new_sents[0]))
+            if len(nw0) >= 5:
+                for ps in prev_sents:
+                    pw = set(_norm_words(ps))
+                    if len(pw) >= 5:
+                        jac = len(nw0 & pw) / float(len(nw0 | pw))
+                        if jac > max_score:
+                            max_score = jac
+                        if jac >= 0.62:
+                            return True, round(jac, 3)
+
+        # 2. Identical 45+ char normalized prefix
+        p_flat = " ".join(prev_w)
+        n_flat = " ".join(new_w)
+        if len(n_flat) >= 45 and n_flat[:45] in p_flat:
+            return True, 0.95
+
+        # 3. Word 3-gram overlap ratio
+        if len(new_w) >= 12 and len(prev_w) >= 12:
+            prev_tri = {tuple(prev_w[i : i + 3]) for i in range(len(prev_w) - 2)}
+            new_tri = [tuple(new_w[i : i + 3]) for i in range(len(new_w) - 2)]
+            tri_overlap = sum(1 for t in new_tri if t in prev_tri) / float(max(1, len(new_tri)))
+            if tri_overlap > max_score:
+                max_score = tri_overlap
+            if tri_overlap >= 0.36:
+                return True, round(tri_overlap, 3)
+
+        # 4. Content-word (>=4 char) Jaccard similarity
+        p_cw = {w for w in prev_w if len(w) >= 4}
+        n_cw = {w for w in new_w if len(w) >= 4}
+        if len(p_cw) >= 14 and len(n_cw) >= 14:
+            cw_jac = len(p_cw & n_cw) / float(len(p_cw | n_cw))
+            if cw_jac > max_score:
+                max_score = cw_jac
+            if cw_jac >= 0.60:
+                return True, round(cw_jac, 3)
+
+        return False, round(max_score, 3)
 
     def generate_chat_reply(
         self,
@@ -5192,20 +5707,21 @@ class LMStudioBridge:
         if use_inline_mem:
             if is_tr:
                 sys_parts.append(
-                    "### OTOMATİK HAFIZA KAYDI (YALNIZCA ÖNEMLİ OLAYLARDA)\n"
-                    "Eğer bu turda hikayede ileride mutlaka hatırlanması gereken ÖNEMLİ ve spesifik bir olay yaşandıysa "
-                    "(evlenme teklifi, ayrılık ve ayrılma nedeni, ihanet, yeni ilişki başlangıcı, büyük kavga/itiraf/sır, önemli söz/anlaşma, transfer/iş değişikliği, ilk kez önemli bir karakterle tanışma veya kritik karar), "
+                    "### OTOMATİK HAFIZA KAYDI (HİKAYEDE KALICI BİR OLAY/BİLGİ YAŞANDIĞINDA)\n"
+                    "Eğer bu turda ileride mutlaka hatırlanması gereken somut bir olay, bilgi veya gelişme yaşandıysa "
+                    "(yeni bir karakterle tanışma, ilişki/duygu dönüm noktası, verilen söz/randevu/plan, paylaşılan sır veya itiraf, "
+                    "evlenme/ayrılık/ihanet/kavga/barışma, önemli karar, satın alma/hediye/anlaşma, mekan/adres/iş değişikliği veya karakter hakkında önemli yeni gerçek), "
                     "yanıtın EN SONUNA tek satırda yalnızca şu etiketi ekle:\n"
-                    "<memory_add>[{\"text\": \"" + user_name + ", [Karakter] ile ... (nedeni/detayı).\", \"owners\": [\"" + user_name + "\", \"Karakter\"]}]</memory_add>\n"
-                    "- Kayıt 3. tekil şahıs, kısa, net ve sebebiyle birlikte olsun (max 240 karakter).\n"
+                    "<memory_add>[{\"text\": \"<3. tekil sahis kisa net olay ve nedeni>\", \"owners\": [\"" + user_name + "\", \"<ilgili_karakter>\"]}]</memory_add>\n"
+                    "- Kayıt 3. tekil şahıs, somut, net ve sebebiyle birlikte olsun (max 240 karakter).\n"
                     "- Sıradan selamlaşma, küçük sohbet veya zaten hafızada olan bilgilerde ASLA <memory_add> ekleme."
                 )
             else:
                 sys_parts.append(
-                    "### AUTOMATIC MEMORY CAPTURE (MAJOR EVENTS ONLY)\n"
-                    "If a major permanent milestone happened in this turn (proposal, breakup + reason, betrayal, new relationship, big secret/promise/fight, major decision), "
-                    "append ONLY at the very end: <memory_add>[{\"text\": \"...\", \"owners\": [\"Name1\", \"Name2\"]}]</memory_add>. "
-                    "Omit the tag for ordinary small talk."
+                    "### AUTOMATIC MEMORY CAPTURE (WHEN A LASTING FACT OR EVENT OCCURS)\n"
+                    "If a lasting story fact, relationship shift, promise/plan, meeting, secret/confession, fight, purchase/gift, or major decision happened in this turn, "
+                    "append ONLY at the very end: <memory_add>[{\"text\": \"<concise 3rd-person fact with reason>\", \"owners\": [\"Name1\", \"Name2\"]}]</memory_add>. "
+                    "Omit the tag for ordinary small talk or already-saved facts."
                 )
 
         use_rb = bool(settings.get("enable_rulebook", True) and isinstance(rulebook_norm, dict) and mode != "autopilot")
@@ -5334,12 +5850,40 @@ class LMStudioBridge:
                 })
             else:
                 chat_msgs.append({"role": "user", "content": u_text})
-        elif mode == "continue":
-            nudge = (
-                "Hikayeyi ve sahneyi bir onceki mesajin devamindan dogal sekilde surdur, tekrar etme."
-                if is_tr
-                else "Continue the scene naturally from the previous message without repeating yourself."
-            )
+        prev_assistant_text = ""
+        prev_tail = ""
+        if mode == "continue":
+            for _cm in reversed(chat_msgs):
+                if _cm.get("role") == "assistant" and isinstance(_cm.get("content"), str) and _cm["content"].strip():
+                    prev_assistant_text = _cm["content"].strip()
+                    break
+            prev_tail = self._extract_last_sentences(prev_assistant_text, max_chars=240)
+            if is_tr:
+                if prev_tail:
+                    nudge = (
+                        "[KESİNTİSİZ DEVAM EMRİ]\n"
+                        "Bir önceki yanıt tam şu noktada bitti:\n"
+                        f"«{prev_tail}»\n"
+                        "Şimdi tam bu cümlenin HEMEN SONRASINDAN, aynı sahnenin bir sonraki saniyesiymiş gibi doğrudan devam et.\n"
+                        "- KESİN YASAK 1 (TEKRAR): Önceki yanıtta söylenen replikleri, yapılan hareketleri veya anlatılan duyguları ASLA tekrarlama, başka kelimelerle yeniden yazma veya özetleme!\n"
+                        "- KESİN YASAK 2 (KONU SAPMASI): Konuyu, mekânı, karakterin tavrını veya olay örgüsünü değiştirme; ilgisiz yeni olay/karakter/zaman atlaması uydurma!\n"
+                        "- Önceki mesajın bıraktığı eylemi, diyaloğu ve gerilimi doğrudan bir adım ileri taşı."
+                    )
+                else:
+                    nudge = "Bir önceki mesajın tam kaldığı yerden, hiçbir şeyi tekrarlamadan ve sahneden sapmadan bir sonraki saniyeden devam et."
+            else:
+                if prev_tail:
+                    nudge = (
+                        "[SEAMLESS CONTINUATION COMMAND]\n"
+                        "The previous reply ended at this exact moment:\n"
+                        f"«{prev_tail}»\n"
+                        "Continue DIRECTLY from the very next second right after that line.\n"
+                        "- STRICT PROHIBITION 1 (NO REPETITION): NEVER repeat, paraphrase, re-narrate, or summarize dialogue, actions, or feelings already written in the previous reply!\n"
+                        "- STRICT PROHIBITION 2 (NO TOPIC DRIFT): Do NOT change the location, mood, character personality, or invent unrelated events/characters/time skips!\n"
+                        "- Move the exact ongoing action and dialogue cleanly one beat forward."
+                    )
+                else:
+                    nudge = "Continue seamlessly from the exact end of the previous message without repeating anything or drifting off-topic."
             chat_msgs.append({"role": "user", "content": nudge})
         elif mode == "autopilot":
             nudge = (
@@ -5420,10 +5964,11 @@ class LMStudioBridge:
             if g_len < rem_budget // 3:
                 kept.insert(0, chat_msgs[0])
 
-        # Depth-0 Ironclad Mandate Lock + Director Mode (/cmd & OOC:) + Story Beats (***...***) + Rulebook
+        # Depth-0 Ironclad Mandate Lock + TOP-PRIORITY Rulebook & Memory Anchors + Director Mode (/cmd) + Story Beats (***...***)
         if mode != "autopilot" and kept and kept[-1].get("role") == "user":
             fmt_strict = (settings.get("rp_formatting_mode") or "spicychat_strict") == "spicychat_strict"
             depth0_lock = bool(settings.get("rp_depth0_lock", True))
+            is_cont_mode = (mode == "continue")
             ooc_note = ""
 
             # Collect user-created or user-customized active rules for Depth-0 reinforcement
@@ -5439,17 +5984,106 @@ class LMStudioBridge:
                 if _rtxt and (_rid not in _def_rule_texts or _rtxt != _def_rule_texts[_rid]):
                     _custom_d0_rules.append(self._replace_vars(_rtxt, char_name, user_name)[:200])
 
+            scene_tail = "\n".join(
+                [str(m.get("content") or "") for m in kept[-4:] if isinstance(m.get("content"), str)]
+                + [str(user_message or ""), prev_assistant_text[:400]]
+            )
+            rb_d0_block = (
+                self._build_rulebook_depth0_block(
+                    rulebook_norm, rb_prompt_snap, char_name, user_name,
+                    auto_update=rb_auto_upd, is_tr=is_tr, is_continuation=is_cont_mode,
+                )
+                if use_rb
+                else ""
+            )
+            mem_d0_block = (
+                self._build_memory_depth0_anchor(
+                    memories=memories,
+                    rolling_summary=rolling_summary,
+                    recent_text=scene_tail,
+                    char_name=char_name,
+                    user_name=user_name,
+                    is_tr=is_tr,
+                )
+                if settings.get("enable_long_term_memory", True)
+                else ""
+            )
+            char_anchor = (
+                self._build_active_character_anchor(
+                    character=character,
+                    sub_character=sub_character,
+                    lorebooks=(lorebooks if settings.get("enable_lorebook", True) else []),
+                    recent_scene_text=scene_tail,
+                    char_name=char_name,
+                    user_name=user_name,
+                    is_simulator=is_simulator,
+                )
+                if settings.get("rp_enforce_character_agency", True)
+                else ""
+            )
+
+            d0_ratio_tr = {
+                "dialogue_pure": "- ZORUNLU SAF DİYALOG (%90 KONUŞMA / %10 MİNİ JEST): Yapı: `*3-8 kelimelik mini jest*` -> `\"3-5 cümle canlı konuşma\"` (x2). Tam cümleli betimleme paragrafları KESİNLİKLE YASAK!",
+                "dialogue_max": "- ZORUNLU DİYALOG ŞABLONU (%80 KONUŞMA / %20 ANLATIM): Yapı: `*1 kısa hareket cümlesi (maks 12 kelime)*` -> `\"3-4 cümle uzun konuşma\"` (x2). 2+ cümlelik anlatım bloğu KESİNLİKLE YASAK!",
+                "cinematic_script": "- ZORUNLU SİNEMATİK SENARYO (%75 HIZLI DİYALOG / %25 KESKİN AKSİYON): Yapı: 3 hızlı tur `*1 kısa görsel hareket (maks 12 kelime)*` -> `\"2-3 keskin replik\"`!",
+                "dialogue_heavy": "- ZORUNLU DİYALOG AĞIRLIĞI (%65 KONUŞMA / %35 KISA ANLATIM): Yapı: `*1-2 kısa cümle anlatım*` -> `\"2-4 cümle konuşma\"` -> `*1-2 kısa cümle*` -> `\"2-3 cümle konuşma\"`. 3+ cümlelik anlatım duvarı ve arka arkaya 2 anlatım paragrafı YASAK!",
+                "dialogue_slight": "- ZORUNLU DİYALOG RİTMİ (%60 KONUŞMA / %40 ANLATIM): Yapı: `*2 akıcı cümle anlatım*` -> `\"2-3 cümle konuşma\"` (x2); konuşma toplamı anlatımdan biraz fazla olsun.",
+                "balanced": "- ZORUNLU TAM DENGE (%50 KONUŞMA / %50 ANLATIM): Yapı: `*2-3 cümle anlatım*` -> `\"2-3 cümle konuşma\"` (x2); anlatım ve konuşma kelime sayısı eşit olsun.",
+                "adaptive": "- ZORUNLU DİNAMİK DENGE: Sohbet/flört anında `*1-2 kısa cümle*` + `\"3-4 cümle konuşma\"`; yoğun fiziksel/dramatik anda `*2-3 cümle anlatım*` + `\"2 cümle konuşma\"` uygula.",
+                "narration_slight": "- ZORUNLU ANLATIM RİTMİ (%40 KONUŞMA / %60 ANLATIM): Yapı: `*3-4 cümle duyusal anlatım*` -> `\"1-2 cümle konuşma\"` -> `*3 cümle hareket*` -> `\"1-2 cümle konuşma\"`.",
+                "narration_heavy": "- ZORUNLU ROMAN ANLATIMI (%30 KONUŞMA / %70 ANLATIM): Yapı: `*4-5 cümle zengin roman tasviri*` -> `\"1-2 vurucu konuşma cümlesi\"` -> `*3-4 cümle derin anlatım*` (en fazla 1-2 kısa konuşma bloğu).",
+                "narration_deep": "- ZORUNLU DERİN EDEBİ ROMAN (%20 KONUŞMA / %80 ANLATIM): Yapı: 2 uzun duyusal `*anlatım*` paragrafı (4-6 cümle) ve tüm yanıtta YALNIZCA 1 tek çok seçkin `\"konuşma\"` bloğu (1-2 cümle).",
+            }
+            d0_ratio_en = {
+                "dialogue_pure": "- MANDATORY 90/10 PURE DIALOGUE BLUEPRINT: `*3-8 word micro-gesture*` -> `\"3-5 sentences speech\"` (x2). Full narration paragraphs FORBIDDEN!",
+                "dialogue_max": "- MANDATORY 80/20 DIALOGUE BLUEPRINT: `*1 short action sentence (max 12 words)*` -> `\"3-4 sentences speech\"` (x2). 2+ sentence narration blocks FORBIDDEN!",
+                "cinematic_script": "- MANDATORY 75/25 CINEMATIC SCRIPT BLUEPRINT: 3 rapid beats of `*1 visual action sentence (max 12 words)*` -> `\"2-3 punchy lines\"`!",
+                "dialogue_heavy": "- MANDATORY 65/35 DIALOGUE BLUEPRINT: `*1-2 short narration sentences*` -> `\"2-4 sentences speech\"` -> `*1-2 short sentences*` -> `\"2-3 sentences speech\"`. No 3+ sentence prose walls or consecutive narration blocks!",
+                "dialogue_slight": "- MANDATORY 60/40 DIALOGUE-LEAD BLUEPRINT: `*2 crisp narration sentences*` -> `\"2-3 sentences speech\"` (x2), dialogue slightly longer than narration.",
+                "balanced": "- MANDATORY 50/50 BALANCE BLUEPRINT: `*2-3 narration sentences*` -> `\"2-3 dialogue sentences\"` (x2), equal word share.",
+                "adaptive": "- MANDATORY ADAPTIVE BLUEPRINT: `*1-2 short sentences*` + `\"3-4 dialogue sentences\"` in conversation; `*2-3 sensory sentences*` + `\"2 dialogue sentences\"` in intense action.",
+                "narration_slight": "- MANDATORY 40/60 NARRATION-LEAD BLUEPRINT: `*3-4 sensory narration sentences*` -> `\"1-2 dialogue sentences\"` -> `*3 narration sentences*` -> `\"1-2 dialogue sentences\"`.",
+                "narration_heavy": "- MANDATORY 30/70 NOVEL BLUEPRINT: `*4-5 rich literary narration sentences*` -> `\"1-2 impactful lines\"` -> `*3-4 deep narration sentences*` (max 1-2 short dialogue blocks).",
+                "narration_deep": "- MANDATORY 20/80 DEEP NOVEL BLUEPRINT: 2 rich `*narration*` paragraphs (4-6 sentences each) + ONLY ONE single unforgettable `\"dialogue\"` block (1-2 sentences).",
+            }
+
             if is_tr:
-                if depth0_lock:
-                    pov_v = settings.get("rp_pov") or "3rd_person"
-                    dial_ratio_v = settings.get("rp_dialogue_ratio") or "dialogue_heavy"
-                    content_v = settings.get("rp_content_mode") or "uncensored_nsfw"
-                    style_v = settings.get("rp_narrative_style") or "cinematic_raw"
-                    emo_v = settings.get("rp_emotion_depth") or "visceral"
-                    pace_v = settings.get("rp_pacing") or "proactive"
-                    dial_st_v = settings.get("rp_dialogue_style") or "sharp_authentic"
-                    strict_v = settings.get("rp_strictness") or "ironclad"
-                    pov_lbl = "3. tekil şahıs roman dili (ben/benim anlatımı YASAK)" if (pov_v == "3rd_person" or story_mode) else (f"1. tekil şahıs ({char_name} ağzından 'ben' dili)" if pov_v == "1st_person" else "Senaryo / Tiyatro biçimi")
+                pov_v = settings.get("rp_pov") or "3rd_person"
+                dial_ratio_v = settings.get("rp_dialogue_ratio") or "dialogue_heavy"
+                content_v = settings.get("rp_content_mode") or "uncensored_nsfw"
+                style_v = settings.get("rp_narrative_style") or "cinematic_raw"
+                emo_v = settings.get("rp_emotion_depth") or "visceral"
+                pace_v = settings.get("rp_pacing") or "proactive"
+                dial_st_v = settings.get("rp_dialogue_style") or "sharp_authentic"
+                strict_v = settings.get("rp_strictness") or "ironclad"
+                pov_lbl = "3. tekil şahıs roman dili (ben/benim anlatımı YASAK)" if (pov_v == "3rd_person" or story_mode) else (f"1. tekil şahıs ({char_name} ağzından 'ben' dili)" if pov_v == "1st_person" else "Senaryo / Tiyatro biçimi")
+
+                if is_cont_mode:
+                    # Compact Continue Depth-0: laser-focused on continuing prev_tail without repetition or topic drift
+                    cont_lines = [
+                        f"- MUTLAK YASAK: ASLA {user_name} adına konuşma, hareket ettirme veya karar verdirme!",
+                        f"- {self._build_length_directive(user_target_toks, is_tr=True, has_rb_tag=(use_rb and rb_auto_upd))}",
+                    ]
+                    if rb_d0_block:
+                        cont_lines.append(rb_d0_block)
+                    if mem_d0_block:
+                        cont_lines.append(mem_d0_block)
+                    if depth0_lock:
+                        if dial_ratio_v in d0_ratio_tr:
+                            cont_lines.append(d0_ratio_tr[dial_ratio_v])
+                        cont_lines.append(f"- BAKIŞ & BİÇİM: {pov_lbl}" + ("; anlatım *tek yıldız*, konuşma düz \"çift tırnak\"" + (" (`İsim: \"...\"`)." if is_simulator else ".") if fmt_strict else "; serbest biçim."))
+                        if settings.get("rp_turkish_strict", True):
+                            cont_lines.append("- ZORUNLU SAF TÜRKÇE: Sadece doğal, imla hatasız Türkçe kullan.")
+                        if char_anchor:
+                            cont_lines.append(f"- SAHNEDEKİ AKTİF KARAKTER (GÖRÜNÜŞ & TAVIR): {char_anchor}")
+                        if settings.get("custom_system_prompt"):
+                            csp_d0 = self._replace_vars(str(settings["custom_system_prompt"]).strip(), char_name, user_name)[:320]
+                            if csp_d0:
+                                cont_lines.append(f"- KULLANICININ ÖZEL EMRİ: {csp_d0}")
+                        for cr_txt in _custom_d0_rules[:3]:
+                            cont_lines.append(f"- KULLANICI KURALI: {cr_txt}")
+                    ooc_note = "\n\n[DEVAM SAHNE KİLİDİ — TEKRARSIZ & TUTARLI İLERLE:\n" + "\n".join(cont_lines) + "\n]"
+                elif depth0_lock:
                     st_lbl = {"cinematic_raw": "Sinematik & Ham", "literary_deep": "Edebi & Psikolojik", "dark_intense": "Karanlık & Tutkulu", "natural_vivid": "Doğal & Canlı"}.get(style_v, "Sinematik")
                     em_lbl = {"visceral": "Çarpıcı & Ham Duyu", "high": "Yoğun Duygu", "balanced": "Dengeli Duygu", "concise": "Keskin & Öz"}.get(emo_v, "Yoğun")
                     pc_lbl = {"proactive": "Proaktif Hamle", "slow_burn": "Slow-Burn Tırmanış", "dynamic_fast": "Hızlı & Çarpıcı"}.get(pace_v, "Proaktif")
@@ -5459,22 +6093,17 @@ class LMStudioBridge:
                     lock_lines = [
                         f"- MUTLAK YASAK: ASLA {user_name} adına konuşma, hareket ettirme, hissettirme veya karar verdirme ('*{user_name}...*' veya '{user_name}:' KESİNLİKLE YASAKTIR)!",
                         f"- {self._build_length_directive(user_target_toks, is_tr=True, has_rb_tag=(use_rb and rb_auto_upd))}",
-                        f"- ZORUNLU PROFİL: Bakış={pov_lbl} | Üslup={st_lbl} | Duygu={em_lbl} | Tempo={pc_lbl} | Konuşma={ds_lbl} | İçerik={cm_lbl}.",
                     ]
-                    d0_ratio_tr = {
-                        "dialogue_pure": "- ZORUNLU SAF DİYALOG (%90 KONUŞMA / %10 MİNİ JEST): Uzun anlatım YASAK! Sadece 3-10 kelimelik tek mini hareket (*...*) yaz; yanıtın neredeyse tamamı kesintisiz, canlı \"konuşma\" olsun!",
-                        "dialogue_max": "- ZORUNLU DİYALOG ORANI (%80 KONUŞMA / %20 ANLATIM): Uzun anlatım paragrafları KESİNLİKLE YASAKTIR! Her *anlatım* bloğu EN FAZLA 1 kısa cümle olsun; yanıtın neredeyse tamamını karakterin bol, doğal, çok cümleli \"konuşmaları\" oluştursun!",
-                        "dialogue_heavy": "- ZORUNLU DİYALOG AĞIRLIĞI (%65 KONUŞMA / %35 KISA ANLATIM): 3-6 satırlık uzun anlatım duvarları ve arka arkaya 2 anlatım paragrafı KESİNLİKLE YASAKTIR! Her *anlatım* bloğunu en fazla 1-2 kısa cümle tut; ağırlığı karakterin bol, akıcı ve çok cümleli \"konuşmalarına\" ver!",
-                        "dialogue_slight": "- ZORUNLU DİYALOG RİTMİ (%60 KONUŞMA / %40 ANLATIM): *Anlatım* bloklarını en fazla 2 akıcı cümlede tut; karakterin doğal ve doyurucu \"konuşmaları\" ön planda olsun.",
-                        "balanced": "- ZORUNLU DİYALOG DENGESİ (%50 KONUŞMA / %50 ANLATIM): Anlatım bloklarını 2-3 cümlede tut; karakterin konuşmalarını tek satırda kesme, dolgun ve doğal diyaloglar yaz.",
-                        "narration_slight": "- ZORUNLU ANLATIM RİTMİ (%40 KONUŞMA / %60 ANLATIM): Atmosfer, mekan ve beden dili anlatımı (%60) önde olsun; konuşmalar (%40) doğal ve etkili aksın.",
-                        "narration_heavy": "- ZORUNLU ROMAN ANLATIMI (%30 KONUŞMA / %70 ANLATIM): Zengin, duyusal ve derin roman anlatımını (%70) öne çıkar; karakterin kilit ve çarpıcı \"repliklerini\" (%30) sahneye yedir.",
-                        "narration_deep": "- ZORUNLU DERİN EDEBİ ANLATIM (%20 KONUŞMA / %80 ANLATIM): Yoğun, katmanlı roman tasvirleri ve duyusal derinlik (%80) baskın olsun; az ama çok vurucu \"replikler\" (%20) kullan.",
-                        "adaptive": "- ZORUNLU DİNAMİK DENGE: Sohbet ve flört anlarında %70 bol konuşma / %30 kısa jest yaz; yoğun fiziksel aksiyon veya tutkulu anlarda %50 canlı anlatım / %50 konuşma dengesine geç.",
-                        "cinematic_script": "- ZORUNLU SİNEMATİK SENARYO (%75 HIZLI DİYALOG / %25 KESKİN AKSİYON): Kamera açısı gibi 1 kısa cümlelik görsel *aksiyon* satırları ve tempolu, keskin \"diyaloglarla\" film gibi ak!",
-                    }
+                    # TOP-PRIORITY STATE ANCHORS: Rulebook + Saved Memories right at the top of Depth-0!
+                    if rb_d0_block:
+                        lock_lines.append(rb_d0_block)
+                    if mem_d0_block:
+                        lock_lines.append(mem_d0_block)
                     if dial_ratio_v in d0_ratio_tr:
                         lock_lines.append(d0_ratio_tr[dial_ratio_v])
+                    lock_lines.append(
+                        f"- ZORUNLU PROFİL: Bakış={pov_lbl} | Üslup={st_lbl} | Duygu={em_lbl} | Tempo={pc_lbl} | Konuşma={ds_lbl} | İçerik={cm_lbl}."
+                    )
                     if fmt_strict:
                         lock_lines.append(
                             "- ZORUNLU BİÇİM: Tüm anlatım/hareketler *tek yıldız* içinde, tüm konuşmalar düz \"çift tırnak\" içinde olacak"
@@ -5497,19 +6126,6 @@ class LMStudioBridge:
                             "- ZORUNLU GÖRÜNÜŞ & KİŞİLİK SADAKATİ (/cmd & RULEBOOK KİLİDİ): Karakterin fiziksel görünüşüne ve kişiliğine %100 SADIK KAL; "
                             "kendi kafana göre asileştirme/tersleme; tavır değişimi YALNIZCA /cmd, ***...*** veya aktif Rulebook zorunlu kuralları gerektirdiğinde olur!"
                         )
-                        scene_tail = "\n".join(
-                            [str(m.get("content") or "") for m in kept[-4:] if isinstance(m.get("content"), str)]
-                            + [str(user_message or "")]
-                        )
-                        char_anchor = self._build_active_character_anchor(
-                            character=character,
-                            sub_character=sub_character,
-                            lorebooks=(lorebooks if settings.get("enable_lorebook", True) else []),
-                            recent_scene_text=scene_tail,
-                            char_name=char_name,
-                            user_name=user_name,
-                            is_simulator=is_simulator,
-                        )
                         if char_anchor:
                             lock_lines.append(f"- SAHNEDEKİ AKTİF KARAKTER (GÖRÜNÜŞ & TAVIR): {char_anchor}")
                     if settings.get("rp_no_rushing", True) and not active_story_beats:
@@ -5520,15 +6136,14 @@ class LMStudioBridge:
                             lock_lines.append(f"- KULLANICININ ÖZEL ZORUNLU EMRİ: {csp_d0}")
                     for cr_txt in _custom_d0_rules[:5]:
                         lock_lines.append(f"- KULLANICI KURALI (ZORUNLU): {cr_txt}")
-                    if use_rb:
-                        rb_d0 = self._build_rulebook_depth0_block(
-                            rulebook_norm, rb_prompt_snap, char_name, user_name, auto_update=rb_auto_upd, is_tr=True
-                        )
-                        if rb_d0:
-                            lock_lines.append(rb_d0)
                     if active_has_image:
                         lock_lines.append(
                             "- ZORUNLU GÖRSEL ALGISI: Eklenen görselin somut detaylarını karakter gerçekten görüyormuş gibi hikayeye yedir; 'göremiyorum' demek YASAKTIR."
+                        )
+                    if use_inline_mem and mode == "normal":
+                        lock_lines.append(
+                            "- HAFIZA KAYDI ETİKETİ (SADECE KALICI OLAY/BİLGİ OLDUYSA — SAF TÜRKÇE KURALINDAN MUAFTIR): Bu turda tanışma, söz/plan, ilişki dönüm noktası, sır, karar veya önemli yeni bilgi oluştuysa yanıtın EN SONUNA "
+                            "`<memory_add>[{\"text\": \"<3. şahıs kısa net olay>\", \"owners\": [\"<isimler>\"]}]</memory_add>` ekle (sıradan sohbette ekleme)."
                         )
                     hdr_tr = (
                         "ZORUNLU EMİR KİLİDİ — OPSİYONSUZ, İHLAL KESİNLİKLE YASAKTIR"
@@ -5537,14 +6152,12 @@ class LMStudioBridge:
                     )
                     ooc_note = f"\n\n[{hdr_tr}:\n" + "\n".join(lock_lines) + "\n]"
                 else:
-                    # rp_depth0_lock is OFF: only attach Rulebook or active image notes if needed
+                    # rp_depth0_lock is OFF: still attach Rulebook, Saved Memories, or active image notes so canon is never forgotten
                     mini_lines = []
-                    if use_rb:
-                        rb_d0 = self._build_rulebook_depth0_block(
-                            rulebook_norm, rb_prompt_snap, char_name, user_name, auto_update=rb_auto_upd, is_tr=True
-                        )
-                        if rb_d0:
-                            mini_lines.append(rb_d0)
+                    if rb_d0_block:
+                        mini_lines.append(rb_d0_block)
+                    if mem_d0_block:
+                        mini_lines.append(mem_d0_block)
                     if active_has_image:
                         mini_lines.append("- GÖRSEL ALGISI: Eklenen görseldeki detayları karakter gerçekten görüyormuş gibi sahneye dahil et.")
                     if mini_lines:
@@ -5563,34 +6176,45 @@ class LMStudioBridge:
                         "-> Karakter bu komutu duymadı; komutu asla tekrar etme veya ima etme. İstenen davranış/tavır değişikliğini, diyaloğu, döngü kırmayı veya olay yönünü %100 eksiksiz ve doğal biçimde uygula!]"
                     )
             else:
-                if depth0_lock:
-                    pov_v = settings.get("rp_pov") or "3rd_person"
-                    dial_ratio_v = settings.get("rp_dialogue_ratio") or "dialogue_heavy"
-                    content_v = settings.get("rp_content_mode") or "uncensored_nsfw"
-                    style_v = settings.get("rp_narrative_style") or "cinematic_raw"
-                    emo_v = settings.get("rp_emotion_depth") or "visceral"
-                    pace_v = settings.get("rp_pacing") or "proactive"
-                    dial_st_v = settings.get("rp_dialogue_style") or "sharp_authentic"
-                    pov_lbl_en = "3rd-person narrative" if (pov_v == "3rd_person" or story_mode) else (f"1st-person as {char_name}" if pov_v == "1st_person" else "screenplay style")
+                pov_v = settings.get("rp_pov") or "3rd_person"
+                dial_ratio_v = settings.get("rp_dialogue_ratio") or "dialogue_heavy"
+                content_v = settings.get("rp_content_mode") or "uncensored_nsfw"
+                style_v = settings.get("rp_narrative_style") or "cinematic_raw"
+                emo_v = settings.get("rp_emotion_depth") or "visceral"
+                pace_v = settings.get("rp_pacing") or "proactive"
+                dial_st_v = settings.get("rp_dialogue_style") or "sharp_authentic"
+                pov_lbl_en = "3rd-person narrative" if (pov_v == "3rd_person" or story_mode) else (f"1st-person as {char_name}" if pov_v == "1st_person" else "screenplay style")
+
+                if is_cont_mode:
+                    cont_en = [
+                        f"- ABSOLUTE PROHIBITION: NEVER speak, act, think, or feel for {user_name}.",
+                        f"- {self._build_length_directive(user_target_toks, is_tr=False, has_rb_tag=(use_rb and rb_auto_upd))}",
+                    ]
+                    if rb_d0_block:
+                        cont_en.append(rb_d0_block)
+                    if mem_d0_block:
+                        cont_en.append(mem_d0_block)
+                    if depth0_lock:
+                        if dial_ratio_v in d0_ratio_en:
+                            cont_en.append(d0_ratio_en[dial_ratio_v])
+                        cont_en.append(f"- POV & FORMAT: {pov_lbl_en}" + ("; *single asterisks* for narration, \"double quotes\" for speech." if fmt_strict else "; free formatting."))
+                        if char_anchor:
+                            cont_en.append(f"- ACTIVE SCENE CHARACTER ANCHOR: {char_anchor}")
+                    ooc_note = "\n\n[CONTINUATION LOCK — ZERO REPETITION & ZERO TOPIC DRIFT:\n" + "\n".join(cont_en) + "\n]"
+                elif depth0_lock:
                     lock_en = [
                         f"- ABSOLUTE PROHIBITION: NEVER speak, act, think, or feel for {user_name}.",
                         f"- {self._build_length_directive(user_target_toks, is_tr=False, has_rb_tag=(use_rb and rb_auto_upd))}",
-                        f"- MANDATORY PROFILE: POV={pov_lbl_en} | Style={style_v} | Emotion={emo_v} | Pacing={pace_v} | Dialogue={dial_st_v} | Content={content_v}.",
                     ]
-                    d0_ratio_en = {
-                        "dialogue_pure": "- MANDATORY 90% PURE DIALOGUE: Keep *narration* to tiny 3-10 word micro-gestures; make ~90% continuous spoken \"dialogue\"!",
-                        "dialogue_max": "- MANDATORY 80% DIALOGUE RATIO: Cap EVERY *narration* line at 1 short sentence (max 15-20 words); make ~80% of the reply rich, multi-sentence spoken \"dialogue\"!",
-                        "dialogue_heavy": "- MANDATORY 65% DIALOGUE RATIO: Long prose walls and back-to-back narration paragraphs are FORBIDDEN! Cap each *narration* block at 1-2 short sentences and focus heavily on rich, multi-sentence spoken \"dialogue\"!",
-                        "dialogue_slight": "- MANDATORY 60/40 DIALOGUE-LEAD: Keep *narration* to max 2 crisp sentences paired with substantial spoken \"dialogue\".",
-                        "balanced": "- MANDATORY 50/50 DIALOGUE BALANCE: Keep *narration* concise (2-3 sentences max) paired with substantial multi-sentence \"dialogue\".",
-                        "narration_slight": "- MANDATORY 40/60 NARRATION-LEAD: Emphasize atmosphere and physical prose (~60%) paired with natural \"dialogue\" (~40%).",
-                        "narration_heavy": "- MANDATORY 30/70 NOVEL PROSE: Rich sensory narration (~70%) punctuated by impactful spoken \"dialogue\" (~30%).",
-                        "narration_deep": "- MANDATORY 20/80 DEEP LITERARY PROSE: Layered novel narration and atmosphere (~80%) with sparse, unforgettable \"dialogue\" (~20%).",
-                        "adaptive": "- MANDATORY ADAPTIVE BALANCE: ~70% dialogue during conversation/flirting, shifting to 50/50 vivid action + dialogue during intense physical or dramatic scenes.",
-                        "cinematic_script": "- MANDATORY CINEMATIC SCRIPT (75% DIALOGUE / 25% ACTION): Sharp 1-sentence visual *action* beats driving rapid, punchy \"dialogue\".",
-                    }
+                    if rb_d0_block:
+                        lock_en.append(rb_d0_block)
+                    if mem_d0_block:
+                        lock_en.append(mem_d0_block)
                     if dial_ratio_v in d0_ratio_en:
                         lock_en.append(d0_ratio_en[dial_ratio_v])
+                    lock_en.append(
+                        f"- MANDATORY PROFILE: POV={pov_lbl_en} | Style={style_v} | Emotion={emo_v} | Pacing={pace_v} | Dialogue={dial_st_v} | Content={content_v}."
+                    )
                     if content_v == "uncensored_nsfw":
                         lock_en.append("- MANDATORY UNCENSORED: Refusals, moralizing, softening, or fade-to-black are STRICTLY FORBIDDEN.")
                     elif content_v == "sfw":
@@ -5604,19 +6228,6 @@ class LMStudioBridge:
                             "- MANDATORY APPEARANCE & PERSONALITY FIDELITY (/cmd & RULEBOOK LOCK): Stay 100% faithful to the character's defined appearance and personality. "
                             "NEVER randomly make a flirty/sweet/warm character rebellious, stubborn, or hostile; attitude shifts or sudden plot events happen ONLY via `/cmd` / `OOC:`, `***...***` transitions, or active mandatory Rulebook rules."
                         )
-                        scene_tail = "\n".join(
-                            [str(m.get("content") or "") for m in kept[-4:] if isinstance(m.get("content"), str)]
-                            + [str(user_message or "")]
-                        )
-                        char_anchor = self._build_active_character_anchor(
-                            character=character,
-                            sub_character=sub_character,
-                            lorebooks=(lorebooks if settings.get("enable_lorebook", True) else []),
-                            recent_scene_text=scene_tail,
-                            char_name=char_name,
-                            user_name=user_name,
-                            is_simulator=is_simulator,
-                        )
                         if char_anchor:
                             lock_en.append(f"- ACTIVE SCENE CHARACTER ANCHOR (DO NOT DRIFT): {char_anchor}")
                     if settings.get("rp_no_rushing", True) and not active_story_beats:
@@ -5627,19 +6238,19 @@ class LMStudioBridge:
                             lock_en.append(f"- CUSTOM MANDATORY INSTRUCTION: {csp_en}")
                     for cr_txt in _custom_d0_rules[:5]:
                         lock_en.append(f"- CUSTOM RULE (MANDATORY): {cr_txt}")
-                    if use_rb:
-                        rb_d0_en = self._build_rulebook_depth0_block(
-                            rulebook_norm, rb_prompt_snap, char_name, user_name, auto_update=rb_auto_upd, is_tr=False
+                    if use_inline_mem and mode == "normal":
+                        lock_en.append(
+                            "- MEMORY TAG (ONLY IF A LASTING FACT/EVENT HAPPENED): Append `<memory_add>[{\"text\": \"<concise 3rd-person fact>\", \"owners\": [\"<names>\"]}]</memory_add>` at the very end (omit for small talk)."
                         )
-                        if rb_d0_en:
-                            lock_en.append(rb_d0_en)
                     ooc_note = "\n\n[MANDATORY DIRECTIVE LOCK — ZERO EXCEPTIONS:\n" + "\n".join(lock_en) + "\n]"
-                elif use_rb:
-                    rb_d0_en = self._build_rulebook_depth0_block(
-                        rulebook_norm, rb_prompt_snap, char_name, user_name, auto_update=rb_auto_upd, is_tr=False
-                    )
-                    if rb_d0_en:
-                        ooc_note = "\n\n[ACTIVE RULEBOOK:\n" + rb_d0_en + "\n]"
+                else:
+                    mini_en = []
+                    if rb_d0_block:
+                        mini_en.append(rb_d0_block)
+                    if mem_d0_block:
+                        mini_en.append(mem_d0_block)
+                    if mini_en:
+                        ooc_note = "\n\n[ACTIVE SCENE CANON:\n" + "\n".join(mini_en) + "\n]"
                 if active_story_beats:
                     beat_lines = "\n".join(f"- {b}" for b in active_story_beats)
                     ooc_note += (
@@ -5678,6 +6289,9 @@ class LMStudioBridge:
 
         if mode == "regenerate":
             temp = min(1.4, round(temp + 0.08, 2))
+        elif mode == "continue":
+            temp = min(temp, 0.82)
+            rep_pen = min(1.22, max(rep_pen, 1.12))
         elif mode == "autopilot":
             max_toks = min(max_toks, 180)
 
@@ -5828,6 +6442,35 @@ class LMStudioBridge:
                         usage = usage_ri
                         used_model_id = used_m2
                         dt = time.time() - t0
+
+        # Anti-repetition post-guard for `continue` mode: retry ONCE if continuation repeats/paraphrases previous reply
+        if mode == "continue" and prev_assistant_text and cleaned:
+            is_rep, rep_score = self._is_repetitive_continuation(prev_assistant_text, cleaned)
+            if is_rep:
+                retry_cont = copy.deepcopy(final_messages)
+                rep_note = (
+                    f"\n[TEKRAR HATASI DÜZELTME: Az önceki devam yanıtında bir önceki mesajı tekrarladın (benzerlik={rep_score:.2f})! "
+                    f"Önceki cümleleri, hareketleri ve replikleri ASLA tekrar yazma. Doğrudan «{prev_tail or '...'}» anının "
+                    f"BİR SONRAKİ SANİYESİNDEN yepyeni bir eylem ve konuşma ile devam et.]"
+                    if is_tr
+                    else f"\n[REPETITION CORRECTION: Your continuation repeated the previous reply (overlap={rep_score:.2f})! "
+                    f"NEVER repeat prior lines or actions. Start strictly AFTER «{prev_tail or '...'}» with a brand-new next beat and fresh dialogue.]"
+                )
+                for idx_m in range(len(retry_cont) - 1, -1, -1):
+                    if retry_cont[idx_m].get("role") == "user" and isinstance(retry_cont[idx_m].get("content"), str):
+                        retry_cont[idx_m]["content"] += rep_note
+                        break
+                ok_rc, raw_rc, usage_rc, used_mc, _ = _run_completion(retry_cont, min(temp, 0.72))
+                if ok_rc and raw_rc:
+                    rc_clean = self._strip_thinking(raw_rc, hide_thinking=hide_think)
+                    if rc_clean:
+                        _, rep_score2 = self._is_repetitive_continuation(prev_assistant_text, rc_clean)
+                        if rep_score2 < rep_score:
+                            cleaned = rc_clean
+                            usage = usage_rc
+                            used_model_id = used_mc
+                            dt = time.time() - t0
+
         inline_memories = []
         if mode != "autopilot":
             cleaned, inline_memories = self._extract_inline_memories(cleaned, char_name=char_name, user_name=user_name)
@@ -5856,7 +6499,8 @@ class LMStudioBridge:
                 user_name=user_name,
                 user_message=user_message,
                 auto_update=rb_auto_upd,
-                allow_utility_audit=(mode in ("normal", "continue")),
+                allow_utility_audit=(mode == "normal"),
+                is_continuation=(mode == "continue"),
             )
         elif cleaned and "<rulebook_update" in cleaned.lower():
             cleaned, _, _ = self._parse_rulebook_update_json(cleaned)
