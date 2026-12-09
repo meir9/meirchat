@@ -17865,7 +17865,8 @@
                 "text": "Yalnız / Partner Yok"
               },
               "alcohol": {
-                "value": 20
+                "value": 60,
+                "_user_modified": true
               },
               "cigarettes": {
                 "value": 0
@@ -28446,7 +28447,8 @@
             "text": "Yalnız / Partner Yok"
           },
           "alcohol": {
-            "value": 20
+            "value": 60,
+            "_user_modified": true
           },
           "cigarettes": {
             "value": 0
