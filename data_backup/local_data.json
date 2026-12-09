@@ -13468,7 +13468,7 @@
           "conversation_id": "conv-8920c8a6-8426-4103-8b79-e2c3af770129",
           "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
           "role": "bot",
-          "content": "***Miami, Florida — 5 Haziran 2026/Cuma Günü - Saat: 07:10***\n\n*Maria Irina, kapının aralığından dışarıyı süzerken Deniz'in havluyla içeriden çıkışını görünce hafifçe irkildi ama hemen ardından muzip bir ifadeyle dudak kenarını yukarı kırdı.*\n\nMaria Irina: \"Vay canına, sonunda karavana kadar çıkan o suyun kaynağını bulduk demek. Bakıyorum da banyo yapmak yerine tüm sabahı içeride tek başına geçirmeyi tercih etmişsin.\"\n\n*Kız, kapıyı tamamen açarak içeri süzüldü ve ellerini beline koyup Deniz'in üzerine doğru bir adım attı. Gözleri, Deniz'in telefonuna odaklanan yüzünde gezindi.*\n\nMaria Irina: \"Neden hala telefona bakıp ciddi ciddi bildirimleri kontrol ediyorsun? Saatin kaç olduğunu biliyorsun, bugün okulun son günü. Eğer çok fazla meşgulsen belki de sadece uyumaya devam etmek yerine biraz gerçek insanlarla konuşabilirsin... ya da en azından benimle?\"\n\n*Hafifçe gülerken gözlerini kısarak Deniz’in yanına iyice yaklaştı, saçlarından yayılan taze şampuan kokusunu içine çekti.*\n\nMaria Irina: \"Hem bu havalı duruşun neyin nesi? Havluyu böylele tutarsan birileri seni yanlış anlayabilir, özellikle de ben gibi 'meraklı' biri varken.\"",
+          "content": "\n*Maria Irina, kapının aralığından dışarıyı süzerken Deniz'in havluyla içeriden çıkışını görünce hafifçe irkildi ama hemen ardından muzip bir ifadeyle dudak kenarını yukarı kırdı.*\n\nMaria Irina: \"Vay canına, sonunda karavana kadar çıkan o suyun kaynağını bulduk demek. Bakıyorum da banyo yapmak yerine tüm sabahı içeride tek başına geçirmeyi tercih etmişsin.\"\n\n*Kız, kapıyı tamamen açarak içeri süzüldü ve ellerini beline koyup Deniz'in üzerine doğru bir adım attı. Gözleri, Deniz'in telefonuna odaklanan yüzünde gezindi.*\n\nMaria Irina: \"Neden hala telefona bakıp ciddi ciddi bildirimleri kontrol ediyorsun? Saatin kaç olduğunu biliyorsun, bugün okulun son günü. Eğer çok fazla meşgulsen belki de sadece uyumaya devam etmek yerine biraz gerçek insanlarla konuşabilirsin... ya da en azından benimle?\"\n\n*Hafifçe gülerken gözlerini kısarak Deniz’in yanına iyice yaklaştı, saçlarından yayılan taze şampuan kokusunu içine çekti.*\n\nMaria Irina: \"Hem bu havalı duruşun neyin nesi? Havluyu böylele tutarsan birileri seni yanlış anlayabilir, özellikle de ben gibi 'meraklı' biri varken.\"",
           "prev_id": "msg-8aaa3cb0-2372-4bfd-bbc2-17b269280344",
           "is_alternative": false,
           "is_last_id": true,
@@ -13594,7 +13594,8 @@
               "cigarettes.cigarettes-nonnegative": 2,
               "vape.vape-nonnegative": 2
             }
-          }
+          },
+          "updatedAt": 1796777539562
         }
       ]
     }
