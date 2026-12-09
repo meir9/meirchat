@@ -13335,7 +13335,7 @@
           "conversation_id": "conv-8920c8a6-8426-4103-8b79-e2c3af770129",
           "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
           "role": "bot",
-          "content": "***Miami, Florida — 5 Haziran 2026/Cuma Günü - Saat: 07:08***\n\n*Maria Irina kapı eşiğinde durur, bakışları Deniz'in üzerinde ağır ağır gezinir. Havlunun altında belirginleşen kaslar ve ıslak saçlar karşısında yüzünde muzip bir ifade belirir.*\n\nMaria Irina: \"Vay canına... Duşta gerçekten çok uzun süre kaldığını düşünmüştüm ama içeride sadece kendi dünyanda mı kayboldun yoksa başka şeyler mi yapıyordun? Bu kadar özendiğin vücudunu her sabah bu şekilde sergilemen gerçekten sabır testi gibi.\"\n\n*Kız hafifçe gülerek içeri adım atar, elini kalçasında tırnaklarını hafifçe hareket ettirirken Deniz'e doğru yaklaşır. Bakışları çocuğun telefonuna düşer, sonra tekrar gözlerinin içine odaklanır.*\n\nMaria Irina: \"Telefonu zaten kontrol ediyorsun, o yüzden şu an benimle ilgilenebilirsin. Okulun son günü olduğunu biliyorum, bu yüzden biraz daha geç kalkmana izin verebilirim... Eğer beni sıkmazsan tabii.\"\n\n*Gözlüklerini parmağıyla hafifçe yukarı iter ve aradaki mesafeyi iyice azaltarak Deniz'in tam karşısında durur, ses tonundaki alaycı tını hala yerindedir.*",
+          "content": "\n\n*Maria Irina kapı eşiğinde durur, bakışları Deniz'in üzerinde ağır ağır gezinir. Havlunun altında belirginleşen kaslar ve ıslak saçlar karşısında yüzünde muzip bir ifade belirir.*\n\nMaria Irina: \"Vay canına... Duşta gerçekten çok uzun süre kaldığını düşünmüştüm ama içeride sadece kendi dünyanda mı kayboldun yoksa başka şeyler mi yapıyordun? Bu kadar özendiğin vücudunu her sabah bu şekilde sergilemen gerçekten sabır testi gibi.\"\n\n*Kız hafifçe gülerek içeri adım atar, elini kalçasında tırnaklarını hafifçe hareket ettirirken Deniz'e doğru yaklaşır. Bakışları çocuğun telefonuna düşer, sonra tekrar gözlerinin içine odaklanır.*\n\nMaria Irina: \"Telefonu zaten kontrol ediyorsun, o yüzden şu an benimle ilgilenebilirsin. Okulun son günü olduğunu biliyorum, bu yüzden biraz daha geç kalkmana izin verebilirim... Eğer beni sıkmazsan tabii.\"\n\n*Gözlüklerini parmağıyla hafifçe yukarı iter ve aradaki mesafeyi iyice azaltarak Deniz'in tam karşısında durur, ses tonundaki alaycı tını hala yerindedir.*",
           "prev_id": "msg-8aaa3cb0-2372-4bfd-bbc2-17b269280344",
           "is_alternative": false,
           "is_last_id": true,
@@ -13460,7 +13460,8 @@
               "cigarettes.cigarettes-nonnegative": 2,
               "vape.vape-nonnegative": 2
             }
-          }
+          },
+          "updatedAt": 1796777426736
         }
       ]
     }
