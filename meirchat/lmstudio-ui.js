@@ -252,7 +252,7 @@
         if (settings.temperature != null) localStorage.setItem("inference_temperature", String(settings.temperature));
         if (settings.top_p != null) localStorage.setItem("inference_top-p", String(settings.top_p));
         if (settings.top_k != null) localStorage.setItem("inference_top-k", String(settings.top_k));
-        if (settings.max_tokens != null) localStorage.setItem("inference_max_new_tokens", String(Math.min(300, Number(settings.max_tokens) || 300)));
+        if (settings.max_tokens != null) localStorage.setItem("inference_max_new_tokens", String(Math.max(64, Math.min(4096, Number(settings.max_tokens) || 700))));
       }
     } catch (e) {}
   }
@@ -1200,7 +1200,7 @@
       "  <div class=\"mc-lms-grid2\">" +
       "    <div class=\"mc-lms-field\">" +
       "      <label><span>Max Yan\u0131t (Token)</span><span id=\"v-maxtok\">" + esc(s.max_tokens || 700) + "</span></label>" +
-      "      <input type=\"range\" class=\"mc-lms-range\" id=\"f-maxtok\" min=\"128\" max=\"4096\" step=\"32\" value=\"" + esc(s.max_tokens || 700) + "\">" +
+      "      <input type=\"range\" class=\"mc-lms-range\" id=\"f-maxtok\" min=\"100\" max=\"4090\" step=\"10\" value=\"" + esc(s.max_tokens || 700) + "\">" +
       "    </div>" +
       "    <div class=\"mc-lms-field\">" +
       "      <label>Ba\u011flam / Haf\u0131za (Context)</label>" +
@@ -1327,7 +1327,7 @@
       "  <div class=\"mc-sec-divider\" style=\"margin-top:10px;\"><span>\u00d6rnekleme &amp; Haf\u0131za Penceresi</span></div>" +
       "  <div class=\"mc-lms-grid2\">" +
       "    <div class=\"mc-lms-field\">" +
-      "      <label><span>Top-K (AI Horde)</span><span id=\"v-topk\">" + esc(s.top_k != null ? s.top_k : 40) + "</span></label>" +
+      "      <label><span>Top-K (Colab / OR / Horde)</span><span id=\"v-topk\">" + esc(s.top_k != null ? s.top_k : 40) + "</span></label>" +
       "      <input type=\"range\" class=\"mc-lms-range\" id=\"f-topk\" min=\"0\" max=\"150\" step=\"5\" value=\"" + esc(s.top_k != null ? s.top_k : 40) + "\">" +
       "    </div>" +
       "    <div class=\"mc-lms-field\">" +
@@ -1454,7 +1454,7 @@
 
     document.getElementById("mc-rp-reset-btn").addEventListener("click", async function () {
       try {
-        var saved = await lmsApi("/rp/reset", "POST", {});
+        var saved = await lmsApi("/rp-reset", "POST", {});
         syncLocalInferenceStorage(saved);
         showToast("Varsay\u0131lan mutlak zorunlu RP ayarlar\u0131na d\u00f6n\u00fcld\u00fc.", "ok");
         await refreshStatus(false);

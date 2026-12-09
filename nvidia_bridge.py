@@ -470,7 +470,7 @@ class NvidiaBridge:
                         return True, txt
         return False, ""
 
-    def _single_completion(self, model_id: str, clean_msgs: list, gen_max: int, temperature: float, top_p: float, stops: list, hide_thinking: bool, timeout: float):
+    def _single_completion(self, model_id: str, clean_msgs: list, gen_max: int, temperature: float, top_p: float, stops: list, hide_thinking: bool, timeout: float, repeat_penalty=None):
         payload = {
             "model": model_id,
             "messages": clean_msgs,
@@ -481,6 +481,13 @@ class NvidiaBridge:
         }
         if stops:
             payload["stop"] = stops[:4]
+        if repeat_penalty is not None:
+            try:
+                rp = float(repeat_penalty)
+                if 1.0 < rp <= 2.0:
+                    payload["frequency_penalty"] = round(min(0.8, (rp - 1.0) * 1.2), 2)
+            except Exception:
+                pass
         if hide_thinking:
             payload["chat_template_kwargs"] = {"enable_thinking": False}
 
@@ -490,6 +497,9 @@ class NvidiaBridge:
             err_l = self._extract_error(data, code).lower()
             p2 = dict(payload)
             changed = False
+            if "frequency_penalty" in p2 and any(k in err_l for k in ("frequency_penalty", "extra", "unknown", "unrecognized", "unexpected")):
+                p2.pop("frequency_penalty", None)
+                changed = True
             if "chat_template_kwargs" in p2 and any(k in err_l for k in ("chat_template", "enable_thinking", "extra", "unknown", "unrecognized", "unexpected")):
                 p2.pop("chat_template_kwargs", None)
                 changed = True
@@ -508,6 +518,7 @@ class NvidiaBridge:
         max_tokens: int = None,
         temperature: float = 0.78,
         top_p: float = 0.9,
+        repeat_penalty: float = None,
         stop_sequences: list = None,
         hide_thinking: bool = True,
     ) -> dict:
@@ -541,13 +552,13 @@ class NvidiaBridge:
             cand_msgs = self._clean_messages(messages, allow_vision=True) if cand_vision else clean_msgs_text
             req_max = min(8192, max(gen_max + 512, 1024)) if _is_forced_reasoning_model(cand_id) else gen_max
             ok, data, code = self._single_completion(
-                cand_id, cand_msgs, req_max, temperature, top_p, stops, hide_thinking, timeout
+                cand_id, cand_msgs, req_max, temperature, top_p, stops, hide_thinking, timeout, repeat_penalty=repeat_penalty
             )
             if not ok and cand_vision and code in (400, 404, 422):
                 err_l = self._extract_error(data, code).lower()
                 if any(k in err_l for k in ("image", "vision", "multimodal", "string", "content")):
                     ok, data, code = self._single_completion(
-                        cand_id, clean_msgs_text, req_max, temperature, top_p, stops, hide_thinking, timeout
+                        cand_id, clean_msgs_text, req_max, temperature, top_p, stops, hide_thinking, timeout, repeat_penalty=repeat_penalty
                     )
             # If a reasoning model spent its entire token budget in reasoning_content, retry once with larger headroom
             if ok and isinstance(data, dict):

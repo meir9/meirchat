@@ -2907,7 +2907,7 @@ RUNTIME_SHIM = rb"""<meta name="apple-mobile-web-app-capable" content="yes">
 })();
 </script>
 <link rel="stylesheet" href="/meirchat/lmstudio-ui.css?v=34">
-<script defer src="/meirchat/lmstudio-ui.js?v=35"></script>"""
+<script defer src="/meirchat/lmstudio-ui.js?v=36"></script>"""
 
 
 def run_typesense_search(search_req):
@@ -3703,7 +3703,7 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                     return True
                 self._send_json(LMS_BRIDGE.get_settings())
                 return True
-            if lms_path == "/rp-reset" and method == "POST":
+            if lms_path in ("/rp-reset", "/rp/reset") and method == "POST":
                 self._send_json(LMS_BRIDGE.reset_rp_defaults())
                 return True
             self._send_json({"error": "Unknown AI engine endpoint"}, 404)

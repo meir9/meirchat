@@ -378,6 +378,7 @@ class GroqBridge:
         max_tokens: int = None,
         temperature: float = 0.78,
         top_p: float = 0.9,
+        repeat_penalty: float = None,
         stop_sequences: list = None,
         hide_thinking: bool = True,
     ) -> dict:
@@ -409,6 +410,13 @@ class GroqBridge:
         stops = [s for s in (stop_sequences or []) if isinstance(s, str) and s][:4]
         if stops:
             payload["stop"] = stops
+        if repeat_penalty is not None:
+            try:
+                rp = float(repeat_penalty)
+                if 1.0 < rp <= 2.0:
+                    payload["frequency_penalty"] = round(min(0.8, (rp - 1.0) * 1.2), 2)
+            except Exception:
+                pass
 
         ml = model_id.lower()
         if hide_thinking:
@@ -436,6 +444,11 @@ class GroqBridge:
                     p2["reasoning_effort"] = "low"
                 else:
                     p2.pop("reasoning_effort", None)
+                ok, data, code = self._http_json("/chat/completions", method="POST", payload=p2, timeout=timeout)
+                retried = True
+            if not ok and not retried and "frequency_penalty" in payload and any(k in err_s for k in ("frequency_penalty", "penalty", "unsupported", "unknown", "unrecognized")):
+                p2 = dict(payload)
+                p2.pop("frequency_penalty", None)
                 ok, data, code = self._http_json("/chat/completions", method="POST", payload=p2, timeout=timeout)
                 retried = True
             if not ok and not retried and "stop" in err_s and "stop" in payload:

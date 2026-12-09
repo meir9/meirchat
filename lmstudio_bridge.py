@@ -4011,6 +4011,35 @@ class LMStudioBridge:
                 mid = mid[len(prefix):]
         return (sc == mid) or (sc in mid)
 
+    @staticmethod
+    def _build_length_directive(target_tokens: int, is_tr: bool = True, has_rb_tag: bool = False) -> str:
+        tok = max(64, int(target_tokens or 650))
+        if is_tr:
+            # Turkish agglutinative words average ~1.85-2.0 BPE tokens/word (including punctuation/markdown).
+            # Targeting 0.36-0.50 words/token lands comfortably inside `tok` without ever getting cut off mid-sentence!
+            min_w = max(30, int(round(tok * 0.36)))
+            max_w = max(min_w + 25, int(round(tok * 0.50)))
+            if tok <= 256:
+                para_s = "1-2 kısa paragraf"
+            elif tok <= 550:
+                para_s = "2-4 akıcı paragraf/blok"
+            elif tok <= 950:
+                para_s = "4-5 doyurucu paragraf"
+            else:
+                para_s = "geniş ve detaylı sahne akışı"
+            rb_s = " (sadece hikaye metni; <rulebook_update> etiketi sonuna ayrıca eklenir)" if has_rb_tag else ""
+            return (
+                f"HEDEF YANIT UZUNLUĞU (ZORUNLU): ~{min_w}-{max_w} kelime ({para_s}, maks. {tok} token{rb_s}). "
+                f"Yanıtını bu bütçeye sığacak kadar dolgun yaz ve {max_w} kelime sınırını aşmadan mutlaka tam, bitmiş bir cümleyle sonlandır; ne aşırı kısa kes ne de yarım bırak!"
+            )
+        min_w = max(40, int(round(tok * 0.52)))
+        max_w = max(min_w + 30, int(round(tok * 0.68)))
+        rb_s = " (story prose only; <rulebook_update> is appended right after)" if has_rb_tag else ""
+        return (
+            f"MANDATORY TARGET LENGTH: ~{min_w}-{max_w} words (max {tok} tokens{rb_s}). "
+            f"Write a full, well-paced reply that lands cleanly within {max_w} words and ends on a complete sentence — never too brief, never cut off."
+        )
+
     def _build_rp_system_block(
         self,
         settings: dict,
@@ -4021,6 +4050,8 @@ class LMStudioBridge:
         is_simulator: bool,
         is_tr: bool,
         story_mode: bool = False,
+        target_tokens: int = None,
+        has_rb_tag: bool = False,
     ) -> list:
         """Build the ironclad, non-negotiable, model-agnostic RP directive, creative style, mandatory laws & few-shot anchor."""
         parts = []
@@ -4278,6 +4309,9 @@ class LMStudioBridge:
                 f"{idx_n}. HAFIZA VE SÜREKLİLİK ZORUNLULUĞU: Son {win_n} mesajı, uzun vadeli anıları, Lorebook'u ve Rulebook sayaçlarını eksiksiz takip etmek ZORUNLUDUR; "
                 "verilen sözleri, mekanı, kıyafet/konum detaylarını ve karakter ilişkilerini unutmak veya çelişmek KESİNLİKLE YASAKTIR."
             )
+            idx_n += 1
+            if target_tokens:
+                laws.append(f"{idx_n}. {self._build_length_directive(target_tokens, is_tr=True, has_rb_tag=has_rb_tag)}")
 
             parts.append(mandate_hdr + "\n" + "\n".join(laws))
 
@@ -4291,7 +4325,7 @@ class LMStudioBridge:
                     "- Yıldız (*) içine konuşma yazmak, tırnak (\") içine anlatım karıştırmak veya düz yıldızsız anlatım bırakmak YASAKTIR. "
                     "Kısa 1-2 cümlelik *aksiyon* satırlarını bol, uzun ve çok cümleli \"konuşma\" bloklarıyla ör; arka arkaya iki anlatım paragrafı yazma!"
                     if is_dial_focus
-                    else "- Yıldız (*) içine konuşma yazmak, tırnak (\") içine anlatım karıştırmak veya düz yıldızsız anlatım paragrafı bırakmak KESİNLİKLE YASAKTIR. 2-4 yoğun, akıcı paragraf yaz."
+                    else "- Yıldız (*) içine konuşma yazmak, tırnak (\") içine anlatım karıştırmak veya düz yıldızsız anlatım paragrafı bırakmak KESİNLİKLE YASAKTIR. Belirtilen hedef yanıt uzunluğuna uygun yoğun, akıcı paragraflar yaz."
                 )
                 parts.append(
                     "### BİÇİM ZORUNLULUĞU (MEIRCHAT * VE \" KURALI — İHLAL YASAKTIR)\n"
@@ -4386,6 +4420,8 @@ class LMStudioBridge:
                 )
             if no_rushing:
                 en_extra.append("FORBIDDEN: Unauthorized time skips, scene summaries, or rushing tension.")
+            if target_tokens:
+                en_extra.append(self._build_length_directive(target_tokens, is_tr=False, has_rb_tag=has_rb_tag))
             parts.append(
                 f"{en_hdr}\n"
                 f"- Role: {stance_en} roleplay narrator ({char_name}); user plays {user_name}.\n"
@@ -4402,6 +4438,8 @@ class LMStudioBridge:
                 )
 
         # Apply user-configurable, LLM-scoped Rules & Conditions as mandatory commands
+        # Automatically suppress untouched built-in default rules ONLY if they directly contradict the user's selected dropdowns
+        default_texts_by_id = {d["id"]: d["text"].strip() for d in DEFAULT_RP_RULES}
         rules = settings.get("rp_rules") if isinstance(settings.get("rp_rules"), list) else DEFAULT_RP_RULES
         active_rules = []
         for r in rules:
@@ -4409,7 +4447,22 @@ class LMStudioBridge:
                 continue
             if not self._match_rule_scope(r.get("scope") or "all", active_prov, model_id):
                 continue
-            r_txt = self._replace_vars(str(r.get("text") or "").strip(), char_name, user_name)
+            rid = str(r.get("id") or "").strip()
+            raw_txt = str(r.get("text") or "").strip()
+            is_builtin_untouched = (rid in default_texts_by_id and raw_txt == default_texts_by_id[rid])
+            if is_builtin_untouched:
+                if rid == "rule-uncensored-nsfw" and content_mode != "uncensored_nsfw":
+                    continue
+                if rid == "rule-format-marks" and fmt_mode == "free":
+                    continue
+                if rid == "rule-pure-turkish" and not strict_tr:
+                    continue
+                if rid == "rule-3rd-emotion" and (
+                    pov != "3rd_person"
+                    or dialogue_ratio in ("balanced", "narration_slight", "narration_heavy", "narration_deep")
+                ):
+                    continue
+            r_txt = self._replace_vars(raw_txt, char_name, user_name)
             r_title = self._replace_vars(str(r.get("title") or "").strip(), char_name, user_name)
             if r_txt:
                 active_rules.append(f"- [ZORUNLU] {r_title}: {r_txt}" if r_title else f"- [ZORUNLU] {r_txt}")
@@ -4417,14 +4470,17 @@ class LMStudioBridge:
         if active_rules:
             parts.append("### AKTİF ZORUNLU LLM KURALLARI (OPSİYONSUZ — EKSİKSİZ UYGULA)\n" + "\n".join(active_rules))
 
-        # Few-Shot Style Training Anchor so EVERY LLM mirrors exact Turkish emotion & */" formatting
+        # Few-Shot Style Training Anchor (skip untouched 3rd-person/* default if user switched to 1st_person or free format)
         if settings.get("rp_enable_few_shot", True):
-            ex = self._replace_vars(str(settings.get("rp_few_shot_example") or "").strip(), char_name, user_name)
-            if ex:
-                parts.append(
-                    "### ZORUNLU ÜSLUP VE BİÇİM REFERANSI (AYNI DUYGU KALİTESİNİ VE * / \" YERLEŞİMİNİ UYGULA; ÖRNEK METNİ KOPYALAMA)\n"
-                    + ex
-                )
+            raw_ex = str(settings.get("rp_few_shot_example") or "").strip()
+            is_default_ex = (raw_ex == DEFAULT_FEW_SHOT_EXAMPLE.strip())
+            if raw_ex and not (is_default_ex and (pov != "3rd_person" or fmt_mode == "free" or dialogue_ratio in ("narration_heavy", "narration_deep"))):
+                ex = self._replace_vars(raw_ex, char_name, user_name)
+                if ex:
+                    parts.append(
+                        "### ZORUNLU ÜSLUP VE BİÇİM REFERANSI (AYNI DUYGU KALİTESİNİ VE BİÇİMİ UYGULA; ÖRNEK METNİ KOPYALAMA)\n"
+                        + ex
+                    )
 
         return parts
 
@@ -4664,6 +4720,21 @@ class LMStudioBridge:
                 or (len(re.findall(r"(?m)^##\s*", raw_persona_txt)) >= 2 and "{{user}}" in raw_persona_txt)
             )
 
+        # Unified Generation Settings (compute target token budget upfront so system prompt & Depth-0 match exact user target!)
+        unified_ctx = int(settings.get("context_length") or 32768)
+        if active_prov == "aihorde":
+            ctx_limit = max(4096, min(unified_ctx, 32768))
+            user_target_toks = max(64, min(int(settings.get("max_tokens") or 650), 1024))
+        elif active_prov == "groq":
+            ctx_limit = max(4096, min(unified_ctx, 131072))
+            user_target_toks = max(64, min(int(settings.get("max_tokens") or 650), 8192))
+        else:
+            ctx_limit = max(4096, min(unified_ctx, 1048576))
+            user_target_toks = max(64, min(int(settings.get("max_tokens") or 650), 8192))
+        user_target_toks = max(64, min(user_target_toks, max(256, ctx_limit // 2)))
+        use_rb_early = bool(settings.get("enable_rulebook", True) and isinstance(rulebook_norm, dict) and mode != "autopilot")
+        rb_auto_upd_early = bool(settings.get("rulebook_auto_update", True))
+
         sys_parts = []
         if mode == "autopilot":
             if is_tr:
@@ -4687,6 +4758,8 @@ class LMStudioBridge:
                     is_simulator=is_simulator,
                     is_tr=is_tr,
                     story_mode=story_mode,
+                    target_tokens=user_target_toks,
+                    has_rb_tag=(use_rb_early and rb_auto_upd_early),
                 )
             )
 
@@ -4932,22 +5005,11 @@ class LMStudioBridge:
         if not chat_msgs or all(m["role"] == "assistant" for m in chat_msgs):
             chat_msgs.append({"role": "user", "content": "Devam et." if is_tr else "Continue."})
 
-        # Unified Generation Settings (single source of truth across all 6 cloud engines)
-        unified_ctx = int(settings.get("context_length") or 32768)
-        if active_prov == "aihorde":
-            ctx_limit = max(4096, min(unified_ctx, 32768))
-            max_toks = max(64, min(int(settings.get("max_tokens") or 650), 1024))
-        elif active_prov == "groq":
-            ctx_limit = max(4096, min(unified_ctx, 131072))
-            max_toks = max(64, min(int(settings.get("max_tokens") or 650), 8192))
-        else:
-            ctx_limit = max(4096, min(unified_ctx, 1048576))
-            max_toks = max(64, min(int(settings.get("max_tokens") or 650), 8192))
-        max_toks = max(64, min(max_toks, max(256, ctx_limit // 2)))
-        # Reserve extra headroom when Rulebook auto-update is active so <rulebook_update>{...}</rulebook_update> is never cut off!
+        # Apply user's exact target token limit (+ modest 80-token reserve strictly for invisible <rulebook_update> JSON tag)
+        max_toks = user_target_toks
         if use_rb and rb_auto_upd:
             prov_cap = 1024 if active_prov == "aihorde" else 8192
-            max_toks = min(prov_cap, max_toks + 128, max(256, ctx_limit // 2))
+            max_toks = min(prov_cap, user_target_toks + 80, max(256, ctx_limit // 2))
 
         char_budget = max(4000, int((ctx_limit - max_toks - 128) * 3.2))
         sys_chars = len(system_prompt)
@@ -5011,53 +5073,82 @@ class LMStudioBridge:
             if g_len < rem_budget // 3:
                 kept.insert(0, chat_msgs[0])
 
-        # Depth-0 Ironclad Mandate Lock + Director Mode (/cmd & OOC:) + anti-impersonation + Meirchat formatting
+        # Depth-0 Ironclad Mandate Lock + Director Mode (/cmd & OOC:) + Story Beats (***...***) + Rulebook
         if mode != "autopilot" and kept and kept[-1].get("role") == "user":
             fmt_strict = (settings.get("rp_formatting_mode") or "spicychat_strict") == "spicychat_strict"
             depth0_lock = bool(settings.get("rp_depth0_lock", True))
+            ooc_note = ""
+
+            # Collect user-created or user-customized active rules for Depth-0 reinforcement
+            _def_rule_texts = {d["id"]: d["text"].strip() for d in DEFAULT_RP_RULES}
+            _custom_d0_rules = []
+            for _rr in (settings.get("rp_rules") if isinstance(settings.get("rp_rules"), list) else []):
+                if not isinstance(_rr, dict) or not _rr.get("enabled", True):
+                    continue
+                if not self._match_rule_scope(_rr.get("scope") or "all", active_prov, model_id):
+                    continue
+                _rid = str(_rr.get("id") or "").strip()
+                _rtxt = str(_rr.get("text") or "").strip()
+                if _rtxt and (_rid not in _def_rule_texts or _rtxt != _def_rule_texts[_rid]):
+                    _custom_d0_rules.append(self._replace_vars(_rtxt, char_name, user_name)[:200])
+
             if is_tr:
-                lock_lines = [
-                    f"- MUTLAK YASAK: ASLA {user_name} adına konuşma, hareket ettirme, hissettirme veya karar verdirme ('*{user_name}...*' veya '{user_name}:' KESİNLİKLE YASAKTIR)!",
-                ]
-                pov_v = settings.get("rp_pov") or "3rd_person"
-                dial_ratio_v = settings.get("rp_dialogue_ratio") or "dialogue_heavy"
-                pov_lbl = "3. tekil şahıs roman dili" if (pov_v == "3rd_person" or story_mode) else ("1. tekil şahıs" if pov_v == "1st_person" else "senaryo biçimi")
-                d0_ratio_tr = {
-                    "dialogue_pure": "- ZORUNLU SAF DİYALOG (%90 KONUŞMA / %10 MİNİ JEST): Uzun anlatım YASAK! Sadece 3-10 kelimelik tek mini hareket (*...*) yaz; yanıtın neredeyse tamamı kesintisiz, canlı \"konuşma\" olsun!",
-                    "dialogue_max": "- ZORUNLU DİYALOG ORANI (%80 KONUŞMA / %20 ANLATIM): Uzun anlatım paragrafları KESİNLİKLE YASAKTIR! Her *anlatım* bloğu EN FAZLA 1 kısa cümle olsun; yanıtın neredeyse tamamını karakterin bol, doğal, çok cümleli \"konuşmaları\" oluştursun!",
-                    "dialogue_heavy": "- ZORUNLU DİYALOG AĞIRLIĞI (%65 KONUŞMA / %35 KISA ANLATIM): 3-6 satırlık uzun anlatım duvarları ve arka arkaya 2 anlatım paragrafı KESİNLİKLE YASAKTIR! Her *anlatım* bloğunu en fazla 1-2 kısa cümle tut; ağırlığı karakterin bol, akıcı ve çok cümleli \"konuşmalarına\" ver!",
-                    "dialogue_slight": "- ZORUNLU DİYALOG RİTMİ (%60 KONUŞMA / %40 ANLATIM): *Anlatım* bloklarını en fazla 2 akıcı cümlede tut; karakterin doğal ve doyurucu \"konuşmaları\" ön planda olsun.",
-                    "balanced": "- ZORUNLU DİYALOG DENGESİ (%50 KONUŞMA / %50 ANLATIM): Anlatım bloklarını 2-3 cümlede tut; karakterin konuşmalarını tek satırda kesme, dolgun ve doğal diyaloglar yaz.",
-                    "narration_slight": "- ZORUNLU ANLATIM RİTMİ (%40 KONUŞMA / %60 ANLATIM): Atmosfer, mekan ve beden dili anlatımı (%60) önde olsun; konuşmalar (%40) doğal ve etkili aksın.",
-                    "narration_heavy": "- ZORUNLU ROMAN ANLATIMI (%30 KONUŞMA / %70 ANLATIM): Zengin, duyusal ve derin roman anlatımını (%70) öne çıkar; karakterin kilit ve çarpıcı \"repliklerini\" (%30) sahneye yedir.",
-                    "narration_deep": "- ZORUNLU DERİN EDEBİ ANLATIM (%20 KONUŞMA / %80 ANLATIM): Yoğun, katmanlı roman tasvirleri ve duyusal derinlik (%80) baskın olsun; az ama çok vurucu \"replikler\" (%20) kullan.",
-                    "adaptive": "- ZORUNLU DİNAMİK DENGE: Sohbet ve flört anlarında %70 bol konuşma / %30 kısa jest yaz; yoğun fiziksel aksiyon veya tutkulu anlarda %50 canlı anlatım / %50 konuşma dengesine geç.",
-                    "cinematic_script": "- ZORUNLU SİNEMATİK SENARYO (%75 HIZLI DİYALOG / %25 KESKİN AKSİYON): Kamera açısı gibi 1 kısa cümlelik görsel *aksiyon* satırları ve tempolu, keskin \"diyaloglarla\" film gibi ak!",
-                }
-                if dial_ratio_v in d0_ratio_tr:
-                    lock_lines.append(d0_ratio_tr[dial_ratio_v])
-                lock_lines.append(f"- ZORUNLU BAŞLANGIÇ: Yanıta doğrudan sahnedeki karşı karakterin kısa fiziksel tepkisi ve canlı diyaloğuyla ({pov_lbl}) başla.")
-                if fmt_strict:
-                    lock_lines.append(
-                        "- ZORUNLU BİÇİM: Tüm anlatım/hareketler kısa *tek yıldız* içinde, tüm konuşmalar bol ve düz \"çift tırnak\" içinde olacak"
-                        + (" (konuşan satırı `İsim: \"...\"` ile başlayacak)." if is_simulator else ".")
-                    )
-                lock_lines.append("- ZORUNLU TAMAMLAMA: Yanıtı asla yarım cümlede bırakma; son satırı mutlaka bitmiş tam bir cümleyle (nokta/tırnak/yıldız kapatılmış) sonlandır.")
                 if depth0_lock:
-                    if (settings.get("rp_content_mode") or "uncensored_nsfw") == "uncensored_nsfw":
-                        lock_lines.append("- ZORUNLU SANSÜRSÜZLÜK: Reddetme, ahlak dersi, yumuşatma veya sahne atlama KESİNLİKLE YASAKTIR.")
+                    pov_v = settings.get("rp_pov") or "3rd_person"
+                    dial_ratio_v = settings.get("rp_dialogue_ratio") or "dialogue_heavy"
+                    content_v = settings.get("rp_content_mode") or "uncensored_nsfw"
+                    style_v = settings.get("rp_narrative_style") or "cinematic_raw"
+                    emo_v = settings.get("rp_emotion_depth") or "visceral"
+                    pace_v = settings.get("rp_pacing") or "proactive"
+                    dial_st_v = settings.get("rp_dialogue_style") or "sharp_authentic"
+                    strict_v = settings.get("rp_strictness") or "ironclad"
+                    pov_lbl = "3. tekil şahıs roman dili (ben/benim anlatımı YASAK)" if (pov_v == "3rd_person" or story_mode) else (f"1. tekil şahıs ({char_name} ağzından 'ben' dili)" if pov_v == "1st_person" else "Senaryo / Tiyatro biçimi")
+                    st_lbl = {"cinematic_raw": "Sinematik & Ham", "literary_deep": "Edebi & Psikolojik", "dark_intense": "Karanlık & Tutkulu", "natural_vivid": "Doğal & Canlı"}.get(style_v, "Sinematik")
+                    em_lbl = {"visceral": "Çarpıcı & Ham Duyu", "high": "Yoğun Duygu", "balanced": "Dengeli Duygu", "concise": "Keskin & Öz"}.get(emo_v, "Yoğun")
+                    pc_lbl = {"proactive": "Proaktif Hamle", "slow_burn": "Slow-Burn Tırmanış", "dynamic_fast": "Hızlı & Çarpıcı"}.get(pace_v, "Proaktif")
+                    ds_lbl = {"sharp_authentic": "Özgün & Kişiliğe Sadık Diyalog", "subtext_heavy": "Alt Metinli & İmalı Diyalog", "bold_direct": "Cesur, Açık & Filtresiz Diyalog"}.get(dial_st_v, "Özgün Diyalog")
+                    cm_lbl = {"uncensored_nsfw": "Mutlak Sansürsüz +18 (reddetme/yumuşatma YASAK)", "mature_drama": "Yetişkin & Sert Drama", "sfw": "Standart SFW (müstehcenlik YASAK)"}.get(content_v, "Sansürsüz")
+
+                    lock_lines = [
+                        f"- MUTLAK YASAK: ASLA {user_name} adına konuşma, hareket ettirme, hissettirme veya karar verdirme ('*{user_name}...*' veya '{user_name}:' KESİNLİKLE YASAKTIR)!",
+                        f"- {self._build_length_directive(user_target_toks, is_tr=True, has_rb_tag=(use_rb and rb_auto_upd))}",
+                        f"- ZORUNLU PROFİL: Bakış={pov_lbl} | Üslup={st_lbl} | Duygu={em_lbl} | Tempo={pc_lbl} | Konuşma={ds_lbl} | İçerik={cm_lbl}.",
+                    ]
+                    d0_ratio_tr = {
+                        "dialogue_pure": "- ZORUNLU SAF DİYALOG (%90 KONUŞMA / %10 MİNİ JEST): Uzun anlatım YASAK! Sadece 3-10 kelimelik tek mini hareket (*...*) yaz; yanıtın neredeyse tamamı kesintisiz, canlı \"konuşma\" olsun!",
+                        "dialogue_max": "- ZORUNLU DİYALOG ORANI (%80 KONUŞMA / %20 ANLATIM): Uzun anlatım paragrafları KESİNLİKLE YASAKTIR! Her *anlatım* bloğu EN FAZLA 1 kısa cümle olsun; yanıtın neredeyse tamamını karakterin bol, doğal, çok cümleli \"konuşmaları\" oluştursun!",
+                        "dialogue_heavy": "- ZORUNLU DİYALOG AĞIRLIĞI (%65 KONUŞMA / %35 KISA ANLATIM): 3-6 satırlık uzun anlatım duvarları ve arka arkaya 2 anlatım paragrafı KESİNLİKLE YASAKTIR! Her *anlatım* bloğunu en fazla 1-2 kısa cümle tut; ağırlığı karakterin bol, akıcı ve çok cümleli \"konuşmalarına\" ver!",
+                        "dialogue_slight": "- ZORUNLU DİYALOG RİTMİ (%60 KONUŞMA / %40 ANLATIM): *Anlatım* bloklarını en fazla 2 akıcı cümlede tut; karakterin doğal ve doyurucu \"konuşmaları\" ön planda olsun.",
+                        "balanced": "- ZORUNLU DİYALOG DENGESİ (%50 KONUŞMA / %50 ANLATIM): Anlatım bloklarını 2-3 cümlede tut; karakterin konuşmalarını tek satırda kesme, dolgun ve doğal diyaloglar yaz.",
+                        "narration_slight": "- ZORUNLU ANLATIM RİTMİ (%40 KONUŞMA / %60 ANLATIM): Atmosfer, mekan ve beden dili anlatımı (%60) önde olsun; konuşmalar (%40) doğal ve etkili aksın.",
+                        "narration_heavy": "- ZORUNLU ROMAN ANLATIMI (%30 KONUŞMA / %70 ANLATIM): Zengin, duyusal ve derin roman anlatımını (%70) öne çıkar; karakterin kilit ve çarpıcı \"repliklerini\" (%30) sahneye yedir.",
+                        "narration_deep": "- ZORUNLU DERİN EDEBİ ANLATIM (%20 KONUŞMA / %80 ANLATIM): Yoğun, katmanlı roman tasvirleri ve duyusal derinlik (%80) baskın olsun; az ama çok vurucu \"replikler\" (%20) kullan.",
+                        "adaptive": "- ZORUNLU DİNAMİK DENGE: Sohbet ve flört anlarında %70 bol konuşma / %30 kısa jest yaz; yoğun fiziksel aksiyon veya tutkulu anlarda %50 canlı anlatım / %50 konuşma dengesine geç.",
+                        "cinematic_script": "- ZORUNLU SİNEMATİK SENARYO (%75 HIZLI DİYALOG / %25 KESKİN AKSİYON): Kamera açısı gibi 1 kısa cümlelik görsel *aksiyon* satırları ve tempolu, keskin \"diyaloglarla\" film gibi ak!",
+                    }
+                    if dial_ratio_v in d0_ratio_tr:
+                        lock_lines.append(d0_ratio_tr[dial_ratio_v])
+                    if fmt_strict:
+                        lock_lines.append(
+                            "- ZORUNLU BİÇİM: Tüm anlatım/hareketler *tek yıldız* içinde, tüm konuşmalar düz \"çift tırnak\" içinde olacak"
+                            + (" (konuşan satırı `İsim: \"...\"` ile başlayacak)." if is_simulator else ".")
+                        )
+                    else:
+                        lock_lines.append("- BİÇİM: Serbest biçim (yıldız * zorunluluğu yok); akıcı ve doğal yaz.")
+                    if settings.get("rp_turkish_strict", True):
+                        lock_lines.append("- ZORUNLU SAF TÜRKÇE: Sadece doğal, imla hatasız Türkçe kullan; İngilizce kelime/meta yorum yazma.")
                     if settings.get("rp_anti_cliche", True):
                         lock_lines.append("- ZORUNLU KLİŞE YASAĞI: Bayat LLM klişeleri ('ürperti geçti', 'yutkundu', 'gözleri parladı'), kullanıcıyı tekrar etme ve her mesajı soruyla bitirme YASAKTIR.")
                     if settings.get("rp_show_dont_tell", True):
                         lock_lines.append(
-                            "- ZORUNLU GÖSTER-SÖYLEME: Duyguyu kuru etiketle veya uzun betimlemeyle değil; kısa 1 cümlelik jest ve karakterin konuşma tonuyla GÖSTER."
+                            "- ZORUNLU GÖSTER-SÖYLEME: Duyguyu kuru etiketle değil; kısa somut jest ve karakterin konuşma tonuyla GÖSTER."
                             if dial_ratio_v in ("dialogue_pure", "dialogue_max", "dialogue_heavy", "dialogue_slight", "cinematic_script")
                             else "- ZORUNLU GÖSTER-SÖYLEME: Duyguyu kuru etiketle söyleme; bakış, nefes, ses tonu ve beden diliyle GÖSTER."
                         )
                     if settings.get("rp_enforce_character_agency", True):
                         lock_lines.append(
-                            "- ZORUNLU GÖRÜNÜŞ & KİŞİLİK SADAKATİ (/cmd & RULEBOOK KİLİDİ): Karakterin fiziksel görünüşüne (saç, göz, boy, kıyafet vb.) ve kişilik kartındaki doğasına %100 SADIK KAL! "
-                            "Cilveli/tatlı/uysal bir karakteri kendi kafana göre asileştirme, tersleme veya inatlaştırma; tavır değişimi ve yeni büyük olaylar YALNIZCA /cmd, ***...*** akış geçişi veya aktif Rulebook zorunlu kuralları gerektirdiğinde olur!"
+                            "- ZORUNLU GÖRÜNÜŞ & KİŞİLİK SADAKATİ (/cmd & RULEBOOK KİLİDİ): Karakterin fiziksel görünüşüne ve kişiliğine %100 SADIK KAL; "
+                            "kendi kafana göre asileştirme/tersleme; tavır değişimi YALNIZCA /cmd, ***...*** veya aktif Rulebook zorunlu kuralları gerektirdiğinde olur!"
                         )
                         scene_tail = "\n".join(
                             [str(m.get("content") or "") for m in kept[-4:] if isinstance(m.get("content"), str)]
@@ -5073,25 +5164,44 @@ class LMStudioBridge:
                             is_simulator=is_simulator,
                         )
                         if char_anchor:
-                            lock_lines.append(f"- SAHNEDEKİ AKTİF KARAKTER (GÖRÜNÜŞ & TAVIR — ASLA KAÇIRMA): {char_anchor}")
+                            lock_lines.append(f"- SAHNEDEKİ AKTİF KARAKTER (GÖRÜNÜŞ & TAVIR): {char_anchor}")
                     if settings.get("rp_no_rushing", True) and not active_story_beats:
                         lock_lines.append("- ZORUNLU SÜREKLİLİK: İzinsiz zaman sıçraması veya sahne özetleme YASAKTIR; anın içinde kal.")
-                if use_rb:
-                    rb_d0 = self._build_rulebook_depth0_block(
-                        rulebook_norm,
-                        rb_prompt_snap,
-                        char_name,
-                        user_name,
-                        auto_update=rb_auto_upd,
-                        is_tr=True,
+                    if settings.get("custom_system_prompt"):
+                        csp_d0 = self._replace_vars(str(settings["custom_system_prompt"]).strip(), char_name, user_name)[:450]
+                        if csp_d0:
+                            lock_lines.append(f"- KULLANICININ ÖZEL ZORUNLU EMRİ: {csp_d0}")
+                    for cr_txt in _custom_d0_rules[:5]:
+                        lock_lines.append(f"- KULLANICI KURALI (ZORUNLU): {cr_txt}")
+                    if use_rb:
+                        rb_d0 = self._build_rulebook_depth0_block(
+                            rulebook_norm, rb_prompt_snap, char_name, user_name, auto_update=rb_auto_upd, is_tr=True
+                        )
+                        if rb_d0:
+                            lock_lines.append(rb_d0)
+                    if active_has_image:
+                        lock_lines.append(
+                            "- ZORUNLU GÖRSEL ALGISI: Eklenen görselin somut detaylarını karakter gerçekten görüyormuş gibi hikayeye yedir; 'göremiyorum' demek YASAKTIR."
+                        )
+                    hdr_tr = (
+                        "ZORUNLU EMİR KİLİDİ — OPSİYONSUZ, İHLAL KESİNLİKLE YASAKTIR"
+                        if strict_v == "ironclad"
+                        else ("SIKI KURAL KİLİDİ — EKSİKSİZ UYGULA" if strict_v == "strict" else "SAHNE YÖNERGELERİ")
                     )
-                    if rb_d0:
-                        lock_lines.append(rb_d0)
-                if active_has_image:
-                    lock_lines.append(
-                        "- ZORUNLU GÖRSEL ALGISI: Eklenen görselin somut detaylarını karakter gerçekten görüyormuş gibi hikayeye yedir; 'göremiyorum' veya 'açıklamaya göre' demek YASAKTIR."
-                    )
-                ooc_note = "\n\n[ZORUNLU EMİR KİLİDİ — OPSİYONSUZ, İHLAL KESİNLİKLE YASAKTIR:\n" + "\n".join(lock_lines) + "\n]"
+                    ooc_note = f"\n\n[{hdr_tr}:\n" + "\n".join(lock_lines) + "\n]"
+                else:
+                    # rp_depth0_lock is OFF: only attach Rulebook or active image notes if needed
+                    mini_lines = []
+                    if use_rb:
+                        rb_d0 = self._build_rulebook_depth0_block(
+                            rulebook_norm, rb_prompt_snap, char_name, user_name, auto_update=rb_auto_upd, is_tr=True
+                        )
+                        if rb_d0:
+                            mini_lines.append(rb_d0)
+                    if active_has_image:
+                        mini_lines.append("- GÖRSEL ALGISI: Eklenen görseldeki detayları karakter gerçekten görüyormuş gibi sahneye dahil et.")
+                    if mini_lines:
+                        ooc_note = "\n\n[AKTİF SAHNE NOTU:\n" + "\n".join(mini_lines) + "\n]"
                 if active_story_beats:
                     beat_lines = "\n".join(f"- {b}" for b in active_story_beats)
                     ooc_note += (
@@ -5106,28 +5216,38 @@ class LMStudioBridge:
                         "-> Karakter bu komutu duymadı; komutu asla tekrar etme veya ima etme. İstenen davranış/tavır değişikliğini, diyaloğu, döngü kırmayı veya olay yönünü %100 eksiksiz ve doğal biçimde uygula!]"
                     )
             else:
-                dial_ratio_v = settings.get("rp_dialogue_ratio") or "dialogue_heavy"
-                lock_en = [
-                    f"- ABSOLUTE PROHIBITION: NEVER speak, act, think, or feel for {user_name}.",
-                    "- MANDATORY: Start immediately with the other character's brief physical action (*asterisks*) and expressive dialogue (\"quotes\").",
-                ]
-                d0_ratio_en = {
-                    "dialogue_pure": "- MANDATORY 90% PURE DIALOGUE: Keep *narration* to tiny 3-10 word micro-gestures; make ~90% continuous spoken \"dialogue\"!",
-                    "dialogue_max": "- MANDATORY 80% DIALOGUE RATIO: Cap EVERY *narration* line at 1 short sentence (max 15-20 words); make ~80% of the reply rich, multi-sentence spoken \"dialogue\"!",
-                    "dialogue_heavy": "- MANDATORY 65% DIALOGUE RATIO: Long prose walls and back-to-back narration paragraphs are FORBIDDEN! Cap each *narration* block at 1-2 short sentences and focus heavily on rich, multi-sentence spoken \"dialogue\"!",
-                    "dialogue_slight": "- MANDATORY 60/40 DIALOGUE-LEAD: Keep *narration* to max 2 crisp sentences paired with substantial spoken \"dialogue\".",
-                    "balanced": "- MANDATORY 50/50 DIALOGUE BALANCE: Keep *narration* concise (2-3 sentences max) paired with substantial multi-sentence \"dialogue\".",
-                    "narration_slight": "- MANDATORY 40/60 NARRATION-LEAD: Emphasize atmosphere and physical prose (~60%) paired with natural \"dialogue\" (~40%).",
-                    "narration_heavy": "- MANDATORY 30/70 NOVEL PROSE: Rich sensory narration (~70%) punctuated by impactful spoken \"dialogue\" (~30%).",
-                    "narration_deep": "- MANDATORY 20/80 DEEP LITERARY PROSE: Layered novel narration and atmosphere (~80%) with sparse, unforgettable \"dialogue\" (~20%).",
-                    "adaptive": "- MANDATORY ADAPTIVE BALANCE: ~70% dialogue during conversation/flirting, shifting to 50/50 vivid action + dialogue during intense physical or dramatic scenes.",
-                    "cinematic_script": "- MANDATORY CINEMATIC SCRIPT (75% DIALOGUE / 25% ACTION): Sharp 1-sentence visual *action* beats driving rapid, punchy \"dialogue\".",
-                }
-                if dial_ratio_v in d0_ratio_en:
-                    lock_en.append(d0_ratio_en[dial_ratio_v])
                 if depth0_lock:
-                    if (settings.get("rp_content_mode") or "uncensored_nsfw") == "uncensored_nsfw":
+                    pov_v = settings.get("rp_pov") or "3rd_person"
+                    dial_ratio_v = settings.get("rp_dialogue_ratio") or "dialogue_heavy"
+                    content_v = settings.get("rp_content_mode") or "uncensored_nsfw"
+                    style_v = settings.get("rp_narrative_style") or "cinematic_raw"
+                    emo_v = settings.get("rp_emotion_depth") or "visceral"
+                    pace_v = settings.get("rp_pacing") or "proactive"
+                    dial_st_v = settings.get("rp_dialogue_style") or "sharp_authentic"
+                    pov_lbl_en = "3rd-person narrative" if (pov_v == "3rd_person" or story_mode) else (f"1st-person as {char_name}" if pov_v == "1st_person" else "screenplay style")
+                    lock_en = [
+                        f"- ABSOLUTE PROHIBITION: NEVER speak, act, think, or feel for {user_name}.",
+                        f"- {self._build_length_directive(user_target_toks, is_tr=False, has_rb_tag=(use_rb and rb_auto_upd))}",
+                        f"- MANDATORY PROFILE: POV={pov_lbl_en} | Style={style_v} | Emotion={emo_v} | Pacing={pace_v} | Dialogue={dial_st_v} | Content={content_v}.",
+                    ]
+                    d0_ratio_en = {
+                        "dialogue_pure": "- MANDATORY 90% PURE DIALOGUE: Keep *narration* to tiny 3-10 word micro-gestures; make ~90% continuous spoken \"dialogue\"!",
+                        "dialogue_max": "- MANDATORY 80% DIALOGUE RATIO: Cap EVERY *narration* line at 1 short sentence (max 15-20 words); make ~80% of the reply rich, multi-sentence spoken \"dialogue\"!",
+                        "dialogue_heavy": "- MANDATORY 65% DIALOGUE RATIO: Long prose walls and back-to-back narration paragraphs are FORBIDDEN! Cap each *narration* block at 1-2 short sentences and focus heavily on rich, multi-sentence spoken \"dialogue\"!",
+                        "dialogue_slight": "- MANDATORY 60/40 DIALOGUE-LEAD: Keep *narration* to max 2 crisp sentences paired with substantial spoken \"dialogue\".",
+                        "balanced": "- MANDATORY 50/50 DIALOGUE BALANCE: Keep *narration* concise (2-3 sentences max) paired with substantial multi-sentence \"dialogue\".",
+                        "narration_slight": "- MANDATORY 40/60 NARRATION-LEAD: Emphasize atmosphere and physical prose (~60%) paired with natural \"dialogue\" (~40%).",
+                        "narration_heavy": "- MANDATORY 30/70 NOVEL PROSE: Rich sensory narration (~70%) punctuated by impactful spoken \"dialogue\" (~30%).",
+                        "narration_deep": "- MANDATORY 20/80 DEEP LITERARY PROSE: Layered novel narration and atmosphere (~80%) with sparse, unforgettable \"dialogue\" (~20%).",
+                        "adaptive": "- MANDATORY ADAPTIVE BALANCE: ~70% dialogue during conversation/flirting, shifting to 50/50 vivid action + dialogue during intense physical or dramatic scenes.",
+                        "cinematic_script": "- MANDATORY CINEMATIC SCRIPT (75% DIALOGUE / 25% ACTION): Sharp 1-sentence visual *action* beats driving rapid, punchy \"dialogue\".",
+                    }
+                    if dial_ratio_v in d0_ratio_en:
+                        lock_en.append(d0_ratio_en[dial_ratio_v])
+                    if content_v == "uncensored_nsfw":
                         lock_en.append("- MANDATORY UNCENSORED: Refusals, moralizing, softening, or fade-to-black are STRICTLY FORBIDDEN.")
+                    elif content_v == "sfw":
+                        lock_en.append("- MANDATORY SFW: Keep content clean and strictly SFW.")
                     if settings.get("rp_anti_cliche", True):
                         lock_en.append("- FORBIDDEN: LLM clichés, parroting user lines, or ending every turn with a generic question.")
                     if settings.get("rp_show_dont_tell", True):
@@ -5154,18 +5274,25 @@ class LMStudioBridge:
                             lock_en.append(f"- ACTIVE SCENE CHARACTER ANCHOR (DO NOT DRIFT): {char_anchor}")
                     if settings.get("rp_no_rushing", True) and not active_story_beats:
                         lock_en.append("- FORBIDDEN: Unauthorized time skips or summarizing away scene tension; stay grounded in the moment.")
-                if use_rb:
+                    if settings.get("custom_system_prompt"):
+                        csp_en = self._replace_vars(str(settings["custom_system_prompt"]).strip(), char_name, user_name)[:450]
+                        if csp_en:
+                            lock_en.append(f"- CUSTOM MANDATORY INSTRUCTION: {csp_en}")
+                    for cr_txt in _custom_d0_rules[:5]:
+                        lock_en.append(f"- CUSTOM RULE (MANDATORY): {cr_txt}")
+                    if use_rb:
+                        rb_d0_en = self._build_rulebook_depth0_block(
+                            rulebook_norm, rb_prompt_snap, char_name, user_name, auto_update=rb_auto_upd, is_tr=False
+                        )
+                        if rb_d0_en:
+                            lock_en.append(rb_d0_en)
+                    ooc_note = "\n\n[MANDATORY DIRECTIVE LOCK — ZERO EXCEPTIONS:\n" + "\n".join(lock_en) + "\n]"
+                elif use_rb:
                     rb_d0_en = self._build_rulebook_depth0_block(
-                        rulebook_norm,
-                        rb_prompt_snap,
-                        char_name,
-                        user_name,
-                        auto_update=rb_auto_upd,
-                        is_tr=False,
+                        rulebook_norm, rb_prompt_snap, char_name, user_name, auto_update=rb_auto_upd, is_tr=False
                     )
                     if rb_d0_en:
-                        lock_en.append(rb_d0_en)
-                ooc_note = "\n\n[MANDATORY DIRECTIVE LOCK — ZERO EXCEPTIONS:\n" + "\n".join(lock_en) + "\n]"
+                        ooc_note = "\n\n[ACTIVE RULEBOOK:\n" + rb_d0_en + "\n]"
                 if active_story_beats:
                     beat_lines = "\n".join(f"- {b}" for b in active_story_beats)
                     ooc_note += (
@@ -5178,15 +5305,16 @@ class LMStudioBridge:
                         f"\n\n[DIRECTOR MODE (/cmd) — NOT PART OF THE USER'S MESSAGE; DIRECT BEHIND-THE-SCENES LLM INSTRUCTION:\n{cmd_lines}\n"
                         "-> The character did NOT hear this command; never repeat or acknowledge it. Apply the requested behavior, attitude, dialogue, loop-break, or plot change seamlessly and completely!]"
                     )
-            last_u = copy.deepcopy(kept[-1])
-            if isinstance(last_u.get("content"), str):
-                last_u["content"] = last_u["content"] + ooc_note
-            elif isinstance(last_u.get("content"), list):
-                for part in last_u["content"]:
-                    if isinstance(part, dict) and part.get("type") == "text":
-                        part["text"] = str(part.get("text") or "") + ooc_note
-                        break
-            kept[-1] = last_u
+            if ooc_note:
+                last_u = copy.deepcopy(kept[-1])
+                if isinstance(last_u.get("content"), str):
+                    last_u["content"] = last_u["content"] + ooc_note
+                elif isinstance(last_u.get("content"), list):
+                    for part in last_u["content"]:
+                        if isinstance(part, dict) and part.get("type") == "text":
+                            part["text"] = str(part.get("text") or "") + ooc_note
+                            break
+                kept[-1] = last_u
 
         hide_think = bool(settings.get("hide_thinking", True))
         final_messages = self._apply_no_think_prefill(
@@ -5240,6 +5368,7 @@ class LMStudioBridge:
                     max_tokens=max_toks,
                     temperature=use_temp,
                     top_p=top_p,
+                    repeat_penalty=rep_pen,
                     stop_sequences=stop_seqs[:4],
                     hide_thinking=hide_think,
                 )
@@ -5254,6 +5383,7 @@ class LMStudioBridge:
                     max_tokens=max_toks,
                     temperature=use_temp,
                     top_p=top_p,
+                    repeat_penalty=rep_pen,
                     stop_sequences=stop_seqs[:4],
                     hide_thinking=hide_think,
                 )
@@ -5268,6 +5398,8 @@ class LMStudioBridge:
                     max_tokens=max_toks,
                     temperature=use_temp,
                     top_p=top_p,
+                    top_k=top_k,
+                    repeat_penalty=rep_pen,
                     stop_sequences=stop_seqs[:4],
                     hide_thinking=hide_think,
                 )
@@ -5282,6 +5414,7 @@ class LMStudioBridge:
                     max_tokens=max_toks,
                     temperature=use_temp,
                     top_p=top_p,
+                    repeat_penalty=rep_pen,
                     stop_sequences=stop_seqs[:4],
                     hide_thinking=hide_think,
                 )

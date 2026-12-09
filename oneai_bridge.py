@@ -493,7 +493,7 @@ class OneAIBridge:
                         return True, txt
         return False, ""
 
-    def _single_completion(self, model_id: str, clean_msgs: list, gen_max: int, temperature: float, top_p: float, stops: list, hide_thinking: bool, timeout: float):
+    def _single_completion(self, model_id: str, clean_msgs: list, gen_max: int, temperature: float, top_p: float, stops: list, hide_thinking: bool, timeout: float, repeat_penalty: float = None):
         payload = {
             "model": model_id,
             "messages": clean_msgs,
@@ -504,18 +504,28 @@ class OneAIBridge:
         }
         if stops:
             payload["stop"] = stops[:4]
+        if repeat_penalty is not None:
+            try:
+                rp = float(repeat_penalty)
+                if 1.0 < rp <= 2.0:
+                    payload["frequency_penalty"] = round(min(0.8, (rp - 1.0) * 1.2), 2)
+            except Exception:
+                pass
         if hide_thinking:
             payload["reasoning_effort"] = "none"
 
         ok, data, code = self._post_chat_serialized(payload, timeout=timeout)
 
-        # Retry without unsupported reasoning_effort or stop if rejected with HTTP 400/422
+        # Retry without unsupported reasoning_effort, frequency_penalty, or stop if rejected with HTTP 400/422
         if not ok and code in (400, 422) and isinstance(data, dict):
             err_l = self._extract_error(data, code).lower()
             p2 = dict(payload)
             changed = False
             if "reasoning_effort" in p2 and any(k in err_l for k in ("reasoning", "thinking", "effort", "extra", "unknown", "unrecognized")):
                 p2.pop("reasoning_effort", None)
+                changed = True
+            if "frequency_penalty" in p2 and any(k in err_l for k in ("frequency_penalty", "penalty", "extra", "unknown", "unrecognized")):
+                p2.pop("frequency_penalty", None)
                 changed = True
             if "stop" in p2 and "stop" in err_l:
                 p2.pop("stop", None)
@@ -545,6 +555,7 @@ class OneAIBridge:
         top_p: float = 0.9,
         stop_sequences: list = None,
         hide_thinking: bool = True,
+        repeat_penalty: float = None,
     ) -> dict:
         settings = self.get_settings()
         if not settings.get("api_key"):
@@ -575,13 +586,13 @@ class OneAIBridge:
             cand_vision = self.is_vision_model(cand_id)
             cand_msgs = self._clean_messages(messages, allow_vision=True) if cand_vision else clean_msgs_text
             ok, data, code = self._single_completion(
-                cand_id, cand_msgs, gen_max, temperature, top_p, stops, hide_thinking, timeout
+                cand_id, cand_msgs, gen_max, temperature, top_p, stops, hide_thinking, timeout, repeat_penalty=repeat_penalty
             )
             if not ok and cand_vision and code in (400, 404, 422):
                 err_l = self._extract_error(data, code).lower()
                 if any(k in err_l for k in ("image", "vision", "multimodal", "string", "content")):
                     ok, data, code = self._single_completion(
-                        cand_id, clean_msgs_text, gen_max, temperature, top_p, stops, hide_thinking, timeout
+                        cand_id, clean_msgs_text, gen_max, temperature, top_p, stops, hide_thinking, timeout, repeat_penalty=repeat_penalty
                     )
             if ok and isinstance(data, dict):
                 choices = data.get("choices") or []

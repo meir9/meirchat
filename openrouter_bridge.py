@@ -476,7 +476,7 @@ class OpenRouterBridge:
                 out = out.rsplit("</think>", 1)[-1]
         return out.strip()
 
-    def _single_completion(self, model_id: str, clean_msgs: list, gen_max: int, temperature: float, top_p: float, stops: list, hide_thinking: bool, timeout: float):
+    def _single_completion(self, model_id: str, clean_msgs: list, gen_max: int, temperature: float, top_p: float, stops: list, hide_thinking: bool, timeout: float, top_k=None, repeat_penalty=None):
         payload = {
             "model": model_id,
             "messages": clean_msgs,
@@ -487,21 +487,41 @@ class OpenRouterBridge:
         }
         if stops:
             payload["stop"] = stops[:4]
+        if top_k is not None:
+            try:
+                tk = int(top_k)
+                if tk > 0:
+                    payload["top_k"] = tk
+            except Exception:
+                pass
+        if repeat_penalty is not None:
+            try:
+                rp = float(repeat_penalty)
+                if 1.0 < rp <= 2.0:
+                    payload["repetition_penalty"] = rp
+            except Exception:
+                pass
         if hide_thinking:
             payload["reasoning"] = {"effort": "none"}
 
         ok, data, code = self._http_json("/chat/completions", method="POST", payload=payload, timeout=timeout)
 
-        # Graceful retry if model does not support reasoning.effort="none" or stop
-        if not ok and code == 400 and isinstance(data, dict):
+        # Graceful retry if model does not support optional sampling/reasoning/stop params
+        if not ok and code in (400, 422) and isinstance(data, dict):
             err_l = self._extract_error(data, code).lower()
-            if "reasoning" in err_l and "reasoning" in payload:
-                p2 = dict(payload)
+            p2 = dict(payload)
+            changed = False
+            for opt_k in ("top_k", "repetition_penalty"):
+                if opt_k in p2 and (opt_k in err_l or "extra" in err_l or "unknown" in err_l or "unsupported" in err_l):
+                    p2.pop(opt_k, None)
+                    changed = True
+            if "reasoning" in err_l and "reasoning" in p2:
                 p2.pop("reasoning", None)
-                ok, data, code = self._http_json("/chat/completions", method="POST", payload=p2, timeout=timeout)
-            elif "stop" in err_l and "stop" in payload:
-                p2 = dict(payload)
+                changed = True
+            if "stop" in err_l and "stop" in p2:
                 p2.pop("stop", None)
+                changed = True
+            if changed:
                 ok, data, code = self._http_json("/chat/completions", method="POST", payload=p2, timeout=timeout)
 
         return ok, data, code
@@ -513,6 +533,8 @@ class OpenRouterBridge:
         max_tokens: int = None,
         temperature: float = 0.78,
         top_p: float = 0.9,
+        top_k: int = None,
+        repeat_penalty: float = None,
         stop_sequences: list = None,
         hide_thinking: bool = True,
     ) -> dict:
@@ -547,13 +569,15 @@ class OpenRouterBridge:
             cand_vision = self.is_vision_model(cand_id)
             cand_msgs = self._clean_messages(messages, allow_vision=True) if cand_vision else clean_msgs_text
             ok, data, code = self._single_completion(
-                cand_id, cand_msgs, gen_max, temperature, top_p, stops, hide_thinking, timeout
+                cand_id, cand_msgs, gen_max, temperature, top_p, stops, hide_thinking, timeout,
+                top_k=top_k, repeat_penalty=repeat_penalty,
             )
             if not ok and cand_vision and code in (400, 404, 422):
                 err_l = self._extract_error(data, code).lower()
                 if any(k in err_l for k in ("image", "vision", "multimodal", "string")):
                     ok, data, code = self._single_completion(
-                        cand_id, clean_msgs_text, gen_max, temperature, top_p, stops, hide_thinking, timeout
+                        cand_id, clean_msgs_text, gen_max, temperature, top_p, stops, hide_thinking, timeout,
+                        top_k=top_k, repeat_penalty=repeat_penalty,
                     )
             if ok and isinstance(data, dict):
                 choices = data.get("choices") or []
