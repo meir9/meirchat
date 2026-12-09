@@ -9900,7 +9900,7 @@
       "creator_username": "meirchat",
       "status": "approved",
       "moderation_status": "approved",
-      "num_messages": 120,
+      "num_messages": 121,
       "num_messages_24h": 0,
       "rating_score": 1.0,
       "createdAt": 1796399830,
@@ -13030,7 +13030,7 @@
       "mode": "chat",
       "label": "Üvey",
       "createdAt": 1796776299116,
-      "updatedAt": 1796781774751,
+      "updatedAt": 1796781940867,
       "messages": [
         {
           "id": "msg-greeting-f3a19b07-e140-4431-9676-6036fde1fef8",
@@ -13636,7 +13636,7 @@
           "content": "*Valeria, yarı açık kapının eşiğinde durur; gözleri uyku ağırlığıyla hala tam olarak odaklanamamış olsa da, içerideki gergin atmosferi ve yüksek sesli tartışmayı anında sezer. Gözleri önce Deniz’in üzerinde sadece havlunun asılı olduğu vücuduna takılır, ardından hemen yanındaki kızının dekolteli geceliğiyle nasıl bir oyun içinde olduğunu fark eder.*\n\n*Kaşlarını çatarak derin bir nefes alır; göğsü öfkeyle hafifçe sarsılır. Yüzündeki uykulu ifade, yerini sert ve otoriter bir kadının keskin bakışlarına bırakır. Bir adım içeri girer, ellerini yanlarına indirerek ikisine birden hükmeden bir tavırla dikilir.*\n\nValeria: \"Sabahın bu saatinde burada ne haltlar çevirdiğinizi açıklayın bana. Maria, neden hala odadasın? Ve Deniz... senin bu hali ne? Kapıyı kapatmayı hatırlamıyor musunuz?\"\n\n*Sesi, her ne kadar sabah mahmurluğu barındırsa da, emir veren o baskın tona sahiptir. Bakışları arasında gidip gelirken, iki çocuğun arasındaki o tuhaf çekimi ve aralarındaki havayı analiz etmeye çalışır. Maria'nın cilveli duruşu karşısında dudakları ince bir çizgiye dönüşür.*\n\nValeria: \"Maria Irina, hemen odana dön ve hazırlan. Deniz, sen de üzerine bir şeyler giy ve aşağıya in. Restoran açılmadan önce kahvaltı hazırlatacağım. Bu saçma şovunuzu şimdi bitirin.\"\n\n*Gözlerini kısarak Deniz'e odaklanır, sanki onun tepkisindeki en ufak bir tereddüdü bile yakalayacakmış gibi izler. İçten içe bir şeylerin yanlış gittiğini hisseder ama bunu dışarı vurmaz; sadece kontrolün kendisinde olduğunu hatırlatmak ister.*",
           "prev_id": "msg-716f9700-2f37-4b72-a7ef-4b7a395afc4d",
           "is_alternative": false,
-          "is_last_id": true,
+          "is_last_id": false,
           "createdAt": 1796781774751,
           "created_at": "2026-12-09T02:02:54.000Z",
           "model": "koboldcpp/gemma-4-12b-heretic-Q4_K_M",
@@ -13757,6 +13757,149 @@
               "investment-usd.investment-usd-nonnegative": 5,
               "cigarettes.cigarettes-nonnegative": 5,
               "vape.vape-nonnegative": 5
+            }
+          }
+        },
+        {
+          "id": "msg-b4745d63-2826-4b82-bac2-b2a750d912a8",
+          "conversation_id": "conv-8920c8a6-8426-4103-8b79-e2c3af770129",
+          "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
+          "role": "user",
+          "content": "*Deniz, kendisine bağırılmasıyla şaşırır ve kaşlarını çatarak savunmaya geçer.*\n\nAma kapı kapalıydı ama senin bu kızın kapıyı çalmadan içeri girdi. Çık diyorum çıkmıyor.",
+          "prev_id": "msg-6efb007a-cfa0-48e5-8e6f-00d9b3d6c1e0",
+          "is_last_id": false,
+          "createdAt": 1796781940866,
+          "created_at": "2026-12-09T02:05:40.000Z"
+        },
+        {
+          "id": "msg-ead78f5b-25b4-40de-86de-8ce6b4b64bed",
+          "conversation_id": "conv-8920c8a6-8426-4103-8b79-e2c3af770129",
+          "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
+          "role": "bot",
+          "content": "*Valeria’nın yüz hatleri, Deniz’in savunmaya yönelik çıkışıyla birlikte anlık bir gerginliklekasıldı. Çenesini hafifçe yukarı kaldırarak otoritesini yeniden tesis etti ama bakışlarındaki o keskin, sorgulayıcı ifade yerini derin bir hayal kırıklığına bıraktı.*\n\nValeria: \"Kapının kapalı olması, içerideki hareketliliği görmezden gelmemi sağlamaz Maria. Ve sen... Özür dilemek yerine hemen suçlamakla mı baş koyacaksın?\"\n\n*Gözlerini bir an için Deniz’in üzerinde gezdirip ardından kızına döndü. Sesindeki tını, her iki çocuğa da aynı anda hükmedebilecek kadar sert ve pürüzsüzdü. Valeria, odanın içine doğru bir adım daha attı, adımları zeminde neredeyse hiç ses çıkarmıyordu. Havada asılı kalan o tuhaf, elektrikli atmosferi dağıtmak ister gibi ellerini yanlarına indirdi.*\n\nValeria: \"Maria Irina, şu haline bak! Bir yetişkin gibi davranmayı öğrenmenin vakti çoktan geçti. Hemen dışarı çık ve üzerine düzgün bir şeyler giy. Deniz, sen de bu havluyla dolaşmayı bırakıp odana git, üstünü değiştir. Şimdi!\"\n\n*Kız, annesinin bu sert tepkisi karşısında dudak büküp hafifçe homurdandı ama itiraz etmeye cesaret edemedi; biliyordu ki Valeria öfkelendiğinde sınırları aşmanın bedeli ağır olurdu. Valeria ise hala Deniz'e bakıyordu, sanki onun tepkisinden çok, aralarındaki o açıklanamaz yakınlıktan rahatsız olmuş gibiydi. Bakışları, Deniz'in yeşil gözlerinde takılı kaldı, sanki orada sakladığı bir şeyi çözmeye çalışıyordu.*\n\nValeria: \"Ve lütfen, bu sabahın ilk saatlerinden itibaren birbirinizin sinirlerini bozmayı bırakın. Bugün önemli bir gün ve ikinizin de sakin olması gerekiyor.\"",
+          "prev_id": "msg-b4745d63-2826-4b82-bac2-b2a750d912a8",
+          "is_alternative": false,
+          "is_last_id": true,
+          "createdAt": 1796781940867,
+          "created_at": "2026-12-09T02:05:40.000Z",
+          "model": "koboldcpp/gemma-4-12b-heretic-Q4_K_M",
+          "rulebook": {
+            "rulebook_id": "63e475fa-2de2-465e-8481-043361bfcddb",
+            "version": 1,
+            "meters": {
+              "story-clock": {
+                "value": 18,
+                "delta": 3
+              },
+              "bank-usd": {
+                "value": 50000.0
+              },
+              "btc-balance": {
+                "value": 37853
+              },
+              "investment-usd": {
+                "value": 42963.0
+              },
+              "story-journal": {
+                "value": 1,
+                "items": [
+                  {
+                    "id": "journal-year-2026",
+                    "count": 1
+                  }
+                ]
+              },
+              "age": {
+                "value": 15
+              },
+              "libido": {
+                "value": 20
+              },
+              "partner_bilgisi": {
+                "value": 0,
+                "text": "Yalnız / Partner Yok"
+              },
+              "alcohol": {
+                "value": 0
+              },
+              "cigarettes": {
+                "value": 20
+              },
+              "vape": {
+                "value": 60000
+              },
+              "nicotine": {
+                "value": 85,
+                "delta": -5
+              },
+              "drug-effects": {
+                "value": 0
+              },
+              "appearance": {
+                "value": 0,
+                "text": "Boxer | Dağınık low fade kumral saç"
+              },
+              "phone": {
+                "value": 0,
+                "text": "iPhone 16 Pro Max"
+              },
+              "cars": {
+                "value": 0,
+                "text": "2026 Siyah BMW XM"
+              },
+              "property": {
+                "value": 0,
+                "text": "Miami/Villa (Üvey Anne)"
+              },
+              "accessories": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "piercings": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "neck-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "chest-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "abdomen-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "back-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "left-arm-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "right-arm-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "location": {
+                "value": 1,
+                "selected": "valeria-restaurant"
+              }
+            },
+            "clock": {
+              "at": "2026-06-05T07:18",
+              "day": 1,
+              "label": "2026-06-05 · 07:18"
+            },
+            "_turn_index": 6,
+            "_trigger_last_turn": {
+              "bank-usd.bank-usd-nonnegative": 6,
+              "btc-balance.btc-balance-nonnegative": 6,
+              "investment-usd.investment-usd-nonnegative": 6,
+              "cigarettes.cigarettes-nonnegative": 6,
+              "vape.vape-nonnegative": 6
             }
           }
         }
@@ -24223,7 +24366,7 @@
         "version": 1,
         "meters": {
           "story-clock": {
-            "value": 15,
+            "value": 18,
             "delta": 3
           },
           "bank-usd": {
@@ -24264,7 +24407,8 @@
             "value": 60000
           },
           "nicotine": {
-            "value": 90
+            "value": 85,
+            "delta": -5
           },
           "drug-effects": {
             "value": 0
@@ -24319,22 +24463,21 @@
           },
           "location": {
             "value": 1,
-            "selected": "valeria-restaurant",
-            "turn_item_id": "valeria-restaurant"
+            "selected": "valeria-restaurant"
           }
         },
         "clock": {
-          "at": "2026-06-05T07:15",
+          "at": "2026-06-05T07:18",
           "day": 1,
-          "label": "2026-06-05 · 07:15"
+          "label": "2026-06-05 · 07:18"
         },
-        "_turn_index": 5,
+        "_turn_index": 6,
         "_trigger_last_turn": {
-          "bank-usd.bank-usd-nonnegative": 5,
-          "btc-balance.btc-balance-nonnegative": 5,
-          "investment-usd.investment-usd-nonnegative": 5,
-          "cigarettes.cigarettes-nonnegative": 5,
-          "vape.vape-nonnegative": 5
+          "bank-usd.bank-usd-nonnegative": 6,
+          "btc-balance.btc-balance-nonnegative": 6,
+          "investment-usd.investment-usd-nonnegative": 6,
+          "cigarettes.cigarettes-nonnegative": 6,
+          "vape.vape-nonnegative": 6
         }
       }
     }
@@ -24949,8 +25092,8 @@
       "last_summarized_msg_id": "msg-2ff94ada-f354-4476-a7d8-bb78d81c0dd0"
     },
     "conv-8920c8a6-8426-4103-8b79-e2c3af770129": {
-      "last_utility_llm_ts": 1796781775.1026905,
-      "last_auto_memory_count": 9,
+      "last_utility_llm_ts": 1796781941.1116233,
+      "last_auto_memory_count": 13,
       "last_summary_msg_count": 11
     }
   },
