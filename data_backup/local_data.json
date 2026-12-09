@@ -9900,7 +9900,7 @@
       "creator_username": "meirchat",
       "status": "approved",
       "moderation_status": "approved",
-      "num_messages": 127,
+      "num_messages": 128,
       "num_messages_24h": 0,
       "rating_score": 1.0,
       "createdAt": 1796399830,
@@ -13030,7 +13030,7 @@
       "mode": "chat",
       "label": "Üvey",
       "createdAt": 1796776299116,
-      "updatedAt": 1796783153958,
+      "updatedAt": 1796783351806,
       "messages": [
         {
           "id": "msg-greeting-f3a19b07-e140-4431-9676-6036fde1fef8",
@@ -14355,7 +14355,7 @@
           "content": "*Valeria, elindeki kahve fincanını mermer tezgaha yavaşça bıraktı ve Deniz’in sözleri üzerine bakışlarını hafifçe yumuşattı. Dudaklarında, oğlunun içtenliğini takdir eden ama aynı zamanda içinde taşıdığı büyük sırrın ağırlığını gizleyen bir burukluk belirdi. Bakışları, sanki Deniz'in sadece fiziksel varlığını değil, ruhundaki o karmaşık duyguları da tartıyor gibiydi.*\n\nValeria: \"Maria bazen... kendi sınırlarını senin üzerinde çiziyor, bu doğru. Ama onun bu tavrı aslında bir tür korunma içgüdüsü. Senin yanında kendini daha güvende hissediyor, bu yüzden seni dünyadan biraz olsun soyutlamaya çalışıyor olabilir.\"\n\n*Kadın, derin bir nefes alarak mutfak tezgahına yaslandı. Göğüs kafesi hafifçe kabardı. Bakışlarını tekrar Deniz’e çevirdiğinde, ses tonundaki ciddiyet yerini daha şefkatli, neredeyse bir itiraf barındıran tona bırakmıştı.*\n\nValeria: \"Üvey kardeşlik kavramının ötesinde yaşanan bazı şeyler, her zaman mantıklı açıklamalarla karşılanamaz Deniz. Bazen duygular, zihnin kurduğu kalıplara sığmaz. Onun sana olan bağlılığı... belki de senin sandığın kadar 'saçma' değildir.\"\n\n*Mutfaktaki sessizliği Valeria’nın titreyen sesi böldü. Bir an için gözlerinde, geçmişin gölgesinden gelen o keskin acı parladı; Deniz ile Maria arasındaki bağın ne kadar derin ve köklü olduğunu biliyordu çünkü bu bağ, damarlarındaki kanın ortaklığından geliyordu. Ancak bu gerçeği dile getirmek, inşa ettiği tüm duvarları yıkmak demekti.*\n\nValeria: \"Senin sosyalleşememen veya kız arkadaşın olmaması konusuna gelince... Sen henüz çok gençsin. Bazı şeyler zamanla kendiliğinden gelir. Şu an tek yapman gereken, bu karmaşık dinamiklerin içinde kendi dengeni korumak. Maria'nın tepkileri bazen canını yaksa da, onun senin hayatındaki yerinin sıradan olmadığını kabul etmelisin.\"\n\n*Valeria arkasını döndü ve kahvaltıyı tamamlamak için hareketlendi ama bakışları hala Deniz’in üzerindeydi.*",
           "prev_id": "msg-3b9ccaf2-d4ec-4b2f-8685-6eb7734e0a20",
           "is_alternative": false,
-          "is_last_id": true,
+          "is_last_id": false,
           "createdAt": 1796783153958,
           "created_at": "2026-12-09T02:25:53.000Z",
           "model": "koboldcpp/gemma-4-12b-heretic-Q4_K_M",
@@ -14477,6 +14477,149 @@
               "investment-usd.investment-usd-nonnegative": 10,
               "cigarettes.cigarettes-nonnegative": 10,
               "vape.vape-nonnegative": 10
+            }
+          }
+        },
+        {
+          "id": "msg-acf84ec7-6863-4b20-b9cc-e12cc87ba48a",
+          "conversation_id": "conv-8920c8a6-8426-4103-8b79-e2c3af770129",
+          "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
+          "role": "user",
+          "content": "*Derin bir iç çeker.*\n\nHaklısın anne ama… Tamam bak Maria ile annelerimiz ve babalarımız farklı. Biz iki yabancıyız. Onun hisleri normal. Ama ben buna öyle bakmıyorum. Biz onunla beraber büyüdük ve büyüyoruz da. ",
+          "prev_id": "msg-f5c9e38a-e98f-4895-8616-e9128645823d",
+          "is_last_id": false,
+          "createdAt": 1796783351805,
+          "created_at": "2026-12-09T02:29:11.000Z"
+        },
+        {
+          "id": "msg-73b0dcdc-f6ef-4780-b3d7-eabedfe0a0a7",
+          "conversation_id": "conv-8920c8a6-8426-4103-8b79-e2c3af770129",
+          "character_id": "4e8bd2f2-f9f4-4663-86dc-b418fa498a41",
+          "role": "bot",
+          "content": "*Valeria elindeki kahve fincanını masaya bırakırken parmaklarının hafifçe titrediğini gizlemek için yumruğunu sıktı. Bakışları, Deniz’in her kelimesinde sanki görünmez bir hançer gibi ruhuna saplanıyordu. Mutfaktaki sıcak hava, kadının boğazındaki o düğümü daha da belirginleştiriyordu; söyleyemediği gerçekler, dile gelmeyen sözlerin ağırlığıyla göğsüne baskı yapıyordu.*\n\nValeria: \"Yabancı olduğunuzu düşünüyorsan bu senin tercihin Deniz... Ama bazen hayat, insanların birbirine sadece kan bağıyla değil, yaşanmışlıklarla ve paylaşılan anılarla bağlandığını gösterir.\"\n\n*Kadın derin bir iç çekerek başını öne eğdi, saçlarının arasından süzülen birkaç tel yüzüne dökülürken bakışlarını tabağa sabitledi. Sesindeki otorite yerini acı bir şefkate bırakmıştı. Maria'nın aşırı korumacı tavrının aslında ne kadar derin bir kökene dayandığını bilmenin verdiği suçluluk duygusu, dudak kenarlarında kasıldı.*\n\nValeria: \"Onun hislerini 'normal' olarak yaftalamak kolay olabilir, ama içinde bulunduğumuz durum hiçbir zaman tam olarak normal olmadı. Senin yanında büyümesi, onun dünyasını senin etrafında şekillendirmesine neden oldu. Bu sadece bir kardeşlik dinamiği olmayabilir... Bazı şeyler çoktan kendi akışına girdi ve biz sadece o akıntıya karşı durmaya çalışıyoruz.\"\n\n*Masanın üzerindeki havada asılı kalan sessizlik, Valeria’nın içindeki fırtınayı dışarı vurmasına engel olamıyordu. Bir adım öne atıp elini hafifçe masanın üzerine koydu, parmak uçları mermerin soğuk dokusuna değerken gözlerini tekrar oğlunun yeşil gözlerine dikti. Bakışlarında hem büyük bir sevgi hem de saklanan bir trajedinin izleri vardı.*\n\nValeria: \"Büyüdüğünüz için birbirinize olan bağlılığınızın derinleşmesi doğal. Ama bu bağlılığın sınırlarını çizmek bazen sancılıdır.\"",
+          "prev_id": "msg-acf84ec7-6863-4b20-b9cc-e12cc87ba48a",
+          "is_alternative": false,
+          "is_last_id": true,
+          "createdAt": 1796783351806,
+          "created_at": "2026-12-09T02:29:11.000Z",
+          "model": "koboldcpp/gemma-4-12b-heretic-Q4_K_M",
+          "rulebook": {
+            "rulebook_id": "63e475fa-2de2-465e-8481-043361bfcddb",
+            "version": 1,
+            "meters": {
+              "story-clock": {
+                "value": 35,
+                "delta": 3
+              },
+              "bank-usd": {
+                "value": 50000.0
+              },
+              "btc-balance": {
+                "value": 37853
+              },
+              "investment-usd": {
+                "value": 42963.0
+              },
+              "story-journal": {
+                "value": 1,
+                "items": [
+                  {
+                    "id": "journal-year-2026",
+                    "count": 1
+                  }
+                ]
+              },
+              "age": {
+                "value": 15
+              },
+              "libido": {
+                "value": 20
+              },
+              "partner_bilgisi": {
+                "value": 0,
+                "text": "Yalnız / Partner Yok"
+              },
+              "alcohol": {
+                "value": 0
+              },
+              "cigarettes": {
+                "value": 20
+              },
+              "vape": {
+                "value": 60000
+              },
+              "nicotine": {
+                "value": 75
+              },
+              "drug-effects": {
+                "value": 0
+              },
+              "appearance": {
+                "value": 0,
+                "text": "Okul gömleği, pantolon | Dağınık low fade kumral saç",
+                "_user_modified": true
+              },
+              "phone": {
+                "value": 0,
+                "text": "iPhone 16 Pro Max"
+              },
+              "cars": {
+                "value": 0,
+                "text": "2026 Siyah BMW XM"
+              },
+              "property": {
+                "value": 0,
+                "text": "Miami/Villa (Üvey Anne)"
+              },
+              "accessories": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "piercings": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "neck-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "chest-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "abdomen-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "back-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "left-arm-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "right-arm-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "location": {
+                "value": 1,
+                "selected": "valeria-restaurant"
+              }
+            },
+            "clock": {
+              "at": "2026-06-05T07:35",
+              "day": 1,
+              "label": "2026-06-05 · 07:35"
+            },
+            "_turn_index": 11,
+            "_trigger_last_turn": {
+              "bank-usd.bank-usd-nonnegative": 11,
+              "btc-balance.btc-balance-nonnegative": 11,
+              "investment-usd.investment-usd-nonnegative": 11,
+              "cigarettes.cigarettes-nonnegative": 11,
+              "vape.vape-nonnegative": 11
             }
           }
         }
@@ -24943,7 +25086,7 @@
         "version": 1,
         "meters": {
           "story-clock": {
-            "value": 32,
+            "value": 35,
             "delta": 3
           },
           "bank-usd": {
@@ -24984,8 +25127,7 @@
             "value": 60000
           },
           "nicotine": {
-            "value": 75,
-            "delta": -5
+            "value": 75
           },
           "drug-effects": {
             "value": 0
@@ -25045,17 +25187,17 @@
           }
         },
         "clock": {
-          "at": "2026-06-05T07:32",
+          "at": "2026-06-05T07:35",
           "day": 1,
-          "label": "2026-06-05 · 07:32"
+          "label": "2026-06-05 · 07:35"
         },
-        "_turn_index": 10,
+        "_turn_index": 11,
         "_trigger_last_turn": {
-          "bank-usd.bank-usd-nonnegative": 10,
-          "btc-balance.btc-balance-nonnegative": 10,
-          "investment-usd.investment-usd-nonnegative": 10,
-          "cigarettes.cigarettes-nonnegative": 10,
-          "vape.vape-nonnegative": 10
+          "bank-usd.bank-usd-nonnegative": 11,
+          "btc-balance.btc-balance-nonnegative": 11,
+          "investment-usd.investment-usd-nonnegative": 11,
+          "cigarettes.cigarettes-nonnegative": 11,
+          "vape.vape-nonnegative": 11
         }
       }
     }
