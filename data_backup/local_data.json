@@ -13804,7 +13804,117 @@
           "prev_id": "",
           "is_last_id": false,
           "createdAt": 1796660532466,
-          "created_at": "2026-12-07T16:22:12.000Z"
+          "created_at": "2026-12-07T16:22:12.000Z",
+          "rulebook": {
+            "rulebook_id": "63e475fa-2de2-465e-8481-043361bfcddb",
+            "version": 2,
+            "meters": {
+              "story-clock": {
+                "value": 0
+              },
+              "bank-usd": {
+                "value": 50000
+              },
+              "btc-balance": {
+                "value": 37853
+              },
+              "investment-usd": {
+                "value": 42963
+              },
+              "story-journal": {
+                "value": 1,
+                "items": [
+                  {
+                    "id": "journal-year-2026",
+                    "count": 1
+                  }
+                ]
+              },
+              "age": {
+                "value": 15
+              },
+              "libido": {
+                "value": 20
+              },
+              "partner_bilgisi": {
+                "value": 0,
+                "text": "Yalnız / Partner Yok"
+              },
+              "alcohol": {
+                "value": 0
+              },
+              "cigarettes": {
+                "value": 20
+              },
+              "vape": {
+                "value": 60000
+              },
+              "nicotine": {
+                "value": 100
+              },
+              "drug-effects": {
+                "value": 0
+              },
+              "appearance": {
+                "value": 0,
+                "text": "Gecelik | düz uçları bakır tonlu kestane kahverengi saç"
+              },
+              "phone": {
+                "value": 0,
+                "text": "iPhone 16 Pro Max"
+              },
+              "cars": {
+                "value": 0,
+                "text": "2026 Siyah BMW XM"
+              },
+              "property": {
+                "value": 0,
+                "text": "Miami/Villa (Üvey Anne)"
+              },
+              "accessories": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "piercings": {
+                "value": 0,
+                "text": "Burnunda altın Septum and Barbell nipples piercings"
+              },
+              "neck-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "chest-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "abdomen-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "back-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "left-arm-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "right-arm-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "location": {
+                "value": 1,
+                "selected": "miami-family-villa"
+              }
+            },
+            "clock": {
+              "at": "2026-06-05T22:00",
+              "day": 1,
+              "minute_of_day": 1320,
+              "label": "2026-06-05 · 22:00"
+            }
+          }
         },
         {
           "id": "msg-4844683e-0f77-473b-b9ba-be7e73d314d7",
@@ -53901,9 +54011,9 @@
     ]
   },
   "colab_settings": {
-    "base_url": "https://nebraska-dist-appendix-luck.trycloudflare.com/v1",
+    "base_url": "https://cuisine-samba-vertex-including.trycloudflare.com/v1",
     "api_key": "",
-    "selected_model": "koboldcpp/TheDrummer_Artemis-31B-v1.2-Q4_K_M",
+    "selected_model": "koboldcpp/gemma-4-26B-A4B-it-ultra-uncensored-heretic-Q4_K_M",
     "max_context_length": 16384,
     "max_tokens": 600,
     "timeout_seconds": 180
