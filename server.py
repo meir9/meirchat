@@ -2371,10 +2371,12 @@ def build_rulebook_hud(norm_rb: dict) -> dict:
 
         if mtype == "clock":
             start_str = str(m.get("start") or "2026-01-01T09:00")
+            start_dt = lmstudio_bridge._parse_clock_dt(start_str)
             snapshot_meters[mid] = {"value": 0}
             clock_obj = {
                 "at": start_str,
                 "day": 1,
+                "minute_of_day": start_dt.hour * 60 + start_dt.minute,
                 "label": start_str.replace("T", " · "),
             }
         elif mtype == "text":
@@ -4788,11 +4790,17 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
             c_set = conv_rb_store.get(conv_id_val) if conv_id_val else None
             if isinstance(c_set, dict) and (c_set.get("enabled") is False or c_set.get("disabled") is True):
                 return None, None, c_set
+            per_id_v = per_obj.get("id") if isinstance(per_obj, dict) else None
+            ch_id_v = (ch_obj.get("id") or ch_obj.get("character_id")) if isinstance(ch_obj, dict) else None
+            sub_id_v = (sub_ch_obj.get("id") or sub_ch_obj.get("character_id")) if isinstance(sub_ch_obj, dict) else None
             rb_id = (
                 (c_set.get("rulebook_id") if isinstance(c_set, dict) else None)
                 or (rb_atts_map.get(f"conversation:{conv_id_val}") if conv_id_val else None)
+                or (rb_atts_map.get(f"persona:{per_id_v}") if per_id_v else None)
                 or (per_obj.get("rulebook_id") if isinstance(per_obj, dict) else None)
+                or (rb_atts_map.get(f"character:{ch_id_v}") if ch_id_v else None)
                 or (ch_obj.get("rulebook_id") if isinstance(ch_obj, dict) else None)
+                or (rb_atts_map.get(f"character:{sub_id_v}") if sub_id_v else None)
                 or (sub_ch_obj.get("rulebook_id") if isinstance(sub_ch_obj, dict) else None)
             )
             if not rb_id:
@@ -4926,9 +4934,12 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                             and m["rulebook"].get("rulebook_id") == norm_rb["id"]
                         ]
                         current_snap = copy.deepcopy(prior_bot_snaps[-1]) if prior_bot_snaps else copy.deepcopy(init_state)
-                # Merge any missing meters or newly configured starting collection items so edited/new Rulebooks take effect immediately
+                # Sync version, prune removed meters, merge newly added meters, and backfill clock.minute_of_day
+                current_snap["version"] = int(norm_rb.get("version") or 1)
                 snap_meters = current_snap.setdefault("meters", {})
                 init_meters = init_state.get("meters") or {}
+                for stale_k in [k for k in list(snap_meters.keys()) if k not in init_meters]:
+                    snap_meters.pop(stale_k, None)
                 for mid_k, init_val in init_meters.items():
                     if mid_k not in snap_meters:
                         snap_meters[mid_k] = copy.deepcopy(init_val)
@@ -4941,11 +4952,16 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                         and int(current_snap.get("_turn_index") or 0) <= 2
                     ):
                         snap_meters[mid_k] = copy.deepcopy(init_val)
-                if "clock" in init_state and "clock" not in current_snap:
-                    current_snap["clock"] = copy.deepcopy(init_state["clock"])
+                if "clock" in init_state:
+                    if "clock" not in current_snap or not isinstance(current_snap.get("clock"), dict):
+                        current_snap["clock"] = copy.deepcopy(init_state["clock"])
+                    elif "minute_of_day" not in current_snap["clock"]:
+                        _cdt = lmstudio_bridge._parse_clock_dt(current_snap["clock"].get("at") or init_state["clock"].get("at"))
+                        current_snap["clock"]["minute_of_day"] = _cdt.hour * 60 + _cdt.minute
 
             conv_memories = (LOCAL_STORE.get("conversation_memories") or {}).get(conv["conversation_id"]) or []
             conv_summary = (LOCAL_STORE.get("conversation_summaries") or {}).get(conv["conversation_id"]) or ""
+            rb_is_frozen = bool(isinstance(conv_rb_settings, dict) and conv_rb_settings.get("frozen") is True)
 
             gen = LMS_BRIDGE.generate_chat_reply(
                 character=ch,
@@ -4964,6 +4980,7 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 inference_settings=inference_settings,
                 image_key=image_key,
                 sub_character=sub_char,
+                rulebook_frozen=rb_is_frozen,
             )
 
             if not gen.get("ok"):
@@ -5202,14 +5219,24 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                     custom_messages=body.get("messages"),
                 )
                 conv["started_new"] = True
+                persona_nc = find_persona(conv.get("user_persona_id") or body.get("user_persona_id"))
+                norm_rb_nc, rb_hud_nc, _ = resolve_active_rulebook(ch, persona_nc, conv["conversation_id"])
+                if norm_rb_nc and rb_hud_nc and conv.get("messages"):
+                    first_m = conv["messages"][0]
+                    if first_m.get("role") == "bot" and not isinstance(first_m.get("rulebook"), dict):
+                        first_m["rulebook"] = copy.deepcopy(rb_hud_nc["initial_state"])
                 save_local_store()
-                self._send_json({
+                resp_nc = {
                     "id": conv["conversation_id"],
                     "conversation_id": conv["conversation_id"],
                     "character_id": char_id,
                     "character": ch,
                     "messages": conv["messages"],
-                })
+                }
+                if norm_rb_nc and rb_hud_nc:
+                    resp_nc["rulebook"] = {"rulebook_id": norm_rb_nc["id"]}
+                    resp_nc["rulebook_hud"] = rb_hud_nc
+                self._send_json(resp_nc)
                 return True
             qs = urllib.parse.parse_qs(parsed.query)
             if (qs.get("last_id") or [""])[0]:
@@ -5276,6 +5303,15 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
             }
             norm_rb, rb_hud, c_set = resolve_active_rulebook(ch, persona, conv["conversation_id"])
             if norm_rb and rb_hud:
+                # Ensure greeting message has initial snapshot and existing bot snapshots carry clock.minute_of_day
+                msgs_list = conv.get("messages") or []
+                if msgs_list and msgs_list[0].get("role") == "bot" and not isinstance(msgs_list[0].get("rulebook"), dict):
+                    msgs_list[0]["rulebook"] = copy.deepcopy(rb_hud["initial_state"])
+                for _mm in msgs_list:
+                    _mrb = _mm.get("rulebook") if isinstance(_mm, dict) else None
+                    if isinstance(_mrb, dict) and isinstance(_mrb.get("clock"), dict) and "minute_of_day" not in _mrb["clock"]:
+                        _dt_fix = lmstudio_bridge._parse_clock_dt(_mrb["clock"].get("at"))
+                        _mrb["clock"]["minute_of_day"] = _dt_fix.hour * 60 + _dt_fix.minute
                 rb_meta = {k: v for k, v in (c_set or {}).items() if k != "snapshot"}
                 rb_meta.setdefault("rulebook_id", norm_rb["id"])
                 resp_msg["rulebook"] = rb_meta
@@ -5442,9 +5478,12 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                         cur_m.update(val)
                         if "at" in val or "day" in val or mtype == "clock":
                             clk_cur = dict(snap.get("clock") or {})
-                            clk_cur.update({k: v for k, v in val.items() if k in ("at", "day", "label")})
-                            if "at" in clk_cur and "label" not in val:
-                                clk_cur["label"] = str(clk_cur["at"]).replace("T", " · ")
+                            clk_cur.update({k: v for k, v in val.items() if k in ("at", "day", "label", "minute_of_day")})
+                            if "at" in clk_cur:
+                                _mdt = lmstudio_bridge._parse_clock_dt(clk_cur["at"])
+                                clk_cur["minute_of_day"] = _mdt.hour * 60 + _mdt.minute
+                                if "label" not in val:
+                                    clk_cur["label"] = str(clk_cur["at"]).replace("T", " · ")
                             snap["clock"] = clk_cur
                     elif isinstance(val, list) and mtype in ("collection", "journal"):
                         cur_m["items"] = [
@@ -5467,7 +5506,12 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                             new_dt = start_dt + datetime.timedelta(minutes=int(val))
                             new_at = new_dt.strftime("%Y-%m-%dT%H:%M")
                             day_diff = (new_dt.date() - start_dt.date()).days
-                            snap["clock"] = {"at": new_at, "day": max(1, 1 + day_diff), "label": new_at.replace("T", " · ")}
+                            snap["clock"] = {
+                                "at": new_at,
+                                "day": max(1, 1 + day_diff),
+                                "minute_of_day": new_dt.hour * 60 + new_dt.minute,
+                                "label": new_at.replace("T", " · "),
+                            }
                     cur_m["_prev_state"] = prev_clean
                     cur_m["_user_modified"] = True
                 meters_map[meter_id] = cur_m

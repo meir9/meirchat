@@ -1969,6 +1969,7 @@ class LMStudioBridge:
         meter_update_hints = []
         select_options_hint = []
         catalog_items_hint = []
+        d0_triggers = []
         empty_text_ids = []
         has_clock = False
         has_types = set()
@@ -2022,8 +2023,10 @@ class LMStudioBridge:
                     dh = self._replace_vars(str(m.get("detect_hint") or "").strip(), char_name, user_name)
                     if dh:
                         meter_update_hints.append(f"{mid} (text): {dh[:240]}")
+                        d0_triggers.append(f"{mid}(text: {dh[:48]})")
                     else:
                         meter_update_hints.append(f"{mid} (text): {label} bilgisini hikayedeki güncel duruma göre kısa metin (max 60 karakter) olarak güncelle")
+                        d0_triggers.append(f"{mid}(text: {label[:32]})")
             elif mtype == "number":
                 unit = m.get("unit") or ""
                 val = st.get("value", m.get("default", 0))
@@ -2043,14 +2046,19 @@ class LMStudioBridge:
                     if ai_cfg.get("extract_hint"):
                         eh = self._replace_vars(str(ai_cfg["extract_hint"]).strip(), char_name, user_name)
                         meter_update_hints.append(f"{mid} (delta): {eh[:240]}")
+                        d0_triggers.append(f"{mid}(delta: {eh[:48]})")
                     elif ai_cfg.get("rows"):
                         has_types.add("rows")
                         row_parts = [self._format_ai_row_hint(r, char_name, user_name) for r in ai_cfg["rows"][:10] if isinstance(r, dict)]
                         row_parts = [rp for rp in row_parts if rp]
                         if row_parts:
                             meter_update_hints.append(f"{mid} (row veya delta): " + " ; ".join(row_parts))
+                        rids = [str(r.get("id")) for r in ai_cfg["rows"][:6] if isinstance(r, dict) and r.get("id")]
+                        if rids:
+                            d0_triggers.append(f"{mid}(row: {'/'.join(rids)})")
                     else:
                         meter_update_hints.append(f"{mid} (delta): {label}{(' (' + unit + ')') if unit else ''} harcandıysa negatif, kazanıldıysa pozitif net farkı delta olarak yaz")
+                        d0_triggers.append(f"{mid}(delta)")
             elif mtype == "select":
                 sel = st.get("selected") or m.get("default") or ""
                 all_items = [it for it in (m.get("items") or []) if isinstance(it, dict)]
@@ -2076,6 +2084,7 @@ class LMStudioBridge:
                         meter_update_hints.append(f"{mid} (selected): {dh[:240]}")
                     elif all_items:
                         meter_update_hints.append(f"{mid} (selected): {label} değiştiyse listedeki en uygun seçeneği yaz")
+                    d0_triggers.append(f"{mid}(selected: {label[:24]})")
             elif mtype in ("journal", "collection"):
                 items_def = {it.get("id"): it for it in (m.get("items") or []) if isinstance(it, dict) and it.get("id")}
                 cur_labels = []
@@ -2102,6 +2111,7 @@ class LMStudioBridge:
                         meter_update_hints.append(f"{mid} (add_item/remove_item): {dh[:240]}")
                     if cat_s:
                         catalog_items_hint.append(f"{mid}: {cat_s}")
+                    d0_triggers.append(f"{mid}(add_item/remove_item)")
             elif mtype == "dice":
                 sides = m.get("sides") or 20
                 val = st.get("value", 0)
@@ -2133,10 +2143,14 @@ class LMStudioBridge:
                         row_parts = [rp for rp in row_parts if rp]
                         if row_parts:
                             meter_update_hints.append(f"{mid} (row veya delta): " + " ; ".join(row_parts))
+                        rids = [str(r.get("id")) for r in ai_cfg["rows"][:6] if isinstance(r, dict) and r.get("id")]
+                        if rids:
+                            d0_triggers.append(f"{mid}(row: {'/'.join(rids)})")
                     elif ai_cfg.get("extract_hint") or m.get("detect_hint"):
                         eh = self._replace_vars(str(ai_cfg.get("extract_hint") or m.get("detect_hint") or "").strip(), char_name, user_name)
                         if eh:
                             meter_update_hints.append(f"{mid} (delta): {eh[:240]}")
+                            d0_triggers.append(f"{mid}(delta: {eh[:40]})")
 
             # Evaluate per-meter conditional `rules` across ALL meter types (supports BOTH flat `condition`/`instruction` AND SpicyChat UI `when`/`then`)
             if can_narrate and isinstance(m.get("rules"), list):
@@ -2245,6 +2259,7 @@ class LMStudioBridge:
             "meter_update_hints": meter_update_hints,
             "select_options_hint": select_options_hint,
             "catalog_items_hint": catalog_items_hint,
+            "d0_triggers": d0_triggers,
             "empty_text_ids": empty_text_ids,
             "example_json": example_json,
             "schema_guide": schema_guide,
@@ -2293,18 +2308,19 @@ class LMStudioBridge:
                     + "\n".join("- " + h for h in meter_update_hints[:35])
                 )
             clock_rule = (
-                "Saat YALNIZCA kullanıcı açıkça yeni saat söylediyse/zaman atladıysa (`clock_set`) veya sahnede gerçek zaman geçtiyse (`clock_add_minutes`) güncellenir; normal sohbette SAATİ ASLA KENDİ KAFANDAN İLERLETME! "
+                "Saat YALNIZCA kullanıcı açıkça yeni saat söylediyse/zaman atladıysa (`\"clock_set\": \"SS:DD\"`) veya sahnede somut zaman geçtiyse (`\"clock_add_minutes\": DK`) güncellenir; normal sohbette saate DOKUNMA! "
                 if info.get("has_clock")
                 else ""
             )
             lines.append(
-                "**SAYAÇ GÜNCELLEME ETİKETİ (SADECE GERÇEK DEĞİŞİM VARSA):**\n"
+                "**ZORUNLU SAYAÇ GÜNCELLEME ETİKETİ (HER YANITIN EN SONUNDA — KULLANICIDAN OTOMATİK GİZLENİR, SAF TÜRKÇE KURALINDAN MUAFTIR):**\n"
                 + clock_rule
-                + "Bu turda (kullanıcı mesajı + senin yanıtın birlikte) somut bir değişiklik olduysa yanıtın EN SONUNA tek satırda geçerli JSON olarak `<rulebook_update>...</rulebook_update>` ekle.\n"
+                + "Hikayeyi bitirdikten hemen sonra yeni satırda MUTLAKA tek satırlık geçerli JSON olarak `<rulebook_update>...</rulebook_update>` ekle:\n"
+                + "- Bu turda (kullanıcı mesajı + senin yanıtın birlikte) hiçbir sayaç değişmediyse tam olarak `<rulebook_update>{\"meters\":{}}</rulebook_update>` yaz.\n"
+                + "- Gerçek değişim olduysa (harcama/kazanç, konum/kıyafet/partner/durum değişimi, eşya alma/bırakma, kural satırı tetiklenmesi veya açık zaman atlaması) değişen sayaçları mutlaka içine yaz!\n"
                 + f"- Geçerli JSON kalıpları: {info['schema_guide']}\n"
                 + f"- Geçerli Sayaç ID'leri: {', '.join(updatable_ids[:35])}.\n"
-                + "- JSON KURALLARI: Çift tırnak kullan, sayılarda '+' işareti koyma (`5` yaz, `+5` yazma!), birden fazla değişimi aynı `\"meters\"` nesnesinde birleştir. "
-                + "HİÇBİR SAYAÇ DEĞİŞMEDİYSE `<rulebook_update>` ETİKETİNİ HİÇ YAZMA! Değişmeyen sayaçlara ufak +/- puan uydurma!"
+                + "- JSON KURALLARI: Çift tırnak kullan, sayılarda '+' koyma (`5` yaz, `+5` yazma!), değişmeyen sayaçlara uydurma +/- puan veya saat yazma."
             )
         return "\n".join(l for l in lines if l)
 
@@ -2332,7 +2348,6 @@ class LMStudioBridge:
                     lines.append(f"  * {ar}")
             if auto_update and info["updatable_ids"]:
                 empty_note = (f" Boş metin ({', '.join(info['empty_text_ids'][:3])}) sahnede detay varsa doldur." if (info["empty_text_ids"] and not is_continuation) else "")
-                cont_note = " (Devam: yeni olay yoksa etiket yazma.)" if is_continuation else ""
                 short_ops = []
                 if "rows" in info.get("has_types", ()):
                     short_ops.append('{"row":"KURAL_ID"}')
@@ -2344,13 +2359,22 @@ class LMStudioBridge:
                     short_ops.append('{"text":"METIN"}')
                 if "collection" in info.get("has_types", ()):
                     short_ops.append('{"add_item":"ESYA_ID"}')
-                clk_hint = ' (saat açıkça değiştiyse "clock_set":"SS:DD")' if info.get("has_clock") else ""
-                lines.append(
-                    f"- RULEBOOK GÜNCELLEME (SADECE GERÇEK DEĞİŞİM VARSA — SAF TÜRKÇE KURALINDAN MUAFTIR): "
-                    f"Somut değişim olduysa en sona tek satır geçerli JSON `<rulebook_update>{{\"meters\": {{\"ID\": ...}}}}</rulebook_update>` ekle "
-                    f"(işlemler: {' / '.join(short_ops)}{clk_hint}; '+' işareti yasak). "
-                    f"GERÇEK DEĞİŞİM YOKSA ETİKET EKLEME; kendi kafandan saat veya +/- puan ASLA uydurma!{empty_note}{cont_note}"
-                )
+                clk_hint = ' ; açık zaman değişiminde üst seviyeye "clock_set":"SS:DD"' if info.get("has_clock") else ""
+                trig_list = info.get("d0_triggers") or []
+                if trig_list and not is_continuation:
+                    trig_str = " | ".join(trig_list[:16])[:540]
+                    lines.append(f"- SAYAÇ TETİKLEYİCİ REHBERİ: {trig_str}")
+                if is_continuation:
+                    lines.append(
+                        f"- RULEBOOK GÜNCELLEME (SADECE YENİ OLAY VARSA): Değişim olduysa en sona `<rulebook_update>{{\"meters\":{{...}}}}</rulebook_update>` ekle; yoksa ekleme."
+                    )
+                else:
+                    lines.append(
+                        f"- ZORUNLU RULEBOOK ÇIKIŞ ETİKETİ (HER YANITIN EN SONUNA — GİZLİDİR, SAF TÜRKÇE KURALINDAN MUAFTIR): "
+                        f"Hikayeyi bitirince yeni satırda MUTLAKA `<rulebook_update>{{\"meters\":{{...}}}}</rulebook_update>` yaz "
+                        f"(değişim yoksa `<rulebook_update>{{\"meters\":{{}}}}</rulebook_update>`; değişim varsa işlemler: {' / '.join(short_ops)}{clk_hint}; '+' işareti yasak). "
+                        f"Sadece gerçekten bu turda yaşanan olayları işle, uydurma +/- veya saat yazma!{empty_note}"
+                    )
         else:
             if state_chunks:
                 lines.append(f"- ACTIVE RULEBOOK LIVE STATE ({info['name']} — `[id]=value`, NEVER FORGET OR CONTRADICT):")
@@ -2365,16 +2389,21 @@ class LMStudioBridge:
                 for ar in info["active_rules"][:6]:
                     lines.append(f"  * {ar}")
             if auto_update and info["updatable_ids"]:
-                lines.append(
-                    f"- RULEBOOK UPDATE TAG (ONLY IF SOMETHING GENUINELY CHANGED): Append single-line valid JSON `<rulebook_update>...</rulebook_update>` "
-                    f"(formats: {info['schema_guide_en']}; no '+'). OMIT the tag if nothing genuinely changed; NEVER invent clock jumps or +/- deltas!"
-                )
+                if is_continuation:
+                    lines.append(
+                        "- RULEBOOK UPDATE TAG (ONLY IF SOMETHING NEW HAPPENED): Append `<rulebook_update>{\"meters\":{...}}</rulebook_update>` only if a real change occurred."
+                    )
+                else:
+                    lines.append(
+                        f"- MANDATORY RULEBOOK OUTPUT TAG (END EVERY REPLY WITH THIS HIDDEN TAG): Append `<rulebook_update>{{\"meters\":{{...}}}}</rulebook_update>` "
+                        f"(use `<rulebook_update>{{\"meters\":{{}}}}</rulebook_update>` if nothing changed; formats: {info['schema_guide_en']}; no '+'). NEVER invent fake deltas or clock jumps!"
+                    )
         return "\n".join(lines)
 
     _TR_MOVE_OR_LOC_RE = (
         r"(?:gitti|gider|gidiyor|gidelim|geldi|gelir|geliyor|gelelim|vardı|varır|varıyor|geçti|geçer|geçiyor|"
         r"döndü|döner|dönüyor|uçtu|uçar|uçuyor|ulaştı|ulaşır|ulaşıyor|girdi|girer|giriyor|indi|iner|iniyor|"
-        r"çıktı|çıkar|çıkıyor|oturdu|oturur|oturuyor|taşındı|taşınır|konum|mekan|mekân|"
+        r"çıktı|çıkar|çıkıyor|oturdu|oturur|oturuyor|taşındı|taşınır|konum|mekan|mekân|bulunuyor|buradayım|"
         r"\w+(?:deyim|dayım|teyim|tayım|deyiz|dayız|teyiz|tayız|deyken|dayken|deydi|daydı))"
     )
 
@@ -2399,7 +2428,12 @@ class LMStudioBridge:
                 day_diff = (new_dt.date() - old_dt.date()).days
                 new_day = max(1, int(clk.get("day") or 1) + day_diff)
                 new_at = new_dt.strftime("%Y-%m-%dT%H:%M")
-                prev["clock"] = {"at": new_at, "day": new_day, "label": new_at.replace("T", " · ")}
+                prev["clock"] = {
+                    "at": new_at,
+                    "day": new_day,
+                    "minute_of_day": new_dt.hour * 60 + new_dt.minute,
+                    "label": new_at.replace("T", " · "),
+                }
         # Preview user-initiated select location transition (e.g. ***... salona gider*** / "Kafeye gidiyorum" / "Eve döndüm")
         u_narr = self._tr_lower(self._strip_quoted_dialogue(user_message))
         u_raw_low = self._tr_lower(user_message)
@@ -2450,16 +2484,21 @@ class LMStudioBridge:
                 return bool(re.search(pat, narr_lower))
             return False
 
-        # Pass 1: Exact or softened full label/segment match (longest match wins so "Yatak Odası" beats "Oda")
+        # Pass 1: Primary location name match (handles "Rams Park/İstanbul" without falsely matching trailing "/İstanbul" city suffix!)
         best_id = None
         best_len = 0
         for it in all_items:
             if it["id"] == cur_sel:
                 continue
-            raw_lbl = self._replace_vars(str(it.get("label") or ""), char_name or "", user_name or "")
-            raw_segs = [self._tr_lower(p.strip()) for p in re.split(r"[/|(),-]+", raw_lbl) if p.strip()]
+            raw_lbl = self._replace_vars(str(it.get("label") or ""), char_name or "", user_name or "").strip()
+            # Split "Venue/City" so primary venue name ("Rams Park") is matched cleanly without letting trailing "/İstanbul" steal city-only matches
+            primary_lbl = raw_lbl.split("/", 1)[0].strip() if "/" in raw_lbl else raw_lbl
+            raw_segs = [self._tr_lower(p.strip()) for p in re.split(r"[|(),-]+", primary_lbl) if p.strip()]
+            full_low = self._tr_lower(raw_lbl)
+            if full_low and full_low not in raw_segs:
+                raw_segs.insert(0, full_low)
             segs = list(raw_segs)
-            # Also add owner-stripped form so "{{user}}'ın Yatak Odası" ("deniz'ın yatak odası") matches "Deniz'in yatak odasına" or "yatak odasına"
+            # Also add owner-stripped form so "{{user}}'ın Yatak Odası" matches "yatak odasına"
             for seg in raw_segs:
                 stripped = re.sub(r"^\S+['’](?:in|ın|un|ün|nin|nın|nun|nün)\s+", "", seg).strip()
                 if stripped and stripped != seg:
@@ -2569,7 +2608,7 @@ class LMStudioBridge:
                     hh = _adjust_period(hh, m_hm.group(1) or t[max(0, m_hm.start() - 25) : m_hm.start()])
                     return _jump_to_hour(hh, mm, force_next_day=False)
 
-            # 1b. Integer hour + optional buçuk ("saat 12 oldu", "saat 12 buçuk oldu", "akşam saat 8 oldu", "saat 9'a geldi")
+            # 1b. Integer hour + optional buçuk ("saat 12 oldu", "şu an saat 12", "artık saat 14", "saat 12 buçuk oldu", "akşam saat 8 oldu", "saat 9'a geldi")
             for m_hr in re.finditer(r"\b(?:(sabah|öğlen?|öğleden\s+sonra|akşam|gece)\s+)?saat\s+(\d{1,2})(?:\s+(buçuk|çeyrek))?\b", t):
                 hh = int(m_hr.group(2))
                 frac = m_hr.group(3) or ""
@@ -2582,7 +2621,8 @@ class LMStudioBridge:
                     hh = 0
                 if not is_beat and (re.search(_FUTURE_GUARD, after) or re.search(_BEFORE_TIME_GUARD, before)):
                     continue
-                if is_beat or re.match(_DECL_END, after):
+                is_now_pref = bool(re.search(r"\b(?:şu\s+an|şimdi|artık|saati)\s*$", before))
+                if is_beat or is_now_pref or re.match(_DECL_END, after):
                     hh = _adjust_period(hh, m_hr.group(1) or t[max(0, m_hr.start() - 25) : m_hr.start()])
                     return _jump_to_hour(hh, mm, force_next_day=False)
 
@@ -2603,7 +2643,7 @@ class LMStudioBridge:
             m_rel = re.search(r"\b(ertesi\s+sabah|yarın\s+sabah|ertesi\s+gün\s+sabah)\b", t)
             if m_rel and not _is_guarded_rel(t, m_rel, is_beat):
                 return _jump_to_hour(9, 0, force_next_day=True)
-            m_rel = re.search(r"\b(sabah\s+olur|sabah\s+oldu|sabaha\s+uyandı|sabah\s+uyanır|güneş\s+doğar|gün\s+ağarır)\b", t)
+            m_rel = re.search(r"\b(sabah\s+olur|sabah\s+oldu|sabaha\s+uyandı|sabaha\s+uyandım|sabah\s+uyanır|sabaha\s+kadar\s+uyud\w*|güneş\s+doğar|gün\s+ağarır)\b", t)
             if m_rel and not _is_guarded_rel(t, m_rel, is_beat):
                 return _jump_to_hour(9, 0, force_next_day=(cur_dt.hour >= 6))
             m_rel = re.search(r"\b(ertesi\s+akşam|yarın\s+akşam|ertesi\s+gün\s+akşam)\b", t)
@@ -2621,22 +2661,25 @@ class LMStudioBridge:
             m_rel = re.search(r"\b(gece\s+olur|gece\s+oldu)\b", t)
             if m_rel and not _is_guarded_rel(t, m_rel, is_beat):
                 return _jump_to_hour(23, 0, force_next_day=(cur_dt.hour >= 23))
-            m_rel = re.search(r"\b(ertesi\s+gün|bir\s+gün\s+sonra)\b", t)
+            m_rel = re.search(r"\b(ertesi\s+gün|bir\s+gün\s+(?:sonra|geçti|geçer))\b", t)
             if m_rel and not _is_guarded_rel(t, m_rel, is_beat):
                 return 1440, None
-            m_days = re.search(r"\b(\d{1,2})\s+gün\s+sonra\b", t)
+            m_days = re.search(r"\b(\d{1,2})\s+gün\s+(?:sonra|geçti|geçer)\b", t)
             if m_days and not _is_guarded_rel(t, m_days, is_beat):
                 return min(30, max(1, int(m_days.group(1)))) * 1440, None
-            m_hrs = re.search(r"\b(\d{1,2})\s+saat\s+sonra\b", t)
+            m_hrs = re.search(r"\b(\d{1,2})\s+saat\s+(?:sonra|geçti|geçer)\b", t)
             if m_hrs and not _is_guarded_rel(t, m_hrs, is_beat):
                 return min(24, max(1, int(m_hrs.group(1)))) * 60, None
-            m_rel = re.search(r"\b(birkaç\s+saat\s+sonra|saatler\s+sonra)\b", t)
+            m_rel = re.search(r"\b(bir\s+saat\s+(?:sonra|geçti|geçer))\b", t)
+            if m_rel and not _is_guarded_rel(t, m_rel, is_beat):
+                return 60, None
+            m_rel = re.search(r"\b(birkaç\s+saat\s+(?:sonra|geçti|geçer)|saatler\s+(?:sonra|geçti|geçer))\b", t)
             if m_rel and not _is_guarded_rel(t, m_rel, is_beat):
                 return 180, None
-            m_rel = re.search(r"\b(yarım\s+saat\s+sonra)\b", t)
+            m_rel = re.search(r"\b(yarım\s+saat\s+(?:sonra|geçti|geçer))\b", t)
             if m_rel and not _is_guarded_rel(t, m_rel, is_beat):
                 return 30, None
-            m_mins = re.search(r"\b(\d{1,3})\s+dakika\s+sonra\b", t)
+            m_mins = re.search(r"\b(\d{1,3})\s+(?:dakika|dk)\s+(?:sonra|geçti|geçer)\b", t)
             if m_mins and not _is_guarded_rel(t, m_mins, is_beat):
                 return min(360, max(1, int(m_mins.group(1)))), None
         return None, None
@@ -2935,7 +2978,7 @@ class LMStudioBridge:
 
         cur_re = r"(?:tl|türk\s+lirası|lira|₺|euro|eur|€|dolar|usd|\$|sterlin|£|altın|gold|kredi)"
         num_re = r"(\d+(?:[.,]\d{3})*(?:[.,]\d{1,2})?)"
-        spend_verbs = r"(?:ödedim|ödedi|öder|ödeyip|ödüyor|ödemiş|harcadım|harcadı|harcar|harcıyor|verdim|verdi|veriyor|bıraktım|bıraktı|satın\s+aldım|satın\s+aldı|aldım|çekti|kesildi|tuttu)"
+        spend_verbs = r"(?:ödedim|ödedi|öder|ödeyip|ödüyor|ödemiş|harcadım|harcadı|harcar|harcıyor|harcama\s+yaptım|harcama\s+yaptı|verdim|verdi|veriyor|bıraktım|bıraktı|satın\s+aldım|satın\s+aldı|aldım|çekti|kesildi|tuttu|alışveriş\s+yaptım|alışveriş\s+yaptı|transfer\s+ettim|transfer\s+etti|gönderdim|gönderdi)"
         earn_verbs = r"(?:kazandım|kazandı|kazanır|hesabıma\s+yattı|hesabına\s+yattı|yattı|ödeme\s+aldım|ödeme\s+aldı|gelir\s+elde\s+et|sattım|sattı|havale\s+geldi)"
         future_re = r"\b(?:yarın|haftaya|ister\s+misin|lazım|gerekir|olsa|vereceğim|ödeyeceğim|harcayacağım|kazanacağım|olur\s+mu)\b"
 
@@ -3038,36 +3081,150 @@ class LMStudioBridge:
                         events.append((1, amt))
         return sum(sgn * val for sgn, val in events)
 
-    def _detect_turkish_outfit_text(self, user_message: str, bot_reply: str) -> str:
-        """Extract concise <=60-char Turkish outfit description when an outfit/clothes text meter was not updated by LLM."""
+    def _detect_turkish_outfit_text(self, user_message: str, bot_reply: str, mdef: dict = None, char_name: str = "", user_name: str = "") -> str:
+        """Extract concise <=60-char subject-aware Turkish outfit description when an outfit/clothes text meter was not updated by LLM."""
         cloth_words = (
             r"(?:tişört|t-shirt|gömlek|kazak|ceket|mont|kaban|sweatshirt|hoodie|bluz|crop|atlet|"
             r"pantolon|kot|jean|eşofman|şort|etek|elbise|takım\s+elbise|pijama|bornoz|mayo|bikini|"
-            r"iç\s+çamaşırı|sütyen|külot|boxer|çorap|ayakkabı|bot|sneaker|topuklu|terlik|forma|üniforma|çıplak)"
+            r"iç\s+çamaşırı|sütyen|külot|boxer|çorap|ayakkabı|bot|sneaker|topuklu|terlik|forma|üniforma|çıplak|tişörtsüz)"
         )
-        for src_txt in (user_message or "", self._strip_quoted_dialogue(bot_reply or "")):
-            if not src_txt:
-                continue
-            for sent in re.split(r"[.!?\n]+", str(src_txt)):
+        raw_hint = f"{(mdef or {}).get('label') or ''} {(mdef or {}).get('detect_hint') or ''}"
+        tracks_user = ((mdef or {}).get("tracks") == "user") or ("{{user}}" in raw_hint) or (not ("{{char}}" in raw_hint))
+        u_low_nm = self._tr_lower(user_name or "")
+        c_low_nm = self._tr_lower(char_name or "")
+
+        sources = []
+        if tracks_user and user_message:
+            sources.append((str(user_message), True))
+        bot_narr = self._strip_quoted_dialogue(bot_reply or "")
+        if bot_narr:
+            sources.append((bot_narr, False))
+
+        for src_txt, is_u_msg in sources:
+            for sent in re.split(r"[.!?\n]+", src_txt):
                 s_clean = sent.strip().strip("*\"' ")
-                if not s_clean or len(s_clean) < 6:
+                if not s_clean or len(s_clean) < 5:
                     continue
                 s_low = self._tr_lower(s_clean)
+                # Avoid attributing the other character's outfit to a {{user}}-tracking meter (or vice versa)
+                has_1st_p = bool(re.search(r"\b(?:giydim|giyindim|geçirdim|çıkardım|soyundum|üzerimde|üstümde|altımda|ben)\b", s_low))
+                if is_u_msg and tracks_user and c_low_nm and c_low_nm in s_low and not has_1st_p and (not u_low_nm or u_low_nm not in s_low):
+                    continue
+                if not is_u_msg:
+                    if tracks_user:
+                        if c_low_nm and c_low_nm in s_low and (not u_low_nm or u_low_nm not in s_low):
+                            continue
+                        if u_low_nm and u_low_nm not in s_low:
+                            continue
+                    else:
+                        if u_low_nm and u_low_nm in s_low and (not c_low_nm or c_low_nm not in s_low):
+                            continue
+                # Explicit undressing / topless / naked cues
+                if re.search(r"\b(?:tamamen\s+soyund\w*|çırılçıplak|kıyafetler\w*\s+(?:tamamen\s+)?çıkard\w*|üzerindekiler\w*\s+çıkard\w*)\b", s_low):
+                    return "Çıplak"
+                if re.search(r"\b(?:sadece\s+(?:alt\w*\s+)?boxer|alt\w*\s+sadece\s+boxer)\b", s_low):
+                    return "Tişörtsüz | Boxer"
+                if re.search(r"\b(?:tişört\w*|gömleğ\w*|üst\w*)\s+çıkard\w*\b", s_low):
+                    return "Tişörtsüz"
                 if not re.search(cloth_words, s_low):
                     continue
-                # Extract phrase before "giydim/giydi/giyiyor/üzerine geçirdi" or after "üzerinde/üzerimde/üstünde/üstümde"
-                m1 = re.search(r"(?:üzerim(?:de|e)|üzerin(?:de|e)|üstüm(?:de|e)|üstün(?:de|e))\s+(.{4,75}?)(?:\s+(?:var|vardı|duruyor|giydi|giydim|giyiyor|geçirdi|geçirdim)|$)", s_clean, re.I)
+                # Extract phrase after "üzerinde/üzerimde/üstünde/üstümde/altında/altımda"
+                m1 = re.search(r"(?:üzerim(?:de|e)|üzerin(?:de|e)|üstüm(?:de|e)|üstün(?:de|e)|altım(?:da|a)|altın(?:da|a))\s+(.{4,75}?)(?:\s+(?:var|vardı|varken|duruyor|giydi|giydim|giyiyor|geçirdi|geçirdim)|$)", s_clean, re.I)
                 if m1 and re.search(cloth_words, self._tr_lower(m1.group(1))):
                     cand = re.sub(r"\s+", " ", m1.group(1)).strip(" ,;:-*")
                     if len(cand) >= 4:
                         return cand[:60]
-                m2 = re.search(r"([^,;:.]{4,70}?)\s+(?:giydim|giydi|giyer|giyiyor|giyinmiş|üzerime\s+geçirdim|üzerine\s+geçirdi)\b", s_clean, re.I)
+                m2 = re.search(r"([^,;:.]{4,70}?)\s+(?:giydim|giydi|giyer|giyiyor|giyindim|giyindi|giyinmiş|üzerime\s+geçirdim|üzerine\s+geçirdi)\b", s_clean, re.I)
                 if m2 and re.search(cloth_words, self._tr_lower(m2.group(1))):
-                    cand = re.sub(r"^(?:ben|ve|sonra|hemen|bir)\s+", "", m2.group(1).strip(), flags=re.I)
+                    cand = re.sub(r"^(?:ben|ve|sonra|hemen|bir|üzerime|üstüne|üzerine|üstüme)\s+", "", m2.group(1).strip(), flags=re.I)
                     cand = re.sub(r"\s+", " ", cand).strip(" ,;:-*")
                     if len(cand) >= 4:
                         return cand[:60]
         return ""
+
+    def _detect_turkish_partner_text(self, user_message: str, bot_reply: str, cur_text: str = "", char_name: str = "", user_name: str = "") -> str:
+        """Detect explicit relationship/partner changes for partner text meters when LLM omitted an update."""
+        comb = f"{user_message or ''}\n{self._strip_quoted_dialogue(bot_reply or '')}"
+        low = self._tr_lower(comb)
+        if re.search(r"\b(?:ayrıldık|ayrılıyorum|bitti\s+artık|ilişkimiz\s+bitti|terk\s+etti|terk\s+ettim)\b", low):
+            if "yalnız" not in self._tr_lower(cur_text):
+                return "Yalnız / Partner Yok"
+        m_rel = re.search(r"\b(sevgili\s+olduk|sevgilim\s+oldu|nişanlandık|evlendik)\b", low)
+        if m_rel:
+            status = "Eş" if "evlendik" in m_rel.group(1) else ("Nişanlı" if "nişan" in m_rel.group(1) else "Sevgili")
+            p_name = ""
+            u_low = self._tr_lower(user_name or "")
+            # Search ONLY inside the clause/window around the relationship event (never unrelated earlier sentences!)
+            win_start = max(0, m_rel.start() - 60)
+            win_end = min(len(comb), m_rel.end() + 40)
+            rel_win = comb[win_start:win_end]
+            # Prefer explicit "Name ile / Name'la / Name'le" right before the verb
+            m_ile = re.search(r"\b([A-ZÇĞİÖŞÜ][a-zçğıöşü]{2,18})(?:['’](?:la|le)|(?:\s+ile))\b", rel_win)
+            if m_ile and self._tr_lower(m_ile.group(1)) != u_low:
+                p_name = m_ile.group(1).strip()
+            if not p_name and char_name and self._tr_lower(char_name) != u_low:
+                # Fall back to char_name when mentioned in scene (or single-character chat)
+                if self._tr_lower(char_name) in low or " " not in char_name.strip():
+                    p_name = char_name.strip()
+            if p_name:
+                return f"{p_name} ({status})"[:60]
+        return ""
+
+    _AI_ROW_STOP_WORDS = {
+        "için", "olarak", "birlikte", "kadar", "gibi", "daha", "çok", "sonra", "önce", "karşı",
+        "üzerine", "tarafından", "ancak", "fakat", "veya", "yada", "olan", "olur", "oldu", "olması",
+        "etmek", "eder", "etti", "yapar", "yaptı", "halinde", "durumunda", "zaman", "sadece",
+        "değil", "kendi", "kullanıcı", "karakter", "oyuncu", "sahne", "mesaj", "turu", "turda",
+        "sayılır", "kez", "büyük", "küçük", "yeni", "uzun", "kısa", "süre", "içinde", "hakkında",
+        "şekilde", "gerçek", "hayatta", "alan", "verir", "alır", "kazanır", "kaybeder", "geçirir",
+    }
+
+    def _match_generic_ai_row(self, mdef: dict, turn_lower: str, char_name: str = "", user_name: str = ""):
+        """Universal Rulebook-agnostic ai.rows matcher: scores condition stems against turn narration so ANY custom/new Rulebook works even without <rulebook_update>."""
+        ai_cfg = mdef.get("ai") if isinstance(mdef.get("ai"), dict) else {}
+        rows = ai_cfg.get("rows") or []
+        if not rows or not turn_lower or len(turn_lower) < 12:
+            return None
+        # Exclude future/hypothetical clauses
+        non_future = " ".join(
+            cl for cl in re.split(r"[.!?\n;]+", turn_lower)
+            if cl.strip() and not re.search(r"\b(?:yapacağım|edeceğim|gideceğim|ister\s+misin|olursa|yarın|haftaya)\b", cl)
+        )
+        if not non_future:
+            return None
+        turn_words = re.findall(r"[a-zA-Z\u00C0-\u024F]{4,}", non_future)
+        if not turn_words:
+            return None
+        turn_stems5 = {w[:5] for w in turn_words if len(w) >= 5}
+        turn_exact = set(turn_words)
+        skip_names = {self._tr_lower(n)[:5] for n in (char_name, user_name) if n and len(n) >= 3}
+
+        candidates = []
+        for r in rows:
+            if not isinstance(r, dict) or not r.get("condition"):
+                continue
+            cond_clean = self._tr_lower(self._replace_vars(str(r["condition"]), "", ""))
+            cond_words = [
+                w for w in re.findall(r"[a-zA-Z\u00C0-\u024F]{4,}", cond_clean)
+                if w not in self._AI_ROW_STOP_WORDS and w[:5] not in skip_names
+            ]
+            cond_stems = list(dict.fromkeys(w[:5] if len(w) >= 5 else w for w in cond_words))
+            if len(cond_stems) < 2:
+                continue
+            hits = sum(1 for st in cond_stems if (st in turn_stems5 if len(st) >= 5 else st in turn_exact))
+            ratio = hits / float(len(cond_stems))
+            # Strict threshold: >= 2 distinct stems AND >= 45% coverage (or >= 3 distinct stems)
+            if (hits >= 2 and ratio >= 0.45) or hits >= 3:
+                rk, rv = self._eval_ai_row_impact(r)
+                candidates.append((hits, ratio, rv < 0, r))
+        if not candidates:
+            return None
+        if ai_cfg.get("negative_overrides_positive"):
+            neg_c = [c for c in candidates if c[2]]
+            if neg_c:
+                candidates = neg_c
+        candidates.sort(key=lambda x: (x[0], x[1]), reverse=True)
+        return candidates[0][3]
 
     def _resolve_rulebook_meter_id(self, raw_key: str, raw_meters_by_id: dict, norm_lookup: dict, clock_mid: str = "") -> str:
         if not raw_key:
@@ -3147,8 +3304,8 @@ class LMStudioBridge:
             "meters": {},
         }
         new_snap = copy.deepcopy(old_snap)
-        new_snap.setdefault("rulebook_id", norm_rb.get("id") or "")
-        new_snap.setdefault("version", int(norm_rb.get("version") or 1))
+        new_snap["rulebook_id"] = norm_rb.get("id") or new_snap.get("rulebook_id") or ""
+        new_snap["version"] = int(norm_rb.get("version") or 1)
         new_snap.setdefault("meters", {})
 
         clean_text, upd, had_tag = self._parse_rulebook_update_json(text or "")
@@ -3303,9 +3460,7 @@ class LMStudioBridge:
             if add_mins is not None and add_mins != 0:
                 if add_mins < 0 and "***" not in f"{user_message or ''}\n{clean_text or ''}":
                     add_mins = None
-                elif upd_source == "auditor" and not has_exp_time and not has_mild_time:
-                    add_mins = None
-                elif abs(add_mins) > 15 and not has_exp_time and not has_mild_time:
+                elif not has_exp_time and not has_mild_time:
                     add_mins = None
 
             # Support bare "HH:MM" in set_clock by advancing to that time on same or next day
@@ -3344,6 +3499,7 @@ class LMStudioBridge:
             new_snap["clock"] = {
                 "at": new_at,
                 "day": new_day,
+                "minute_of_day": new_dt.hour * 60 + new_dt.minute,
                 "label": new_at.replace("T", " · "),
             }
             cm_entry = {"value": elapsed_mins}
@@ -3420,9 +3576,13 @@ class LMStudioBridge:
                         cur["turn_item_id"] = final_sel
                         did_change = True
                         if matched_it and matched_it.get("revealed") is False:
-                            rev_l = list(cur.get("revealed_items") or [])
-                            if final_sel not in rev_l:
-                                rev_l.append(final_sel)
+                            rev_l = [
+                                (r if isinstance(r, dict) else {"id": str(r), "label": str(r)})
+                                for r in (cur.get("revealed_items") or [])
+                            ]
+                            if not any(r.get("id") == final_sel for r in rev_l):
+                                rev_lbl = self._replace_vars(str(matched_it.get("label") or final_sel), char_name or "", user_name or "")
+                                rev_l.append({"id": final_sel, "label": rev_lbl})
                             cur["revealed_items"] = rev_l
             elif mtype in ("journal", "collection"):
                 items = list(cur.get("items") or [])
@@ -3631,32 +3791,51 @@ class LMStudioBridge:
                     self._apply_trigger_effect(new_snap, mid, mdef, {"kind": "change", "delta": imp})
                 explicitly_updated.add(mid)
 
-        # 4. Condition-aware deterministic fallback detector (ONLY for meters LLM did NOT already update, narration-only)
+        # 4. Condition-aware deterministic fallback detector (ONLY for meters LLM did NOT already update, narration-only + user message)
         user_narr_low = self._tr_lower(self._strip_quoted_dialogue(user_message or ""))
+        u_full_low_all = self._tr_lower(user_message or "")
+        fb_scan_low = f"{u_full_low_all}\n{turn_lower}".strip()
         _FALLBACK_PATTERNS = [
-            (("uyku-ilaci", "uyku ilacı"), r"uyku\s+ilacı\s+(?:içti|içer|aldı|alır|yuttu|yutar)"),
-            (("tam-gece", "gece boyunca", "deliksiz"), r"(?:deliksiz\s+uyudu|saatlerce\s+uyudu|sabaha\s+kadar\s+uyudu|sabaha\s+kadar\s+uyur|gece\s+boyunca\s+uyudu)"),
-            (("satin-al", "sigara-paketi", "paket"), r"(?:paket\s+)?sigara\s+(?:satın\s+al|aldı|alır)"),
-            (("sigara", "yakar", "sigara-icti"), r"sigara(?:sını|yı|sından|nı)?\s+(?:yak|ateşle|iç|tüttür)"),
-            (("uyuşturucu", "uyusturucu"), r"(?:uyuşturucu|kokain|esrar|ot)\s+(?:içti|içer|çekti|çeker|kullandı|kullanır)"),
-            (("alkol", "kadeh", "sarhoş"), r"(?:bir\s+kadeh|kadeh|bardak|şişe|viski|şarap|bira|votka|rakı|tekila|cin|şampanya)\s+(?:içti|içer|yudumladı|yudumlar|dikti|devirdi)"),
-            (("enerji içeceği", "enerji-icecek"), r"enerji\s+içeceği\s+(?:içti|içer)"),
-            (("kahve",), r"(?:kahve|espresso|latte|americano)\s+(?:içti|içer|yudumladı|yudumlar)"),
-            (("atıştır", "atistirma"), r"(?:bir\s+şeyler|hafifçe)\s+(?:atıştırdı|atıştırır)"),
-            (("yemek", "karnı doyar"), r"(?:yemek|kahvaltı|akşam\s+yemeği|öğle\s+yemeği|pizza|burger|makarna|kebap)\s+(?:yedi|yer|sipariş\s+edip\s+yedi)"),
-            (("uyur", "uyku", "uyuyarak"), r"(?:uykuya\s+daldı|uykuya\s+dalar|deliksiz\s+uyudu|saatlerce\s+uyudu|sabaha\s+kadar\s+uyudu|sabaha\s+kadar\s+uyur|uyuyakaldı|bir\s+saat\s+uyudu)"),
-            (("aktivite-yorgunluk", "efor sarf", "spor"), r"(?:antrenman|spor|egzersiz|koşu|çekim)\s+(?:yaptı|yapar|bitirdi)"),
-            (("tedavi", "fizyoterapi"), r"(?:fizyoterapi|tedavi\s+seansı|masaj\s+ve\s+tedavi)\s+(?:aldı|alır|gördü)"),
+            (("uyku-ilaci", "uyku ilacı"), r"uyku\s+ilacı\s+(?:içti|içer|aldı|alır|yuttu|yutar|içtim|aldım|yuttum)"),
+            (("tam-gece", "gece boyunca", "deliksiz"), r"(?:deliksiz\s+uyud\w*|saatlerce\s+uyud\w*|sabaha\s+kadar\s+uyud\w*|sabaha\s+kadar\s+uyur|gece\s+boyunca\s+uyud\w*)"),
+            (("satin-al", "sigara-paketi", "paket"), r"(?:paket\s+)?sigara\s+(?:satın\s+al|aldı|aldım|alır)"),
+            (("sigara", "yakar", "sigara-icti"), r"sigara(?:sını|mı|yı|sından|nı)?\s+(?:yak|ateşle|içt|içer|tüttür)"),
+            (("uyuşturucu", "uyusturucu"), r"(?:uyuşturucu|kokain|esrar|ot)\s+(?:içti|içtim|içer|çekti|çektim|çeker|kullandı|kullandım|kullanır)"),
+            (("alkol", "kadeh", "sarhoş"), r"(?:bir\s+kadeh|kadeh|bardak|şişe|viski|şarap|bira|votka|rakı|tekila|cin|şampanya)\s+(?:içti|içtim|içer|yudumladı|yudumladım|yudumlar|dikti|diktim|devirdi)"),
+            (("enerji içeceği", "enerji-icecek"), r"enerji\s+içeceği\s+(?:içti|içtim|içer)"),
+            (("kahve",), r"(?:kahve|espresso|latte|americano)\s+(?:içti|içtim|içer|yudumladı|yudumladım|yudumlar)"),
+            (("atıştır", "atistirma"), r"(?:bir\s+şeyler|hafifçe)\s+(?:atıştırdı|atıştırdım|atıştırır)"),
+            (("yemek", "karnı doyar"), r"(?:yemek|kahvaltı|akşam\s+yemeği|öğle\s+yemeği|pizza|burger|makarna|kebap)\s+(?:yedi|yedim|yer|sipariş\s+edip\s+yed\w*)"),
+            (("uyur", "uyku", "uyuyarak"), r"(?:uykuya\s+daldı|uykuya\s+daldım|uykuya\s+dalar|deliksiz\s+uyud\w*|saatlerce\s+uyud\w*|sabaha\s+kadar\s+uyud\w*|uyuyakaldı|uyuyakaldım|bir\s+saat\s+uyud\w*)"),
+            (("aktivite-yorgunluk", "efor sarf", "spor"), r"(?:antrenman|spor|egzersiz|koşu|çekim)\s+(?:yaptı|yaptım|yapar|bitirdi|bitirdim)"),
+            (("tedavi", "fizyoterapi"), r"(?:fizyoterapi|tedavi\s+seansı|masaj\s+ve\s+tedavi)\s+(?:aldı|aldım|alır|gördü|gördüm)"),
+            # Football / Career
+            (("hattrick", "3 gol"), r"\b(?:hattrick|hat-trick|üç\s+gol\s+att\w*|3\s+gol\s+att\w*)\b"),
+            (("gol",), r"\bgol(?:ü|ünü)?\s+(?:attı|attım|atar|kaydetti)\b"),
+            (("asist",), r"\basist\s+(?:yaptı|yaptım|yapar|verdi|verdim)\b"),
+            (("kadro-disi", "kadro dışı"), r"\bkadro\s+dışı\s+(?:bırakıl|kaldı|kaldım)\b"),
+            (("agir", "kırık", "bağ kopması"), r"\b(?:bağ\s+koptu|ayağı\s+kırıldı|bacağı\s+kırıldı|ciddi\s+sakatlan\w*|ameliyat\s+oldu)\b"),
+            (("orta", "burkulma", "kas yırt"), r"\b(?:bileği\s+burkuldu|burkuldu|kas\s+yırt\w*|sakatlandı|sakatlandım)\b"),
+            (("gorunum", "röportaj", "reklam"), r"\b(?:röportaj\s+(?:verdi|verdim)|reklam\s+çekimi\s+yapt\w*)\b"),
+            (("paparazzi", "gazeteci", "kamera"), r"\b(?:paparazzi|magazin\s+muhabir\w*|kameralar\s+yakaladı)\b"),
+            # Social media (OnlyFans, Instagram, X/Twitter, Twitch)
+            (("of-ozel-set", "özel bir içerik"), r"onlyfans.{0,45}(?:özel\s+(?:set|içerik|video)|viral\s+oldu)"),
+            (("of-yeni-icerik", "onlyfans"), r"onlyfans.{0,45}(?:fotoğraf|video|içerik|paylaş\w*|yükled\w*|attı|attım)"),
+            (("ig-kesfet-post", "keşfete düş"), r"(?:instagram|gönderi).{0,35}keşfet\w*\s+düşt"),
+            (("ig-olumlu-post", "instagram"), r"instagram.{0,45}(?:gönderi|hikâye|hikaye|story|post|fotoğraf|reels).{0,25}(?:paylaş\w*|attı|attım|yükled\w*)"),
+            (("x-viral-tweet", "viral olur"), r"(?:\bx\b|twitter|tweet).{0,35}(?:viral\s+oldu|gündem\w*\s+girdi)"),
+            (("x-olumlu-tweet", "tweet"), r"(?:\bx\b|twitter|tweet).{0,40}(?:paylaş\w*|attı|attım|yazdı|yazdım)"),
+            (("twitch", "yayın"), r"twitch.{0,35}(?:yayın\s+açt\w*|canlı\s+yayın\s+yapt\w*)"),
         ]
         for mid, mdef in raw_meters_by_id.items():
             if mid in explicitly_updated:
                 continue
             mtype = mdef.get("type") or "bar"
             ai_cfg = mdef.get("ai") if isinstance(mdef.get("ai"), dict) else {}
-            if mtype == "bar" and ai_cfg.get("enabled", True) and ai_cfg.get("rows"):
+            if mtype in ("bar", "number") and ai_cfg.get("enabled", True) and ai_cfg.get("rows"):
                 matched_row = False
                 for kw_grp, rx_pat in _FALLBACK_PATTERNS:
-                    if not re.search(rx_pat, turn_lower):
+                    if not re.search(rx_pat, fb_scan_low):
                         continue
                     for r in (ai_cfg.get("rows") or []):
                         if not isinstance(r, dict):
@@ -3664,15 +3843,37 @@ class LMStudioBridge:
                         r_blob = self._tr_lower(f"{r.get('id') or ''} {r.get('condition') or ''}")
                         if any(kw in r_blob for kw in kw_grp):
                             rk, rv = self._eval_ai_row_impact(r)
+                            pt_min = self._coerce_rb_number(ai_cfg.get("per_turn_min"))
+                            pt_max = self._coerce_rb_number(ai_cfg.get("per_turn_max"))
                             if rk == "set":
                                 self._apply_trigger_effect(new_snap, mid, mdef, {"kind": "set", "value": rv})
                             elif rv != 0:
+                                if pt_min is not None:
+                                    rv = max(pt_min, rv)
+                                if pt_max is not None:
+                                    rv = min(pt_max, rv)
                                 self._apply_trigger_effect(new_snap, mid, mdef, {"kind": "change", "delta": rv})
                             explicitly_updated.add(mid)
                             matched_row = True
                             break
                     if matched_row:
                         break
+                # Generic stem matcher for ANY custom/brand-new Rulebook when main LLM forgot <rulebook_update>
+                if not matched_row and not had_tag:
+                    gen_row = self._match_generic_ai_row(mdef, fb_scan_low, char_name=char_name, user_name=user_name)
+                    if gen_row:
+                        rk, rv = self._eval_ai_row_impact(gen_row)
+                        pt_min = self._coerce_rb_number(ai_cfg.get("per_turn_min"))
+                        pt_max = self._coerce_rb_number(ai_cfg.get("per_turn_max"))
+                        if rk == "set":
+                            self._apply_trigger_effect(new_snap, mid, mdef, {"kind": "set", "value": rv})
+                        elif rv != 0:
+                            if pt_min is not None:
+                                rv = max(pt_min, rv)
+                            if pt_max is not None:
+                                rv = min(pt_max, rv)
+                            self._apply_trigger_effect(new_snap, mid, mdef, {"kind": "change", "delta": rv})
+                        explicitly_updated.add(mid)
             elif mtype == "select" and mdef.get("items"):
                 cur_sel = (new_snap["meters"].get(mid) or {}).get("selected")
                 u_full_low = self._tr_lower(user_message or "")
@@ -3682,13 +3883,17 @@ class LMStudioBridge:
                         hit_id = self._match_select_location_in_text(mdef, scan_t, cur_sel, char_name=char_name, user_name=user_name)
                         if hit_id:
                             self._apply_trigger_effect(new_snap, mid, mdef, {"kind": "set", "selected": hit_id})
-                            # Reveal unrevealed item if needed
+                            # Reveal unrevealed item using exact SpicyChat {id, label} format
                             hit_obj = next((it for it in (mdef.get("items") or []) if isinstance(it, dict) and it.get("id") == hit_id), None)
                             if hit_obj and hit_obj.get("revealed") is False:
                                 cur_m = new_snap["meters"].get(mid) or {}
-                                rev_l = list(cur_m.get("revealed_items") or [])
-                                if hit_id not in rev_l:
-                                    rev_l.append(hit_id)
+                                rev_l = [
+                                    (r if isinstance(r, dict) else {"id": str(r), "label": str(r)})
+                                    for r in (cur_m.get("revealed_items") or [])
+                                ]
+                                if not any(r.get("id") == hit_id for r in rev_l):
+                                    rev_lbl = self._replace_vars(str(hit_obj.get("label") or hit_id), char_name or "", user_name or "")
+                                    rev_l.append({"id": hit_id, "label": rev_lbl})
                                 cur_m["revealed_items"] = rev_l
                             explicitly_updated.add(mid)
                             break
@@ -3728,9 +3933,15 @@ class LMStudioBridge:
             elif mtype == "text" and mdef.get("ai_enabled", True) is not False:
                 t_blob = self._tr_lower(f"{mid} {mdef.get('label') or ''} {mdef.get('detect_hint') or ''}")
                 if any(k in t_blob for k in ("kıyafet", "kiyafet", "giyim", "görünüm", "gorunum", "elbise", "üstünde", "outfit", "clothes", "wearing")):
-                    outfit_txt = self._detect_turkish_outfit_text(user_message or "", clean_text or "")
+                    outfit_txt = self._detect_turkish_outfit_text(user_message or "", clean_text or "", mdef=mdef, char_name=char_name, user_name=user_name)
                     if outfit_txt:
                         self._apply_trigger_effect(new_snap, mid, mdef, {"kind": "set", "text": outfit_txt[:60]})
+                        explicitly_updated.add(mid)
+                elif any(k in t_blob for k in ("partner", "sevgili", "ilişki")):
+                    cur_pt = str((new_snap["meters"].get(mid) or {}).get("text") or "")
+                    part_txt = self._detect_turkish_partner_text(user_message or "", clean_text or "", cur_text=cur_pt, char_name=char_name, user_name=user_name)
+                    if part_txt:
+                        self._apply_trigger_effect(new_snap, mid, mdef, {"kind": "set", "text": part_txt[:60]})
                         explicitly_updated.add(mid)
             elif mtype in ("collection", "journal") and self._is_meter_ai_updatable(mdef) and mdef.get("items"):
                 # Clause-scoped deterministic catalog add/remove fallback ("Çantasına koydu" / "satın aldı" / "Çantasından bıraktı")
@@ -5095,9 +5306,10 @@ class LMStudioBridge:
                 )
                 idx_n += 1
             if strict_tr:
+                rb_ex = " (YALNIZCA yanıtın en sonundaki gizli <rulebook_update>{...}</rulebook_update> sistem JSON etiketi bu kuraldan muaftır.)" if has_rb_tag else ""
                 laws.append(
                     f"{idx_n}. SAF TÜRKÇE ZORUNLULUĞU: YALNIZCA imla ve ek hatasız, doğal, akıcı ve yaşayan Türkçe kullanmak ZORUNLUDUR. "
-                    "İngilizce kelime, çeviri kokan yapay cümle, OOC/meta yorum, özür veya düşünce bloğu yazmak KESİNLİKLE YASAKTIR."
+                    f"İngilizce kelime, çeviri kokan yapay cümle, OOC/meta yorum, özür veya düşünce bloğu yazmak KESİNLİKLE YASAKTIR.{rb_ex}"
                 )
                 idx_n += 1
 
@@ -5269,6 +5481,8 @@ class LMStudioBridge:
                 ):
                     continue
             r_txt = self._replace_vars(raw_txt, char_name, user_name)
+            if rid == "rule-pure-turkish" and has_rb_tag and "<rulebook_update>" not in r_txt:
+                r_txt = r_txt + " (Not: Yanıtın en sonundaki gizli <rulebook_update> JSON sistem etiketi hariçtir.)"
             r_title = self._replace_vars(str(r.get("title") or "").strip(), char_name, user_name)
             if r_txt:
                 active_rules.append(f"- [ZORUNLU] {r_title}: {r_txt}" if r_title else f"- [ZORUNLU] {r_txt}")
@@ -5636,6 +5850,7 @@ class LMStudioBridge:
         inference_settings: dict = None,
         image_key: str = "",
         sub_character: dict = None,
+        rulebook_frozen: bool = False,
     ) -> dict:
         settings = self.get_settings()
         req_m = (inference_model or "").strip()
@@ -5742,7 +5957,7 @@ class LMStudioBridge:
         cont_target_toks = max(120, min(user_target_toks, int(round(user_target_toks * 0.65))))
         eff_target_toks = cont_target_toks if mode == "continue" else user_target_toks
         use_rb_early = bool(settings.get("enable_rulebook", True) and isinstance(rulebook_norm, dict) and mode != "autopilot")
-        rb_auto_upd_early = bool(settings.get("rulebook_auto_update", True))
+        rb_auto_upd_early = bool(settings.get("rulebook_auto_update", True)) and not rulebook_frozen
 
         sys_parts = []
         if mode == "autopilot":
@@ -5921,7 +6136,7 @@ class LMStudioBridge:
                 )
 
         use_rb = bool(settings.get("enable_rulebook", True) and isinstance(rulebook_norm, dict) and mode != "autopilot")
-        rb_auto_upd = bool(settings.get("rulebook_auto_update", True))
+        rb_auto_upd = bool(settings.get("rulebook_auto_update", True)) and not rulebook_frozen
         rb_prompt_snap = rulebook_snapshot
         if use_rb:
             # Preview user-initiated time skips / location transitions (e.g. ***Sabah olur...*** / Saat 12 oldu) so active Rulebook rules fire on THIS turn!
@@ -6313,7 +6528,8 @@ class LMStudioBridge:
                     else:
                         lock_lines.append("- BİÇİM: Serbest biçim (yıldız * zorunluluğu yok); akıcı ve doğal yaz.")
                     if settings.get("rp_turkish_strict", True):
-                        lock_lines.append("- ZORUNLU SAF TÜRKÇE: Sadece doğal, imla hatasız Türkçe kullan; İngilizce kelime/meta yorum yazma.")
+                        rb_d0_ex = " (en sondaki gizli <rulebook_update> JSON etiketi hariç)" if (use_rb and rb_auto_upd) else ""
+                        lock_lines.append(f"- ZORUNLU SAF TÜRKÇE: Sadece doğal, imla hatasız Türkçe kullan; İngilizce kelime/meta yorum yazma{rb_d0_ex}.")
                     if settings.get("rp_anti_cliche", True):
                         lock_lines.append("- ZORUNLU KLİŞE YASAĞI: Bayat LLM klişeleri ('ürperti geçti', 'yutkundu', 'gözleri parladı'), kullanıcıyı tekrar etme ve her mesajı soruyla bitirme YASAKTIR.")
                     if settings.get("rp_show_dont_tell", True):
