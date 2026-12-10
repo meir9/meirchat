@@ -53835,23 +53835,6 @@
     ],
     "conv-87c2b031-08fd-46ba-81d5-01e17a9cd4fc": [
       {
-        "id": "mem-ba08bd4c-b1d4-4dee-8bb6-92c1d0282cfe",
-        "conversation_id": "conv-87c2b031-08fd-46ba-81d5-01e17a9cd4fc",
-        "content": "Anita Pavlova — Valeria'nın aklında hatta Eric'in villaya taşınması isteği bile vardır.",
-        "is_pinned": false,
-        "memory_type": "auto",
-        "owners": [
-          "Anita Pavlova",
-          "Valeria",
-          "Eric"
-        ],
-        "rating": null,
-        "reason": null,
-        "corrected": false,
-        "createdAt": 1796905157787,
-        "is_last_id": false
-      },
-      {
         "id": "mem-8624dcf9-60f0-4457-866b-330d3212e645",
         "conversation_id": "conv-87c2b031-08fd-46ba-81d5-01e17a9cd4fc",
         "content": "Eric, 38 yaşında Nijerya asıllı Amerikalı bir siyahidir. Eric, 1.95m boyunda, iri yapılı ve kaslıdır. Eric'in Valentina adında 16 yaşında beyaz bir kadından olan Afro-Amerikalı bir kızı vardır.",
