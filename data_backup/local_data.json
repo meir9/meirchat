@@ -152,9 +152,9 @@
     {
       "id": "ac0ad8ea-ae24-4bf5-a7f3-863758f92fa5",
       "lorebook_id": "ac0ad8ea-ae24-4bf5-a7f3-863758f92fa5",
-      "name": "Üvey (Kopya)",
-      "description": "Üvey",
-      "avatar_url": "_local/uploads/51f37b9fb36446b5bf241d1c483ea8df.jpg",
+      "name": "Trans",
+      "description": "Trans",
+      "avatar_url": "_local/uploads/7ca2d9f7120c46e093b18dfca9dc4879.jpg",
       "visibility": "private",
       "status": "active",
       "tags": [],
@@ -189,7 +189,7 @@
       "creator_user_id": "kp_local_user_001",
       "creator_username": "meirchat",
       "created_at": 1796861731,
-      "updated_at": 1796861926,
+      "updated_at": 1796861940,
       "createdAt": 1796634468000,
       "updatedAt": 1796634468000
     }
