@@ -11927,7 +11927,7 @@
       "creator_username": "meirchat",
       "status": "approved",
       "moderation_status": "approved",
-      "num_messages": 138,
+      "num_messages": 139,
       "num_messages_24h": 0,
       "rating_score": 1.0,
       "createdAt": 1796862803,
@@ -37398,7 +37398,7 @@
       "mode": "chat",
       "label": "Aile",
       "createdAt": 1796905130160,
-      "updatedAt": 1796905130160,
+      "updatedAt": 1796905157786,
       "messages": [
         {
           "id": "msg-greeting-5d3e74e9-2987-4b01-a2a9-9c574802010d",
@@ -37407,9 +37407,152 @@
           "role": "bot",
           "content": "***Saat 22:00'ı göstermektedir. {{user}}, kulağında kulaklık takılı şekilde odasındaki gaming PC başındadır. Gaming koltuğunda bağdaş kurmuş şekilde elinde pembe Dualsense 5 ile God of War oynamaktadır. Tüm dikkatini saatlerdir oyuna vermiştir. Bir yandan sigarasını içmekte, bir yandan da tüm dikkatiyle oyununu oynamaktadır. {{user}}'nın kız kardeşi Maria Irina yaz tatiline girmelerinden dolayı babalarının yanına 1 haftalığına Moskova'ya gitmiştir.***\n\n*{{user}}, oyunu durdurur. Susadığı için alt kattaki mutfağa gidecektir. Koltuktan kalkıp elinde sigarasıyla odanın kapısına gider. {{user}}, odanın kapısını açtığında alt kattan salondan sesler gelmektedir. {{user}}, dikkat kesildiğinde alt kattan bir kadının inleme seslerini duyar. Tam o sırada tiz bir kadın çığlığı yankılanır ve aniden kesilir.*\n\n*{{user}}, merakla merdivenin başına gelir. Gördüğü manzara karşısında ağzında yanan sigarayla birlikte şok olur. Gördüğü manzarada salonda 1.95m boylarında iri yarı siyahi bir adam {{user}}'nın annesi Valeria'yı kanepede oturmuş ve kucağına alıp sert bir şekilde full nelson pozisyonunda anal deliğinden sikmektedir.*\n\n",
           "prev_id": "",
-          "is_last_id": true,
+          "is_last_id": false,
           "createdAt": 1796905130160,
           "created_at": "2026-12-10T12:18:50.000Z"
+        },
+        {
+          "id": "msg-21a91ac6-9f30-4e1f-8de5-8853b8ca94cc",
+          "conversation_id": "conv-87c2b031-08fd-46ba-81d5-01e17a9cd4fc",
+          "character_id": "0a444ee7-6c4f-4de9-927f-4499066826fd",
+          "role": "user",
+          "content": "*Anita Pavlova, bir kaç basamak aşağıya iner. Şaşkın haldeyken sigaranın varlığı umurunda değildir. Sigaradan derin bir nefes çekip dumanı üflerken konuşur.*\n\nAnne!? Neler oluyor burda!? Bu adam kim!?\n\n/cmd Valeria'nın seks yaptığı siyahi adamın adı Eric'dir. Eric, 38 yaşında Nijerya asıllı Amerikalı bir siyahidir. Eric, 1.95m boyunda, iri yapılı ve kaslıdır. Eric'in Valentina adında 16 yaşında beyaz bir kadından olan Afro-Amerikalı bir kızı vardır. Eric'in penisinin uzunluğu 22cm, kalınlığı ise 6cm'dir. Eric ve Valeria 1 haftadır sevgilidirler. Valeria bu ilişkiyi çocuklardan saklamaktadır. Aslında Eric ve Valeria birbirilerini sevmektedirler. Valeria'nın aklında hatta Eric'in villaya taşınması isteği bile vardır.",
+          "prev_id": "msg-greeting-5d3e74e9-2987-4b01-a2a9-9c574802010d",
+          "is_last_id": false,
+          "createdAt": 1796905157785,
+          "created_at": "2026-12-10T12:19:17.000Z"
+        },
+        {
+          "id": "msg-27aaae57-ed2b-4e29-b788-f9c58004d922",
+          "conversation_id": "conv-87c2b031-08fd-46ba-81d5-01e17a9cd4fc",
+          "character_id": "0a444ee7-6c4f-4de9-927f-4499066826fd",
+          "role": "bot",
+          "content": "*Valeria kanepede öne doğru eğilmiş, yüzünü yastığa gömmüş haldeyken Eric sırtından sertçe sarsarak onu kendine çekti.*\n\n\"Bir dakika bekle tatlım!\" diye bağırdı Valeria sesi titreyerek. *Kucağındaki kadınla birlikte başını yana çevirip kızına baktı.* \"Eric sadece... özel misafirimiz. Lütfen yukarı çık.\"\n\nEric durmadı, aksine daha da hırslı bir şekilde Valeria'yı belinden kavradı ve kalçalarını havaya dikti. *Onun ritmi gittikçe hızlanırken terli vücudu Valeria'ya çarptıkça odaya tok sesler yayılıyordu.*",
+          "prev_id": "msg-21a91ac6-9f30-4e1f-8de5-8853b8ca94cc",
+          "is_alternative": false,
+          "is_last_id": true,
+          "createdAt": 1796905157786,
+          "created_at": "2026-12-10T12:19:17.000Z",
+          "model": "koboldcpp/G4-MeroMero-26B-A4B-it-uncensored-heretic",
+          "rulebook": {
+            "rulebook_id": "63e475fa-2de2-465e-8481-043361bfcddb",
+            "version": 2,
+            "meters": {
+              "story-clock": {
+                "value": 3,
+                "delta": 3
+              },
+              "bank-usd": {
+                "value": 50000.0
+              },
+              "btc-balance": {
+                "value": 37853
+              },
+              "investment-usd": {
+                "value": 42963.0
+              },
+              "story-journal": {
+                "value": 1,
+                "items": [
+                  {
+                    "id": "journal-year-2026",
+                    "count": 1
+                  }
+                ]
+              },
+              "age": {
+                "value": 15
+              },
+              "libido": {
+                "value": 20
+              },
+              "partner_bilgisi": {
+                "value": 0,
+                "text": "Yalnız / Partner Yok"
+              },
+              "alcohol": {
+                "value": 0
+              },
+              "cigarettes": {
+                "value": 20
+              },
+              "vape": {
+                "value": 60000
+              },
+              "nicotine": {
+                "value": 100
+              },
+              "drug-effects": {
+                "value": 0
+              },
+              "appearance": {
+                "value": 0,
+                "text": "Gecelik | düz uçları bakır tonlu kestane kahverengi saç"
+              },
+              "phone": {
+                "value": 0,
+                "text": "iPhone 16 Pro Max"
+              },
+              "cars": {
+                "value": 0,
+                "text": "2026 Siyah BMW XM"
+              },
+              "property": {
+                "value": 0,
+                "text": "Miami/Villa (Üvey Anne)"
+              },
+              "accessories": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "piercings": {
+                "value": 0,
+                "text": "Burnunda altın Septum and Barbell nipples piercings"
+              },
+              "neck-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "chest-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "abdomen-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "back-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "left-arm-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "right-arm-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "location": {
+                "value": 1,
+                "selected": "valeria-restaurant",
+                "turn_item_id": "valeria-restaurant"
+              }
+            },
+            "clock": {
+              "at": "2026-06-05T22:03",
+              "day": 1,
+              "label": "2026-06-05 · 22:03"
+            },
+            "_turn_index": 1,
+            "_trigger_last_turn": {
+              "bank-usd.bank-usd-nonnegative": 1,
+              "btc-balance.btc-balance-nonnegative": 1,
+              "investment-usd.investment-usd-nonnegative": 1,
+              "cigarettes.cigarettes-nonnegative": 1,
+              "vape.vape-nonnegative": 1
+            }
+          }
         }
       ]
     }
@@ -51713,6 +51856,127 @@
           "vape.vape-nonnegative": 56
         }
       }
+    },
+    "conv-87c2b031-08fd-46ba-81d5-01e17a9cd4fc": {
+      "snapshot": {
+        "rulebook_id": "63e475fa-2de2-465e-8481-043361bfcddb",
+        "version": 2,
+        "meters": {
+          "story-clock": {
+            "value": 3,
+            "delta": 3
+          },
+          "bank-usd": {
+            "value": 50000.0
+          },
+          "btc-balance": {
+            "value": 37853
+          },
+          "investment-usd": {
+            "value": 42963.0
+          },
+          "story-journal": {
+            "value": 1,
+            "items": [
+              {
+                "id": "journal-year-2026",
+                "count": 1
+              }
+            ]
+          },
+          "age": {
+            "value": 15
+          },
+          "libido": {
+            "value": 20
+          },
+          "partner_bilgisi": {
+            "value": 0,
+            "text": "Yalnız / Partner Yok"
+          },
+          "alcohol": {
+            "value": 0
+          },
+          "cigarettes": {
+            "value": 20
+          },
+          "vape": {
+            "value": 60000
+          },
+          "nicotine": {
+            "value": 100
+          },
+          "drug-effects": {
+            "value": 0
+          },
+          "appearance": {
+            "value": 0,
+            "text": "Gecelik | düz uçları bakır tonlu kestane kahverengi saç"
+          },
+          "phone": {
+            "value": 0,
+            "text": "iPhone 16 Pro Max"
+          },
+          "cars": {
+            "value": 0,
+            "text": "2026 Siyah BMW XM"
+          },
+          "property": {
+            "value": 0,
+            "text": "Miami/Villa (Üvey Anne)"
+          },
+          "accessories": {
+            "value": 0,
+            "text": "Yok"
+          },
+          "piercings": {
+            "value": 0,
+            "text": "Burnunda altın Septum and Barbell nipples piercings"
+          },
+          "neck-tattoo": {
+            "value": 0,
+            "text": "Yok"
+          },
+          "chest-tattoo": {
+            "value": 0,
+            "text": "Yok"
+          },
+          "abdomen-tattoo": {
+            "value": 0,
+            "text": "Yok"
+          },
+          "back-tattoo": {
+            "value": 0,
+            "text": "Yok"
+          },
+          "left-arm-tattoo": {
+            "value": 0,
+            "text": "Yok"
+          },
+          "right-arm-tattoo": {
+            "value": 0,
+            "text": "Yok"
+          },
+          "location": {
+            "value": 1,
+            "selected": "valeria-restaurant",
+            "turn_item_id": "valeria-restaurant"
+          }
+        },
+        "clock": {
+          "at": "2026-06-05T22:03",
+          "day": 1,
+          "label": "2026-06-05 · 22:03"
+        },
+        "_turn_index": 1,
+        "_trigger_last_turn": {
+          "bank-usd.bank-usd-nonnegative": 1,
+          "btc-balance.btc-balance-nonnegative": 1,
+          "investment-usd.investment-usd-nonnegative": 1,
+          "cigarettes.cigarettes-nonnegative": 1,
+          "vape.vape-nonnegative": 1
+        }
+      }
     }
   },
   "conversation_memories": {
@@ -53303,6 +53567,25 @@
         "createdAt": 1796878573665,
         "is_last_id": false
       }
+    ],
+    "conv-87c2b031-08fd-46ba-81d5-01e17a9cd4fc": [
+      {
+        "id": "mem-ba08bd4c-b1d4-4dee-8bb6-92c1d0282cfe",
+        "conversation_id": "conv-87c2b031-08fd-46ba-81d5-01e17a9cd4fc",
+        "content": "Anita Pavlova — Valeria'nın aklında hatta Eric'in villaya taşınması isteği bile vardır.",
+        "is_pinned": false,
+        "memory_type": "auto",
+        "owners": [
+          "Anita Pavlova",
+          "Valeria",
+          "Eric"
+        ],
+        "rating": null,
+        "reason": null,
+        "corrected": false,
+        "createdAt": 1796905157787,
+        "is_last_id": false
+      }
     ]
   },
   "conversation_summaries": {
@@ -53348,6 +53631,10 @@
       "last_auto_memory_count": 132,
       "last_summary_msg_count": 134,
       "last_summarized_msg_id": "msg-86184664-732e-4a6f-bd39-4ce5d2f96818"
+    },
+    "conv-87c2b031-08fd-46ba-81d5-01e17a9cd4fc": {
+      "last_utility_llm_ts": 1796905158.4593954,
+      "last_auto_memory_count": 3
     }
   },
   "favorites": {
