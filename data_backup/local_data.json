@@ -48266,6 +48266,22 @@
         "corrected": false,
         "createdAt": 1796875975059,
         "is_last_id": false
+      },
+      {
+        "id": "mem-f63e37e1-feaf-4750-af89-25f487b062ef",
+        "conversation_id": "conv-ddafdf3c-40ab-43c1-869e-90cb849ebe9f",
+        "content": "Anita, minyon boyludur. 1.55m boyundadır. Anita, Eric’den 40cm kısadır ve oldukça hafiftir.",
+        "is_pinned": false,
+        "memory_type": "user",
+        "owners": [
+          "Anita",
+          "Eric"
+        ],
+        "rating": null,
+        "reason": null,
+        "corrected": false,
+        "createdAt": 1796876089758,
+        "is_last_id": false
       }
     ]
   },
