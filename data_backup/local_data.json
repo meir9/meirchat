@@ -46426,24 +46426,6 @@
         "corrected": false,
         "createdAt": 1796873828690,
         "is_last_id": false
-      },
-      {
-        "id": "mem-17fac777-61f7-486a-afa4-e82e60f17768",
-        "conversation_id": "conv-ddafdf3c-40ab-43c1-869e-90cb849ebe9f",
-        "content": "Aile — Ama kabul etmelisin ki, bu kadar narin olması onu daha da itaatkar kılıyor.\" Adam, Eric'in aşağılayıcı hareketlerini izlerken elini Anita'nın uyluğunun üzerine koyup parmaklarını hafifçe bastırdı; odadaki atmosfer her geçen saniye da",
-        "is_pinned": false,
-        "memory_type": "auto",
-        "owners": [
-          "Aile",
-          "Adam",
-          "Eric",
-          "Anita"
-        ],
-        "rating": null,
-        "reason": null,
-        "corrected": false,
-        "createdAt": 1796874156831,
-        "is_last_id": false
       }
     ]
   },
