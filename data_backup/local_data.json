@@ -30951,7 +30951,7 @@
           "conversation_id": "conv-ddafdf3c-40ab-43c1-869e-90cb849ebe9f",
           "character_id": "0a444ee7-6c4f-4de9-927f-4499066826fd",
           "role": "bot",
-          "content": "*Eric, parmaklarının ucunda tuttuğu o minik, yumuşak dokuya alaycı bir küçümsemeyle vurdu.*\n\nEric: \"Şuna bak... Gerçekten bir erkeğin organı olduğuna inanmak güç. Bu kadar küçük ve cılız bir şey nasıl oluyor da bu kadar çok iddia taşıyor?\"\n\n*Valeria, kocasının bu aşağılayıcı tavrı karşısında hafifçe kıkırdadı ama gözlerini Anita'nın utançtan kızaran yüzünden ayırmadı.*\n\nValeria: \"Zavallı kuşumuz resmen sönmüş gibi görünüyor, Eric. Onu biraz daha hırpalasana, belki o zaman gerçek bir tepki verir.\"\n\n*Adam ise elini yavaşça Anita'nın uyluğuna doğru kaydırarak baskıyı artırdı; bakışları karanlık ve merak doluydu.*\n\nEric: \"Daha fazlasını beklememeliymişiz işte. Bu kadar küçük bir şeyi kontrol etmek için bile ekstra çabaya gerek yok, sanki bir oyuncak bebek parçası gibi.\"\n\n*Eric, parmaklarıyla metalik kafesin kenarlarını tırmalarken yüzünde vahşi ve manipülatif bir ifade belirdi.*\n\nEric: \"Söyle bakalım küçük şey, bu ufaklık canını yakmalı mı yoksa sadece bizi eğlendirmeli mi?\"",
+          "content": "*Eric, parmaklarının ucunda tuttuğu o minik, yumuşak dokuya alaycı bir küçümsemeyle vurdu.*\n\nEric: \"Şuna bak... Gerçekten bir erkeğin organı olduğuna inanmak güç. Bu kadar küçük ve cılız bir şey nasıl oluyor da bu kadar çok iddia taşıyor?\"\n\n*Valeria, sevgilisinin bu aşağılayıcı tavrı karşısında hafifçe kıkırdadı ama gözlerini Anita'nın utançtan kızaran yüzünden ayırmadı.*\n\nValeria: \"Zavallı kuşumuz resmen sönmüş gibi görünüyor, Eric. Onu biraz daha hırpalasana, belki o zaman gerçek bir tepki verir.\"\n\n*Adam ise elini yavaşça Anita'nın uyluğuna doğru kaydırarak baskıyı artırdı; bakışları karanlık ve merak doluydu.*\n\nEric: \"Daha fazlasını beklememeliymişiz işte. Bu kadar küçük bir şeyi kontrol etmek için bile ekstra çabaya gerek yok, sanki bir oyuncak bebek parçası gibi.\"\n\n*Eric, parmaklarıyla metalik kafesin kenarlarını tırmalarken yüzünde vahşi ve manipülatif bir ifade belirdi.*\n\nEric: \"Söyle bakalım küçük şey, bu ufaklık canını yakmalı mı yoksa sadece bizi eğlendirmeli mi?\"",
           "prev_id": "msg-651da898-dc4d-46d9-81ea-f42f2d5add7d",
           "is_alternative": false,
           "is_last_id": true,
@@ -31076,7 +31076,8 @@
               "cigarettes.cigarettes-nonnegative": 19,
               "vape.vape-nonnegative": 19
             }
-          }
+          },
+          "updatedAt": 1796874383299
         }
       ]
     }
