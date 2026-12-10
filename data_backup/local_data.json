@@ -11927,7 +11927,7 @@
       "creator_username": "meirchat",
       "status": "approved",
       "moderation_status": "approved",
-      "num_messages": 151,
+      "num_messages": 152,
       "num_messages_24h": 0,
       "rating_score": 1.0,
       "createdAt": 1796862803,
@@ -37697,7 +37697,7 @@
       "mode": "chat",
       "label": "Aile",
       "createdAt": 1796905130160,
-      "updatedAt": 1796917382584,
+      "updatedAt": 1796917461627,
       "messages": [
         {
           "id": "msg-greeting-5d3e74e9-2987-4b01-a2a9-9c574802010d",
@@ -38128,7 +38128,7 @@
           "content": "*Eric, Valeria'nın belini bırakmadan hafifçe sırıttı ve yukarı çıkan merdivenlere doğru baktı. Valeria ise mahcup bir şekilde saçlarını düzelterek derin bir iç çekti.*\n\nEric: \"Vay canına... Gençlik işte, hiç taviz vermiyorlar. Sanırım biraz fazla sert bir giriş oldu.\"\n\nValeria: \"Hiç bozma kendini Eric, o sadece kendi dünyasında yaşıyor. Biraz asi ama özünde çok tatlıdır.\"\n\n*Eric, kadının boynuna küçük bir öpücük kondurup kollarını ona daha sıkı doladırdı. Valeria, salonun loş ışığında yerdeki söndürülmüş sigaraya ve boşluğa bıraktığı kızının arkasından bakarken gülümsedi.*\n\nValeria: \"Bırak öyle kalsın, yarın sabah uyandığında her şey normale döner zaten.\"\n\n*Eric, ağır adımlarla kanepeye geri çekilirken Valeria da yavaşça üzerine eğildi. Salonun sessizliğini sadece ikisinin birbirine karışan nefes sesleri doldurmaya başladı.*",
           "prev_id": "msg-2cae6f82-f6a2-4994-a5dc-512f61b7df8e",
           "is_alternative": false,
-          "is_last_id": true,
+          "is_last_id": false,
           "createdAt": 1796917382584,
           "created_at": "2026-12-10T15:43:02.000Z",
           "model": "koboldcpp/gemma-4-26B-A4B-it-ultra-uncensored-heretic-Q4_K_M",
@@ -38139,6 +38139,137 @@
               "story-clock": {
                 "value": 9,
                 "delta": 3
+              },
+              "bank-usd": {
+                "value": 50000.0
+              },
+              "btc-balance": {
+                "value": 37853
+              },
+              "investment-usd": {
+                "value": 42963.0
+              },
+              "story-journal": {
+                "value": 1,
+                "items": [
+                  {
+                    "id": "journal-year-2026",
+                    "count": 1
+                  }
+                ]
+              },
+              "age": {
+                "value": 15
+              },
+              "libido": {
+                "value": 20
+              },
+              "partner_bilgisi": {
+                "value": 0,
+                "text": "Yalnız / Partner Yok"
+              },
+              "alcohol": {
+                "value": 0
+              },
+              "cigarettes": {
+                "value": 19
+              },
+              "vape": {
+                "value": 60000
+              },
+              "nicotine": {
+                "value": 95
+              },
+              "drug-effects": {
+                "value": 0
+              },
+              "appearance": {
+                "value": 0,
+                "text": "Gecelik | düz uçları bakır tonlu kestane kahverengi saç"
+              },
+              "phone": {
+                "value": 0,
+                "text": "iPhone 16 Pro Max"
+              },
+              "cars": {
+                "value": 0,
+                "text": "2026 Siyah BMW XM"
+              },
+              "property": {
+                "value": 0,
+                "text": "Miami/Villa (Üvey Anne)"
+              },
+              "accessories": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "piercings": {
+                "value": 0,
+                "text": "Burnunda altın Septum and Barbell nipples piercings"
+              },
+              "neck-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "chest-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "abdomen-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "back-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "left-arm-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "right-arm-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "location": {
+                "value": 1,
+                "selected": "valeria-restaurant"
+              }
+            },
+            "clock": {
+              "at": "2026-06-05T22:09",
+              "day": 1,
+              "minute_of_day": 1329,
+              "label": "2026-06-05 · 22:09"
+            },
+            "_turn_index": 3,
+            "_trigger_last_turn": {
+              "bank-usd.bank-usd-nonnegative": 3,
+              "btc-balance.btc-balance-nonnegative": 3,
+              "investment-usd.investment-usd-nonnegative": 3,
+              "cigarettes.cigarettes-nonnegative": 3,
+              "vape.vape-nonnegative": 3
+            }
+          }
+        },
+        {
+          "id": "msg-8a773904-82e0-47ae-8537-5143ff833c30",
+          "conversation_id": "conv-87c2b031-08fd-46ba-81d5-01e17a9cd4fc",
+          "character_id": "0a444ee7-6c4f-4de9-927f-4499066826fd",
+          "role": "bot",
+          "content": "*Eric, Valeria’nın belini kavrayarak onu tekrar kanepeye doğru çekti. Kadının inlemeleri salonun loş ışığında yankılanırken, Eric’in güçlü kollarındaki kaslar her hareketinde belirginleşiyordu.*\n\nEric: \"Bu kız gerçekten çok asi ama senin bu halini görmek... İşte asıl mesele bu.\"\n\n*Valeria, nefes nefese kalmış bir halde Eric'in ensesine tutundu. Gözleri yarı kapalıydı ve sadece adamın sıcaklığını hissedebiliyordu.*\n\nValeria: \"Konuşmayı bırak da... Sadece bana odaklan. Kimsenin bizi rahatsız etmesine izin verme.\"\n\n*Eric, kadının dudaklarını sertçe öperken parmakları Valeria'nın teninde iz bırakıyordu. Salonun sessizliğini sadece birbirine karışan ritmik sesler ve ağır soluklar doldurmaya devam etti.*",
+          "prev_id": "msg-9863d32a-3b9b-4e6e-9a1e-9a2b207462ed",
+          "is_alternative": false,
+          "is_last_id": true,
+          "createdAt": 1796917461627,
+          "created_at": "2026-12-10T15:44:21.000Z",
+          "model": "koboldcpp/gemma-4-26B-A4B-it-ultra-uncensored-heretic-Q4_K_M",
+          "rulebook": {
+            "rulebook_id": "63e475fa-2de2-465e-8481-043361bfcddb",
+            "version": 2,
+            "meters": {
+              "story-clock": {
+                "value": 9
               },
               "bank-usd": {
                 "value": 50000.0
@@ -52561,8 +52692,7 @@
         "version": 2,
         "meters": {
           "story-clock": {
-            "value": 9,
-            "delta": 3
+            "value": 9
           },
           "bank-usd": {
             "value": 50000.0
