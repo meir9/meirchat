@@ -11927,7 +11927,7 @@
       "creator_username": "meirchat",
       "status": "approved",
       "moderation_status": "approved",
-      "num_messages": 154,
+      "num_messages": 155,
       "num_messages_24h": 0,
       "rating_score": 1.0,
       "createdAt": 1796862803,
@@ -37697,7 +37697,7 @@
       "mode": "chat",
       "label": "Aile",
       "createdAt": 1796905130160,
-      "updatedAt": 1796918595015,
+      "updatedAt": 1796918707587,
       "messages": [
         {
           "id": "msg-greeting-5d3e74e9-2987-4b01-a2a9-9c574802010d",
@@ -38404,7 +38404,7 @@
           "content": "*Anita'nın odasının kapısı sert bir gürültüyle kapandı. Aşağıdan gelen boğuk inlemeler ve Eric'in derin sesi, odanın sessizliğini delip geçerek duvarlarda yankılanıyordu.*\n\n*Odanın içindeki loş ışıkta, bilgisayar ekranının mavi parıltısı Anita'nın yüzüne vuruyordu. Oyunun duraklatılmış menüsü, karanlık odada tekinsiz bir şekilde bekliyordu.*\n\nValeria: \"Ah... Eric, yavaşla... Biraz nefes almam lazım.\"\n\nEric: \"Daha yeni ısınıyoruz Valeria... Bu gece uzun olacak, buna hazır ol.\"\n\n*Aşağıdaki hareketlilik, kapalı kapının ardında ritmik bir sarsıntıya dönüştü. Evin koridorlarında ise sadece Eric'in ağır adımları ve Valeria'nın kesik nefes sesleri duyulabiliyordu.*\n\nValeria: \"Tamam, tamam... Ama lütfen, biraz daha dikkatli...\"\n\nEric: \"Merak etme sevgilim, kontrol tamamen bende.\"\n\n*Anita, kulaklığını masaya fırlatıp arkasına yaslanırken, aşağıdan gelen o tanıdık ama rahatsız edici seslerin bitmesini bekledi. Odadaki hava, hem sinir bozucu bir gerginlik hem de bastırılmış bir merakla doluydu.*",
           "prev_id": "msg-9c524492-4b32-49f6-808f-0e79b4ee3ef7",
           "is_alternative": false,
-          "is_last_id": true,
+          "is_last_id": false,
           "createdAt": 1796918595015,
           "created_at": "2026-12-10T16:03:15.000Z",
           "model": "koboldcpp/gemma-4-26B-A4B-it-ultra-uncensored-heretic-Q4_K_M",
@@ -38525,6 +38525,150 @@
               "investment-usd.investment-usd-nonnegative": 5,
               "cigarettes.cigarettes-nonnegative": 5,
               "vape.vape-nonnegative": 5
+            }
+          }
+        },
+        {
+          "id": "msg-2832e8eb-44c7-4029-a351-e219cc0a3f2b",
+          "conversation_id": "conv-87c2b031-08fd-46ba-81d5-01e17a9cd4fc",
+          "character_id": "0a444ee7-6c4f-4de9-927f-4499066826fd",
+          "role": "user",
+          "content": "*Anita, telefonunu eline alıp sosyal medyada gezip kafa dağıtmaya çalışır.*",
+          "prev_id": "msg-2c368f16-c912-4cec-ae09-55d1edbe2c5f",
+          "is_last_id": false,
+          "createdAt": 1796918707586,
+          "created_at": "2026-12-10T16:05:07.000Z"
+        },
+        {
+          "id": "msg-935032aa-bc9f-411b-8f9b-1e17af81e6dd",
+          "conversation_id": "conv-87c2b031-08fd-46ba-81d5-01e17a9cd4fc",
+          "character_id": "0a444ee7-6c4f-4de9-927f-4499066826fd",
+          "role": "bot",
+          "content": "*Odanın loş ışığı altında iPhone 16 Pro Max'in parlak ekranı, Anita'nın yüzüne soğuk bir mavi ışık yayıyordu. Instagram akışında hızla kayan renkli görseller ve videolar, aşağıdan gelen boğuk sesleri bastırmaya yetmiyordu.*\n\n*Telefonun camına yansıyan kendi ifadesine baktı; sinirli ama meraklıydı. Bir yandan yeni paylaşılan influencer gönderilerine bakıyor, bir yandan da alt kattaki hareketliliğin ne zaman sona ereceğini düşünüyordu.*\n\nValeria: \"Ah... Eric, biraz daha yavaş... Çok sertleşiyorsun.\"\n\nEric: \"Beni durduramazsın Valeria, bu gece sadece senin için buradayım.\"\n\n*Aşağıdan gelen o ritmik sarsıntı sesi, odanın duvarlarında hafif bir titreşim gibi hissediliyordu. Ekrandaki reklamlar ve komik videolar bile zihnindeki o rahatsız edici görüntüyü tamamen silip atmaya yetmiyordu.*\n\nValeria: \"Tamam, tamam... Ama lütfen, biraz daha nazik ol...\"\n\nEric: \"Naziklik bitti tatlım, şimdi gerçek eğlence başlıyor.\"\n\n*Anita, telefonunu yatağın üzerine bıraktı ve derin bir iç çekerek karanlık tavana odaklandı. Evdeki sessizlik, yerini tekrar yükselen kısık inlemelere ve ağır nefes alışlara bırakıyordu.*",
+          "prev_id": "msg-2832e8eb-44c7-4029-a351-e219cc0a3f2b",
+          "is_alternative": false,
+          "is_last_id": true,
+          "createdAt": 1796918707587,
+          "created_at": "2026-12-10T16:05:07.000Z",
+          "model": "koboldcpp/gemma-4-26B-A4B-it-ultra-uncensored-heretic-Q4_K_M",
+          "rulebook": {
+            "rulebook_id": "63e475fa-2de2-465e-8481-043361bfcddb",
+            "version": 2,
+            "meters": {
+              "story-clock": {
+                "value": 18,
+                "delta": 3
+              },
+              "bank-usd": {
+                "value": 50000.0
+              },
+              "btc-balance": {
+                "value": 37853
+              },
+              "investment-usd": {
+                "value": 42963.0
+              },
+              "story-journal": {
+                "value": 1,
+                "items": [
+                  {
+                    "id": "journal-year-2026",
+                    "count": 1
+                  }
+                ]
+              },
+              "age": {
+                "value": 15
+              },
+              "libido": {
+                "value": 20
+              },
+              "partner_bilgisi": {
+                "value": 0,
+                "text": "Yalnız / Partner Yok"
+              },
+              "alcohol": {
+                "value": 0
+              },
+              "cigarettes": {
+                "value": 19
+              },
+              "vape": {
+                "value": 60000
+              },
+              "nicotine": {
+                "value": 85,
+                "delta": -5
+              },
+              "drug-effects": {
+                "value": 0
+              },
+              "appearance": {
+                "value": 0,
+                "text": "Gecelik | düz uçları bakır tonlu kestane kahverengi saç"
+              },
+              "phone": {
+                "value": 0,
+                "text": "iPhone 16 Pro Max"
+              },
+              "cars": {
+                "value": 0,
+                "text": "2026 Siyah BMW XM"
+              },
+              "property": {
+                "value": 0,
+                "text": "Miami/Villa (Üvey Anne)"
+              },
+              "accessories": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "piercings": {
+                "value": 0,
+                "text": "Burnunda altın Septum and Barbell nipples piercings"
+              },
+              "neck-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "chest-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "abdomen-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "back-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "left-arm-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "right-arm-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "location": {
+                "value": 1,
+                "selected": "valeria-restaurant"
+              }
+            },
+            "clock": {
+              "at": "2026-06-05T22:18",
+              "day": 1,
+              "minute_of_day": 1338,
+              "label": "2026-06-05 · 22:18"
+            },
+            "_turn_index": 6,
+            "_trigger_last_turn": {
+              "bank-usd.bank-usd-nonnegative": 6,
+              "btc-balance.btc-balance-nonnegative": 6,
+              "investment-usd.investment-usd-nonnegative": 6,
+              "cigarettes.cigarettes-nonnegative": 6,
+              "vape.vape-nonnegative": 6
             }
           }
         }
@@ -52837,7 +52981,7 @@
         "version": 2,
         "meters": {
           "story-clock": {
-            "value": 15,
+            "value": 18,
             "delta": 3
           },
           "bank-usd": {
@@ -52878,7 +53022,8 @@
             "value": 60000
           },
           "nicotine": {
-            "value": 90
+            "value": 85,
+            "delta": -5
           },
           "drug-effects": {
             "value": 0
@@ -52937,18 +53082,18 @@
           }
         },
         "clock": {
-          "at": "2026-06-05T22:15",
+          "at": "2026-06-05T22:18",
           "day": 1,
-          "minute_of_day": 1335,
-          "label": "2026-06-05 · 22:15"
+          "minute_of_day": 1338,
+          "label": "2026-06-05 · 22:18"
         },
-        "_turn_index": 5,
+        "_turn_index": 6,
         "_trigger_last_turn": {
-          "bank-usd.bank-usd-nonnegative": 5,
-          "btc-balance.btc-balance-nonnegative": 5,
-          "investment-usd.investment-usd-nonnegative": 5,
-          "cigarettes.cigarettes-nonnegative": 5,
-          "vape.vape-nonnegative": 5
+          "bank-usd.bank-usd-nonnegative": 6,
+          "btc-balance.btc-balance-nonnegative": 6,
+          "investment-usd.investment-usd-nonnegative": 6,
+          "cigarettes.cigarettes-nonnegative": 6,
+          "vape.vape-nonnegative": 6
         }
       }
     }
