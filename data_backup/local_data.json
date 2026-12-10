@@ -53603,6 +53603,22 @@
         "corrected": false,
         "createdAt": 1796905176423,
         "is_last_id": false
+      },
+      {
+        "id": "mem-1daa9cc8-1662-4491-a174-c35f1323edcb",
+        "conversation_id": "conv-87c2b031-08fd-46ba-81d5-01e17a9cd4fc",
+        "content": "Eric'in penisinin uzunluğu 22cm, kalınlığı ise 6cm'dir. Eric ve Valeria sevgilidirler.",
+        "is_pinned": true,
+        "memory_type": "user",
+        "owners": [
+          "Valeria Akdova",
+          "Eric"
+        ],
+        "rating": null,
+        "reason": null,
+        "corrected": false,
+        "createdAt": 1796905210704,
+        "is_last_id": false
       }
     ]
   },
