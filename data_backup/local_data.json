@@ -42833,9 +42833,9 @@
     ]
   },
   "colab_settings": {
-    "base_url": "https://artists-decisions-newman-ask.trycloudflare.com/v1",
+    "base_url": "https://reading-apartments-florists-home.trycloudflare.com/v1",
     "api_key": "",
-    "selected_model": "koboldcpp/Qwen3-30B-A3B-abliterated.Q4_K_M",
+    "selected_model": "koboldcpp/Qwen3.5-35B-A3B-Uncensored-Aggressive-safetensors.IQ4_XS",
     "max_context_length": 16384,
     "max_tokens": 300,
     "timeout_seconds": 180
