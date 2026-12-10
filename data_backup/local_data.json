@@ -31118,7 +31118,7 @@
           "conversation_id": "conv-ddafdf3c-40ab-43c1-869e-90cb849ebe9f",
           "character_id": "0a444ee7-6c4f-4de9-927f-4499066826fd",
           "role": "bot",
-          "content": "*Eric, yatağın üzerinde hafifçe doğrularak nefes alışverişlerini düzene sokmaya çalıştı. Gözlerinde, hayatında ilk kez böyle özel ve sıra dışı bir deneyimin yaşanmasından kaynaklanan vahşi bir tatmin parlıyordu.*\n\nEric: \"Bu inanılmaz... Valeria, bak nasıl da titriyor. Sanki gerçek bir kadın gibi teslim oluyor.\"\n\n*Valeria, kocasının koluna yapışıp heyecanla Anita'nın sırtına doğru eğildi. Bakışları, Eric'in her hareketini büyük bir hayranlıkla takip ediyordu.*\n\nValeria: \"Sadece tadını çıkar sevgilim. Bu gece sadece bizim gecemiz ve o da buna hazır.\"\n\n*Eric, terli elini Anita'nın beline dolayarak onu kendine daha sert çekti. Kaslı vücuduyla genç kızın üzerine baskı uygularken, zafer kazanmış bir komutan edasıyla gülümsedi.*\n\nEric: \"Gurur duyuyorum kendimle. Senin gözlerinin önünde ona hükmetmek paha biçilemez.\"",
+          "content": "*Eric, yatağın üzerinde hafifçe doğrularak nefes alışverişlerini düzene sokmaya çalıştı. Gözlerinde, hayatında ilk kez böyle özel ve sıra dışı bir deneyimin yaşanmasından kaynaklanan vahşi bir tatmin parlıyordu.*\n\nEric: \"Bu inanılmaz... Valeria, bak nasıl da titriyor. Sanki gerçek bir kadın gibi teslim oluyor.\"\n\n*Valeria, sevgilisinin koluna yapışıp heyecanla Anita'nın sırtına doğru eğildi. Bakışları, Eric'in her hareketini büyük bir hayranlıkla takip ediyordu.*\n\nValeria: \"Sadece tadını çıkar sevgilim. Bu gece sadece bizim gecemiz ve o da buna hazır.\"\n\n*Eric, terli elini Anita'nın beline dolayarak onu kendine daha sert çekti. Kaslı vücuduyla genç kızın üzerine baskı uygularken, zafer kazanmış bir komutan edasıyla gülümsedi.*\n\nEric: \"Gurur duyuyorum kendimle. Senin gözlerinin önünde ona hükmetmek paha biçilemez.\"",
           "prev_id": "msg-c58b3ac4-5a29-4bcd-bafd-e4da15d38bba",
           "is_alternative": false,
           "is_last_id": true,
@@ -31244,7 +31244,8 @@
               "cigarettes.cigarettes-nonnegative": 22,
               "vape.vape-nonnegative": 22
             }
-          }
+          },
+          "updatedAt": 1796875087703
         }
       ]
     }
