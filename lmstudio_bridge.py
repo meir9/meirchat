@@ -2882,7 +2882,7 @@ class LMStudioBridge:
             + (f"Katalog:\n{cat_txt}\n" if cat_txt else "")
             + f"\n--- BU TUR ---\n{user_name}: {(user_message or '')[:700]}\n{char_name}: {(bot_reply or '')[:1200]}\n\nSadece JSON (değişim yoksa {{}}):"
         )
-        ok, raw = self._complete_utility_llm(sys_p, usr_p, max_tokens=200, temperature=0.05, allow_horde=False, allow_colab=True)
+        ok, raw = self._complete_utility_llm(sys_p, usr_p, max_tokens=200, temperature=0.05, allow_horde=False, allow_colab=False)
         if not ok or not raw:
             return {}
         san = self._sanitize_rb_json_str(raw)
@@ -4153,6 +4153,44 @@ class LMStudioBridge:
         )
         return hdr + "\n" + "\n".join(lines)
 
+    _TRIVIAL_MEMORY_RE = re.compile(
+        r"(?:\bmerhaba\b|\bselam\b|\bnasılsın|\bgülümsedi|\bgülüyor|\bgüldü|\bkahkaha|\bbaktı\b|\bgöz\s+göze|"
+        r"\bnefes\s+aldı|\bsessiz\s+kaldı|\boturdu\b|\bkalktı\b|\bsohbet\s+etti|\bkomşuluk|\bkomşu\s+olarak|"
+        r"\bodasına\s+girdi|\bkapıyı\s+açtı|\biçeri\s+girdi|\bkahve\s+içti|\bçay\s+içti|\bsigara\s+yaktı|"
+        r"\bsarıldı|\böpüştü|\bdokundu|\bokşadı|\bfısıldadı|\bflört|\byakınlaştı|\bhoş\s+geldin|"
+        r"\bhello\b|\bsmiled\b|\blooked\s+at\b|\bchatted\b|\bwalked\s+in\b|\bsat\s+down\b|\bwhispered\b)",
+        re.I,
+    )
+    _FIRST_SECOND_PERSON_RE = re.compile(
+        r"(?:^|[\s,.;:!?()\-])(?:ben|benim|bana|beni|bende|benden|sen|senin|sana|seni|sende|senden|biz|bizim|bize|siz|sizin|size|i|my|me|mine|you|your|yours)(?=$|[\s,.;:!?()\-])",
+        re.I,
+    )
+
+    def _is_valid_auto_memory(self, text: str, char_name: str = "", user_name: str = "") -> bool:
+        """Strict quality gate for automatic View Memory entries: rejects raw prose, 1st/2nd-person lines, placeholders, and trivial filler."""
+        t = re.sub(r"\s+", " ", str(text or "")).strip()
+        if len(t) < 18 or len(t) > 230:
+            return False
+        words = re.findall(r"[a-zA-Z0-9\u00C0-\u024F]{2,}", t)
+        if len(words) < 4:
+            return False
+        # Reject placeholders or markup templates
+        if any(tok in t for tok in ("<", ">", "{{", "}}", "[Karakter", "[İsim", "[Name", "...")):
+            return False
+        # Reject raw RP action/dialogue formatting (*action*, "speech", Name: "...")
+        if any(ch in t for ch in ("*", "_", "\"", "“", "”", "«", "»")):
+            return False
+        if re.match(r"^[^:]{1,28}:\s", t):
+            return False
+        low = self._tr_lower(t)
+        # Auto memories must be factual 3rd-person statements, never 1st/2nd-person dialogue fragments
+        if self._FIRST_SECOND_PERSON_RE.search(low):
+            return False
+        # Reject trivial greetings/small-talk/micro-actions unless paired with a genuine permanent milestone
+        if self._TRIVIAL_MEMORY_RE.search(low) and not self._PIVOTAL_MEMORY_RE.search(low):
+            return False
+        return True
+
     def _extract_inline_memories(self, text: str, char_name: str, user_name: str):
         """Extract and strip inline <memory_add>[...]</memory_add> pivotal event memories from LLM output."""
         if not text:
@@ -4177,7 +4215,7 @@ class LMStudioBridge:
                 parsed = [parsed]
             if not isinstance(parsed, list):
                 continue
-            for item in parsed[:3]:
+            for item in parsed[:2]:
                 if isinstance(item, dict):
                     txt = str(item.get("text") or item.get("content") or "").strip()
                     raw_owners = item.get("owners") or item.get("entities")
@@ -4186,11 +4224,13 @@ class LMStudioBridge:
                     raw_owners = None
                 else:
                     continue
-                if not txt or len(txt) < 10:
+                if not txt or len(txt) < 18:
                     continue
                 if txt.startswith("<") and txt.endswith(">"):
                     continue
-                txt = self._replace_vars(txt, char_name, user_name)[:320]
+                txt = self._replace_vars(txt, char_name, user_name)[:230]
+                if not self._is_valid_auto_memory(txt, char_name=char_name, user_name=user_name):
+                    continue
                 if isinstance(raw_owners, list) and raw_owners:
                     owners = [self._replace_vars(str(o).strip(), char_name, user_name) for o in raw_owners if str(o).strip()]
                 else:
@@ -4386,18 +4426,16 @@ class LMStudioBridge:
         return candidates
 
     _PIVOTAL_MEMORY_RE = re.compile(
-        r"(?:evlen|evlenme\s+teklif|evlenir\s+misin|nişanlan|boşan|ayrıl|ayrılıyorum|bitti\s+artık|"
-        r"ihanet|aldat|hamile|çocuğumuz|söz\s+ver|yemin\s+ed|anlaşma|transfer\s+ol|sözleşme\s+imza|"
-        r"itiraf|sevgili\s+ol|aşık\s+old|seni\s+seviyorum|terk\s+et|taşın|satın\s+al|hediye\s+(?:et|ver|aldı)|"
-        r"kavga|tartış|barış|affet|sır\s+ver|sırrım|gizli|yalan\s+söyle|skandal|ameliyat|sakatlan|kaza\s+geçir|öldü|tehdit|"
-        r"sözleş|randevu|buluş|tanış|tanıt|davet\s+et|karar\s+ver|kabul\s+et|reddet|terfi|işe\s+gir|istifa|borç|yüzük|anahtar|"
-        r"öpüş|öpücük|birlikte\s+ol|yakınlaş|kıskan|numara\w*\s+ver|adres\w*\s+ver|evine\s+git|odasına\s+git|"
-        r"propose|marry\s+me|break\s+up|broke\s+up|cheated|betray|pregnant|engaged|divorce|promise|confess|secret|agreed\s+to|moved\s+in|bought|kissed)",
+        r"(?:evlen(?:me\s+teklif|iyoruz|dik|elim|ir\s+misin)|nişanlan|boşan(?:dık|ıyoruz|ma)|"
+        r"ayrıldık|ayrılıyorum|ihanet\s+et|aldat(?:tı|ıyor|ıldım)|hamile(?:yim|ymiş|\s+kal)|çocuğumuz|"
+        r"sevgili\s+oldu|terk\s+etti|birlikte\s+taşın|evden\s+taşın|ameliyat\s+ol|sakatlandı|kaza\s+geçir|"
+        r"öldü|tutuklandı|hapse\s+gir|transfer\s+oldu|sözleşme\s+imzala|büyük\s+kavga|büyük\s+sır|itiraf\s+etti|"
+        r"propose[ds]?\s+marriage|marry\s+me|broke\s+up|cheated\s+on|betrayed|pregnant|got\s+engaged|divorced|moved\s+in\s+together)",
         re.I,
     )
 
     def _has_pivotal_event(self, text: str) -> bool:
-        """Detect whether a turn contains a meaningful story, relationship, plan, or world fact worth saving to memory."""
+        """Detect whether a turn contains a truly major, permanent story milestone worth saving automatically."""
         if not text:
             return False
         t = self._tr_lower(text)
@@ -4412,46 +4450,42 @@ class LMStudioBridge:
         existing_memories: list = None,
         is_tr: bool = True,
     ) -> list:
-        """Immediately extract concise WHO+WHAT+WHY memories when a pivotal story event occurred in this turn."""
+        """Immediately extract concise WHO+WHAT+WHY memories when a major permanent milestone occurred in this turn."""
         u_clean = self._replace_vars(user_message or "", char_name, user_name).strip()
         b_clean = self._replace_vars(bot_reply or "", char_name, user_name).strip()
         combined = f"{user_name}: {u_clean[:700]}\n{char_name}: {b_clean[:900]}"
         existing_txt = "\n".join(f"- {m.get('content', '')}" for m in (existing_memories or [])[-15:])
         sys_p = (
-            "Sen hassas bir rol yapma hafıza kaydedicisisin. Bu turda yaşanan ÖNEMLİ ve kalıcı olayı/olayları "
-            "en fazla 2 net, 3. tekil şahıs cümle olarak kaydet (her biri max 240 karakter).\n"
-            "Kurallar:\n"
-            "- Olayın KİM, NE yaptığını ve NEDENİNİ/SONUCUNU açıkça yaz "
-            "(Örn: \"Deniz, Arya'ya restoranda evlenme teklif etti.\", \"Deniz, Arya'dan eski sevgilisi Kerem ile gizlice görüştüğü ve yalan söylediği için ayrıldı.\").\n"
-            "- 'owners' dizisine olayla ilgili spesifik kişi adlarını yaz.\n"
-            "- Mevcut hafızalarda zaten birebir olan bilgiyi tekrarlama. Gerçekten önemli olay yoksa [] döndür.\n"
+            "Sen çok titiz bir rol yapma hafıza kaydedicisisin. Bu turda yaşanan YALNIZCA GERÇEKTEN BÜYÜK VE KALICI bir dönüm noktasını "
+            "(evlilik/nişan/ayrılık/ihanet/hamilelik/kaza/büyük itiraf/taşınma/sözleşme) en fazla 1 net, 3. tekil şahıs cümle olarak kaydet (max 220 karakter).\n"
+            "KESİN YASAKLAR:\n"
+            "- Sıradan sohbet, tanışma/komşuluk, flört, öpüşme, fiziksel anlar, odaya girme, tahmin veya karakterin uydurduğu niyetleri ASLA kaydetme!\n"
+            "- Mevcut hafızalarda zaten olan bilgiyi tekrarlama. Şüpheliysen veya gerçekten büyük kalıcı bir olay yoksa MUTLAKA [] döndür.\n"
             "- YALNIZCA JSON dizisi döndür: [{\"text\": \"...\", \"owners\": [\"...\"]}]"
             if is_tr
-            else "Extract at most 2 specific pivotal event memories (max 240 chars each, third person) capturing WHO, WHAT, and WHY. "
-            "Do not duplicate existing memories. Return ONLY JSON array: [{\"text\": \"...\", \"owners\": [\"...\"]}]"
+            else "Extract at most 1 genuinely major, permanent story milestone (max 220 chars, third person) capturing WHO, WHAT, and WHY. "
+            "NEVER save small talk, flirting, physical moments, greetings, or speculation. Return [] if nothing permanent happened. "
+            "Return ONLY JSON array: [{\"text\": \"...\", \"owners\": [\"...\"]}]"
         )
         usr_p = f"Mevcut Hafızalar:\n{existing_txt or '(Yok)'}\n\nBu Turun Sahnesi:\n{combined}"
-        ok_r, raw = self._complete_utility_llm(sys_p, usr_p, max_tokens=220, temperature=0.15, allow_horde=False)
+        ok_r, raw = self._complete_utility_llm(sys_p, usr_p, max_tokens=200, temperature=0.1, allow_horde=False)
         out = []
         if ok_r and raw:
             parsed = _extract_json_from_cli(raw)
             if isinstance(parsed, dict):
                 parsed = [parsed]
             if isinstance(parsed, list):
-                for item in parsed[:2]:
+                for item in parsed[:1]:
                     txt = str(item.get("text") if isinstance(item, dict) else item).strip()
-                    if not txt or len(txt) < 10:
+                    if not txt:
                         continue
-                    txt = self._replace_vars(txt, char_name, user_name)[:320]
+                    txt = self._replace_vars(txt, char_name, user_name)[:230]
+                    if not self._is_valid_auto_memory(txt, char_name=char_name, user_name=user_name):
+                        continue
                     raw_owners = item.get("owners") if isinstance(item, dict) and isinstance(item.get("owners"), list) else None
                     owners = [str(o).strip() for o in raw_owners if str(o).strip()] if raw_owners else [x for x in [user_name, char_name] if x]
                     out.append({"text": txt, "owners": owners[:5]})
-        if not out:
-            out = self._fallback_extract_memories(
-                [{"role": "user", "content": u_clean}, {"role": "bot", "content": b_clean}],
-                char_name,
-                user_name,
-            )
+        # Never dump raw chat sentences via regex fallback when utility LLM is skipped/empty!
         return out
 
     def _fallback_extract_memories(self, msgs: list, char_name: str, user_name: str) -> list:
@@ -4535,19 +4569,19 @@ class LMStudioBridge:
             return
 
         mem_meta = store.setdefault("conversation_memory_meta", {}).setdefault(conv_id, {})
-        interval = max(2, int(settings.get("auto_memory_interval") or 4))
+        interval = max(6, int(settings.get("auto_memory_interval") or 6))
         msg_count = len(all_linear_messages or [])
         last_ext_count = int(mem_meta.get("last_auto_memory_count") or 0)
-        should_extract = want_auto_mem and msg_count >= 2 and (
+        should_extract = want_auto_mem and msg_count >= 8 and (
             (last_ext_count == 0) or (msg_count - last_ext_count) >= interval
         )
 
         last_trim_id = trimmed_messages[-1].get("id") if trimmed_messages else ""
         last_sum_count = int(mem_meta.get("last_summary_msg_count") or 0)
-        # Summarize both when messages age past the history window AND proactively every 6 messages once chat >= 6 msgs
+        # Summarize when messages age past the history window OR every 8 messages once chat >= 10 msgs
         should_summarize = want_summary and (
             (bool(last_trim_id) and last_trim_id != mem_meta.get("last_summarized_msg_id"))
-            or (msg_count >= 6 and (msg_count - last_sum_count) >= 6)
+            or (msg_count >= 10 and (msg_count - last_sum_count) >= 8)
         )
 
         if not should_extract and not should_summarize:
@@ -4594,28 +4628,29 @@ class LMStudioBridge:
                     parsed = None
                     if allow_llm:
                         sys_p = (
-                            "Sen bir rol yapma uzun vadeli hafıza yöneticisisin. Son konuşmadan YALNIZCA ileride mutlaka hatırlanması gereken "
-                            "spesifik ve kalıcı dönüm noktalarını çıkar (en fazla 2 kayıt, her biri max 240 karakter, 3. tekil şahıs).\n"
-                            "Örnek iyi kayıtlar: \"Deniz, Arya'ya evlenme teklif etti.\", \"Deniz, Arya'dan ihanet şüphesi yüzünden ayrıldı.\", "
-                            "\"Deniz ile Daria ilk kez Skyland Penthouse'da tanıştı ve akşam yemeği için sözleşti.\"\n"
-                            "Kurallar: Olayın NE olduğunu ve NEDENİNİ/SONUCUNU net yaz. 'owners' dizisine olayla ilgili tüm kişi adlarını yaz. "
-                            "Sıradan selamlaşma veya önemsiz küçük diyalog varsa [] döndür. Mevcut hafızaları tekrarlama. "
-                            "YALNIZCA JSON dizisi döndür: [{\"text\": \"...\", \"owners\": [\"...\"]}]"
+                            "Sen ultra-titiz bir rol yapma uzun vadeli hafıza yöneticisisin. Son konuşmadan YALNIZCA hikayeyi kalıcı olarak değiştiren "
+                            "BÜYÜK bir dönüm noktası veya kesin somut gerçek varsa en fazla 1 kayıt çıkar (max 220 karakter, 3. tekil şahıs).\n"
+                            "Örnek iyi kayıtlar: \"Deniz, Arya'ya evlenme teklif etti.\", \"Deniz, Arya'dan ihanet yüzünden ayrıldı.\"\n"
+                            "KESİN YASAKLAR:\n"
+                            "- Sıradan sohbet, selamlaşma, komşuluk/tanışma, flört, öpüşme, yakınlaşma, odaya geçme, yemek/kahve veya varsayılan niyetleri ASLA kaydetme!\n"
+                            "- Sohbetlerin %90'ında yeni kalıcı hafıza gerekmez; kesin büyük olay yoksa MUTLAKA [] döndür. Mevcut hafızaları tekrarlama.\n"
+                            "- YALNIZCA JSON dizisi döndür: [{\"text\": \"...\", \"owners\": [\"...\"]}]"
                             if is_tr
-                            else "Extract at most 2 specific, pivotal long-term story milestones (max 240 chars each, third person) with WHO, WHAT, and WHY "
-                            "(proposals, breakups + reason, betrayals, promises, secrets, relationship shifts, major decisions). "
-                            "Return [] if nothing truly memorable happened. Do not duplicate existing memories. "
+                            else "Extract at most 1 genuinely major, permanent story milestone (max 220 chars, third person) with WHO, WHAT, and WHY "
+                            "(proposals, breakups + reason, betrayals, pregnancies, major confessions, moving in, major contracts/accidents). "
+                            "NEVER save small talk, greetings, flirting, physical moments, room movements, or guesses. Return [] on ordinary chats. "
                             "Return ONLY a JSON array: [{\"text\": \"...\", \"owners\": [\"...\"]}]"
                         )
                         usr_p = f"Mevcut Hafizalar:\n{existing_txt or '(Yok)'}\n\nSon Mesajlar:\n{convo_chunk}"
-                        ok_r, raw = self._complete_utility_llm(sys_p, usr_p, max_tokens=280, temperature=0.2, allow_horde=False)
+                        ok_r, raw = self._complete_utility_llm(sys_p, usr_p, max_tokens=220, temperature=0.12, allow_horde=False)
                         if not _conv_still_exists():
                             return
                         store.setdefault("conversation_memory_meta", {}).setdefault(conv_id, {})["last_utility_llm_ts"] = time.time()
                         if ok_r and raw:
                             parsed = _extract_json_from_cli(raw)
+                    # Never fall back to raw prose dumping when utility LLM returned nothing or is skipped (e.g. Colab)
                     if not isinstance(parsed, list):
-                        parsed = self._fallback_extract_memories(recent_copy, char_name, user_name)
+                        parsed = []
 
                     if not _conv_still_exists():
                         return
@@ -4623,11 +4658,13 @@ class LMStudioBridge:
                     live_meta = store.setdefault("conversation_memory_meta", {}).setdefault(conv_id, {})
                     added = 0
                     now_ms = int(time.time() * 1000)
-                    for item in (parsed or [])[:2]:
+                    for item in (parsed or [])[:1]:
                         txt = str(item.get("text") if isinstance(item, dict) else item).strip()
-                        if not txt or len(txt) < 10:
+                        if not txt:
                             continue
-                        txt = txt[:250]
+                        txt = self._replace_vars(txt, char_name, user_name)[:230]
+                        if not self._is_valid_auto_memory(txt, char_name=char_name, user_name=user_name):
+                            continue
                         raw_owners = item.get("owners") if isinstance(item, dict) and isinstance(item.get("owners"), list) else None
                         item_owners = [str(o).strip() for o in raw_owners if str(o).strip()] if raw_owners else [user_name, char_name]
                         if not self._is_duplicate_memory(txt, convo_mems):
@@ -4796,6 +4833,7 @@ class LMStudioBridge:
         story_mode: bool = False,
         target_tokens: int = None,
         has_rb_tag: bool = False,
+        is_continuation: bool = False,
     ) -> list:
         """Build the ironclad, non-negotiable, model-agnostic RP directive, creative style, mandatory laws & few-shot anchor."""
         parts = []
@@ -4968,7 +5006,15 @@ class LMStudioBridge:
                     "TEMPO ZORUNLULUĞU (HIZLI & ÇARPICI): Uzatmadan, yüksek ritimle ve karakterin kişiliğinden sapmadan akıcı hamleler ve canlı tepkilerle sahneyi ilerlet."
                 ),
             }
-            pacing_law = pacing_map.get(pacing, pacing_map["proactive"])
+            if is_continuation:
+                pacing_law = (
+                    "TEMPO & SAHNE SÜREKLİLİĞİ KİLİDİ (DEVAM MODU): Bu tur bir 'Devam et' hamlesidir; kullanıcı yeni bir olay başlatmadı! "
+                    "Mevcut mekânı, fiziksel pozisyonu, duygu tonunu ve konuşulan konuyu %100 koru. "
+                    "Önceki yanıtın tam bittiği saniyeden bir sonraki doğal adımla ilerle; ani olay örgüsü sıçraması, zaman atlaması, "
+                    "telefon/kapı çalması veya rastgele sürpriz olay uydurmak KESİNLİKLE YASAKTIR."
+                )
+            else:
+                pacing_law = pacing_map.get(pacing, pacing_map["proactive"])
 
             dial_map = {
                 "sharp_authentic": (
@@ -4985,7 +5031,13 @@ class LMStudioBridge:
             }
             dial_law = dial_map.get(dialogue_style, dial_map["sharp_authentic"])
 
-            if is_simulator:
+            if is_continuation:
+                role_law = (
+                    f"ROL & SAHNE KİLİDİ (DEVAM MODU — {char_name}): YALNIZCA şu an sahnede zaten bulunan karakterlerle ve mevcut olayla devam etmek ZORUNLUDUR; kullanıcı {user_name}'dir. "
+                    f"Var olmayan yeni yan karakter, ziyaretçi, telefon araması, mesaj veya dış olay uydurmak KESİNLİKLE YASAKTIR! "
+                    f"Mevcut sahneyi, mekanı ve konuyu değiştirmek KESİNLİKLE YASAKTIR."
+                )
+            elif is_simulator:
                 role_law = (
                     f"ROL & ÇOK KARAKTERLİ DÜNYA ZORUNLULUĞU ({char_name}): Sen yaşayan bir dünya simülatörü ve anlatıcısın; kullanıcı {user_name}'dir. "
                     f"Karakter kartı ve Lorebook'taki karakterleri eksiksiz canlandırmak ZORUNLUDUR. "
@@ -5125,7 +5177,12 @@ class LMStudioBridge:
                 "subtext_heavy": "MANDATORY DIALOGUE (SUBTEXT-HEAVY): Layer hidden intent, implication, and unspoken tension beneath every line.",
                 "bold_direct": "MANDATORY DIALOGUE (BOLD & UNFILTERED): Hedging and timid phrasing are FORBIDDEN; deliver direct, daring, unfiltered speech.",
             }
-            if is_simulator:
+            if is_continuation:
+                mode_en = (
+                    f"CONTINUATION SCENE LOCK: Stay 100% locked onto ONLY the characters, location, and exact ongoing moment already in the scene (user is {user_name}). "
+                    f"STRICTLY FORBIDDEN to introduce new NPCs, visitors, phone calls, door knocks, or nonexistent objects/events!"
+                )
+            elif is_simulator:
                 mode_en = (
                     "MULTI-CHARACTER WORLD MANDATE: Portray scenario and Lorebook characters faithfully, AND organically introduce "
                     "new NPCs (distinct names, agency, `Name: \"...\"` dialogue) whenever the story calls for them."
@@ -5152,7 +5209,11 @@ class LMStudioBridge:
                 en_dial_map.get(dialogue_style, en_dial_map["sharp_authentic"]),
                 en_style_map.get(narrative_style, en_style_map["cinematic_raw"]),
                 en_emo_map.get(emotion_depth, en_emo_map["visceral"]),
-                en_pace_map.get(pacing, en_pace_map["proactive"]),
+                (
+                    "MANDATORY CONTINUATION PACING (STRICT SCENE CONTINUITY): Advance smoothly from the exact next second of the previous reply without changing location, mood, topic, or inventing sudden plot twists/interruptions."
+                    if is_continuation
+                    else en_pace_map.get(pacing, en_pace_map["proactive"])
+                ),
             ]
             if anti_cliche:
                 en_extra.append("FORBIDDEN: LLM clichés, parroting user lines, or ending every reply with a generic question.")
@@ -5526,13 +5587,13 @@ class LMStudioBridge:
                         jac = len(nw0 & pw) / float(len(nw0 | pw))
                         if jac > max_score:
                             max_score = jac
-                        if jac >= 0.62:
+                        if jac >= 0.75:
                             return True, round(jac, 3)
 
-        # 2. Identical 45+ char normalized prefix
+        # 2. Identical 60+ char normalized prefix
         p_flat = " ".join(prev_w)
         n_flat = " ".join(new_w)
-        if len(n_flat) >= 45 and n_flat[:45] in p_flat:
+        if len(n_flat) >= 60 and n_flat[:60] in p_flat:
             return True, 0.95
 
         # 3. Word 3-gram overlap ratio
@@ -5542,7 +5603,7 @@ class LMStudioBridge:
             tri_overlap = sum(1 for t in new_tri if t in prev_tri) / float(max(1, len(new_tri)))
             if tri_overlap > max_score:
                 max_score = tri_overlap
-            if tri_overlap >= 0.36:
+            if tri_overlap >= 0.52:
                 return True, round(tri_overlap, 3)
 
         # 4. Content-word (>=4 char) Jaccard similarity
@@ -5552,7 +5613,7 @@ class LMStudioBridge:
             cw_jac = len(p_cw & n_cw) / float(len(p_cw | n_cw))
             if cw_jac > max_score:
                 max_score = cw_jac
-            if cw_jac >= 0.60:
+            if cw_jac >= 0.70:
                 return True, round(cw_jac, 3)
 
         return False, round(max_score, 3)
@@ -5678,6 +5739,8 @@ class LMStudioBridge:
             ctx_limit = max(4096, min(unified_ctx, 1048576))
             user_target_toks = max(64, min(int(settings.get("max_tokens") or 650), 8192))
         user_target_toks = max(64, min(user_target_toks, max(256, ctx_limit // 2)))
+        cont_target_toks = max(120, min(user_target_toks, int(round(user_target_toks * 0.65))))
+        eff_target_toks = cont_target_toks if mode == "continue" else user_target_toks
         use_rb_early = bool(settings.get("enable_rulebook", True) and isinstance(rulebook_norm, dict) and mode != "autopilot")
         rb_auto_upd_early = bool(settings.get("rulebook_auto_update", True))
 
@@ -5704,8 +5767,9 @@ class LMStudioBridge:
                     is_simulator=is_simulator,
                     is_tr=is_tr,
                     story_mode=story_mode,
-                    target_tokens=user_target_toks,
+                    target_tokens=eff_target_toks,
                     has_rb_tag=(use_rb_early and rb_auto_upd_early),
+                    is_continuation=(mode == "continue"),
                 )
             )
 
@@ -5833,7 +5897,7 @@ class LMStudioBridge:
 
         user_settings_store = (self._get_store().get("user_settings") or {})
         use_inline_mem = bool(
-            mode != "autopilot"
+            mode == "normal"
             and settings.get("enable_long_term_memory", True)
             and settings.get("auto_memory_extract", True)
             and user_settings_store.get("auto_memory_enabled", True)
@@ -5841,21 +5905,19 @@ class LMStudioBridge:
         if use_inline_mem:
             if is_tr:
                 sys_parts.append(
-                    "### OTOMATİK HAFIZA KAYDI (HİKAYEDE KALICI BİR OLAY/BİLGİ YAŞANDIĞINDA)\n"
-                    "Eğer bu turda ileride mutlaka hatırlanması gereken somut bir olay, bilgi veya gelişme yaşandıysa "
-                    "(yeni bir karakterle tanışma, ilişki/duygu dönüm noktası, verilen söz/randevu/plan, paylaşılan sır veya itiraf, "
-                    "evlenme/ayrılık/ihanet/kavga/barışma, önemli karar, satın alma/hediye/anlaşma, mekan/adres/iş değişikliği veya karakter hakkında önemli yeni gerçek), "
-                    "yanıtın EN SONUNA tek satırda yalnızca şu etiketi ekle:\n"
-                    "<memory_add>[{\"text\": \"<3. tekil sahis kisa net olay ve nedeni>\", \"owners\": [\"" + user_name + "\", \"<ilgili_karakter>\"]}]</memory_add>\n"
-                    "- Kayıt 3. tekil şahıs, somut, net ve sebebiyle birlikte olsun (max 240 karakter).\n"
-                    "- Sıradan selamlaşma, küçük sohbet veya zaten hafızada olan bilgilerde ASLA <memory_add> ekleme."
+                    "### OTOMATİK HAFIZA KAYDI (SADECE ÇOK BÜYÜK & KALICI DÖNÜM NOKTALARINDA — SOHBETLERİN %95'İNDE EKLEME!)\n"
+                    "YALNIZCA bu turda hikayeyi kalıcı olarak değiştiren BÜYÜK bir olay olduysa "
+                    "(evlilik/nişan, kesin ayrılık, ihanet, hamilelik, ciddi kaza/ameliyat, büyük itiraf/sır, birlikte taşınma veya resmi sözleşme), "
+                    "yanıtın EN SONUNA şu tek satırlık etiketi ekle:\n"
+                    "<memory_add>[{\"text\": \"<3. tekil sahis tek net cumle>\", \"owners\": [\"" + user_name + "\", \"<ilgili_karakter>\"]}]</memory_add>\n"
+                    "- KESİN YASAK: Sıradan sohbet, selamlaşma, komşuluk, flört, öpüşme, fiziksel/cinsel anlar, odaya geçme, küçük konuşmalar, tahmin veya uydurma niyetler için ASLA <memory_add> EKLEME!"
                 )
             else:
                 sys_parts.append(
-                    "### AUTOMATIC MEMORY CAPTURE (WHEN A LASTING FACT OR EVENT OCCURS)\n"
-                    "If a lasting story fact, relationship shift, promise/plan, meeting, secret/confession, fight, purchase/gift, or major decision happened in this turn, "
-                    "append ONLY at the very end: <memory_add>[{\"text\": \"<concise 3rd-person fact with reason>\", \"owners\": [\"Name1\", \"Name2\"]}]</memory_add>. "
-                    "Omit the tag for ordinary small talk or already-saved facts."
+                    "### AUTOMATIC MEMORY CAPTURE (MAJOR PERMANENT MILESTONES ONLY — OMIT ON 95% OF TURNS!)\n"
+                    "ONLY if a major, permanent story turning point occurred (marriage/engagement, breakup, betrayal, pregnancy, major confession/secret, moving in, major accident/contract), "
+                    "append at the very end: <memory_add>[{\"text\": \"<concise 3rd-person factual sentence>\", \"owners\": [\"Name1\", \"Name2\"]}]</memory_add>. "
+                    "NEVER emit <memory_add> for small talk, greetings, flirting, physical/intimate moments, room movements, or speculation."
                 )
 
         use_rb = bool(settings.get("enable_rulebook", True) and isinstance(rulebook_norm, dict) and mode != "autopilot")
@@ -5991,33 +6053,34 @@ class LMStudioBridge:
                 if _cm.get("role") == "assistant" and isinstance(_cm.get("content"), str) and _cm["content"].strip():
                     prev_assistant_text = _cm["content"].strip()
                     break
-            prev_tail = self._extract_last_sentences(prev_assistant_text, max_chars=240)
+            prev_tail = self._extract_last_sentences(prev_assistant_text, max_chars=200)
             if is_tr:
                 if prev_tail:
                     nudge = (
-                        "[KESİNTİSİZ DEVAM EMRİ]\n"
-                        "Bir önceki yanıt tam şu noktada bitti:\n"
-                        f"«{prev_tail}»\n"
-                        "Şimdi tam bu cümlenin HEMEN SONRASINDAN, aynı sahnenin bir sonraki saniyesiymiş gibi doğrudan devam et.\n"
-                        "- KESİN YASAK 1 (TEKRAR): Önceki yanıtta söylenen replikleri, yapılan hareketleri veya anlatılan duyguları ASLA tekrarlama, başka kelimelerle yeniden yazma veya özetleme!\n"
-                        "- KESİN YASAK 2 (KONU SAPMASI): Konuyu, mekânı, karakterin tavrını veya olay örgüsünü değiştirme; ilgisiz yeni olay/karakter/zaman atlaması uydurma!\n"
-                        "- Önceki mesajın bıraktığı eylemi, diyaloğu ve gerilimi doğrudan bir adım ileri taşı."
+                        f"[DEVAM] Bir önceki yanıtın hemen ardından (bir sonraki saniyeden) devam et.\n"
+                        f"Son satır: «{prev_tail}»\n"
+                        f"1. Önceki cümleleri veya hareketleri tekrarlama.\n"
+                        f"2. Yalnızca şu an sahnede olan karakterler, mekân ve konuyla devam et; var olmayan kişi, telefon, kapı çalması veya rastgele yeni olay ASLA uydurma!\n"
+                        f"3. {user_name} adına konuşma veya hareket ettirme."
                     )
                 else:
-                    nudge = "Bir önceki mesajın tam kaldığı yerden, hiçbir şeyi tekrarlamadan ve sahneden sapmadan bir sonraki saniyeden devam et."
+                    nudge = (
+                        f"[DEVAM] Mevcut sahneyi kaldığı yerden doğal biçimde sürdür; önceki satırları tekrarlama, "
+                        f"var olmayan kişi/olay uydurma ve {user_name} adına konuşma."
+                    )
             else:
                 if prev_tail:
                     nudge = (
-                        "[SEAMLESS CONTINUATION COMMAND]\n"
-                        "The previous reply ended at this exact moment:\n"
-                        f"«{prev_tail}»\n"
-                        "Continue DIRECTLY from the very next second right after that line.\n"
-                        "- STRICT PROHIBITION 1 (NO REPETITION): NEVER repeat, paraphrase, re-narrate, or summarize dialogue, actions, or feelings already written in the previous reply!\n"
-                        "- STRICT PROHIBITION 2 (NO TOPIC DRIFT): Do NOT change the location, mood, character personality, or invent unrelated events/characters/time skips!\n"
-                        "- Move the exact ongoing action and dialogue cleanly one beat forward."
+                        f"[CONTINUE] Continue directly from the very next second right after the previous reply.\n"
+                        f"Last line: «{prev_tail}»\n"
+                        f"1. Do not repeat prior lines or actions.\n"
+                        f"2. Stay 100% with the exact characters, location, and topic already in the scene; NEVER invent nonexistent people, phone calls, door knocks, or random events!\n"
+                        f"3. Never speak or act for {user_name}."
                     )
                 else:
-                    nudge = "Continue seamlessly from the exact end of the previous message without repeating anything or drifting off-topic."
+                    nudge = (
+                        f"[CONTINUE] Continue the exact ongoing scene seamlessly without repeating lines, inventing new characters/events, or acting for {user_name}."
+                    )
             chat_msgs.append({"role": "user", "content": nudge})
         elif mode == "autopilot":
             nudge = (
@@ -6031,10 +6094,11 @@ class LMStudioBridge:
             chat_msgs.append({"role": "user", "content": "Devam et." if is_tr else "Continue."})
 
         # Apply user's exact target token limit (+ 160-token reserve strictly for invisible <rulebook_update> / <memory_add> JSON tags so tags NEVER truncate!)
-        max_toks = user_target_toks
+        base_toks = min(user_target_toks, eff_target_toks + 140) if mode == "continue" else user_target_toks
+        max_toks = base_toks
         if (use_rb and rb_auto_upd) or use_inline_mem:
             prov_cap = 1024 if active_prov == "aihorde" else 8192
-            max_toks = min(prov_cap, user_target_toks + 160, max(256, ctx_limit // 2))
+            max_toks = min(prov_cap, base_toks + 160, max(256, ctx_limit // 2))
 
         char_budget = max(4000, int((ctx_limit - max_toks - 128) * 3.2))
         sys_chars = len(system_prompt)
@@ -6193,30 +6257,33 @@ class LMStudioBridge:
                 pov_lbl = "3. tekil şahıs roman dili (ben/benim anlatımı YASAK)" if (pov_v == "3rd_person" or story_mode) else (f"1. tekil şahıs ({char_name} ağzından 'ben' dili)" if pov_v == "1st_person" else "Senaryo / Tiyatro biçimi")
 
                 if is_cont_mode:
-                    # Compact Continue Depth-0: laser-focused on continuing prev_tail without repetition or topic drift
+                    # Ultra-lean Continue Depth-0: never bury prev_tail under a giant prompt wall
+                    pinned_only = [m for m in (memories or []) if isinstance(m, dict) and m.get("is_pinned")]
+                    cont_mem_d0 = (
+                        self._build_memory_depth0_anchor(
+                            memories=pinned_only,
+                            rolling_summary="",
+                            recent_text=scene_tail,
+                            char_name=char_name,
+                            user_name=user_name,
+                            is_tr=True,
+                        )
+                        if (settings.get("enable_long_term_memory", True) and pinned_only)
+                        else ""
+                    )
                     cont_lines = [
-                        f"- MUTLAK YASAK: ASLA {user_name} adına konuşma, hareket ettirme veya karar verdirme!",
-                        f"- {self._build_length_directive(user_target_toks, is_tr=True, has_rb_tag=(use_rb and rb_auto_upd))}",
+                        f"- {self._build_length_directive(eff_target_toks, is_tr=True, has_rb_tag=(use_rb and rb_auto_upd))}",
+                        f"- BAKIŞ & BİÇİM: {pov_lbl}" + ("; anlatım *tek yıldız*, konuşma düz \"çift tırnak\"" + (" (`İsim: \"...\"`)." if is_simulator else ".") if fmt_strict else "; serbest biçim."),
                     ]
+                    if settings.get("rp_turkish_strict", True):
+                        cont_lines.append("- SAF TÜRKÇE: Sadece doğal Türkçe kullan.")
                     if rb_d0_block:
                         cont_lines.append(rb_d0_block)
-                    if mem_d0_block:
-                        cont_lines.append(mem_d0_block)
-                    if depth0_lock:
-                        if dial_ratio_v in d0_ratio_tr:
-                            cont_lines.append(d0_ratio_tr[dial_ratio_v])
-                        cont_lines.append(f"- BAKIŞ & BİÇİM: {pov_lbl}" + ("; anlatım *tek yıldız*, konuşma düz \"çift tırnak\"" + (" (`İsim: \"...\"`)." if is_simulator else ".") if fmt_strict else "; serbest biçim."))
-                        if settings.get("rp_turkish_strict", True):
-                            cont_lines.append("- ZORUNLU SAF TÜRKÇE: Sadece doğal, imla hatasız Türkçe kullan.")
-                        if char_anchor:
-                            cont_lines.append(f"- SAHNEDEKİ AKTİF KARAKTER (GÖRÜNÜŞ & TAVIR): {char_anchor}")
-                        if settings.get("custom_system_prompt"):
-                            csp_d0 = self._replace_vars(str(settings["custom_system_prompt"]).strip(), char_name, user_name)[:320]
-                            if csp_d0:
-                                cont_lines.append(f"- KULLANICININ ÖZEL EMRİ: {csp_d0}")
-                        for cr_txt in _custom_d0_rules[:3]:
-                            cont_lines.append(f"- KULLANICI KURALI: {cr_txt}")
-                    ooc_note = "\n\n[DEVAM SAHNE KİLİDİ — TEKRARSIZ & TUTARLI İLERLE:\n" + "\n".join(cont_lines) + "\n]"
+                    if cont_mem_d0:
+                        cont_lines.append(cont_mem_d0)
+                    if char_anchor:
+                        cont_lines.append(f"- AKTİF KARAKTER: {char_anchor}")
+                    ooc_note = "\n\n[DEVAM KİLİDİ:\n" + "\n".join(cont_lines) + "\n]"
                 elif depth0_lock:
                     st_lbl = {"cinematic_raw": "Sinematik & Ham", "literary_deep": "Edebi & Psikolojik", "dark_intense": "Karanlık & Tutkulu", "natural_vivid": "Doğal & Canlı"}.get(style_v, "Sinematik")
                     em_lbl = {"visceral": "Çarpıcı & Ham Duyu", "high": "Yoğun Duygu", "balanced": "Dengeli Duygu", "concise": "Keskin & Öz"}.get(emo_v, "Yoğun")
@@ -6274,11 +6341,6 @@ class LMStudioBridge:
                         lock_lines.append(
                             "- ZORUNLU GÖRSEL ALGISI: Eklenen görselin somut detaylarını karakter gerçekten görüyormuş gibi hikayeye yedir; 'göremiyorum' demek YASAKTIR."
                         )
-                    if use_inline_mem and mode == "normal":
-                        lock_lines.append(
-                            "- HAFIZA KAYDI ETİKETİ (SADECE KALICI OLAY/BİLGİ OLDUYSA — SAF TÜRKÇE KURALINDAN MUAFTIR): Bu turda tanışma, söz/plan, ilişki dönüm noktası, sır, karar veya önemli yeni bilgi oluştuysa yanıtın EN SONUNA "
-                            "`<memory_add>[{\"text\": \"<3. şahıs kısa net olay>\", \"owners\": [\"<isimler>\"]}]</memory_add>` ekle (sıradan sohbette ekleme)."
-                        )
                     hdr_tr = (
                         "ZORUNLU EMİR KİLİDİ — OPSİYONSUZ, İHLAL KESİNLİKLE YASAKTIR"
                         if strict_v == "ironclad"
@@ -6320,21 +6382,30 @@ class LMStudioBridge:
                 pov_lbl_en = "3rd-person narrative" if (pov_v == "3rd_person" or story_mode) else (f"1st-person as {char_name}" if pov_v == "1st_person" else "screenplay style")
 
                 if is_cont_mode:
+                    pinned_only_en = [m for m in (memories or []) if isinstance(m, dict) and m.get("is_pinned")]
+                    cont_mem_en = (
+                        self._build_memory_depth0_anchor(
+                            memories=pinned_only_en,
+                            rolling_summary="",
+                            recent_text=scene_tail,
+                            char_name=char_name,
+                            user_name=user_name,
+                            is_tr=False,
+                        )
+                        if (settings.get("enable_long_term_memory", True) and pinned_only_en)
+                        else ""
+                    )
                     cont_en = [
-                        f"- ABSOLUTE PROHIBITION: NEVER speak, act, think, or feel for {user_name}.",
-                        f"- {self._build_length_directive(user_target_toks, is_tr=False, has_rb_tag=(use_rb and rb_auto_upd))}",
+                        f"- {self._build_length_directive(eff_target_toks, is_tr=False, has_rb_tag=(use_rb and rb_auto_upd))}",
+                        f"- POV & FORMAT: {pov_lbl_en}" + ("; *single asterisks* for narration, \"double quotes\" for speech." if fmt_strict else "; free formatting."),
                     ]
                     if rb_d0_block:
                         cont_en.append(rb_d0_block)
-                    if mem_d0_block:
-                        cont_en.append(mem_d0_block)
-                    if depth0_lock:
-                        if dial_ratio_v in d0_ratio_en:
-                            cont_en.append(d0_ratio_en[dial_ratio_v])
-                        cont_en.append(f"- POV & FORMAT: {pov_lbl_en}" + ("; *single asterisks* for narration, \"double quotes\" for speech." if fmt_strict else "; free formatting."))
-                        if char_anchor:
-                            cont_en.append(f"- ACTIVE SCENE CHARACTER ANCHOR: {char_anchor}")
-                    ooc_note = "\n\n[CONTINUATION LOCK — ZERO REPETITION & ZERO TOPIC DRIFT:\n" + "\n".join(cont_en) + "\n]"
+                    if cont_mem_en:
+                        cont_en.append(cont_mem_en)
+                    if char_anchor:
+                        cont_en.append(f"- ACTIVE CHARACTER: {char_anchor}")
+                    ooc_note = "\n\n[CONTINUE LOCK:\n" + "\n".join(cont_en) + "\n]"
                 elif depth0_lock:
                     lock_en = [
                         f"- ABSOLUTE PROHIBITION: NEVER speak, act, think, or feel for {user_name}.",
@@ -6372,10 +6443,6 @@ class LMStudioBridge:
                             lock_en.append(f"- CUSTOM MANDATORY INSTRUCTION: {csp_en}")
                     for cr_txt in _custom_d0_rules[:5]:
                         lock_en.append(f"- CUSTOM RULE (MANDATORY): {cr_txt}")
-                    if use_inline_mem and mode == "normal":
-                        lock_en.append(
-                            "- MEMORY TAG (ONLY IF A LASTING FACT/EVENT HAPPENED): Append `<memory_add>[{\"text\": \"<concise 3rd-person fact>\", \"owners\": [\"<names>\"]}]</memory_add>` at the very end (omit for small talk)."
-                        )
                     ooc_note = "\n\n[MANDATORY DIRECTIVE LOCK — ZERO EXCEPTIONS:\n" + "\n".join(lock_en) + "\n]"
                 else:
                     mini_en = []
@@ -6424,8 +6491,9 @@ class LMStudioBridge:
         if mode == "regenerate":
             temp = min(1.4, round(temp + 0.08, 2))
         elif mode == "continue":
-            temp = min(temp, 0.82)
-            rep_pen = min(1.22, max(rep_pen, 1.12))
+            temp = min(temp, 0.62)
+            top_p = min(top_p, 0.85)
+            rep_pen = min(rep_pen, 1.12)
         elif mode == "autopilot":
             max_toks = min(max_toks, 180)
 
@@ -6583,18 +6651,18 @@ class LMStudioBridge:
             if is_rep:
                 retry_cont = copy.deepcopy(final_messages)
                 rep_note = (
-                    f"\n[TEKRAR HATASI DÜZELTME: Az önceki devam yanıtında bir önceki mesajı tekrarladın (benzerlik={rep_score:.2f})! "
-                    f"Önceki cümleleri, hareketleri ve replikleri ASLA tekrar yazma. Doğrudan «{prev_tail or '...'}» anının "
-                    f"BİR SONRAKİ SANİYESİNDEN yepyeni bir eylem ve konuşma ile devam et.]"
+                    f"\n[TEKRAR DÜZELTME: Bir önceki mesajı birebir tekrarladın (benzerlik={rep_score:.2f}). "
+                    f"Önceki cümleleri tekrarlamadan, var olmayan yeni karakter/olay uydurmadan doğrudan «{prev_tail or '...'}» anının "
+                    f"bir sonraki doğal tepkisiyle devam et.]"
                     if is_tr
-                    else f"\n[REPETITION CORRECTION: Your continuation repeated the previous reply (overlap={rep_score:.2f})! "
-                    f"NEVER repeat prior lines or actions. Start strictly AFTER «{prev_tail or '...'}» with a brand-new next beat and fresh dialogue.]"
+                    else f"\n[REPETITION CORRECTION: You copied the previous reply (overlap={rep_score:.2f}). "
+                    f"Without repeating prior lines and WITHOUT inventing nonexistent characters or random events, continue strictly after «{prev_tail or '...'}» with the natural next beat.]"
                 )
                 for idx_m in range(len(retry_cont) - 1, -1, -1):
                     if retry_cont[idx_m].get("role") == "user" and isinstance(retry_cont[idx_m].get("content"), str):
                         retry_cont[idx_m]["content"] += rep_note
                         break
-                ok_rc, raw_rc, usage_rc, used_mc, _ = _run_completion(retry_cont, min(temp, 0.72))
+                ok_rc, raw_rc, usage_rc, used_mc, _ = _run_completion(retry_cont, min(temp, 0.60))
                 if ok_rc and raw_rc:
                     rc_clean = self._strip_thinking(raw_rc, hide_thinking=hide_think)
                     if rc_clean:
@@ -6610,7 +6678,7 @@ class LMStudioBridge:
             cleaned, inline_memories = self._extract_inline_memories(cleaned, char_name=char_name, user_name=user_name)
             if not use_inline_mem:
                 inline_memories = []
-            elif mode in ("normal", "continue") and not inline_memories and self._has_pivotal_event(f"{user_message or ''}\n{cleaned or ''}"):
+            elif mode == "normal" and not inline_memories and self._has_pivotal_event(f"{user_message or ''}\n{cleaned or ''}"):
                 try:
                     inline_memories = self._extract_pivotal_turn_memories(
                         user_message=user_message,

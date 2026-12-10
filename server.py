@@ -72,6 +72,7 @@ AUTH_PUBLIC_PATHS = {
     "/__local_health",
     "/__local_login",
     "/__local_logout",
+    "/__local_colab/autosync",
     "/__local_noop",
     "/__local_noop.js",
     "/sw.js",
@@ -3688,6 +3689,44 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                     })
                     return True
                 self._send_json(COLAB_BRIDGE.get_settings())
+                return True
+            if cp == "/autosync" and method == "POST":
+                body = self._read_json(raw_body)
+                if AUTH_PASSWORD:
+                    pw = str(
+                        body.get("password")
+                        or self.headers.get("X-Meirchat-Password")
+                        or ""
+                    ).strip()
+                    if not pw or not hmac.compare_digest(pw, AUTH_PASSWORD):
+                        self._send_json(
+                            {"ok": False, "error": "Meirchat sifresi eksik veya hatali (MEIRCHAT_SIFRE / MEIRCHAT_PASSWORD)."},
+                            401,
+                        )
+                        return True
+                raw_url = str(body.get("base_url") or body.get("url") or "").strip()
+                if not raw_url or not re.match(r"^https?://", raw_url, flags=re.I):
+                    self._send_json({"ok": False, "error": "Gecerli bir https:// veya http:// tunel URL'si gerekli."}, 400)
+                    return True
+                patch = {"base_url": raw_url}
+                if "api_key" in body and body.get("api_key") is not None:
+                    patch["api_key"] = str(body.get("api_key") or "").strip()
+                if body.get("max_context_length"):
+                    patch["max_context_length"] = body.get("max_context_length")
+                if body.get("selected_model"):
+                    patch["selected_model"] = str(body.get("selected_model") or "").strip()
+                saved = COLAB_BRIDGE.update_settings(patch)
+                act_res = None
+                if body.get("activate_provider", True):
+                    act_res = LMS_BRIDGE.activate_provider("colab")
+                st_cb = COLAB_BRIDGE.get_status(force_refresh=True)
+                self._send_json({
+                    "ok": True,
+                    "base_url": saved.get("base_url") or "",
+                    "connected": bool(st_cb.get("connected")),
+                    "selected_model": st_cb.get("selected_model") or "",
+                    "activation": act_res,
+                })
                 return True
             if cp == "/test" and method == "POST":
                 self._send_json(COLAB_BRIDGE.test_connection())

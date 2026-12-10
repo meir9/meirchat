@@ -64,7 +64,8 @@ def _classify_colab_model(model_id: str) -> tuple:
     uncensored = any(
         k in ml
         for k in (
-            "abliterated", "uncensored", "uncnr", "heretic", "cydonia", "rocinante", "skyfall",
+            "abliterated", "uncensored", "uncnr", "heretic", "cydonia", "rocinante", "unslop",
+            "orion", "artemis", "rivermind", "qwen3.8", "skyfall",
             "valkyrie", "anubis", "euryale", "tiger", "fallen", "nemomix", "personality",
             "defiant", "writer", "darkidol", "wayfarer", "behemoth", "magnum",
             "dolphin", "lorablated", "nsfw", "rp",
@@ -644,7 +645,7 @@ class ColabLLMBridge:
                 not force
                 and self._caps_cache_url == base_url
                 and self._caps_cache
-                and (now - self._caps_cache_ts) < 120.0
+                and (now - self._caps_cache_ts) < 1800.0
             ):
                 return dict(self._caps_cache)
 
