@@ -31084,7 +31084,7 @@
           "conversation_id": "conv-ddafdf3c-40ab-43c1-869e-90cb849ebe9f",
           "character_id": "0a444ee7-6c4f-4de9-927f-4499066826fd",
           "role": "bot",
-          "content": "*Eric, parmak uçlarıyla o minicik organı kavrayıp sanken değersiz bir oyuncağı inceliyormuş gibi hafifçe çekiştirdi. Yüzünde, karşısındaki bu anatomik tuhaflığı küçümseyen vahşi bir memnuniyet belirdi.*\n\nEric: \"Şuna bak... Gerçekten bunun bir erkeklik organı olduğuna inanmak zor. Bir parmağımın ucu kadar bile değil, resmen bir şaka gibi.\"\n\n*Valeria, kocasının bu aşağılayıcı tavrına eşlik edercesine yatakta hafifçe öne doğru eğildi. Bakışları, Eric'in parmakları arasında şekilsizce duran o küçük parçaya odaklanmıştı.*\n\nValeria: \"Ama çok sevimli değil mi? Tam da senin kontrol edebileceğin türden, minicik ve savunmasız...\"\n\n*Eric, alaycı bir kahkahayı odanın loşluğuna bırakırken elini daha sert bir hareketle Anita’nın üzerine bastırdı. Kaslı gövdesi, kızın titreyen bedeninin üzerinde baskı kurarak onu iyice yatağa gömdü.*\n\nEric: \"Savunmasız mı diyorsun? Bu şey ancak bir oyuncak olabilir Valeria. Sanki dokunsam kırılacakmış ya da yok olacakmış gibi hissettiriyor.\"\n\n*Adam, parmaklarını kafesin metalik kenarlarında gezdirirken gözlerini kısarak bu sahneyi izlemeye devam etti. Odanın içindeki gergin bekleyiş, Eric'in her aşağılayıcı hareketiyle biraz daha ağırlaşıyordu.*\n\nEric: \"Hadi ama, itiraz etme de şu zavallı parçanın ne kadar ileri gidebileceğini görelim. Belki biraz daha çekiştirirsem gerçek bir tepki verir, ne dersin?\"",
+          "content": "*Eric, parmak uçlarıyla o minicik organı kavrayıp sanken değersiz bir oyuncağı inceliyormuş gibi hafifçe çekiştirdi. Yüzünde, karşısındaki bu anatomik tuhaflığı küçümseyen vahşi bir memnuniyet belirdi.*\n\nEric: \"Şuna bak... Gerçekten bunun bir erkeklik organı olduğuna inanmak zor. Bir parmağımın ucu kadar bile değil, resmen bir şaka gibi.\"\n\n*Valeria, sevgilisinin bu aşağılayıcı tavrına eşlik edercesine yatakta hafifçe öne doğru eğildi. Bakışları, Eric'in parmakları arasında şekilsizce duran o küçük parçaya odaklanmıştı.*\n\nValeria: \"Ama çok sevimli değil mi? Tam da senin kontrol edebileceğin türden, minicik ve savunmasız...\"\n\n*Eric, alaycı bir kahkahayı odanın loşluğuna bırakırken elini daha sert bir hareketle Anita’nın üzerine bastırdı. Kaslı gövdesi, kızın titreyen bedeninin üzerinde baskı kurarak onu iyice yatağa gömdü.*\n\nEric: \"Savunmasız mı diyorsun? Bu şey ancak bir oyuncak olabilir Valeria. Sanki dokunsam kırılacakmış ya da yok olacakmış gibi hissettiriyor.\"\n\n*Adam, parmaklarını kafesin metalik kenarlarında gezdirirken gözlerini kısarak bu sahneyi izlemeye devam etti. Odanın içindeki gergin bekleyiş, Eric'in her aşağılayıcı hareketiyle biraz daha ağırlaşıyordu.*\n\nEric: \"Hadi ama, itiraz etme de şu zavallı parçanın ne kadar ileri gidebileceğini görelim. Belki biraz daha çekiştirirsem gerçek bir tepki verir, ne dersin?\"",
           "prev_id": "msg-651da898-dc4d-46d9-81ea-f42f2d5add7d",
           "is_alternative": false,
           "is_last_id": true,
@@ -31209,7 +31209,8 @@
               "cigarettes.cigarettes-nonnegative": 19,
               "vape.vape-nonnegative": 19
             }
-          }
+          },
+          "updatedAt": 1796874475798
         }
       ]
     }
