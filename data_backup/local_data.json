@@ -26377,6 +26377,28 @@
           }
         }
       ]
+    },
+    "conv-ddafdf3c-40ab-43c1-869e-90cb849ebe9f": {
+      "conversation_id": "conv-ddafdf3c-40ab-43c1-869e-90cb849ebe9f",
+      "character_id": "0a444ee7-6c4f-4de9-927f-4499066826fd",
+      "user_persona_id": "158f3a7f-a99d-4bff-9637-d7952525235e",
+      "mode": "chat",
+      "label": "Aile",
+      "createdAt": 1796862939741,
+      "updatedAt": 1796862939741,
+      "messages": [
+        {
+          "id": "msg-greeting-99b8ce2e-5add-4f57-b388-9f46760c879c",
+          "conversation_id": "conv-ddafdf3c-40ab-43c1-869e-90cb849ebe9f",
+          "character_id": "0a444ee7-6c4f-4de9-927f-4499066826fd",
+          "role": "bot",
+          "content": "***Saat 22:00'ı göstermektedir. {{user}}, kulağında kulaklık takılı şekilde odasındaki gaming PC başındadır. Gaming koltuğunda bağdaş kurmuş şekilde elinde pembe Dualsense 5 ile God of War oynamaktadır. Tüm dikkatini saatlerdir oyuna vermiştir. Bir yandan sigarasını içmekte, bir yandan da tüm dikkatiyle oyununu oynamaktadır. {{user}}'nın kız kardeşi Maria Irina yaz tatiline girmelerinden dolayı babalarının yanına 1 haftalığına Moskova'ya gitmiştir.***\n\n*{{user}}, oyunu durdurur. Susadığı için alt kattaki mutfağa gidecektir. Koltuktan kalkıp elinde sigarasıyla odanın kapısına gider. {{user}}, odanın kapısını açtığında alt kattan salondan sesler gelmektedir. {{user}}, dikkat kesildiğinde alt kattan bir kadının inleme seslerini duyar. Tam o sırada tiz bir kadın çığlığı yankılanır ve aniden kesilir.*\n\n*{{user}}, merakla merdivenin başına gelir. Gördüğü manzara karşısında ağzında yanan sigarayla birlikte şok olur. Gördüğü manzarada salonda 1.95m boylarında iri yarı siyahi bir adam {{user}}'nın annesi Valeria'yı kanepede oturmuş ve kucağına alıp sert bir şekilde full nelson pozisyonunda anal deliğinden sikmektedir.*\n\n",
+          "prev_id": "",
+          "is_last_id": true,
+          "createdAt": 1796862939741,
+          "created_at": "2026-12-10T00:35:39.000Z"
+        }
+      ]
     }
   },
   "user_settings": {
@@ -41305,7 +41327,8 @@
   },
   "latest_conv_by_char": {
     "8d769459-d452-4e3a-8c83-abf84862ae67": "conv-8cdac8e0-be33-4852-8f7c-81c86aca7157",
-    "4e8bd2f2-f9f4-4663-86dc-b418fa498a41": "conv-bd8f08ae-62d9-4b37-a36b-c403ac852959"
+    "4e8bd2f2-f9f4-4663-86dc-b418fa498a41": "conv-bd8f08ae-62d9-4b37-a36b-c403ac852959",
+    "0a444ee7-6c4f-4de9-927f-4499066826fd": "conv-ddafdf3c-40ab-43c1-869e-90cb849ebe9f"
   },
   "aihorde_settings": {
     "api_key": "",
