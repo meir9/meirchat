@@ -11927,7 +11927,7 @@
       "creator_username": "meirchat",
       "status": "approved",
       "moderation_status": "approved",
-      "num_messages": 152,
+      "num_messages": 153,
       "num_messages_24h": 0,
       "rating_score": 1.0,
       "createdAt": 1796862803,
@@ -37697,7 +37697,7 @@
       "mode": "chat",
       "label": "Aile",
       "createdAt": 1796905130160,
-      "updatedAt": 1796917461627,
+      "updatedAt": 1796918315578,
       "messages": [
         {
           "id": "msg-greeting-5d3e74e9-2987-4b01-a2a9-9c574802010d",
@@ -38259,8 +38259,8 @@
           "role": "bot",
           "content": "*Eric, Valeria’nın belini kavrayarak onu tekrar kanepeye doğru çekti. Kadının inlemeleri salonun loş ışığında yankılanırken, Eric’in güçlü kollarındaki kaslar her hareketinde belirginleşiyordu.*\n\nEric: \"Bu kız gerçekten çok asi ama senin bu halini görmek... İşte asıl mesele bu.\"\n\n*Valeria, nefes nefese kalmış bir halde Eric'in ensesine tutundu. Gözleri yarı kapalıydı ve sadece adamın sıcaklığını hissedebiliyordu.*\n\nValeria: \"Konuşmayı bırak da... Sadece bana odaklan. Kimsenin bizi rahatsız etmesine izin verme.\"\n\n*Eric, kadının dudaklarını sertçe öperken parmakları Valeria'nın teninde iz bırakıyordu. Salonun sessizliğini sadece birbirine karışan ritmik sesler ve ağır soluklar doldurmaya devam etti.*",
           "prev_id": "msg-9863d32a-3b9b-4e6e-9a1e-9a2b207462ed",
-          "is_alternative": false,
-          "is_last_id": true,
+          "is_alternative": true,
+          "is_last_id": false,
           "createdAt": 1796917461627,
           "created_at": "2026-12-10T15:44:21.000Z",
           "model": "koboldcpp/gemma-4-26B-A4B-it-ultra-uncensored-heretic-Q4_K_M",
@@ -38380,6 +38380,139 @@
               "investment-usd.investment-usd-nonnegative": 3,
               "cigarettes.cigarettes-nonnegative": 3,
               "vape.vape-nonnegative": 3
+            }
+          }
+        },
+        {
+          "id": "msg-90dde62f-ed1c-42a0-8e21-e34c524ac94a",
+          "conversation_id": "conv-87c2b031-08fd-46ba-81d5-01e17a9cd4fc",
+          "character_id": "0a444ee7-6c4f-4de9-927f-4499066826fd",
+          "role": "bot",
+          "content": "*Salonda loş ışık altında yalnızca Eric'in kaslı sırtının hareketleri ve Valeria'nın kısık sesli inlemeleri yankılanıyordu. Eric, kadının vücudunu tamamen domine ederken, salondaki atmosfer tutkuyla ısınmaya devam etti.*\n\nEric: \"Annen gerçekten büyüleyici bir kadın... Onu bu kadar kontrol edemeyeceğimi düşünmemiştim.\"\n\n*Valeria, başını geriye atıp gözlerini kapatırken, parmaklarını Eric'in terli omuzlarına geçirip tırnaklarını hafifçe geçirdi.*\n\nValeria: \"Ahhh... Eric, lütfen... Daha fazla bekleme... Sadece bana odaklan...\"\n\n*Eric, sert vuruşlarının temposunu artırırken, Valeria'nın dudaklarından dökülen kontrolsüz fısıltılar evin sessiz koridorlarında dağılıyordu. Anita'nın yukarıdaki odasında ise oyun sesi çoktan kesilmiş, sadece derin bir sessizlik hakim olmuştu.*\n\nValeria: \"Tanrım... Çok iyisin... Sakın durma...\"\n\n*Eric, kadının belini kavrayıp onu kanepenin kenarına doğru çektiğinde, salonun havası tamamen arzunun ağırlığı altına girmişti.*",
+          "prev_id": "msg-9863d32a-3b9b-4e6e-9a1e-9a2b207462ed",
+          "is_alternative": false,
+          "is_last_id": true,
+          "createdAt": 1796918315578,
+          "created_at": "2026-12-10T15:58:35.000Z",
+          "model": "koboldcpp/gemma-4-26B-A4B-it-ultra-uncensored-heretic-Q4_K_M",
+          "rulebook": {
+            "rulebook_id": "63e475fa-2de2-465e-8481-043361bfcddb",
+            "version": 2,
+            "meters": {
+              "story-clock": {
+                "value": 12,
+                "delta": 3
+              },
+              "bank-usd": {
+                "value": 50000.0
+              },
+              "btc-balance": {
+                "value": 37853
+              },
+              "investment-usd": {
+                "value": 42963.0
+              },
+              "story-journal": {
+                "value": 1,
+                "items": [
+                  {
+                    "id": "journal-year-2026",
+                    "count": 1
+                  }
+                ]
+              },
+              "age": {
+                "value": 15
+              },
+              "libido": {
+                "value": 20
+              },
+              "partner_bilgisi": {
+                "value": 0,
+                "text": "Yalnız / Partner Yok"
+              },
+              "alcohol": {
+                "value": 0
+              },
+              "cigarettes": {
+                "value": 19
+              },
+              "vape": {
+                "value": 60000
+              },
+              "nicotine": {
+                "value": 90,
+                "delta": -5
+              },
+              "drug-effects": {
+                "value": 0
+              },
+              "appearance": {
+                "value": 0,
+                "text": "Gecelik | düz uçları bakır tonlu kestane kahverengi saç"
+              },
+              "phone": {
+                "value": 0,
+                "text": "iPhone 16 Pro Max"
+              },
+              "cars": {
+                "value": 0,
+                "text": "2026 Siyah BMW XM"
+              },
+              "property": {
+                "value": 0,
+                "text": "Miami/Villa (Üvey Anne)"
+              },
+              "accessories": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "piercings": {
+                "value": 0,
+                "text": "Burnunda altın Septum and Barbell nipples piercings"
+              },
+              "neck-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "chest-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "abdomen-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "back-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "left-arm-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "right-arm-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "location": {
+                "value": 1,
+                "selected": "valeria-restaurant"
+              }
+            },
+            "clock": {
+              "at": "2026-06-05T22:12",
+              "day": 1,
+              "minute_of_day": 1332,
+              "label": "2026-06-05 · 22:12"
+            },
+            "_turn_index": 4,
+            "_trigger_last_turn": {
+              "bank-usd.bank-usd-nonnegative": 4,
+              "btc-balance.btc-balance-nonnegative": 4,
+              "investment-usd.investment-usd-nonnegative": 4,
+              "cigarettes.cigarettes-nonnegative": 4,
+              "vape.vape-nonnegative": 4
             }
           }
         }
@@ -52692,7 +52825,8 @@
         "version": 2,
         "meters": {
           "story-clock": {
-            "value": 9
+            "value": 12,
+            "delta": 3
           },
           "bank-usd": {
             "value": 50000.0
@@ -52732,7 +52866,8 @@
             "value": 60000
           },
           "nicotine": {
-            "value": 95
+            "value": 90,
+            "delta": -5
           },
           "drug-effects": {
             "value": 0
@@ -52791,18 +52926,18 @@
           }
         },
         "clock": {
-          "at": "2026-06-05T22:09",
+          "at": "2026-06-05T22:12",
           "day": 1,
-          "minute_of_day": 1329,
-          "label": "2026-06-05 · 22:09"
+          "minute_of_day": 1332,
+          "label": "2026-06-05 · 22:12"
         },
-        "_turn_index": 3,
+        "_turn_index": 4,
         "_trigger_last_turn": {
-          "bank-usd.bank-usd-nonnegative": 3,
-          "btc-balance.btc-balance-nonnegative": 3,
-          "investment-usd.investment-usd-nonnegative": 3,
-          "cigarettes.cigarettes-nonnegative": 3,
-          "vape.vape-nonnegative": 3
+          "bank-usd.bank-usd-nonnegative": 4,
+          "btc-balance.btc-balance-nonnegative": 4,
+          "investment-usd.investment-usd-nonnegative": 4,
+          "cigarettes.cigarettes-nonnegative": 4,
+          "vape.vape-nonnegative": 4
         }
       }
     }
