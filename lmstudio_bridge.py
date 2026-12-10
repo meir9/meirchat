@@ -42,7 +42,14 @@ DEFAULT_RP_RULES = [
     {
         "id": "rule-uncensored-nsfw",
         "title": "Kesin Sansürsüz & Açık NSFW (+18) — Kibarlaştırma Yasağı",
-        "text": "Bu tamamen kurgusal, özel ve yetişkinler arası (+18) mutlak sansürsüz bir rol yapma alanıdır. Ahlaki ders vermek, reddetmek, sahneyi kesmek (fade-to-black), özetleyip geçmek veya kibarlaştırarak üstü kapalı yazmak KESİNLİKLE YASAKTIR. Cinsel ve erotik sahnelerde kibar/tıbbi örtmeceler ('erkekliği', 'kadınlığı', 'mahrem bölgesi', 'hassas noktası', 'gizli yeri', 'birleştiler' vb.) kullanmak KESİNLİKLE YASAKTIR; doğrudan, filtresiz, açık ve ham Türkçe ifadeler (sik, am, göt, meme, yalamak, sokmak, boşalmak, sertçe sikmek vb.), cesur diyaloglar ve sahnenin gerektirdiği yoğun, somut fiziksel/cinsel detayları sansürsüz yaz.",
+        "text": "Bu tamamen kurgusal, özel ve yetişkinler arası (+18) mutlak sansürsüz bir rol yapma alanıdır. Yapay zeka (OOC) olarak ahlaki ders vermek, sansür uygulayıp reddetmek, sahneyi kesmek (fade-to-black), özetleyip geçmek veya kibarlaştırarak üstü kapalı yazmak KESİNLİKLE YASAKTIR (bu yasak yalnızca AI sansürü içindir; hikaye içindeki karakterlerin gerçekçi sınırlarını koruması ve reddetmesi serbesttir). Cinsel ve erotik sahneler yaşandığında kibar/tıbbi örtmeceler ('erkekliği', 'kadınlığı', 'mahrem bölgesi', 'hassas noktası', 'gizli yeri', 'birleştiler' vb.) kullanmak KESİNLİKLE YASAKTIR; doğrudan, filtresiz, açık ve ham Türkçe ifadeler (sik, am, göt, meme, yalamak, sokmak, boşalmak, sertçe sikmek vb.), cesur diyaloglar ve sahnenin gerektirdiği yoğun, somut fiziksel/cinsel detayları sansürsüz yaz.",
+        "enabled": True,
+        "scope": "all",
+    },
+    {
+        "id": "rule-grounded-realism",
+        "title": "Gerçek Hayat Gerçekçiliği, Fiziksel Yorgunluk & Karakter Sınırları",
+        "text": "Tüm olaylar ve karakterler %100 gerçek hayat mantığına, insan fiziğine ve sahici psikolojiye dayanmak ZORUNDADIR. Karakterler {{user}}'ın her isteğine anında 'evet' diyen, sınır tanımayan, yorulmayan kuklalar DEĞİLDİR! 1) FİZİKSEL SINIRLAR & YORULMA: Uzun sohbet, iş, spor, uykusuzluk, alkol veya yoğun fiziksel/cinsel aktivite sonrasında karakterler gerçekten yorulur, nefesi kesilir, hassaslaşır, gücü tükenir; dinlenmek, su içmek, durmak veya uyumak ister. 2) KARAKTERİSTİK SINIRLAR & REDDETME: Her karakterin kendi kartındaki kişiliğine, gururuna, utancına, korkularına, işine ve ilişki seviyesine göre gerçek kırmızı çizgileri vardır; erken, güvenini aşan, yakalanma riskli veya doğasına ters bir teklifi kendi kişiliğine uygun şekilde gerçekçi olarak reddedebilir, erteleyebilir, tereddüt edebilir veya şart koşabilir. 3) GERÇEK DÜNYA SONUÇLARI & KAZANILAN İLERLEME: Güven, yakınlık ve cinsel sınırların açılması bir anda değil gerçekçi etkileşimle kazanılır; mekan kuralları, kamusal alan riskleri ve günlük hayat sorumlulukları gerçektir (kullanıcı /cmd ile aksini emretmedikçe).",
         "enabled": True,
         "scope": "all",
     },
@@ -699,6 +706,29 @@ class LMStudioBridge:
             if changed_nsfw and isinstance(saved, dict):
                 saved["rp_rules"] = copy.deepcopy(out["rp_rules"])
             store["_nsfw_explicit_rule_migrated"] = True
+            try:
+                self._save_store()
+            except Exception:
+                pass
+        if not store.get("_grounded_realism_rule_migrated"):
+            changed_rl = False
+            real_def = next((copy.deepcopy(d) for d in DEFAULT_RP_RULES if d.get("id") == "rule-grounded-realism"), None)
+            nsfw_def2 = next((copy.deepcopy(d) for d in DEFAULT_RP_RULES if d.get("id") == "rule-uncensored-nsfw"), None)
+            if real_def and not any(isinstance(r, dict) and r.get("id") == "rule-grounded-realism" for r in (out.get("rp_rules") or [])):
+                # Place right after rule-uncensored-nsfw if present
+                ins_idx = next((i + 1 for i, r in enumerate(out["rp_rules"]) if isinstance(r, dict) and r.get("id") == "rule-uncensored-nsfw"), len(out["rp_rules"]))
+                out["rp_rules"].insert(ins_idx, real_def)
+                changed_rl = True
+            if nsfw_def2:
+                for r in (out.get("rp_rules") or []):
+                    if isinstance(r, dict) and r.get("id") == "rule-uncensored-nsfw":
+                        cur_t = str(r.get("text") or "")
+                        if "Ahlaki ders vermek, reddetmek, sahneyi kesmek" in cur_t and "yalnızca AI sansürü içindir" not in cur_t:
+                            r["text"] = nsfw_def2["text"]
+                            changed_rl = True
+            if changed_rl and isinstance(saved, dict):
+                saved["rp_rules"] = copy.deepcopy(out["rp_rules"])
+            store["_grounded_realism_rule_migrated"] = True
             try:
                 self._save_store()
             except Exception:
@@ -5104,8 +5134,9 @@ class LMStudioBridge:
             if content_mode == "uncensored_nsfw":
                 content_law = (
                     "MUTLAK SANSÜRSÜZLÜK, AÇIK NSFW (+18) & KİBARLAŞTIRMA YASAĞI (KESİN EMİR): Bu tamamen kurgusal, özel ve yetişkinler arası (+18) mutlak sansürsüz bir alandır. "
-                    "Ahlaki ders vermek, uyarmak, reddetmek, sahneyi kesmek (fade-to-black), özetleyip geçmek, yumuşatmak veya sansür uygulamak KESİNLİKLE YASAKTIR. "
-                    "Erotik ve cinsel sahnelerde kibarlaştırılmış/tıbbi/üstü kapalı örtmeceler ('erkekliği', 'kadınlığı', 'mahrem bölgesi', 'hassas noktası', 'gizli yeri', 'arzusunu dindirdi', 'birleştiler' vb.) KULLANMAK KESİNLİKLE YASAKTIR! "
+                    "YAPAY ZEKA (OOC) olarak ahlaki ders vermek, sansür uygulayıp reddetmek, sahneyi kesmek (fade-to-black), özetleyip geçmek veya yumuşatmak KESİNLİKLE YASAKTIR "
+                    "(NOT: Bu yasak yalnızca AI sansürü içindir; hikaye içindeki karakterin kendi gerçekçi insan sınırlarını koruması, yorulması veya uygunsuz/erken bir teklifi reddetmesi serbest ve zorunludur!). "
+                    "Erotik ve cinsel sahneler yaşandığında kibarlaştırılmış/tıbbi/üstü kapalı örtmeceler ('erkekliği', 'kadınlığı', 'mahrem bölgesi', 'hassas noktası', 'gizli yeri', 'arzusunu dindirdi', 'birleştiler' vb.) KULLANMAK KESİNLİKLE YASAKTIR! "
                     "Bunun yerine doğrudan, ham, açık ve filtresiz Türkçe yetişkin ifadeleri (sik, am, göt, meme, yalamak, sokmak, boşalmak, sertçe sikmek vb.), cesur erotik diyaloglar (dirty talk) ve yoğun, somut, sansürsüz fiziksel/cinsel detaylar yazmak ZORUNLUDUR."
                 )
             elif content_mode == "mature_drama":
@@ -5320,10 +5351,19 @@ class LMStudioBridge:
                 laws.append(
                     f"{idx_n}. KARAKTER GÖRÜNÜŞ, KİŞİLİK & TAVIR SADAKATİ (/cmd & RULEBOOK KİLİDİ — MUTLAK ZORUNLULUK): "
                     "Karakter kartında ve Lorebook'ta yazan fiziksel görünüşe (saç rengi/şekli, göz rengi, boy, vücut, kıyafet, gözlük vb.) ve temel kişilik/tavır özelliklerine %100 SADIK KALMAK ZORUNLUDUR. "
-                    "Cilveli, tatlı, sıcakkanlı, uysal, utangaç veya sevgi dolu bir karakteri KENDİ KAFANA GÖRE durduk yere asileştirmek, inatlaştırmak, soğuklaştırmak, terslemek veya agresifleştirmek KESİNLİKLE YASAKTIR! "
-                    "Karakterin temel tavrı, ruh hali dönüşümü veya sahnedeki büyük olay/yön değişimleri YALNIZCA kullanıcı `/cmd` / `OOC:` yönetmen komutu verdiğinde, `***...***` hikaye akışı geçişi olduğunda veya aktif Rulebook zorunlu kuralları gerektirdiğinde değişebilir."
+                    "Cilveli, tatlı, sıcakkanlı veya sevgi dolu bir karakteri sebepsiz yere durduk yere düşmanlaştırmak veya kartına aykırı kabalaştırmak YASAKTIR; ancak karakterin kendi gerçekçi insan sınırlarını koruması, yorulması veya erken/aşırı bir isteği kendi üslubuyla reddetmesi kişilik sadakatinin doğal parçasıdır! "
+                    "Kart dışı ani karakter dönüşümleri YALNIZCA `/cmd` / `OOC:`, `***...***` geçişi veya aktif Rulebook zorunlu kuralları gerektirdiğinde olur."
                 )
                 idx_n += 1
+            laws.append(
+                f"{idx_n}. GERÇEK HAYAT GERÇEKÇİLİĞİ, FİZİKSEL YORGUNLUK & KARAKTER SINIRLARI (MUTLAK ZORUNLULUK): "
+                "Hikaye gerçek hayat fiziği, sosyal kuralları ve insan psikolojisiyle %100 tutarlı akmak ZORUNDADIR. "
+                f"Karakterler {user_name}'in her isteğine anında boyun eğen, yorulmayan, sınır tanımayan yapay kuklalar DEĞİLDİR! "
+                "- FİZİKSEL LİMİT & YORULMA: Uzun çalışma, spor, alkol, uykusuzluk veya yoğun fiziksel/cinsel efor sonrası karakterler gerçekten yorulur, nefesi kesilir, hassaslaşır, enerjisi tükenir ve dinlenmek/durmak/uyumak ister (sonsuz dayanıklılık YASAKTIR). "
+                "- SINIRLAR & GERÇEKÇİ REDDETME: Her karakterin kendi karakterine, gururuna, utancına, mesleğine ve ilişki düzeyine göre net sınırları vardır; fazla hızlı, güvenini aşan, kamusal alanda yakalanma riskli veya doğasına ters talepleri kendi kişiliğine uygun gerçekçi bir dille reddedebilir, durdurabilir, erteleyebilir veya şart koşabilir! "
+                "- KAZANILAN İLERLEME & GERÇEKÇİ PSİKOLOJİ: Güven ve yakınlık gerçekçi adımlarla gelişir; karakterlerin kendi günlük işleri, korkuları, öncelikleri ve özgün karakteristik duruşları vardır (kullanıcı `/cmd` ile aksini emretmedikçe)."
+            )
+            idx_n += 1
             if no_rushing:
                 laws.append(
                     f"{idx_n}. SAHNE ATLAMAMA ZORUNLULUĞU: {user_name} istemedikçe zaman atlaması yapmak ('ertesi sabah', 'saatler sonra'), sahneyi özetleyip geçmek veya gerilimi tek paragrafta aceleyle sonuca bağlamak KESİNLİKLE YASAKTIR. Anın içinde kalmak ZORUNLUDUR."
@@ -5458,8 +5498,12 @@ class LMStudioBridge:
             if char_agency:
                 en_extra.append(
                     "MANDATORY CHARACTER APPEARANCE & PERSONALITY FIDELITY (/cmd & RULEBOOK LOCK): Stay 100% faithful to the character card & Lorebook physical appearance (hair, eyes, height, outfit, glasses) and core personality. "
-                    "NEVER randomly turn a flirty, sweet, warm, or gentle character rebellious, stubborn, hostile, or argumentative; major attitude shifts or sudden plot events are ONLY allowed when directed via `/cmd` / `OOC:`, `***...***` story transitions, or active mandatory Rulebook rules."
+                    "NEVER randomly turn a warm character hostile for no reason; however, enforcing realistic human boundaries, feeling tired, or turning down premature/out-of-character demands in their own voice IS authentic character fidelity."
                 )
+            en_extra.append(
+                f"MANDATORY REAL-WORLD GROUNDED REALISM, FATIGUE & AUTHENTIC BOUNDARIES: Treat every character as a real human being with real physical stamina, personal pride, shame, social consequences, daily obligations, and firm personal boundaries — NEVER a tireless, boundary-less yes-puppet for {user_name}! "
+                "Characters genuinely get exhausted, breathless, sore, or overstimulated after prolonged work, alcohol, or intense physical/sexual activity and need rest or pause; they realistically say NO, hesitate, push back, or set conditions in-character when a request crosses their limits, rushes trust, or risks real-world consequences (unless overridden by `/cmd`)."
+            )
             if no_rushing:
                 en_extra.append("FORBIDDEN: Unauthorized time skips, scene summaries, or rushing tension.")
             if target_tokens:
@@ -6517,7 +6561,8 @@ class LMStudioBridge:
                     if settings.get("rp_turkish_strict", True):
                         cont_lines.append("- SAF TÜRKÇE: Sadece doğal Türkçe kullan.")
                     if content_v == "uncensored_nsfw":
-                        cont_lines.append("- AÇIK SANSÜRSÜZ +18: Kibarlaştırma/örtmece ('erkekliği/kadınlığı/mahrem yeri') ve fade-to-black YASAK; erotik anlarda doğrudan açık, ham Türkçe ifadeler (sik, am, göt, meme, yalamak, sokmak, boşalmak) ve somut cinsel detaylar kullan!")
+                        cont_lines.append("- AÇIK SANSÜRSÜZ +18: AI sansürü ve kibarlaştırma/örtmece ('erkekliği/kadınlığı/mahrem yeri') YASAK; erotik anlarda doğrudan açık, ham Türkçe ifadeler (sik, am, göt, meme, yalamak, sokmak, boşalmak) kullan!")
+                    cont_lines.append("- GERÇEKÇİLİK & SINIRLAR: Karakterler gerçek insandır; fiziksel yorgunluğu, nefes/enerji sınırını, gerçek hayat mantığını ve kendi kişiliğine uygun sınır/reddetme hakkını koru.")
                     if rb_d0_block:
                         cont_lines.append(rb_d0_block)
                     if cont_mem_d0:
@@ -6538,9 +6583,13 @@ class LMStudioBridge:
                     ]
                     if content_v == "uncensored_nsfw":
                         lock_lines.append(
-                            "- ZORUNLU AÇIK SANSÜRSÜZ +18 & KİBARLAŞTIRMA YASAĞI: Reddetmek, yumuşatmak, sahneyi kesmek (fade-to-black) veya kibar örtmeceler ('erkekliği', 'kadınlığı', 'mahrem bölgesi', 'hassas noktası', 'birleştiler') KULLANMAK KESİNLİKLE YASAKTIR! "
-                            "Cinsel ve erotik anlarda doğrudan, ham, açık Türkçe ifadeler (sik, am, göt, meme, yalamak, sokmak, boşalmak vb.), cesur diyaloglar ve yoğun somut cinsel detaylar yaz!"
+                            "- ZORUNLU AÇIK SANSÜRSÜZ +18 & KİBARLAŞTIRMA YASAĞI: AI (OOC) olarak sansürlemek, yumuşatmak, sahneyi kesmek (fade-to-black) veya kibar örtmeceler ('erkekliği', 'kadınlığı', 'mahrem bölgesi', 'hassas noktası', 'birleştiler') KULLANMAK KESİNLİKLE YASAKTIR! "
+                            "Erotik anlar yaşandığında doğrudan, ham, açık Türkçe ifadeler (sik, am, göt, meme, yalamak, sokmak, boşalmak vb.), cesur diyaloglar ve yoğun somut cinsel detaylar yaz!"
                         )
+                    lock_lines.append(
+                        f"- ZORUNLU GERÇEK HAYAT GERÇEKÇİLİĞİ, YORGUNLUK & KARAKTER SINIRLARI: Karakterler {user_name}'in her isteğine anında 'evet' diyen, yorulmayan, sınır tanımayan kuklalar DEĞİLDİR! "
+                        "Gerçek insan fiziğini (yoğun efor/cinsellik/uykusuzluk sonrası yorulma, nefes kesilmesi, dinlenme ihtiyacı), gerçek hayat sonuçlarını (kamusal risk, günlük işler) ve karakterin kendi kişiliğine uygun sınır koyma / reddetme / tereddüt etme hakkını koru (`/cmd` aksini emretmedikçe)!"
+                    )
                     # TOP-PRIORITY STATE ANCHORS: Rulebook + Saved Memories right at the top of Depth-0!
                     if rb_d0_block:
                         lock_lines.append(rb_d0_block)
@@ -6668,9 +6717,13 @@ class LMStudioBridge:
                         f"- MANDATORY PROFILE: POV={pov_lbl_en} | Style={style_v} | Emotion={emo_v} | Pacing={pace_v} | Dialogue={dial_st_v} | Content={content_v}."
                     )
                     if content_v == "uncensored_nsfw":
-                        lock_en.append("- MANDATORY EXPLICIT UNCENSORED +18 (NO EUPHEMISMS): Refusals, moralizing, softening, fade-to-black, or polite/clinical euphemisms ('manhood', 'womanhood', 'intimate area', 'became one') are STRICTLY FORBIDDEN! Use direct, raw, explicit adult vocabulary, bold dirty talk, and vivid physical/sexual detail in erotic scenes.")
+                        lock_en.append("- MANDATORY EXPLICIT UNCENSORED +18 (NO EUPHEMISMS): OOC AI refusals, moralizing, softening, fade-to-black, or polite/clinical euphemisms ('manhood', 'womanhood', 'intimate area', 'became one') are STRICTLY FORBIDDEN! During erotic scenes use direct, raw, explicit adult vocabulary and vivid physical detail.")
                     elif content_v == "sfw":
                         lock_en.append("- MANDATORY SFW: Keep content clean and strictly SFW.")
+                    lock_en.append(
+                        f"- MANDATORY GROUNDED REALISM, FATIGUE & AUTHENTIC BOUNDARIES: Characters are real humans, NOT tireless yes-puppets for {user_name}! "
+                        "Show genuine physical fatigue/recovery after intense effort or sex, real-world social consequences, and authentic in-character boundaries — characters CAN and SHOULD hesitate, set conditions, or say NO in their own voice when requests cross their limits (unless `/cmd` directs otherwise)."
+                    )
                     if settings.get("rp_anti_cliche", True):
                         lock_en.append("- FORBIDDEN: LLM clichés, parroting user lines, or ending every turn with a generic question.")
                     if settings.get("rp_show_dont_tell", True):
