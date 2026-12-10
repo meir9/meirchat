@@ -53633,6 +53633,13 @@
         "scope": "all"
       },
       {
+        "id": "rule-character-memory-recall",
+        "title": "Sürekli Karakter Tanıma, Fiziksel Özellik Sadakati & Hafıza (Memory) Anlama",
+        "text": "Sohbetteki tüm karakterleri (ana karakter, alt karakterler, Lorebook karakterleri, {{user}} ve hafızada kayıtlı herkes) her turda eksiksiz tanı ve hatırla! 1) SÜREKLİ KARAKTER TANIMA: Daha önce tanışılmış, kartta/Lorebook'ta tanımlı veya Memory (Hafıza) kayıtlarında adı geçen hiçbir karakteri yabancı gibi görme, tekrar tanıştırma veya ilişki geçmişini unutma. 2) FİZİKSEL ÖZELLİK SADAKATİ (HEM KARAKTERLER HEM {{user}}): Her karakterin VE {{user}}'ın tanımlı fiziksel özelliklerini (saç rengi/şekli, göz rengi, boy, vücut yapısı, ten rengi, sakal/bıyık, dövme/yara izi, gözlük, yaş, ses tonu ve mevcut kıyafet) sürekli aklında tut, sahneye doğal biçimde yansıt ve ASLA çelişen bir özellik uydurma (örn. mavi gözlü karakteri kahverengi gözlü ya da sarışını esmer yazmak KESİNLİKLE YASAKTIR). 3) MEMORY (HAFIZA) ANLAMA VE UYGULAMA: 'Kayıtlı Hafızalar / Anılar' bölümünde yazan her notu, sabitlenmiş bilgiyi, ilişki detayını, geçmiş olayı, sırrı ve karakter tarifini yüzeysel geçme — anlamını tam kavra, konuşma ve tepkilere doğal biçimde aktif olarak yansıt; hafızadaki gerçeklerle asla çelişme.",
+        "enabled": true,
+        "scope": "all"
+      },
+      {
         "id": "rule-no-user-impersonation",
         "title": "{{user}} Sınırı (Asla Adına Konuşma)",
         "text": "Asla {{user}} adına konuşma, onu hareket ettirme, karar verdirme veya iç düşüncelerini yazma. Yalnızca sahnedeki karşı karakterleri ve çevreyi oyna.",
@@ -56268,5 +56275,6 @@
   "_char_fidelity_migrated": true,
   "_story_flow_rule_migrated": true,
   "_nsfw_explicit_rule_migrated": true,
-  "_grounded_realism_rule_migrated": true
+  "_grounded_realism_rule_migrated": true,
+  "_char_memory_recall_migrated": true
 }
