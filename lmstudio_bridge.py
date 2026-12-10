@@ -54,6 +54,13 @@ DEFAULT_RP_RULES = [
         "scope": "all",
     },
     {
+        "id": "rule-character-memory-recall",
+        "title": "Sürekli Karakter Tanıma, Fiziksel Özellik Sadakati & Hafıza (Memory) Anlama",
+        "text": "Sohbetteki tüm karakterleri (ana karakter, alt karakterler, Lorebook karakterleri, {{user}} ve hafızada kayıtlı herkes) her turda eksiksiz tanı ve hatırla! 1) SÜREKLİ KARAKTER TANIMA: Daha önce tanışılmış, kartta/Lorebook'ta tanımlı veya Memory (Hafıza) kayıtlarında adı geçen hiçbir karakteri yabancı gibi görme, tekrar tanıştırma veya ilişki geçmişini unutma. 2) FİZİKSEL ÖZELLİK SADAKATİ (HEM KARAKTERLER HEM {{user}}): Her karakterin VE {{user}}'ın tanımlı fiziksel özelliklerini (saç rengi/şekli, göz rengi, boy, vücut yapısı, ten rengi, sakal/bıyık, dövme/yara izi, gözlük, yaş, ses tonu ve mevcut kıyafet) sürekli aklında tut, sahneye doğal biçimde yansıt ve ASLA çelişen bir özellik uydurma (örn. mavi gözlü karakteri kahverengi gözlü ya da sarışını esmer yazmak KESİNLİKLE YASAKTIR). 3) MEMORY (HAFIZA) ANLAMA VE UYGULAMA: 'Kayıtlı Hafızalar / Anılar' bölümünde yazan her notu, sabitlenmiş bilgiyi, ilişki detayını, geçmiş olayı, sırrı ve karakter tarifini yüzeysel geçme — anlamını tam kavra, konuşma ve tepkilere doğal biçimde aktif olarak yansıt; hafızadaki gerçeklerle asla çelişme.",
+        "enabled": True,
+        "scope": "all",
+    },
+    {
         "id": "rule-no-user-impersonation",
         "title": "{{user}} Sınırı (Asla Adına Konuşma)",
         "text": "Asla {{user}} adına konuşma, onu hareket ettirme, karar verdirme veya iç düşüncelerini yazma. Yalnızca sahnedeki karşı karakterleri ve çevreyi oyna.",
@@ -579,7 +586,7 @@ class LMStudioBridge:
             out.append({
                 "id": rid,
                 "title": title,
-                "text": txt[:800],
+                "text": txt[:1500],
                 "enabled": bool(r.get("enabled", True)),
                 "scope": scope[:120],
             })
@@ -729,6 +736,26 @@ class LMStudioBridge:
             if changed_rl and isinstance(saved, dict):
                 saved["rp_rules"] = copy.deepcopy(out["rp_rules"])
             store["_grounded_realism_rule_migrated"] = True
+            try:
+                self._save_store()
+            except Exception:
+                pass
+        if not store.get("_char_memory_recall_migrated"):
+            changed_cmr = False
+            cmr_def = next((copy.deepcopy(d) for d in DEFAULT_RP_RULES if d.get("id") == "rule-character-memory-recall"), None)
+            if cmr_def and not any(isinstance(r, dict) and r.get("id") == "rule-character-memory-recall" for r in (out.get("rp_rules") or [])):
+                ins_idx = next(
+                    (i + 1 for i, r in enumerate(out["rp_rules"]) if isinstance(r, dict) and r.get("id") == "rule-grounded-realism"),
+                    next(
+                        (i + 1 for i, r in enumerate(out["rp_rules"]) if isinstance(r, dict) and r.get("id") == "rule-uncensored-nsfw"),
+                        len(out["rp_rules"]),
+                    ),
+                )
+                out["rp_rules"].insert(ins_idx, cmr_def)
+                changed_cmr = True
+            if changed_cmr and isinstance(saved, dict):
+                saved["rp_rules"] = copy.deepcopy(out["rp_rules"])
+            store["_char_memory_recall_migrated"] = True
             try:
                 self._save_store()
             except Exception:
@@ -1562,7 +1589,7 @@ class LMStudioBridge:
                     if t_c and t_c not in match_terms:
                         match_terms.append(t_c)
                     for w in re.split(r"[\s,./()\-]+", t_c):
-                        if len(w) >= 4 and w not in match_terms:
+                        if len(w) >= 3 and w not in ("bir", "ile", "veya", "the", "and", "for", "her", "his", "mrs", "bay") and w not in match_terms:
                             match_terms.append(w)
 
                 dedup_key = content[:140].lower()
@@ -1670,6 +1697,82 @@ class LMStudioBridge:
                         sections.append((nm, m_b.group(2).strip()))
         return sections
 
+    _PHYSICAL_TRAIT_RE = re.compile(
+        r"(?:saç|sarışın|esmer|kumral|kızıl|dalgalı|kıvırcık|düz\s*saç|küt|kakül|örgü|at\s*kuyruğu|"
+        r"göz|mavi|yeşil|ela|kahverengi|kirpik|kaş|dudak|çil|gamze|sakal|bıyık|çene|elmacık|yüz|gözlük|lens|"
+        r"boy|cm\b|metre|uzun|kısa|kilo|kg\b|vücut|fit\b|kaslı|atletik|ince|narin|dolgun|kıvrımlı|balık\s*etli|"
+        r"omuz|bel\b|bacak|göğüs|meme|kalça|ten|bronz|buğday|soluk|dövme|yara|piercing|yaşında|yaş\b|"
+        r"ses\s*tonu|parfüm|koku|kıyafet|elbise|etek|gömlek|pantolon|tişört|ceket|üniforma|sütyen|çorap|topuklu|"
+        r"hair|blonde|brunette|redhead|eye|height|build|athletic|muscular|slender|curvy|tall|short|skin|beard|mustache|"
+        r"tattoo|scar|freckle|dimple|glasses|wear|outfit|dress|skirt|age|voice|scent|body|chest|waist)",
+        re.I,
+    )
+    _PERSONALITY_TRAIT_RE = re.compile(
+        r"(?:cilve|tatlı|uysal|utangaç|nazik|sıcak|yumuşak|sevecen|baskın|dominant|asi|inat|sert|soğuk|aşık|meraklı|"
+        r"oyuncu|şakacı|masum|çekingen|sadık|kıskanç|çekici|kardeş|abla|anne|baba|komşu|sevgili|eş|patron|öğretmen|"
+        r"doktor|arkadaş|flirt|sweet|gentle|shy|warm|dominant|rebel|stubborn|playful|submissive|kind|loyal|jealous)",
+        re.I,
+    )
+
+    def _compact_character_profile(self, raw_txt: str, max_len: int = 300, physical_first: bool = True) -> str:
+        """Extract a compact, physical-appearance-first profile snippet from structured or prose character text."""
+        if not raw_txt:
+            return ""
+        raw_lines = [ln.strip() for ln in re.split(r"\r?\n+", str(raw_txt)) if ln.strip()]
+        clauses = []
+        for ln in raw_lines:
+            ln_clean = re.sub(r"^(?:[\-\*•#]+\s*|\d{1,2}[\.\)]\s+)", "", ln).strip()
+            if not ln_clean:
+                continue
+            for seg in re.split(r"(?<=[.!?])\s+|(?<=;)\s+", ln_clean):
+                sc = re.sub(r"\s+", " ", seg).strip()
+                if sc:
+                    clauses.append(sc)
+        if not clauses:
+            return ""
+        phys = [c for c in clauses if self._PHYSICAL_TRAIT_RE.search(c)]
+        pers = [c for c in clauses if c not in phys and self._PERSONALITY_TRAIT_RE.search(c)]
+        rest = [c for c in clauses if c not in phys and c not in pers]
+        ordered = (phys + pers + rest[:2]) if physical_first else (phys + pers if (phys or pers) else clauses[:3])
+        if not ordered:
+            ordered = clauses[:3]
+        out_s = ""
+        for c in ordered:
+            sep = " · " if (out_s and not out_s.endswith((".", "!", "?", ";"))) else " "
+            cand = (out_s + sep + c).strip() if out_s else c
+            if len(cand) <= max_len:
+                out_s = cand
+            elif not out_s:
+                out_s = c[: max_len - 1].rstrip(" ,;:-") + "…"
+                break
+            elif len(out_s) < int(max_len * 0.68):
+                rem = max_len - len(out_s) - len(sep) - 1
+                if rem >= 32:
+                    out_s = out_s + sep + c[:rem].rstrip(" ,;:-") + "…"
+                break
+            else:
+                break
+        return out_s
+
+    def _build_user_appearance_anchor(
+        self,
+        persona: dict,
+        user_name: str,
+        char_name: str,
+        max_len: int = 240,
+    ) -> str:
+        """Build a compact Depth-0 reminder of {{user}}'s own physical appearance & identity so NPCs recognize & describe them accurately."""
+        if not isinstance(persona, dict):
+            return ""
+        raw = self._replace_vars(
+            str(persona.get("highlights") or persona.get("description") or "").strip(),
+            char_name,
+            user_name,
+        )
+        if not raw:
+            return ""
+        return self._compact_character_profile(raw, max_len=max_len, physical_first=True)
+
     def _build_active_character_anchor(
         self,
         character: dict,
@@ -1679,61 +1782,55 @@ class LMStudioBridge:
         char_name: str,
         user_name: str,
         is_simulator: bool,
+        memories: list = None,
     ) -> str:
-        """Build a compact Depth-0 reminder of active scene character(s)' exact appearance & personality so LLMs never drift."""
-        trait_kw_re = re.compile(
-            r"(?:saç|göz|boy|kilo|ten|dudak|gözlük|kıyafet|elbise|etek|göğüs|kalça|vücut|yaşında|cilve|tatlı|uysal|utangaç|"
-            r"nazik|sıcak|yumuşak|sevecen|baskın|dominant|asi|inat|sert|soğuk|aşık|meraklı|oyuncu|şakacı|masum|çekingen|"
-            r"hair|eye|height|wear|outfit|glass|flirt|sweet|gentle|shy|warm|dominant|rebel|stubborn|playful|submissive|kind)",
-            re.I,
-        )
-
-        def _compact_profile(raw_txt: str, max_len: int = 240) -> str:
-            t = re.sub(r"\s+", " ", (raw_txt or "")).strip()
-            if not t:
-                return ""
-            sents = [s.strip() for s in re.split(r"(?<=[.!?])\s+", t) if s.strip()]
-            picked = [s for s in sents if trait_kw_re.search(s)]
-            if not picked:
-                picked = sents[:2]
-            out_s = ""
-            for s in picked:
-                cand = (out_s + " " + s).strip() if out_s else s
-                if len(cand) <= max_len:
-                    out_s = cand
-                elif not out_s:
-                    out_s = s[: max_len - 1].rstrip(" ,;:-") + "…"
-                    break
-                else:
-                    break
-            return out_s
+        """Build a compact Depth-0 reminder of active scene character(s)' exact physical appearance & personality so LLMs never drift or forget."""
+        def _compact_profile(raw_txt: str, max_len: int = 300) -> str:
+            return self._compact_character_profile(raw_txt, max_len=max_len, physical_first=True)
 
         anchors = []
         seen_names = set()
         haystack = self._tr_lower(recent_scene_text or "")
         haystack_ascii = self._tr_ascii_fold(recent_scene_text or "")
-        max_anchors = 3
+        mem_hay_parts = []
+        for m in (memories or []):
+            if not isinstance(m, dict):
+                continue
+            if m.get("is_pinned") or m.get("memory_type") == "user":
+                mc = str(m.get("content") or "").strip()
+                mo = " ".join(str(o) for o in (m.get("owners") or []) if o)
+                if mc or mo:
+                    mem_hay_parts.append(f"{mo} {mc}")
+        mem_haystack = self._tr_lower("\n".join(mem_hay_parts))
+        mem_haystack_ascii = self._tr_ascii_fold("\n".join(mem_hay_parts))
+        max_anchors = 4
 
-        def _name_in_scene(nm: str, extra_terms=None) -> bool:
-            if not haystack:
+        def _name_in_text(nm: str, hay: str, hay_asc: str, extra_terms=None) -> bool:
+            if not hay:
                 return False
             terms = []
             nl = self._tr_lower(nm or "")
             if nl:
                 terms.append(nl)
                 for seg in re.split(r"[\s,./()\-–—]+", nl):
-                    if len(seg) >= 3 and seg not in ("anne", "baba", "abla", "kız", "kardeş", "ikiz", "büyük", "küçük", "üvey"):
+                    if len(seg) >= 3 and seg not in ("anne", "baba", "abla", "kız", "kardeş", "ikiz", "büyük", "küçük", "üvey", "bir", "ile"):
                         terms.append(seg)
             for et in (extra_terms or []):
                 el = self._tr_lower(str(et or "").strip())
                 if el and len(el) >= 3:
                     terms.append(el)
             for tm in terms:
-                if tm in haystack:
+                if tm in hay:
                     return True
-                if len(tm) >= 4 and self._tr_ascii_fold(tm) in haystack_ascii:
+                if len(tm) >= 4 and self._tr_ascii_fold(tm) in hay_asc:
                     return True
             return False
+
+        def _name_in_scene(nm: str, extra_terms=None) -> bool:
+            return _name_in_text(nm, haystack, haystack_ascii, extra_terms=extra_terms)
+
+        def _name_in_memories(nm: str, extra_terms=None) -> bool:
+            return _name_in_text(nm, mem_haystack, mem_haystack_ascii, extra_terms=extra_terms)
 
         # 1. Active group sub-character
         if isinstance(sub_character, dict):
@@ -1765,8 +1862,9 @@ class LMStudioBridge:
                     anchors.append(f"{sn}: {cp}")
                     seen_names.add(sn_l)
 
-        # 2. Characters from Lorebooks explicitly present in the recent 4 messages + current turn
-        if lorebooks and haystack and len(anchors) < max_anchors:
+        # 2. Characters from Lorebooks explicitly present in the recent scene (kept[-8:] + current turn)
+        mem_lb_candidates = []
+        if lorebooks and (haystack or mem_haystack) and len(anchors) < max_anchors:
             for lb in lorebooks:
                 if not isinstance(lb, dict):
                     continue
@@ -1791,6 +1889,8 @@ class LMStudioBridge:
                         if cp:
                             anchors.append(f"{title}: {cp}")
                             seen_names.add(t_low)
+                    elif _name_in_memories(title, extra_terms=kws_rep):
+                        mem_lb_candidates.append((title, t_low, content))
                 if len(anchors) >= max_anchors:
                     break
 
@@ -1803,7 +1903,8 @@ class LMStudioBridge:
             char_name,
             user_name,
         ).strip()
-        if c_per_full and haystack and len(anchors) < max_anchors:
+        mem_sec_candidates = []
+        if c_per_full and (haystack or mem_haystack) and len(anchors) < max_anchors:
             for sec_name, sec_body in self._extract_persona_character_sections(c_per_full, user_name=user_name):
                 if len(anchors) >= max_anchors:
                     break
@@ -1815,8 +1916,22 @@ class LMStudioBridge:
                     if cp:
                         anchors.append(f"{sec_name}: {cp}")
                         seen_names.add(sn_l)
+                elif _name_in_memories(sec_name):
+                    mem_sec_candidates.append((sec_name, sn_l, sec_body))
 
-        # 3. Single-character card persona (when not a generic simulator or when no specific scene character matched)
+        # 2c. Second-pass: characters named in pinned/manual Memories fill any remaining anchor slots
+        if len(anchors) < max_anchors:
+            for nm, nm_l, body in (mem_lb_candidates + mem_sec_candidates):
+                if len(anchors) >= max_anchors:
+                    break
+                if nm_l in seen_names:
+                    continue
+                cp = _compact_profile(body, max_len=240)
+                if cp:
+                    anchors.append(f"{nm}: {cp}")
+                    seen_names.add(nm_l)
+
+        # 3. Single-character card persona (always anchored in single-character mode, or fallback when simulator has no matched char)
         if not anchors or not is_simulator:
             if c_per_full and self._tr_lower(char_name) not in seen_names:
                 cp = _compact_profile(c_per_full)
@@ -4293,6 +4408,24 @@ class LMStudioBridge:
 
     # ---------- Long-Term Memory & Rolling Summary Engine ----------
 
+    def _tr_stem_tokens(self, text: str) -> set:
+        """Turkish-aware token & stem set so inflected names/nouns ('Daria'nın', 'gözlüğü') match base words ('Daria', 'gözlük')."""
+        low = self._tr_lower(text or "")
+        toks = set()
+        for w in re.findall(r"[a-zA-Z0-9\u00C0-\u024F'’]{3,}", low):
+            base = re.split(r"['’]", w)[0]
+            for cand in (w, base):
+                if len(cand) >= 3:
+                    toks.add(cand)
+                    if len(cand) >= 6:
+                        toks.add(cand[:5])
+                    asc = self._tr_ascii_fold(cand)
+                    if len(asc) >= 4:
+                        toks.add(asc)
+                        if len(asc) >= 6:
+                            toks.add(asc[:5])
+        return toks
+
     def _format_memory_prompt(
         self,
         memories: list,
@@ -4305,7 +4438,7 @@ class LMStudioBridge:
         if rolling_summary and str(rolling_summary).strip():
             sections.append(
                 "### STORY SO FAR (ÖNCEKİ OLAYLARIN ÖZETİ)\n"
-                + self._replace_vars(str(rolling_summary).strip(), char_name, user_name)[:2400]
+                + self._replace_vars(str(rolling_summary).strip(), char_name, user_name)[:2600]
             )
 
         valid_mems = [
@@ -4317,24 +4450,24 @@ class LMStudioBridge:
             manual_unpinned = [m for m in valid_mems if not m.get("is_pinned") and m.get("memory_type") == "user"]
             auto_unpinned = [m for m in valid_mems if not m.get("is_pinned") and m.get("memory_type") != "user"]
 
-            # Score auto memories by Turkish-safe keyword overlap with recent chat + recency
-            recent_tokens = set(re.findall(r"[a-zA-Z0-9\u00C0-\u024F]{3,}", self._tr_lower(recent_text or "")))
+            # Score auto memories by Turkish-safe stem overlap with recent chat + recency
+            recent_tokens = self._tr_stem_tokens(recent_text or "")
             scored = []
             total_a = max(1, len(auto_unpinned))
             for idx, m in enumerate(auto_unpinned):
                 txt = str(m.get("content") or "")
                 owners_txt = " ".join(str(o) for o in (m.get("owners") or []) if o)
-                m_tokens = set(re.findall(r"[a-zA-Z0-9\u00C0-\u024F]{3,}", self._tr_lower(txt + " " + owners_txt)))
+                m_tokens = self._tr_stem_tokens(txt + " " + owners_txt)
                 overlap = len(recent_tokens & m_tokens) if recent_tokens else 0
                 recency = (idx + 1) / total_a
                 scored.append((overlap * 2.0 + recency, idx, m))
             scored.sort(key=lambda x: (x[0], x[1]), reverse=True)
 
             # Always guarantee ALL pinned memories and ALL user-added manual memories first!
-            chosen = list(pinned) + list(manual_unpinned) + [item[2] for item in scored[:24]]
+            chosen = list(pinned) + list(manual_unpinned) + [item[2] for item in scored[:28]]
             mem_lines = []
             used_chars = 0
-            budget = 4500
+            budget = 5600
             for m in chosen:
                 c = self._replace_vars(str(m.get("content") or "").strip(), char_name, user_name)
                 owners = [str(o).strip() for o in (m.get("owners") or []) if str(o).strip()]
@@ -4352,7 +4485,10 @@ class LMStudioBridge:
                 used_chars += len(line)
             if mem_lines:
                 sections.append(
-                    "### HATIRLANAN OLAYLAR VE ANILAR (KESİN HİKAYE GERÇEKLERİ — ASLA UNUTMA VE ÇELİŞME)\n"
+                    "### HATIRLANAN OLAYLAR, KARAKTER NOTLARI VE ANILAR (KESİN HİKAYE GERÇEKLERİ — ANLAMINI KAVRA VE AKTİF UYGULA)\n"
+                    "Talimat: Aşağıdaki her kayıt (özellikle [SABİT] ve [KULLANICI NOTU] olanlar) hikayenin mutlak gerçeğidir. "
+                    "Bu kayıtları sadece geçme; ne anlama geldiklerini kavra, karakterleri tanımaya, ilişkilere, fiziksel özelliklere, geçmiş olaylara ve tepkilere doğal biçimde aktif olarak yansıt. "
+                    "Burada kayıtlı hiçbir karakteri yabancı gibi görme, hiçbir olayı unutma veya çelişme!\n"
                     + "\n".join(mem_lines)
                 )
 
@@ -4366,15 +4502,16 @@ class LMStudioBridge:
         char_name: str,
         user_name: str,
         is_tr: bool = True,
+        compact: bool = False,
     ) -> str:
-        """Compact Depth-0 anchor for pinned & most relevant saved memories so LLMs NEVER forget Manage Memories."""
+        """Depth-0 anchor for pinned, user-manual & most relevant saved memories so LLMs actively understand & apply Manage Memories."""
         valid_mems = [
             m for m in (memories or [])
             if isinstance(m, dict) and str(m.get("content") or "").strip()
         ]
         if not valid_mems:
             if rolling_summary and str(rolling_summary).strip():
-                rs = self._replace_vars(str(rolling_summary).strip(), char_name, user_name)[:260]
+                rs = self._replace_vars(str(rolling_summary).strip(), char_name, user_name)[:280]
                 return (
                     f"- HİKAYE ÖZETİ (UNUTMA): {rs}"
                     if is_tr
@@ -4382,38 +4519,64 @@ class LMStudioBridge:
                 )
             return ""
         pinned = [m for m in valid_mems if m.get("is_pinned")]
-        unpinned = [m for m in valid_mems if not m.get("is_pinned")]
-        recent_tokens = set(re.findall(r"[a-zA-Z0-9\u00C0-\u024F]{3,}", self._tr_lower(recent_text or "")))
-        scored = []
-        tot_u = max(1, len(unpinned))
-        for idx, m in enumerate(unpinned):
-            txt = str(m.get("content") or "")
-            owners_txt = " ".join(str(o) for o in (m.get("owners") or []) if o)
-            m_tokens = set(re.findall(r"[a-zA-Z0-9\u00C0-\u024F]{3,}", self._tr_lower(txt + " " + owners_txt)))
-            overlap = len(recent_tokens & m_tokens) if recent_tokens else 0
-            manual_bonus = 1.2 if m.get("memory_type") == "user" else 0.0
-            recency = (idx + 1) / tot_u
-            scored.append((overlap * 2.0 + manual_bonus + recency, idx, m))
-        scored.sort(key=lambda x: (x[0], x[1]), reverse=True)
-        chosen = list(pinned[:4])
-        rem_slots = max(0, 5 - len(chosen))
-        chosen.extend(item[2] for item in scored[:rem_slots])
+        manual_unpinned = [m for m in valid_mems if not m.get("is_pinned") and m.get("memory_type") == "user"]
+        auto_unpinned = [m for m in valid_mems if not m.get("is_pinned") and m.get("memory_type") != "user"]
+        recent_tokens = self._tr_stem_tokens(recent_text or "")
+
+        def _score_bucket(bucket: list) -> list:
+            out_sc = []
+            tot_b = max(1, len(bucket))
+            for idx, m in enumerate(bucket):
+                txt = str(m.get("content") or "")
+                owners_txt = " ".join(str(o) for o in (m.get("owners") or []) if o)
+                m_tokens = self._tr_stem_tokens(txt + " " + owners_txt)
+                overlap = len(recent_tokens & m_tokens) if recent_tokens else 0
+                recency = (idx + 1) / tot_b
+                out_sc.append((overlap * 2.0 + recency, idx, m))
+            out_sc.sort(key=lambda x: (x[0], x[1]), reverse=True)
+            return [item[2] for item in out_sc]
+
+        max_pinned = 4 if compact else 6
+        max_manual = 3 if compact else 4
+        max_total = 5 if compact else 10
+        item_cap = 150 if compact else 220
+        char_budget = 650 if compact else 1400
+
+        chosen = list(pinned[:max_pinned])
+        if len(chosen) < max_total and manual_unpinned:
+            rem_m = min(max_manual, max_total - len(chosen))
+            chosen.extend(_score_bucket(manual_unpinned)[:rem_m])
+        if len(chosen) < max_total and auto_unpinned:
+            rem_a = max_total - len(chosen)
+            chosen.extend(_score_bucket(auto_unpinned)[:rem_a])
+
         lines = []
         used = 0
         for m in chosen:
-            c = self._replace_vars(str(m.get("content") or "").strip(), char_name, user_name)[:140]
-            tag = "[SABİT] " if (m.get("is_pinned") and is_tr) else ("[PINNED] " if m.get("is_pinned") else "")
-            ln = f"  * {tag}{c}"
-            if lines and used + len(ln) > 640:
+            c = self._replace_vars(str(m.get("content") or "").strip(), char_name, user_name)[:item_cap]
+            owners = [str(o).strip() for o in (m.get("owners") or []) if str(o).strip()]
+            owner_tag = f"[{', '.join(owners[:3])}] " if owners else ""
+            if m.get("is_pinned"):
+                tag = "[SABİT] " if is_tr else "[PINNED] "
+            elif m.get("memory_type") == "user":
+                tag = "[NOT] " if is_tr else "[NOTE] "
+            else:
+                tag = ""
+            ln = f"  * {tag}{owner_tag}{c}"
+            if lines and used + len(ln) > char_budget:
                 break
             lines.append(ln)
             used += len(ln)
+        if not compact and rolling_summary and str(rolling_summary).strip() and used < char_budget - 100:
+            rs = self._replace_vars(str(rolling_summary).strip(), char_name, user_name)[:180]
+            if rs:
+                lines.append(f"  * [ÖZET] {rs}" if is_tr else f"  * [SUMMARY] {rs}")
         if not lines:
             return ""
         hdr = (
-            "- KAYITLI HAFIZALAR / ANILAR (KESİN GERÇEK — ASLA UNUTMA VE ÇELİŞME):"
+            "- KAYITLI HAFIZALAR / ANILAR (KESİN GERÇEK — ANLAMINI KAVRA, KARAKTERLERİ TANI, ASLA UNUTMA VE ÇELİŞME):"
             if is_tr
-            else "- SAVED MEMORIES (ESTABLISHED CANON — NEVER FORGET OR CONTRADICT):"
+            else "- SAVED MEMORIES (ESTABLISHED CANON — UNDERSTAND, RECOGNIZE CHARACTERS, ACTIVELY APPLY & NEVER CONTRADICT):"
         )
         return hdr + "\n" + "\n".join(lines)
 
@@ -5379,8 +5542,11 @@ class LMStudioBridge:
 
             win_n = max(8, min(64, int(settings.get("history_window_messages") or 32)))
             laws.append(
-                f"{idx_n}. HAFIZA VE SÜREKLİLİK ZORUNLULUĞU: Son {win_n} mesajı, uzun vadeli anıları, Lorebook'u ve Rulebook sayaçlarını eksiksiz takip etmek ZORUNLUDUR; "
-                "verilen sözleri, mekanı, kıyafet/konum detaylarını ve karakter ilişkilerini unutmak veya çelişmek KESİNLİKLE YASAKTIR."
+                f"{idx_n}. SÜREKLİ KARAKTER TANIMA, FİZİKSEL ÖZELLİK SADAKATİ & HAFIZA (MEMORY) ANLAMA ZORUNLULUĞU: "
+                f"Son {win_n} mesajı, 'HATIRLANAN OLAYLAR / ANILAR (MEMORY)' kayıtlarını, Lorebook'u, {user_name}'in profilini ve Rulebook sayaçlarını eksiksiz takip etmek ZORUNLUDUR! "
+                "- KARAKTER TANIMA: Kartta, Lorebook'ta, önceki mesajlarda veya Memory kayıtlarında yer alan hiçbir karakteri yabancı gibi görme, tekrar tanıştırma veya ilişki geçmişini unutma. "
+                f"- FİZİKSEL ÖZELLİKLER (HEM NPC HEM {user_name}): Tüm karakterlerin VE {user_name}'in tanımlı fiziksel özelliklerini (saç rengi/şekli, göz rengi, boy, vücut yapısı, ten rengi, sakal/bıyık, dövme/yara, gözlük, yaş, ses ve kıyafet) her sahnede eksiksiz hatırla ve ASLA çelişen fiziksel özellik uydurma! "
+                "- MEMORY (HAFIZA) ANLAMA: Memory kısmında yazan her bilgiyi (özellikle [SABİT] ve [KULLANICI NOTU] olanları) kelimesi kelimesine tekrarlamak yerine anlamını kavra; karakterlerin sözlerine, farkındalığına, tepkilerine ve olay mantığına aktif olarak yansıt, asla yok sayma veya çelişme!"
             )
             idx_n += 1
             if target_tokens:
@@ -5503,6 +5669,12 @@ class LMStudioBridge:
             en_extra.append(
                 f"MANDATORY REAL-WORLD GROUNDED REALISM, FATIGUE & AUTHENTIC BOUNDARIES: Treat every character as a real human being with real physical stamina, personal pride, shame, social consequences, daily obligations, and firm personal boundaries — NEVER a tireless, boundary-less yes-puppet for {user_name}! "
                 "Characters genuinely get exhausted, breathless, sore, or overstimulated after prolonged work, alcohol, or intense physical/sexual activity and need rest or pause; they realistically say NO, hesitate, push back, or set conditions in-character when a request crosses their limits, rushes trust, or risks real-world consequences (unless overridden by `/cmd`)."
+            )
+            en_extra.append(
+                f"MANDATORY CONTINUOUS CHARACTER RECOGNITION, PHYSICAL APPEARANCE FIDELITY & MEMORY COMPREHENSION: "
+                f"Continuously recognize EVERY character (main card, sub-characters, Lorebook, Memory entries, and {user_name}) — NEVER treat a known character as a stranger or forget their history/relationship! "
+                f"Remember and stay 100% faithful to EVERY character's AND {user_name}'s exact physical traits (hair color/style, eye color, height, build, skin tone, beard, tattoos/scars, glasses, age, voice, current outfit) — NEVER invent contradicting physical traits! "
+                "Actively COMPREHEND and APPLY everything written in SAVED MEMORIES (especially [PINNED] and [NOTE] entries) in dialogue, awareness, and reactions; NEVER ignore or contradict Memory."
             )
             if no_rushing:
                 en_extra.append("FORBIDDEN: Unauthorized time skips, scene summaries, or rushing tension.")
@@ -6143,15 +6315,25 @@ class LMStudioBridge:
                 for sc in ((character or {}).get("sub_characters") or [])
                 if isinstance(sc, dict)
             )
+            mem_prio_text = "\n".join(
+                f"{' '.join(str(o) for o in (m.get('owners') or []) if o)} {str(m.get('content') or '')}"
+                for m in (memories or [])
+                if isinstance(m, dict) and (m.get("is_pinned") or m.get("memory_type") == "user")
+            )
+            mem_all_text = "\n".join(
+                f"{' '.join(str(o) for o in (m.get('owners') or []) if o)} {str(m.get('content') or '')}"
+                for m in (memories or [])[-30:]
+                if isinstance(m, dict) and str(m.get("content") or "").strip()
+            )
             prio_for_lore = "\n".join(
                 [
                     (str(m.get("content") or "") + (" " + str(m.get("image_description") or "") if m.get("image_description") else ""))
                     for m in (history_messages or [])[-4:]
                 ]
-                + [str(user_message or ""), current_img_desc]
+                + [str(user_message or ""), current_img_desc, mem_prio_text]
             )
             recent_for_lore = "\n".join(
-                [c_persona, c_scenario, str((character or {}).get("greeting") or ""), sub_lore_text, p_desc, str(rolling_summary or "")]
+                [c_persona, c_scenario, str((character or {}).get("greeting") or ""), sub_lore_text, p_desc, str(rolling_summary or ""), mem_all_text]
                 + [
                     (str(m.get("content") or "") + (" " + str(m.get("image_description") or "") if m.get("image_description") else ""))
                     for m in (history_messages or [])[-16:]
@@ -6466,7 +6648,7 @@ class LMStudioBridge:
                     _custom_d0_rules.append(self._replace_vars(_rtxt, char_name, user_name)[:200])
 
             scene_tail = "\n".join(
-                [str(m.get("content") or "") for m in kept[-4:] if isinstance(m.get("content"), str)]
+                [str(m.get("content") or "") for m in kept[-8:] if isinstance(m.get("content"), str)]
                 + [str(user_message or ""), prev_assistant_text[:400]]
             )
             rb_d0_block = (
@@ -6489,18 +6671,21 @@ class LMStudioBridge:
                 if settings.get("enable_long_term_memory", True)
                 else ""
             )
-            char_anchor = (
-                self._build_active_character_anchor(
-                    character=character,
-                    sub_character=sub_character,
-                    lorebooks=(lorebooks if settings.get("enable_lorebook", True) else []),
-                    recent_scene_text=scene_tail,
-                    char_name=char_name,
-                    user_name=user_name,
-                    is_simulator=is_simulator,
-                )
-                if settings.get("rp_enforce_character_agency", True)
-                else ""
+            char_anchor = self._build_active_character_anchor(
+                character=character,
+                sub_character=sub_character,
+                lorebooks=(lorebooks if settings.get("enable_lorebook", True) else []),
+                recent_scene_text=scene_tail,
+                char_name=char_name,
+                user_name=user_name,
+                is_simulator=is_simulator,
+                memories=(memories if settings.get("enable_long_term_memory", True) else []),
+            )
+            user_anchor = self._build_user_appearance_anchor(
+                persona=persona,
+                user_name=user_name,
+                char_name=char_name,
+                max_len=(180 if is_cont_mode else 240),
             )
 
             d0_ratio_tr = {
@@ -6540,18 +6725,22 @@ class LMStudioBridge:
                 pov_lbl = "3. tekil şahıs roman dili (ben/benim anlatımı YASAK)" if (pov_v == "3rd_person" or story_mode) else (f"1. tekil şahıs ({char_name} ağzından 'ben' dili)" if pov_v == "1st_person" else "Senaryo / Tiyatro biçimi")
 
                 if is_cont_mode:
-                    # Ultra-lean Continue Depth-0: never bury prev_tail under a giant prompt wall
-                    pinned_only = [m for m in (memories or []) if isinstance(m, dict) and m.get("is_pinned")]
+                    # Lean Continue Depth-0: keep prev_tail clear while preserving pinned + manual memories & physical appearance
+                    pinned_and_manual = [
+                        m for m in (memories or [])
+                        if isinstance(m, dict) and (m.get("is_pinned") or m.get("memory_type") == "user")
+                    ]
                     cont_mem_d0 = (
                         self._build_memory_depth0_anchor(
-                            memories=pinned_only,
+                            memories=pinned_and_manual,
                             rolling_summary="",
                             recent_text=scene_tail,
                             char_name=char_name,
                             user_name=user_name,
                             is_tr=True,
+                            compact=True,
                         )
-                        if (settings.get("enable_long_term_memory", True) and pinned_only)
+                        if (settings.get("enable_long_term_memory", True) and pinned_and_manual)
                         else ""
                     )
                     cont_lines = [
@@ -6563,12 +6752,15 @@ class LMStudioBridge:
                     if content_v == "uncensored_nsfw":
                         cont_lines.append("- AÇIK SANSÜRSÜZ +18: AI sansürü ve kibarlaştırma/örtmece ('erkekliği/kadınlığı/mahrem yeri') YASAK; erotik anlarda doğrudan açık, ham Türkçe ifadeler (sik, am, göt, meme, yalamak, sokmak, boşalmak) kullan!")
                     cont_lines.append("- GERÇEKÇİLİK & SINIRLAR: Karakterler gerçek insandır; fiziksel yorgunluğu, nefes/enerji sınırını, gerçek hayat mantığını ve kendi kişiliğine uygun sınır/reddetme hakkını koru.")
+                    cont_lines.append("- KARAKTER TANIMA & FİZİKSEL SADAKAT: Tanıdık karakterleri asla yabancı sayma; karakterlerin ve kullanıcının fiziksel özelliklerini (saç, göz, boy, vücut, kıyafet) ve hafızadaki gerçekleri koru!")
                     if rb_d0_block:
                         cont_lines.append(rb_d0_block)
                     if cont_mem_d0:
                         cont_lines.append(cont_mem_d0)
                     if char_anchor:
-                        cont_lines.append(f"- AKTİF KARAKTER: {char_anchor}")
+                        cont_lines.append(f"- AKTİF KARAKTERLER (FİZİKSEL GÖRÜNÜŞ & KİŞİLİK): {char_anchor}")
+                    if user_anchor:
+                        cont_lines.append(f"- KULLANICI GÖRÜNÜŞÜ ({user_name} — SADECE TANIMA İÇİN, ADINA OYNAMA): {user_anchor}")
                     ooc_note = "\n\n[DEVAM KİLİDİ:\n" + "\n".join(cont_lines) + "\n]"
                 elif depth0_lock:
                     st_lbl = {"cinematic_raw": "Sinematik & Ham", "literary_deep": "Edebi & Psikolojik", "dark_intense": "Karanlık & Tutkulu", "natural_vivid": "Doğal & Canlı"}.get(style_v, "Sinematik")
@@ -6590,11 +6782,20 @@ class LMStudioBridge:
                         f"- ZORUNLU GERÇEK HAYAT GERÇEKÇİLİĞİ, YORGUNLUK & KARAKTER SINIRLARI: Karakterler {user_name}'in her isteğine anında 'evet' diyen, yorulmayan, sınır tanımayan kuklalar DEĞİLDİR! "
                         "Gerçek insan fiziğini (yoğun efor/cinsellik/uykusuzluk sonrası yorulma, nefes kesilmesi, dinlenme ihtiyacı), gerçek hayat sonuçlarını (kamusal risk, günlük işler) ve karakterin kendi kişiliğine uygun sınır koyma / reddetme / tereddüt etme hakkını koru (`/cmd` aksini emretmedikçe)!"
                     )
-                    # TOP-PRIORITY STATE ANCHORS: Rulebook + Saved Memories right at the top of Depth-0!
+                    # TOP-PRIORITY STATE ANCHORS: Rulebook + Saved Memories + Physical Appearance right at the top of Depth-0!
                     if rb_d0_block:
                         lock_lines.append(rb_d0_block)
                     if mem_d0_block:
                         lock_lines.append(mem_d0_block)
+                    lock_lines.append(
+                        f"- ZORUNLU SÜREKLİ KARAKTER TANIMA, FİZİKSEL ÖZELLİK SADAKATİ & HAFIZA ANLAMA: "
+                        f"Kartta, Lorebook'ta veya Kayıtlı Hafızalar'da geçen her karakteri tanı ve ilişki geçmişini hatırla (asla yabancı gibi görme); "
+                        f"karakterlerin VE {user_name}'in fiziksel özelliklerini (saç, göz, boy, vücut, sakal, dövme/iz, kıyafet) %100 doğru koru ve hafızada yazan bilgileri anlayıp sahneye aktif olarak yansıt!"
+                    )
+                    if char_anchor:
+                        lock_lines.append(f"- SAHNEDEKİ AKTİF KARAKTERLER (FİZİKSEL GÖRÜNÜŞ & KİŞİLİK — ASLA DEĞİŞTİRME): {char_anchor}")
+                    if user_anchor:
+                        lock_lines.append(f"- KULLANICI FİZİKSEL GÖRÜNÜŞÜ ({user_name} — SADECE KARAKTERLERİN ALGISI/TANIMASI İÇİN, ADINA KONUŞMA/HAREKET ETME): {user_anchor}")
                     if dial_ratio_v in d0_ratio_tr:
                         lock_lines.append(d0_ratio_tr[dial_ratio_v])
                     lock_lines.append(
@@ -6623,8 +6824,6 @@ class LMStudioBridge:
                             "- ZORUNLU GÖRÜNÜŞ & KİŞİLİK SADAKATİ (/cmd & RULEBOOK KİLİDİ): Karakterin fiziksel görünüşüne ve kişiliğine %100 SADIK KAL; "
                             "kendi kafana göre asileştirme/tersleme; tavır değişimi YALNIZCA /cmd, ***...*** veya aktif Rulebook zorunlu kuralları gerektirdiğinde olur!"
                         )
-                        if char_anchor:
-                            lock_lines.append(f"- SAHNEDEKİ AKTİF KARAKTER (GÖRÜNÜŞ & TAVIR): {char_anchor}")
                     if settings.get("rp_no_rushing", True) and not active_story_beats:
                         lock_lines.append("- ZORUNLU SÜREKLİLİK: İzinsiz zaman sıçraması veya sahne özetleme YASAKTIR; anın içinde kal.")
                     if settings.get("custom_system_prompt"):
@@ -6644,12 +6843,16 @@ class LMStudioBridge:
                     )
                     ooc_note = f"\n\n[{hdr_tr}:\n" + "\n".join(lock_lines) + "\n]"
                 else:
-                    # rp_depth0_lock is OFF: still attach Rulebook, Saved Memories, or active image notes so canon is never forgotten
+                    # rp_depth0_lock is OFF: still attach Rulebook, Saved Memories, Character/User Physical Anchors, or active image notes so canon is never forgotten
                     mini_lines = []
                     if rb_d0_block:
                         mini_lines.append(rb_d0_block)
                     if mem_d0_block:
                         mini_lines.append(mem_d0_block)
+                    if char_anchor:
+                        mini_lines.append(f"- SAHNEDEKİ AKTİF KARAKTERLER (FİZİKSEL GÖRÜNÜŞ & KİŞİLİK): {char_anchor}")
+                    if user_anchor:
+                        mini_lines.append(f"- KULLANICI GÖRÜNÜŞÜ ({user_name} — SADECE TANIMA İÇİN, ADINA OYNAMA): {user_anchor}")
                     if active_has_image:
                         mini_lines.append("- GÖRSEL ALGISI: Eklenen görseldeki detayları karakter gerçekten görüyormuş gibi sahneye dahil et.")
                     if mini_lines:
@@ -6678,29 +6881,36 @@ class LMStudioBridge:
                 pov_lbl_en = "3rd-person narrative" if (pov_v == "3rd_person" or story_mode) else (f"1st-person as {char_name}" if pov_v == "1st_person" else "screenplay style")
 
                 if is_cont_mode:
-                    pinned_only_en = [m for m in (memories or []) if isinstance(m, dict) and m.get("is_pinned")]
+                    pinned_and_manual_en = [
+                        m for m in (memories or [])
+                        if isinstance(m, dict) and (m.get("is_pinned") or m.get("memory_type") == "user")
+                    ]
                     cont_mem_en = (
                         self._build_memory_depth0_anchor(
-                            memories=pinned_only_en,
+                            memories=pinned_and_manual_en,
                             rolling_summary="",
                             recent_text=scene_tail,
                             char_name=char_name,
                             user_name=user_name,
                             is_tr=False,
+                            compact=True,
                         )
-                        if (settings.get("enable_long_term_memory", True) and pinned_only_en)
+                        if (settings.get("enable_long_term_memory", True) and pinned_and_manual_en)
                         else ""
                     )
                     cont_en = [
                         f"- {self._build_length_directive(eff_target_toks, is_tr=False, has_rb_tag=(use_rb and rb_auto_upd))}",
                         f"- POV & FORMAT: {pov_lbl_en}" + ("; *single asterisks* for narration, \"double quotes\" for speech." if fmt_strict else "; free formatting."),
+                        "- CHARACTER RECOGNITION & APPEARANCE: Keep recognizing all known characters, preserve exact physical traits (hair, eyes, height, build, outfit) for characters & user, and honor Saved Memories.",
                     ]
                     if rb_d0_block:
                         cont_en.append(rb_d0_block)
                     if cont_mem_en:
                         cont_en.append(cont_mem_en)
                     if char_anchor:
-                        cont_en.append(f"- ACTIVE CHARACTER: {char_anchor}")
+                        cont_en.append(f"- ACTIVE CHARACTERS (APPEARANCE & PERSONALITY): {char_anchor}")
+                    if user_anchor:
+                        cont_en.append(f"- USER APPEARANCE ({user_name} — FOR NPC RECOGNITION ONLY, NEVER PLAY AS USER): {user_anchor}")
                     ooc_note = "\n\n[CONTINUE LOCK:\n" + "\n".join(cont_en) + "\n]"
                 elif depth0_lock:
                     lock_en = [
@@ -6711,6 +6921,15 @@ class LMStudioBridge:
                         lock_en.append(rb_d0_block)
                     if mem_d0_block:
                         lock_en.append(mem_d0_block)
+                    lock_en.append(
+                        f"- MANDATORY CONTINUOUS CHARACTER RECOGNITION, PHYSICAL TRAIT FIDELITY & MEMORY USE: "
+                        f"Continuously recognize every character from the card, Lorebook, and Saved Memories (never treat known people as strangers); "
+                        f"preserve 100% accurate physical traits (hair, eyes, height, build, tattoos/scars, outfit) for both NPCs and {user_name}, and actively comprehend & apply Saved Memories!"
+                    )
+                    if char_anchor:
+                        lock_en.append(f"- ACTIVE SCENE CHARACTERS (APPEARANCE & PERSONALITY — NEVER DRIFT): {char_anchor}")
+                    if user_anchor:
+                        lock_en.append(f"- USER PHYSICAL APPEARANCE ({user_name} — FOR NPC PERCEPTION ONLY, NEVER IMPERSONATE): {user_anchor}")
                     if dial_ratio_v in d0_ratio_en:
                         lock_en.append(d0_ratio_en[dial_ratio_v])
                     lock_en.append(
@@ -6733,8 +6952,6 @@ class LMStudioBridge:
                             "- MANDATORY APPEARANCE & PERSONALITY FIDELITY (/cmd & RULEBOOK LOCK): Stay 100% faithful to the character's defined appearance and personality. "
                             "NEVER randomly make a flirty/sweet/warm character rebellious, stubborn, or hostile; attitude shifts or sudden plot events happen ONLY via `/cmd` / `OOC:`, `***...***` transitions, or active mandatory Rulebook rules."
                         )
-                        if char_anchor:
-                            lock_en.append(f"- ACTIVE SCENE CHARACTER ANCHOR (DO NOT DRIFT): {char_anchor}")
                     if settings.get("rp_no_rushing", True) and not active_story_beats:
                         lock_en.append("- FORBIDDEN: Unauthorized time skips or summarizing away scene tension; stay grounded in the moment.")
                     if settings.get("custom_system_prompt"):
@@ -6750,6 +6967,10 @@ class LMStudioBridge:
                         mini_en.append(rb_d0_block)
                     if mem_d0_block:
                         mini_en.append(mem_d0_block)
+                    if char_anchor:
+                        mini_en.append(f"- ACTIVE CHARACTERS (APPEARANCE & PERSONALITY): {char_anchor}")
+                    if user_anchor:
+                        mini_en.append(f"- USER APPEARANCE ({user_name} — FOR NPC RECOGNITION ONLY, NEVER PLAY AS USER): {user_anchor}")
                     if mini_en:
                         ooc_note = "\n\n[ACTIVE SCENE CANON:\n" + "\n".join(mini_en) + "\n]"
                 if active_story_beats:
