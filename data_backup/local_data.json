@@ -53209,7 +53209,7 @@
   "aihorde_settings": {
     "api_key": "",
     "base_url": "https://aihorde.net/api/v2",
-    "selected_model": "Qwen/Qwen4-35B-A3B",
+    "selected_model": "koboldcpp/G4-MeroMero-26B-A4B-it-uncensored-heretic",
     "auto_fallback": true,
     "fallback_models": [
       "Qwen/Qwen3.8-Flash-Next",
