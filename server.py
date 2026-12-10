@@ -2070,7 +2070,10 @@ def count_rulebook_rules(meters, combined_rules):
         if isinstance(rules_arr, list):
             total += sum(
                 1 for x in rules_arr
-                if isinstance(x, dict) and isinstance((x.get("then") or {}).get("instruction"), str) and x["then"]["instruction"].strip()
+                if isinstance(x, dict) and (
+                    (isinstance((x.get("then") or {}).get("instruction"), str) and x["then"]["instruction"].strip())
+                    or (isinstance(x.get("instruction"), str) and x["instruction"].strip())
+                )
             )
         ai_cfg = m.get("ai")
         if isinstance(ai_cfg, dict) and ai_cfg.get("enabled") is True and ai_cfg.get("mode") != "extract":
@@ -2387,6 +2390,7 @@ def build_rulebook_hud(norm_rb: dict) -> dict:
             snapshot_meters[mid] = entry
         elif mtype in ("journal", "collection"):
             start_items = []
+            seen_sids = set()
             for it in (m.get("items") or []):
                 if not isinstance(it, dict) or not it.get("id"):
                     continue
@@ -2395,6 +2399,11 @@ def build_rulebook_hud(norm_rb: dict) -> dict:
                 if is_start:
                     cnt = int(s_val if isinstance(s_val, (int, float)) and not isinstance(s_val, bool) and s_val > 0 else (it.get("start_count", 1) or 1))
                     start_items.append({"id": it["id"], "count": cnt})
+                    seen_sids.add(it["id"])
+            for sit in (m.get("starting_items") or []):
+                if isinstance(sit, dict) and sit.get("id") and sit["id"] not in seen_sids:
+                    start_items.append({"id": sit["id"], "count": int(sit.get("count") or 1)})
+                    seen_sids.add(sit["id"])
             snapshot_meters[mid] = {"value": len(start_items), "items": start_items}
         elif mtype == "dice":
             snapshot_meters[mid] = {"value": 0}
@@ -4237,9 +4246,12 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                     inline_lb = body.get("lorebook_id") or body.get("lorebookId") or body.get("attached_lorebook_id")
                     if inline_lb:
                         LOCAL_STORE.setdefault("lorebook_attachments", {})[f"persona:{per_id}"] = inline_lb
-                    inline_rb = body.get("rulebook_id") or body.get("rulebookId")
-                    if inline_rb:
-                        LOCAL_STORE.setdefault("rulebook_attachments", {})[f"persona:{per_id}"] = inline_rb
+                    if "rulebook_id" in body or "rulebookId" in body:
+                        inline_rb = body.get("rulebook_id") or body.get("rulebookId")
+                        if inline_rb:
+                            LOCAL_STORE.setdefault("rulebook_attachments", {})[f"persona:{per_id}"] = inline_rb
+                        else:
+                            LOCAL_STORE.setdefault("rulebook_attachments", {}).pop(f"persona:{per_id}", None)
                     save_local_store()
                     self._send_json(enrich_persona(found))
                     return True
@@ -5979,6 +5991,11 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                     js_bytes = js_bytes.replace(
                         b"MAX_INSTRUCTION_TOKENS:1200,MAX_INSTRUCTION_TOKENS_HARD:1800,",
                         b"MAX_INSTRUCTION_TOKENS:3000,MAX_INSTRUCTION_TOKENS_HARD:4500,",
+                        1,
+                    )
+                    js_bytes = js_bytes.replace(
+                        b"W1e={NAME:20,HIGHLIGHT:1e3}",
+                        b"W1e={NAME:20,HIGHLIGHT:3e3}",
                         1,
                     )
                     self.__class__._patched_checkout_v2_js = js_bytes
