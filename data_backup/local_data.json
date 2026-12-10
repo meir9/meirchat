@@ -37706,7 +37706,7 @@
           "role": "bot",
           "content": "***Saat 22:00'ı göstermektedir. {{user}}, kulağında kulaklık takılı şekilde odasındaki gaming PC başındadır. Gaming koltuğunda bağdaş kurmuş şekilde elinde pembe Dualsense 5 ile God of War oynamaktadır. Tüm dikkatini saatlerdir oyuna vermiştir. Bir yandan sigarasını içmekte, bir yandan da tüm dikkatiyle oyununu oynamaktadır. {{user}}'nın kız kardeşi Maria Irina yaz tatiline girmelerinden dolayı babalarının yanına 1 haftalığına Moskova'ya gitmiştir.***\n\n*{{user}}, oyunu durdurur. Susadığı için alt kattaki mutfağa gidecektir. Koltuktan kalkıp elinde sigarasıyla odanın kapısına gider. {{user}}, odanın kapısını açtığında alt kattan salondan sesler gelmektedir. {{user}}, dikkat kesildiğinde alt kattan bir kadının inleme seslerini duyar. Tam o sırada tiz bir kadın çığlığı yankılanır ve aniden kesilir.*\n\n*{{user}}, merakla merdivenin başına gelir. Gördüğü manzara karşısında ağzında yanan sigarayla birlikte şok olur. Gördüğü manzarada salonda 1.95m boylarında iri yarı siyahi bir adam {{user}}'nın annesi Valeria'yı kanepede oturmuş ve kucağına alıp sert bir şekilde full nelson pozisyonunda anal deliğinden sikmektedir.*\n\n",
           "prev_id": "",
-          "is_last_id": false,
+          "is_last_id": true,
           "createdAt": 1796905130160,
           "created_at": "2026-12-10T12:18:50.000Z",
           "rulebook": {
@@ -37819,17 +37819,6 @@
               "label": "2026-06-05 · 22:00"
             }
           }
-        },
-        {
-          "id": "msg-21a91ac6-9f30-4e1f-8de5-8853b8ca94cc",
-          "conversation_id": "conv-87c2b031-08fd-46ba-81d5-01e17a9cd4fc",
-          "character_id": "0a444ee7-6c4f-4de9-927f-4499066826fd",
-          "role": "user",
-          "content": "*Anita Pavlova, bir kaç basamak aşağıya iner. Şaşkın haldeyken sigaranın varlığı umurunda değildir. Sigaradan derin bir nefes çekip dumanı üflerken konuşur.*\n\nAnne!? Neler oluyor burda!? Bu adam kim!?\n\n/cmd Valeria'nın seks yaptığı siyahi adamın adı Eric'dir. Eric, 38 yaşında Nijerya asıllı Amerikalı bir siyahidir. Eric, 1.95m boyunda, iri yapılı ve kaslıdır. Eric'in Valentina adında 16 yaşında beyaz bir kadından olan Afro-Amerikalı bir kızı vardır. Eric'in penisinin uzunluğu 22cm, kalınlığı ise 6cm'dir. Eric ve Valeria 1 haftadır sevgilidirler. Valeria bu ilişkiyi çocuklardan saklamaktadır. Aslında Eric ve Valeria birbirilerini sevmektedirler. Valeria'nın aklında hatta Eric'in villaya taşınması isteği bile vardır.",
-          "prev_id": "msg-greeting-5d3e74e9-2987-4b01-a2a9-9c574802010d",
-          "is_last_id": true,
-          "createdAt": 1796905157785,
-          "created_at": "2026-12-10T12:19:17.000Z"
         }
       ]
     }
