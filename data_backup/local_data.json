@@ -11927,7 +11927,7 @@
       "creator_username": "meirchat",
       "status": "approved",
       "moderation_status": "approved",
-      "num_messages": 234,
+      "num_messages": 235,
       "num_messages_24h": 0,
       "rating_score": 1.0,
       "createdAt": 1796862803,
@@ -37840,7 +37840,7 @@
       "mode": "chat",
       "label": "Aile",
       "createdAt": 1796946752380,
-      "updatedAt": 1796965190491,
+      "updatedAt": 1796965227091,
       "messages": [
         {
           "id": "msg-greeting-b648c7a5-d406-4b9a-840f-6b037f00c867",
@@ -43079,10 +43079,143 @@
           "role": "bot",
           "content": "*Valeria, Anita'nın yüzüne doğru fırlatılan o ağır hakaretlerin ardından sanki fiziksel bir darbe almış gibi geriye doğru sendeledi. Odadaki parlak beyaz ışık altında, kadının kızıl saçları titreyen omuzlarında dağılırken, yüzündeki şaşkınlık yerini derin bir utanç ve çaresizliğe bıraktı. Anita’nın çıplak vücudundan süzülen gözyaşları, zemindeki halıya damlarken Valeria'nın nefesi hırıltılı ve düzensiz bir hal aldı.*\n\nValeria: \"Anita... Bu kadar ileri gideceğini düşünmemiştim. Ben sadece... her şeyin senin için en iyisi olmasını istedim.\"\n\n*Kadın, ellerini savunmacı bir tavırla göğsünde birleştirdi; parmak uçları titrerken bakışlarını kızının öfke dolu, ıslak gözlerinden kaçırmaya çalıştı. Anita'nın karşısında tamamen savunmasız, çıplak ve bir o kadar da saldırgan duruşu, Valeria'nın yüreğine bir ağırlık gibi çöktü. Valeria, sanki az önce söylenenlerin ağırlığı altında eziliyormuş gibi yavaşça geri adım attı, bacaklarının titremesine engel olamıyordu.*\n\nValeria: \"Sadece Eric ile aramızdaki durumu sana yansıtmak istememiştim ama sen her şeyi çok daha karanlık bir yere çekiyorsun!\"\n\n*Valeria, boğazındaki düğümü yok saymaya çalışarak derin, sarsıntılı bir nefes almaya çalıştı; ancak kızının ona 'fahişe' diye haykırması, zihninde yankılanan o keskin ses, kadının tüm gururunu paramparça etmişti. Gözleri, Anita'nın öfkeden kıpkırmızı kesilmiş yüzünde ve titreyen narin vücudunda takılı kaldı; sanki ne söylese bu yıkımı durduramayacağını biliyordu.*\n\nValeria: \"Tamam, haklı olabilirsin... Ama böyle konuşarak hiçbir şeyi çözemezsin.\"\n\n*Kadın, odanın içinde boşlukta dönüp dururken, sanki kaçacak bir yer arıyormuş gibi etrafına bakınmaya başladı. Elleriyle saçlarını geriye itip terleyen alnını sildi; bakışları hala suçlulukla doluyken, Anita’nın çıplaklığına ve yarattığı kaosa karşı kendini tamamen savunmasız hissetti.*\n\nValeria: \"Lütfen, biraz sakinleş de sonra tekrar konuşalım. Bu halinle ne dediğinin farkında bile değilsin.\"",
           "prev_id": "msg-20ff1652-5df8-49cb-a638-869f96d65e3c",
-          "is_alternative": false,
-          "is_last_id": true,
+          "is_alternative": true,
+          "is_last_id": false,
           "createdAt": 1796965190491,
           "created_at": "2026-12-11T04:59:50.000Z",
+          "model": "koboldcpp/gemma-4-26B-A4B-it-ultra-uncensored-heretic-Q4_K_M",
+          "rulebook": {
+            "rulebook_id": "63e475fa-2de2-465e-8481-043361bfcddb",
+            "version": 3,
+            "meters": {
+              "story-clock": {
+                "value": 102,
+                "delta": 3
+              },
+              "bank-usd": {
+                "value": 50000.0
+              },
+              "btc-balance": {
+                "value": 37853
+              },
+              "investment-usd": {
+                "value": 42963.0
+              },
+              "story-journal": {
+                "value": 1,
+                "items": [
+                  {
+                    "id": "journal-year-2026",
+                    "count": 1
+                  }
+                ]
+              },
+              "age": {
+                "value": 15
+              },
+              "libido": {
+                "value": 35
+              },
+              "partner_bilgisi": {
+                "value": 0,
+                "text": "Yalnız / Partner Yok"
+              },
+              "alcohol": {
+                "value": 0
+              },
+              "cigarettes": {
+                "value": 19
+              },
+              "vape": {
+                "value": 60000
+              },
+              "nicotine": {
+                "value": 15,
+                "delta": -5
+              },
+              "drug-effects": {
+                "value": 0
+              },
+              "appearance": {
+                "value": 0,
+                "text": "Gecelik | düz uçları bakır tonlu kestane kahverengi saç"
+              },
+              "phone": {
+                "value": 0,
+                "text": "iPhone 16 Pro Max"
+              },
+              "cars": {
+                "value": 0,
+                "text": "2026 Siyah BMW XM"
+              },
+              "property": {
+                "value": 0,
+                "text": "Miami/Villa "
+              },
+              "accessories": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "piercings": {
+                "value": 0,
+                "text": "Burnunda altın Septum and Barbell nipples piercings"
+              },
+              "neck-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "chest-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "abdomen-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "back-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "left-arm-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "right-arm-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "location": {
+                "value": 1,
+                "selected": "valeria-restaurant"
+              }
+            },
+            "clock": {
+              "at": "2026-06-05T23:42",
+              "day": 1,
+              "minute_of_day": 1422,
+              "label": "2026-06-05 · 23:42"
+            },
+            "_turn_index": 34,
+            "_trigger_last_turn": {
+              "bank-usd.bank-usd-nonnegative": 34,
+              "btc-balance.btc-balance-nonnegative": 34,
+              "investment-usd.investment-usd-nonnegative": 34,
+              "cigarettes.cigarettes-nonnegative": 34,
+              "vape.vape-nonnegative": 34
+            }
+          }
+        },
+        {
+          "id": "msg-fa9f00a6-6796-465c-a99f-3eae0a94cc5f",
+          "conversation_id": "conv-7ebfa1fb-1f2a-4d5e-99e6-f2dcfd6c3369",
+          "character_id": "0a444ee7-6c4f-4de9-927f-4499066826fd",
+          "role": "bot",
+          "content": "*Valeria, Anita'nın çıplak vücudunun önünde bir heykel gibi donup kaldı; kızının yüzüne çarpan o ağır hakaretler, kadının gururunu paramparça ederken kulaklarında çınlayan yankılarla boşlukta asılı kaldı. Odanın parlak beyaz ışığı altında, Valeria’nın titreyen elleri yanına düşerken, gözleri dehşet ve kederle dolan kızının ıslak yüzündeki her bir damlayı sayıyordu. Adamın az önce bıraktığı terli kokusu ve Eric'in karanlık gölgesinin yarattığı tekinsizlik, sankın odadaki havayı zehirli bir gaz gibi doldurmuştu.*\n\nValeria: \"Anita... Ne dediğinin farkında mısın? Bu kadar ileri gitmemeliydin.\"\n\n*Kadın, sanki fiziksel bir darbe almış gibi geriye doğru sendeleyerek kapıya yaslandı; parmakları kapı koluna sıkıca kenetlenirken, nefesi hıçkırıklara boğulan kızının karşısında kontrolsüzce hızlanıp yavaşladı. Gözlerini, Anita'nın öfkeyle sarsılan narin omuzlarından ve tamamen savunmasız, çıplak bacaklarından ayıramıyordu. Valeria'nın dudakları, sanki az önceki aşağılamaları yutmaya çalışıyormuşçasına titriyor, yüzü ise utançtan kıpkırmızı kesiliyordu.*\n\nValeria: \"Ben sadece... Senin güvende olmanı istedim. Kimsenin seni incitmesine izin vermeyeceğime söz verdim!\"\n\n*Valeria, kendini toplamak istercesine derin ama düzensiz soluklar alırken, bakışlarını yerden kaldırıp kızının öfke dolu, ıslak gözlerine dikti; yüreği, kızının bu vahşi isyanı altında ezilerek parçalanıyordu. Kadının elleri, sanki az önceki hakaretlerin ağırlığını üzerinden atmaya çalışırmış gibi titreyerek eteğinin kumaşını sıktı.*\n\nValeria: \"Sadece... Kendimi korumaya çalışıyorum, tıpkı senin gibi.\"",
+          "prev_id": "msg-20ff1652-5df8-49cb-a638-869f96d65e3c",
+          "is_alternative": false,
+          "is_last_id": true,
+          "createdAt": 1796965227091,
+          "created_at": "2026-12-11T05:00:27.000Z",
           "model": "koboldcpp/gemma-4-26B-A4B-it-ultra-uncensored-heretic-Q4_K_M",
           "rulebook": {
             "rulebook_id": "63e475fa-2de2-465e-8481-043361bfcddb",
