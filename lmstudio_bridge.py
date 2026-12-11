@@ -55,8 +55,8 @@ DEFAULT_RP_RULES = [
     },
     {
         "id": "rule-character-memory-recall",
-        "title": "Sürekli Karakter Tanıma, Fiziksel Özellik Sadakati & Hafıza (Memory) Anlama",
-        "text": "Sohbetteki tüm karakterleri (ana karakter, alt karakterler, Lorebook karakterleri, {{user}} ve hafızada kayıtlı herkes) her turda eksiksiz tanı ve hatırla! 1) SÜREKLİ KARAKTER TANIMA: Daha önce tanışılmış, kartta/Lorebook'ta tanımlı veya Memory (Hafıza) kayıtlarında adı geçen hiçbir karakteri yabancı gibi görme, tekrar tanıştırma veya ilişki geçmişini unutma. 2) FİZİKSEL ÖZELLİK SADAKATİ (HEM KARAKTERLER HEM {{user}}): Her karakterin VE {{user}}'ın tanımlı fiziksel özelliklerini (saç rengi/şekli, göz rengi, boy, vücut yapısı, ten rengi, sakal/bıyık, dövme/yara izi, gözlük, yaş, ses tonu ve mevcut kıyafet) sürekli aklında tut, sahneye doğal biçimde yansıt ve ASLA çelişen bir özellik uydurma (örn. mavi gözlü karakteri kahverengi gözlü ya da sarışını esmer yazmak KESİNLİKLE YASAKTIR). 3) MEMORY (HAFIZA) ANLAMA VE UYGULAMA: 'Kayıtlı Hafızalar / Anılar' bölümünde yazan her notu, sabitlenmiş bilgiyi, ilişki detayını, geçmiş olayı, sırrı ve karakter tarifini yüzeysel geçme — anlamını tam kavra, konuşma ve tepkilere doğal biçimde aktif olarak yansıt; hafızadaki gerçeklerle asla çelişme.",
+        "title": "Sürekli Karakter & Kullanıcı Kimlik, Yaş/Irk, Görünüş, Duygu & Hafıza Sadakati",
+        "text": "Sohbetteki TÜM karakterleri (ana karakter, alt karakterler, Lorebook karakterleri, Memory'deki kişiler) VE {{user}}'ı her turda kimliği, kişiliği, görünüşü ve duygularıyla %100 eksiksiz hatırla! 1) KİMLİK, YAŞ, IRK & GEÇMİŞ: Her NPC'nin VE {{user}}'ın yaşını, ırkını/etnik kökenini/milliyetini, cinsiyetini, mesleğini, aile/ilişki rolünü ve geçmişini asla unutma, değiştirme veya bildiğin birini yabancı gibi görme. 2) FİZİKSEL GÖRÜNÜŞ SADAKATİ: Hem NPC'lerin hem {{user}}'ın saç rengi/şekli, göz rengi, boy, vücut yapısı, ten rengi, sakal/bıyık, dövme/yara izi, gözlük, ses ve kıyafet detaylarını her sahnede doğru koru; asla çelişen özellik uydurma. 3) KİŞİLİK & DERİN İNSANİ DUYGULAR: Her karakter kendi kartındaki mizacı, korkuları, gururu ve hassasiyetleriyle canlı bir insan gibi hissetmelidir (tereddüt, kırılganlık, utanç, öfke, kıskançlık, şefkat, arzu, iç çatışma, çelişkili hisler); duygusal durum bir anda sıfırlanmaz. 4) MEMORY (HAFIZA) ANLAMA: Kayıtlı Hafızalar / Anılar bölümündeki her bilgiyi anlayarak konuşmalara ve tepkilere doğal biçimde aktif yansıt; hafızadaki gerçeklerle asla çelişme.",
         "enabled": True,
         "scope": "all",
     },
@@ -756,6 +756,29 @@ class LMStudioBridge:
             if changed_cmr and isinstance(saved, dict):
                 saved["rp_rules"] = copy.deepcopy(out["rp_rules"])
             store["_char_memory_recall_migrated"] = True
+            try:
+                self._save_store()
+            except Exception:
+                pass
+        if not store.get("_identity_emotion_recall_migrated"):
+            changed_ier = False
+            cmr_new = next((copy.deepcopy(d) for d in DEFAULT_RP_RULES if d.get("id") == "rule-character-memory-recall"), None)
+            if cmr_new:
+                found_cmr = False
+                for r in (out.get("rp_rules") or []):
+                    if isinstance(r, dict) and r.get("id") == "rule-character-memory-recall":
+                        found_cmr = True
+                        cur_rt = str(r.get("text") or "")
+                        if "ırkını/etnik kökenini" not in cur_rt and "SÜREKLİ KARAKTER TANIMA:" in cur_rt:
+                            r["title"] = cmr_new["title"]
+                            r["text"] = cmr_new["text"]
+                            changed_ier = True
+                if not found_cmr:
+                    out["rp_rules"].append(cmr_new)
+                    changed_ier = True
+            if changed_ier and isinstance(saved, dict):
+                saved["rp_rules"] = copy.deepcopy(out["rp_rules"])
+            store["_identity_emotion_recall_migrated"] = True
             try:
                 self._save_store()
             except Exception:
@@ -1685,37 +1708,63 @@ class LMStudioBridge:
                 cur_lines.append(s)
         _flush()
 
-        # Also extract bold/dash character entries (e.g. "- **Alara (24)**: ..." or "**Daria**: ...") if no # character headings matched
+        # Also extract bold/dash/labeled character entries (e.g. "- **Alara (24)**: ...", "Valeria (42, Rus): ...", "1. Eric - ...") if no # character headings matched
         if not sections:
             for raw_ln in str(persona_text).splitlines():
                 s = raw_ln.strip()
-                m_b = re.match(r"^(?:[-*•]\s*)?\*\*([^*\n:]{2,45})\*\*\s*[:\-–]\s*(.{20,})$", s)
+                m_b = re.match(r"^(?:[-*•]\s*|\d{1,2}[\.\)]\s+)?\*\*([^*\n:]{2,48})\*\*\s*[:\-–]\s*(.{20,})$", s)
+                if not m_b:
+                    m_b = re.match(r"^(?:[-*•]\s*|\d{1,2}[\.\)]\s+)?([A-ZÇĞİÖŞÜ][A-Za-zÇĞİÖŞÜçğıöşü\s]{1,30}(?:\s*\([^)\n]{1,32}\))?)\s*[:\-–]\s*(.{28,})$", s)
                 if m_b:
-                    nm = m_b.group(1).strip()
+                    nm = re.sub(r"\s*\([^)]*\)\s*$", "", m_b.group(1)).strip()
                     n_low = self._tr_lower(nm)
-                    if n_low and n_low != u_low and not any(sk in n_low for sk in skip_hdrs):
-                        sections.append((nm, m_b.group(2).strip()))
+                    if n_low and len(n_low) >= 2 and n_low != u_low and not any(sk in n_low for sk in skip_hdrs):
+                        if n_low not in ("yaş", "irk", "ırk", "boy", "kilo", "saç", "göz", "ten", "meslek", "kişilik", "görünüş", "kimlik", "cinsiyet", "özet", "durum", "duygu"):
+                            sections.append((nm, m_b.group(0).strip()))
         return sections
 
+    _IDENTITY_TRAIT_RE = re.compile(
+        r"(?:yaşında|yaşı\b|\byaş\b|\b(?:1[89]|[2-8]\d)\s*(?:yaş|y\.?o\.?|years?\s*old)\b|doğum|olgun|genç\s*(?:adam|kadın|kız)|"
+        r"ırk|etnik|köken|milliyet|uyruk|\btürk\b|türkçe|\brus\b|rusya|ukrayna|slav|amerikan|ingiliz|alman|fransız|italyan|ispanyol|"
+        r"japon|kore|çinli|asya|afro|siyahi|zenci|melez|latin|latino|arap|kürt|yunan|iskandinav|balkan|kafkas|brezilya|kolombiya|meksika|"
+        r"\belf\b|vampir|kurt\s*adam|iblis|melek|kimlik|cinsiyet|\berkek\b|\bkadın\b|\bkız\b|\banne\b|\bbaba\b|üvey|\babla\b|ağabey|\babi\b|kardeş|ikiz|"
+        r"kuzen|hala\b|teyze|amca|dayı|kayınvalide|enişte|gelin|damat|sevgili|eski\s*sevgili|\beşi\b|kocası|karısı|nişanlı|"
+        r"komşu|ev\s*arkadaşı|oda\s*arkadaşı|patron|çalışan|sekreter|asistan|öğretmen|\bhoca\b|profesör|öğrenci|doktor|hemşire|"
+        r"avukat|mimar|mühendis|futbolcu|sporcu|\bmodel\b|manken|polis|asker|barista|garson|şarkıcı|oyuncu|iş\s*adamı|\bceo\b|"
+        r"\bevli\b|bekar|boşanmış|\bdul\b|meslek|statü|üniversite|lise|"
+        r"\bage\b|\brace\b|ethnic|nationality|turkish|russian|slavic|\bblack\b|\bwhite\b|\basian\b|latina|latino|\barab\b|\bmixed\b|african|european|american|japanese|korean|"
+        r"identity|gender|\bmale\b|\bfemale\b|mother|father|step|sister|brother|\bwife\b|husband|girlfriend|boyfriend|student|teacher|doctor|lawyer|boss|neighbor|married|single|divorced|occupation)",
+        re.I,
+    )
     _PHYSICAL_TRAIT_RE = re.compile(
-        r"(?:saç|sarışın|esmer|kumral|kızıl|dalgalı|kıvırcık|düz\s*saç|küt|kakül|örgü|at\s*kuyruğu|"
-        r"göz|mavi|yeşil|ela|kahverengi|kirpik|kaş|dudak|çil|gamze|sakal|bıyık|çene|elmacık|yüz|gözlük|lens|"
-        r"boy|cm\b|metre|uzun|kısa|kilo|kg\b|vücut|fit\b|kaslı|atletik|ince|narin|dolgun|kıvrımlı|balık\s*etli|"
-        r"omuz|bel\b|bacak|göğüs|meme|kalça|ten|bronz|buğday|soluk|dövme|yara|piercing|yaşında|yaş\b|"
+        r"(?:görünüş|fiziksel|saç|sarışın|esmer|kumral|kızıl|dalgalı|kıvırcık|düz\s*saç|\bküt\b|kakül|örgü|at\s*kuyruğu|"
+        r"göz|mavi|yeşil|\bela\b|kahverengi|kirpik|\bkaş\b|dudak|\bçil|gamze|sakal|bıyık|çene|elmacık|\byüz\b|gözlük|\blens\b|"
+        r"\bboy\b|boyunda|\bcm\b|metre|uzun|kısa|kilo|\bkg\b|vücut|\bfit\b|kaslı|atletik|ince|narin|dolgun|kıvrımlı|balık\s*etli|\biri\b|yapılı|heybetli|"
+        r"omuz|\bbel\b|belli|bacak|göğüs|meme|kalça|\bten\b|tenli|bronz|buğday|soluk|beyaz\s*ten|koyu\s*ten|dövme|yara|\biz\b|piercing|"
         r"ses\s*tonu|parfüm|koku|kıyafet|elbise|etek|gömlek|pantolon|tişört|ceket|üniforma|sütyen|çorap|topuklu|"
-        r"hair|blonde|brunette|redhead|eye|height|build|athletic|muscular|slender|curvy|tall|short|skin|beard|mustache|"
-        r"tattoo|scar|freckle|dimple|glasses|wear|outfit|dress|skirt|age|voice|scent|body|chest|waist)",
+        r"appearance|\bhair\b|blonde|brunette|redhead|\beye|height|\bbuild\b|athletic|muscular|slender|curvy|\btall\b|\bshort\b|\bskin\b|beard|mustache|"
+        r"tattoo|scar|freckle|dimple|glasses|\bwear|outfit|dress|skirt|voice|scent|\bbody\b|chest|waist)",
         re.I,
     )
     _PERSONALITY_TRAIT_RE = re.compile(
-        r"(?:cilve|tatlı|uysal|utangaç|nazik|sıcak|yumuşak|sevecen|baskın|dominant|asi|inat|sert|soğuk|aşık|meraklı|"
-        r"oyuncu|şakacı|masum|çekingen|sadık|kıskanç|çekici|kardeş|abla|anne|baba|komşu|sevgili|eş|patron|öğretmen|"
-        r"doktor|arkadaş|flirt|sweet|gentle|shy|warm|dominant|rebel|stubborn|playful|submissive|kind|loyal|jealous)",
+        r"(?:kişilik|karakter|\bhuy\b|mizaç|duygu|\bhis\b|ruh\s*hali|hassas|kırılgan|gurur|kibir|özgüven|utangaç|çekingen|utanç|"
+        r"suçluluk|pişmanlık|özlem|yalnız|travma|korku|zaaf|sınır|kıskanç|korumacı|şefkat|merhamet|alıngan|sabırlı|sabırsız|"
+        r"sinirli|öfkeli|neşeli|enerjik|sakin|soğukkanlı|cesur|korkak|kaygılı|endişeli|empatik|dürüst|sadık|manipülatif|"
+        r"kurnaz|zeki|\bsaf\b|cilve|tatlı|uysal|nazik|sıcak|yumuşak|sevecen|baskın|dominant|\basi\b|inat|\bsert\b|soğuk|aşık|tutkulu|"
+        r"romantik|meraklı|oyuncu|şakacı|masum|yaramaz|çekici|sevdiği|sevmediği|nefret|içedönük|dışadönük|"
+        r"personality|character|emotion|feeling|mood|sensitive|vulnerable|proud|confident|\bshy\b|guilt|shame|jealous|protective|"
+        r"caring|calm|anxious|\bbold\b|trauma|fear|weakness|flirt|sweet|gentle|warm|dominant|rebel|stubborn|playful|submissive|kind|loyal|romantic)",
         re.I,
     )
 
-    def _compact_character_profile(self, raw_txt: str, max_len: int = 300, physical_first: bool = True) -> str:
-        """Extract a compact, physical-appearance-first profile snippet from structured or prose character text."""
+    def _compact_character_profile(
+        self,
+        raw_txt: str,
+        max_len: int = 440,
+        physical_first: bool = True,
+        is_tr: bool = True,
+    ) -> str:
+        """Build a guaranteed 3-pillar compact card (Identity: Age/Race/Role | Physical Appearance | Personality & Emotion) so NO dimension is starved."""
         if not raw_txt:
             return ""
         raw_lines = [ln.strip() for ln in re.split(r"\r?\n+", str(raw_txt)) if ln.strip()]
@@ -1726,52 +1775,162 @@ class LMStudioBridge:
                 continue
             for seg in re.split(r"(?<=[.!?])\s+|(?<=;)\s+", ln_clean):
                 sc = re.sub(r"\s+", " ", seg).strip()
-                if sc:
+                if sc and sc not in clauses:
                     clauses.append(sc)
         if not clauses:
             return ""
-        phys = [c for c in clauses if self._PHYSICAL_TRAIT_RE.search(c)]
-        pers = [c for c in clauses if c not in phys and self._PERSONALITY_TRAIT_RE.search(c)]
-        rest = [c for c in clauses if c not in phys and c not in pers]
-        ordered = (phys + pers + rest[:2]) if physical_first else (phys + pers if (phys or pers) else clauses[:3])
-        if not ordered:
-            ordered = clauses[:3]
-        out_s = ""
-        for c in ordered:
-            sep = " · " if (out_s and not out_s.endswith((".", "!", "?", ";"))) else " "
-            cand = (out_s + sep + c).strip() if out_s else c
-            if len(cand) <= max_len:
-                out_s = cand
-            elif not out_s:
-                out_s = c[: max_len - 1].rstrip(" ,;:-") + "…"
-                break
-            elif len(out_s) < int(max_len * 0.68):
-                rem = max_len - len(out_s) - len(sep) - 1
-                if rem >= 32:
-                    out_s = out_s + sep + c[:rem].rstrip(" ,;:-") + "…"
-                break
+
+        hdr_id_re = re.compile(
+            r"^(?:yaş|ırk|etnik|köken|milliyet|cinsiyet|kimlik|meslek|rol|ilişki|age|race|ethnicity|nationality|gender|identity|role)"
+            r"(?:\s*[&/,]\s*[a-zçğıöşü\s]{1,22})?\s*[:\-–]\s*",
+            re.I,
+        )
+        hdr_ph_re = re.compile(
+            r"^(?:görünüş|fiziksel(?:\s*özellikler)?|dış\s*görünüş|appearance|physical(?:\s*traits)?)"
+            r"(?:\s*[&/,]\s*[a-zçğıöşü\s]{1,22})?\s*[:\-–]\s*",
+            re.I,
+        )
+        hdr_pe_re = re.compile(
+            r"^(?:kişilik|karakter|mizaç|duygu(?:sal\s*yapı)?|huy|hassasiyet|zaaf|korku|personality|temperament|emotion|traits)"
+            r"(?:\s*[&/,]\s*[a-zçğıöşü\s]{1,22})?\s*[:\-–]\s*",
+            re.I,
+        )
+
+        id_clauses = []
+        phys_clauses = []
+        pers_clauses = []
+        other_clauses = []
+        for c in clauses:
+            if hdr_id_re.match(c):
+                id_clauses.append(hdr_id_re.sub("", c, count=1).strip() or c)
+            elif hdr_ph_re.match(c):
+                phys_clauses.append(hdr_ph_re.sub("", c, count=1).strip() or c)
+            elif hdr_pe_re.match(c):
+                pers_clauses.append(hdr_pe_re.sub("", c, count=1).strip() or c)
             else:
-                break
-        return out_s
+                n_id = len(self._IDENTITY_TRAIT_RE.findall(c))
+                n_ph = len(self._PHYSICAL_TRAIT_RE.findall(c))
+                n_pe = len(self._PERSONALITY_TRAIT_RE.findall(c))
+                c_low = self._tr_lower(c)
+                # Explicit age/race/nationality clues give Identity a strong tie-break
+                if re.search(r"(?:yaşında|\byaş\b|ırk|etnik|köken|milliyet|\btürk\b|\brus\b|slav|afro|siyahi|asya|latin|arap|years?\s*old|\brace\b)", c_low):
+                    n_id += 2
+                mx = max(n_id, n_ph, n_pe)
+                if mx == 0:
+                    other_clauses.append(c)
+                elif n_pe >= n_ph and n_pe >= n_id and n_pe > 0:
+                    pers_clauses.append(c)
+                elif n_id >= n_ph and n_id > 0:
+                    id_clauses.append(c)
+                else:
+                    phys_clauses.append(c)
+
+        if not id_clauses:
+            id_clauses = [c for c in clauses if self._IDENTITY_TRAIT_RE.search(c)][:1]
+        if not phys_clauses:
+            phys_clauses = [c for c in clauses if self._PHYSICAL_TRAIT_RE.search(c) and c not in id_clauses][:1]
+        if not pers_clauses:
+            pers_clauses = [c for c in clauses if self._PERSONALITY_TRAIT_RE.search(c) and c not in id_clauses and c not in phys_clauses][:1]
+
+        def _pack(items: list, cap: int, used_set: set) -> str:
+            out = ""
+            for it in items:
+                if it in used_set:
+                    continue
+                sep = "; " if (out and not out.endswith((".", "!", "?", ";"))) else " "
+                cand = (out + sep + it).strip() if out else it
+                if len(cand) <= cap:
+                    out = cand
+                    used_set.add(it)
+                elif not out:
+                    out = it[: max(24, cap - 1)].rstrip(" ,;:-") + "…"
+                    used_set.add(it)
+                    break
+                elif len(out) < int(cap * 0.65):
+                    rem = cap - len(out) - len(sep) - 1
+                    if rem >= 26:
+                        out = out + sep + it[:rem].rstrip(" ,;:-") + "…"
+                        used_set.add(it)
+                    break
+                else:
+                    break
+            return out
+
+        active_buckets = sum(1 for b in (id_clauses, phys_clauses, pers_clauses) if b)
+        if active_buckets == 0:
+            used_fb = set()
+            return _pack(other_clauses or clauses, max_len, used_fb)
+
+        # Reserve guaranteed proportional shares across active pillars, spilling unused chars forward!
+        overhead = 18 * active_buckets
+        avail = max(80, max_len - overhead)
+        w_id = 0.30 if id_clauses else 0.0
+        w_ph = 0.37 if phys_clauses else 0.0
+        w_pe = 0.33 if pers_clauses else 0.0
+        w_sum = max(0.01, w_id + w_ph + w_pe)
+
+        used_clauses = set()
+        parts_out = []
+        rem_budget = avail
+        # Pack Identity first (age/race/role NEVER lost), then Appearance, then Personality & Emotion
+        order_defs = [
+            ("Kimlik" if is_tr else "Identity", id_clauses, w_id / w_sum),
+            ("Görünüş" if is_tr else "Appearance", phys_clauses, w_ph / w_sum),
+            ("Kişilik/Duygu" if is_tr else "Personality/Emotion", pers_clauses, w_pe / w_sum),
+        ]
+        remaining_weight = 1.0
+        for lbl, bkt, wt in order_defs:
+            if not bkt or rem_budget < 24:
+                continue
+            share_ratio = wt / max(0.01, remaining_weight)
+            slot_cap = max(48, int(round(rem_budget * min(1.0, share_ratio + 0.08))))
+            slot_cap = min(slot_cap, rem_budget)
+            packed = _pack(bkt, slot_cap, used_clauses)
+            remaining_weight = max(0.0, remaining_weight - wt)
+            if packed:
+                parts_out.append(f"{lbl}: {packed}")
+                rem_budget = max(0, rem_budget - len(packed))
+
+        # If substantial space remains and other_clauses hold useful background, append briefly
+        if rem_budget >= 48 and other_clauses:
+            extra = _pack(other_clauses, min(rem_budget, 120), used_clauses)
+            if extra:
+                parts_out.append(("Not: " if is_tr else "Info: ") + extra)
+
+        return " | ".join(parts_out) if parts_out else _pack(clauses, max_len, set())
 
     def _build_user_appearance_anchor(
         self,
         persona: dict,
         user_name: str,
         char_name: str,
-        max_len: int = 240,
+        max_len: int = 520,
+        is_tr: bool = True,
     ) -> str:
-        """Build a compact Depth-0 reminder of {{user}}'s own physical appearance & identity so NPCs recognize & describe them accurately."""
+        """Build a structured 3-pillar Depth-0 card of {{user}}'s identity (age/race/role), physical appearance & personality so NPCs NEVER forget who {{user}} is."""
         if not isinstance(persona, dict):
             return ""
-        raw = self._replace_vars(
+        extra_bits = []
+        for fld, lbl_tr, lbl_en in (
+            ("age", "Yaş", "Age"),
+            ("race", "Irk", "Race"),
+            ("ethnicity", "Köken", "Ethnicity"),
+            ("gender", "Cinsiyet", "Gender"),
+            ("appearance", "Görünüş", "Appearance"),
+            ("personality", "Kişilik", "Personality"),
+        ):
+            v = str(persona.get(fld) or "").strip()
+            if v:
+                extra_bits.append(f"{lbl_tr if is_tr else lbl_en}: {v}")
+        raw_main = self._replace_vars(
             str(persona.get("highlights") or persona.get("description") or "").strip(),
             char_name,
             user_name,
         )
+        raw = "\n".join(extra_bits + ([raw_main] if raw_main else [])).strip()
         if not raw:
             return ""
-        return self._compact_character_profile(raw, max_len=max_len, physical_first=True)
+        return self._compact_character_profile(raw, max_len=max_len, physical_first=True, is_tr=is_tr)
 
     def _build_active_character_anchor(
         self,
@@ -1783,10 +1942,19 @@ class LMStudioBridge:
         user_name: str,
         is_simulator: bool,
         memories: list = None,
+        compact: bool = False,
+        is_tr: bool = True,
     ) -> str:
-        """Build a compact Depth-0 reminder of active scene character(s)' exact physical appearance & personality so LLMs never drift or forget."""
-        def _compact_profile(raw_txt: str, max_len: int = 300) -> str:
-            return self._compact_character_profile(raw_txt, max_len=max_len, physical_first=True)
+        """Build a rich 3-pillar Depth-0 identity/appearance/personality+emotion reminder of active scene NPCs so LLMs never forget age, race, looks, personality, or feelings."""
+        per_char_cap = 300 if compact else 440
+
+        def _compact_profile(raw_txt: str, max_len: int = None) -> str:
+            return self._compact_character_profile(
+                raw_txt,
+                max_len=(max_len or per_char_cap),
+                physical_first=True,
+                is_tr=is_tr,
+            )
 
         anchors = []
         seen_names = set()
@@ -1926,7 +2094,7 @@ class LMStudioBridge:
                     break
                 if nm_l in seen_names:
                     continue
-                cp = _compact_profile(body, max_len=240)
+                cp = _compact_profile(body, max_len=min(per_char_cap, 340))
                 if cp:
                     anchors.append(f"{nm}: {cp}")
                     seen_names.add(nm_l)
@@ -1938,7 +2106,7 @@ class LMStudioBridge:
                 if cp:
                     anchors.insert(0, f"{char_name}: {cp}")
 
-        return " | ".join(anchors[:max_anchors])
+        return "\n  • ".join(anchors[:max_anchors]) if len(anchors[:max_anchors]) > 1 else " | ".join(anchors[:max_anchors])
 
     @staticmethod
     def _coerce_rb_number(val):
@@ -5608,10 +5776,11 @@ class LMStudioBridge:
             }
             if is_continuation:
                 pacing_law = (
-                    "TEMPO & SAHNE SÜREKLİLİĞİ KİLİDİ (DEVAM MODU): Bu tur bir 'Devam et' hamlesidir; kullanıcı yeni bir olay başlatmadı! "
-                    "Mevcut mekânı, fiziksel pozisyonu, duygu tonunu ve konuşulan konuyu %100 koru. "
-                    "Önceki yanıtın tam bittiği saniyeden bir sonraki doğal adımla ilerle; ani olay örgüsü sıçraması, zaman atlaması, "
-                    "telefon/kapı çalması veya rastgele sürpriz olay uydurmak KESİNLİKLE YASAKTIR."
+                    "TEMPO, TEKRARSIZ İLERLEME & İNSANİ DUYGU KİLİDİ (DEVAM MODU): Bu tur bir 'Devam et' hamlesidir; kullanıcı yeni bir dış olay başlatmadı! "
+                    "Mevcut mekânı ve sahnedeki karakterleri %100 koru (var olmayan yeni kişi, telefon, kapı çalması veya rastgele dış olay uydurmak KESİNLİKLE YASAKTIR). "
+                    "ANCAK ÖNCEKİ TURUN CÜMLELERİNİ, JESTLERİNİ VEYA SÖZLERİNİ ASLA TEKRARLAMA / PARAFRAZLAMA! "
+                    "Sahneyi yepyeni ve özgün bir hamleyle ileri taşı: karakterlerin yaşına, ırkına/kimliğine, kişiliğine ve az önceki olayın yarattığı gerçek psikolojiye uygun "
+                    "DERİN, KATMANLI İNSANİ DUYGULARLA (tereddüt, kırılganlık, utanç, öfke, kıskançlık, şefkat, arzu, iç çatışma, çelişkili hisler) yeni bir tepki, yeni bir söz veya kararlı bir eylem geliştir!"
                 )
             else:
                 pacing_law = pacing_map.get(pacing, pacing_map["proactive"])
@@ -5713,11 +5882,12 @@ class LMStudioBridge:
 
             win_n = max(8, min(64, int(settings.get("history_window_messages") or 32)))
             laws.append(
-                f"{idx_n}. SÜREKLİ KARAKTER TANIMA, FİZİKSEL ÖZELLİK SADAKATİ & HAFIZA (MEMORY) ANLAMA ZORUNLULUĞU: "
+                f"{idx_n}. SÜREKLİ KARAKTER & KULLANICI KİMLİK, YAŞ/IRK, GÖRÜNÜŞ, DUYGU & HAFIZA (MEMORY) ZORUNLULUĞU: "
                 f"Son {win_n} mesajı, 'HATIRLANAN OLAYLAR / ANILAR (MEMORY)' kayıtlarını, Lorebook'u, {user_name}'in profilini ve Rulebook sayaçlarını eksiksiz takip etmek ZORUNLUDUR! "
-                "- KARAKTER TANIMA: Kartta, Lorebook'ta, önceki mesajlarda veya Memory kayıtlarında yer alan hiçbir karakteri yabancı gibi görme, tekrar tanıştırma veya ilişki geçmişini unutma. "
-                f"- FİZİKSEL ÖZELLİKLER (HEM NPC HEM {user_name}): Tüm karakterlerin VE {user_name}'in tanımlı fiziksel özelliklerini (saç rengi/şekli, göz rengi, boy, vücut yapısı, ten rengi, sakal/bıyık, dövme/yara, gözlük, yaş, ses ve kıyafet) her sahnede eksiksiz hatırla ve ASLA çelişen fiziksel özellik uydurma! "
-                "- MEMORY (HAFIZA) ANLAMA: Memory kısmında yazan her bilgiyi (özellikle [SABİT] ve [KULLANICI NOTU] olanları) kelimesi kelimesine tekrarlamak yerine anlamını kavra; karakterlerin sözlerine, farkındalığına, tepkilerine ve olay mantığına aktif olarak yansıt, asla yok sayma veya çelişme!"
+                f"- KİMLİK, YAŞ, IRK & GEÇMİŞ (HEM NPC HEM {user_name}): Kartta, Lorebook'ta, {user_name} personasında veya Memory kayıtlarında yazan herkesin YAŞINI, IRKINI/ETNİK KÖKENİNİ/MİLLİYETİNİ, CİNSİYETİNİ, MESLEĞİNİ, İLİŞKİ ROLÜNÜ ve GEÇMİŞİNİ sürekli hatırla; bildiğin birini asla yabancı gibi görme veya yaş/ırk/kimlik çelişkisi uydurma! "
+                f"- FİZİKSEL GÖRÜNÜŞ (HEM NPC HEM {user_name}): Tüm karakterlerin VE {user_name}'in saç rengi/şekli, göz rengi, boy, vücut yapısı, ten rengi, sakal/bıyık, dövme/yara, gözlük, ses ve kıyafetlerini %100 doğru koru! "
+                "- KİŞİLİK & DERİN İNSANİ DUYGULAR: Karakterler duygusuz robotlar DEĞİLDİR! Her karakter kendi yaşına, kimliğine ve mizacına uygun gerçek, katmanlı, bazen çelişkili insani duygular (kırılganlık, tereddüt, utanç, gurur, kıskançlık, öfke, şefkat, özlem, suçluluk, arzu, iç çatışma) yaşar ve bir önceki turdaki duygusal hali aniden sıfırlanmaz! "
+                "- MEMORY (HAFIZA) ANLAMA: Memory kısmında yazan her bilgiyi (özellikle [SABİT] ve [KULLANICI NOTU] olanları) anlamını kavrayarak konuşmalara, farkındalığa ve tepkilere aktif olarak yansıt; asla yok sayma veya çelişme!"
             )
             idx_n += 1
             if target_tokens:
@@ -5823,7 +5993,8 @@ class LMStudioBridge:
                 en_style_map.get(narrative_style, en_style_map["cinematic_raw"]),
                 en_emo_map.get(emotion_depth, en_emo_map["visceral"]),
                 (
-                    "MANDATORY CONTINUATION PACING (STRICT SCENE CONTINUITY): Advance smoothly from the exact next second of the previous reply without changing location, mood, topic, or inventing sudden plot twists/interruptions."
+                    "MANDATORY CONTINUATION PACING (FRESH FORWARD PROGRESS & HUMAN EMOTION): Keep the exact same location and characters (NO sudden visitors/calls/random plot twists), "
+                    "NEVER repeat or paraphrase sentences, gestures, or dialogue from previous turns! Advance the scene with a genuinely NEW conversational/action beat and deep, layered, authentic human emotion."
                     if is_continuation
                     else en_pace_map.get(pacing, en_pace_map["proactive"])
                 ),
@@ -5842,10 +6013,10 @@ class LMStudioBridge:
                 "Characters genuinely get exhausted, breathless, sore, or overstimulated after prolonged work, alcohol, or intense physical/sexual activity and need rest or pause; they realistically say NO, hesitate, push back, or set conditions in-character when a request crosses their limits, rushes trust, or risks real-world consequences (unless overridden by `/cmd`)."
             )
             en_extra.append(
-                f"MANDATORY CONTINUOUS CHARACTER RECOGNITION, PHYSICAL APPEARANCE FIDELITY & MEMORY COMPREHENSION: "
-                f"Continuously recognize EVERY character (main card, sub-characters, Lorebook, Memory entries, and {user_name}) — NEVER treat a known character as a stranger or forget their history/relationship! "
-                f"Remember and stay 100% faithful to EVERY character's AND {user_name}'s exact physical traits (hair color/style, eye color, height, build, skin tone, beard, tattoos/scars, glasses, age, voice, current outfit) — NEVER invent contradicting physical traits! "
-                "Actively COMPREHEND and APPLY everything written in SAVED MEMORIES (especially [PINNED] and [NOTE] entries) in dialogue, awareness, and reactions; NEVER ignore or contradict Memory."
+                f"MANDATORY CONTINUOUS IDENTITY, AGE/RACE, APPEARANCE, EMOTION & MEMORY FIDELITY: "
+                f"Continuously remember EVERY NPC's AND {user_name}'s exact AGE, RACE/ETHNICITY/NATIONALITY, GENDER, ROLE/OCCUPATION, PERSONALITY, and PHYSICAL APPEARANCE (hair, eyes, height, build, skin tone, beard, tattoos/scars, glasses, voice, outfit) — NEVER forget, contradict, or treat known people as strangers! "
+                "Portray deep, layered, genuine human emotions (hesitation, vulnerability, pride, shame, jealousy, warmth, conflict) fitting each character's age, identity, and ongoing emotional continuity — NEVER robotic flat reactions. "
+                "Actively COMPREHEND and APPLY everything in SAVED MEMORIES ([PINNED] and [NOTE] entries)."
             )
             if no_rushing:
                 en_extra.append("FORBIDDEN: Unauthorized time skips, scene summaries, or rushing tension.")
@@ -6194,61 +6365,186 @@ class LMStudioBridge:
             tail = "…" + tail[-(max_chars - 1):].lstrip()
         return tail
 
-    def _is_repetitive_continuation(self, prev_text: str, new_text: str) -> tuple:
-        """Detect whether a Continue reply duplicates/paraphrases the previous assistant turn. Returns (is_rep, score)."""
-        if not prev_text or not new_text:
+    def _find_repeated_snippets(self, prev_texts, new_text: str, max_items: int = 3) -> list:
+        """Return concrete sentences/quotes in `new_text` that closely repeat/paraphrase recent assistant replies (Turkish stem-aware)."""
+        if isinstance(prev_texts, str):
+            prev_list = [prev_texts] if prev_texts.strip() else []
+        else:
+            prev_list = [str(t).strip() for t in (prev_texts or []) if str(t or "").strip()]
+        if not prev_list or not new_text:
+            return []
+
+        prev_sents = []
+        for pt in prev_list:
+            clean_p = re.sub(r"<(?:rulebook_update|memory_add|think)>.*?</(?:rulebook_update|memory_add|think)>", "", pt, flags=re.S | re.I)
+            for s in re.split(r"(?<=[.!?…])\s+|\n+", clean_p):
+                s_c = s.strip()
+                if len(s_c) >= 16:
+                    st = self._tr_stem_tokens(s_c)
+                    if len(st) >= 4:
+                        prev_sents.append((s_c, st))
+
+        clean_n = re.sub(r"<(?:rulebook_update|memory_add|think)>.*?</(?:rulebook_update|memory_add|think)>", "", str(new_text), flags=re.S | re.I)
+        new_sents = [s.strip() for s in re.split(r"(?<=[.!?…])\s+|\n+", clean_n) if len(s.strip()) >= 16]
+        dupes = []
+        for ns in new_sents:
+            nt = self._tr_stem_tokens(ns)
+            if len(nt) < 4:
+                continue
+            best = 0.0
+            for _, pt_st in prev_sents:
+                jac = len(nt & pt_st) / float(len(nt | pt_st))
+                if jac > best:
+                    best = jac
+            if best >= 0.48:
+                dupes.append(ns[:140])
+                if len(dupes) >= max_items:
+                    break
+        return dupes
+
+    def _is_repetitive_continuation(self, prev_texts, new_text: str) -> tuple:
+        """Detect whether a Continue reply duplicates/paraphrases any of the recent assistant turns (or itself).
+        Turkish stem-aware so inflected paraphrases ('gülümsedi'/'gülümsüyordu') are caught. Returns (is_rep, score)."""
+        if isinstance(prev_texts, str):
+            prev_list = [prev_texts.strip()] if prev_texts.strip() else []
+        else:
+            prev_list = [str(t).strip() for t in (prev_texts or []) if str(t or "").strip()]
+        if not prev_list or not new_text:
             return False, 0.0
 
-        def _norm_words(txt: str) -> list:
-            clean_s = re.sub(r"[*_`\"“”«»'’]+", " ", self._tr_lower(str(txt or "")))
-            return re.findall(r"[a-z0-9\u00C0-\u024F]{2,}", clean_s)
+        def _strip_tags(t: str) -> str:
+            return re.sub(r"<(?:rulebook_update|memory_add|think)>.*?</(?:rulebook_update|memory_add|think)>", "", str(t or ""), flags=re.S | re.I).strip()
 
-        prev_w = _norm_words(prev_text)
-        new_w = _norm_words(new_text)
-        if len(prev_w) < 8 or len(new_w) < 8:
+        def _stem_seq(txt: str) -> list:
+            clean_s = re.sub(r"[*_`\"“”«»'’]+", " ", self._tr_lower(str(txt or "")))
+            out = []
+            for w in re.findall(r"[a-z0-9\u00C0-\u024F]{2,}", clean_s):
+                base = re.split(r"['’]", w)[0] or w
+                out.append(base[:5] if len(base) >= 6 else base)
+            return out
+
+        clean_new = _strip_tags(new_text)
+        new_w = _stem_seq(clean_new)
+        if len(new_w) < 8:
+            return False, 0.0
+
+        clean_prevs = [_strip_tags(pt) for pt in prev_list if _strip_tags(pt)]
+        if not clean_prevs:
+            return False, 0.0
+        last_prev = clean_prevs[-1]
+        last_prev_w = _stem_seq(last_prev)
+        if len(last_prev_w) < 8:
             return False, 0.0
 
         max_score = 0.0
-        # 1. Opening sentence overlap vs any sentence in previous reply
-        prev_sents = [s.strip() for s in re.split(r"(?<=[.!?…])\s+|\n+", str(prev_text)) if len(s.strip()) >= 16]
-        new_sents = [s.strip() for s in re.split(r"(?<=[.!?…])\s+|\n+", str(new_text)) if len(s.strip()) >= 16]
-        if new_sents and prev_sents:
-            nw0 = set(_norm_words(new_sents[0]))
-            if len(nw0) >= 5:
-                for ps in prev_sents:
-                    pw = set(_norm_words(ps))
-                    if len(pw) >= 5:
-                        jac = len(nw0 & pw) / float(len(nw0 | pw))
-                        if jac > max_score:
-                            max_score = jac
-                        if jac >= 0.75:
-                            return True, round(jac, 3)
 
-        # 2. Identical 60+ char normalized prefix
-        p_flat = " ".join(prev_w)
+        # 1. All-sentence Turkish stem paraphrase check against last 3 assistant turns
+        prev_sent_sets = []
+        for cp in clean_prevs:
+            for ps in re.split(r"(?<=[.!?…])\s+|\n+", cp):
+                ps_c = ps.strip()
+                if len(ps_c) >= 16:
+                    pw = self._tr_stem_tokens(ps_c)
+                    if len(pw) >= 4:
+                        prev_sent_sets.append(pw)
+
+        new_sents = [s.strip() for s in re.split(r"(?<=[.!?…])\s+|\n+", clean_new) if len(s.strip()) >= 16]
+        new_sent_sets = [(ns, self._tr_stem_tokens(ns)) for ns in new_sents]
+        new_sent_sets = [(ns, st) for ns, st in new_sent_sets if len(st) >= 4]
+
+        if new_sent_sets and prev_sent_sets:
+            rep_sent_count = 0
+            for idx_ns, (_, nt) in enumerate(new_sent_sets):
+                best_j = 0.0
+                for pw in prev_sent_sets:
+                    jac = len(nt & pw) / float(len(nt | pw))
+                    if jac > best_j:
+                        best_j = jac
+                if best_j > max_score:
+                    max_score = best_j
+                # Opening sentence closely echoes a prior sentence -> immediate trigger
+                if idx_ns == 0 and best_j >= 0.52:
+                    return True, round(best_j, 3)
+                # Single blatant near-copy sentence anywhere
+                if best_j >= 0.66:
+                    return True, round(best_j, 3)
+                if best_j >= 0.48:
+                    rep_sent_count += 1
+            if rep_sent_count >= 2 or (len(new_sent_sets) >= 3 and (rep_sent_count / float(len(new_sent_sets))) >= 0.34):
+                return True, round(max(max_score, 0.55), 3)
+
+        # 2. Spoken dialogue echo check against previous 2 assistant turns
+        quote_re = re.compile(r'"([^"\n]{14,1200})"|“([^”\n]{14,1200})”|«([^»\n]{14,1200})»')
+        prev_quotes = []
+        for cp in clean_prevs[-2:]:
+            for mq in quote_re.finditer(cp):
+                qt = mq.group(1) or mq.group(2) or mq.group(3) or ""
+                qs = self._tr_stem_tokens(qt)
+                if len(qs) >= 5:
+                    prev_quotes.append(qs)
+        if prev_quotes:
+            for mq in quote_re.finditer(clean_new):
+                qt = mq.group(1) or mq.group(2) or mq.group(3) or ""
+                qs = self._tr_stem_tokens(qt)
+                if len(qs) < 5:
+                    continue
+                for pq in prev_quotes:
+                    q_jac = len(qs & pq) / float(len(qs | pq))
+                    if q_jac > max_score:
+                        max_score = q_jac
+                    if q_jac >= 0.52:
+                        return True, round(q_jac, 3)
+
+        # 3. Identical 48+ char stem prefix
         n_flat = " ".join(new_w)
-        if len(n_flat) >= 60 and n_flat[:60] in p_flat:
-            return True, 0.95
+        for cp in clean_prevs:
+            p_flat = " ".join(_stem_seq(cp))
+            if len(n_flat) >= 48 and n_flat[:48] in p_flat:
+                return True, 0.95
 
-        # 3. Word 3-gram overlap ratio
-        if len(new_w) >= 12 and len(prev_w) >= 12:
-            prev_tri = {tuple(prev_w[i : i + 3]) for i in range(len(prev_w) - 2)}
+        # 4. Turkish stem 3-gram overlap vs last turn & combined recent turns
+        if len(new_w) >= 12:
             new_tri = [tuple(new_w[i : i + 3]) for i in range(len(new_w) - 2)]
-            tri_overlap = sum(1 for t in new_tri if t in prev_tri) / float(max(1, len(new_tri)))
-            if tri_overlap > max_score:
-                max_score = tri_overlap
-            if tri_overlap >= 0.52:
-                return True, round(tri_overlap, 3)
+            last_tri = {tuple(last_prev_w[i : i + 3]) for i in range(len(last_prev_w) - 2)}
+            tri_ov_last = sum(1 for t in new_tri if t in last_tri) / float(max(1, len(new_tri)))
+            if tri_ov_last > max_score:
+                max_score = tri_ov_last
+            if tri_ov_last >= 0.28:
+                return True, round(tri_ov_last, 3)
+            if len(clean_prevs) > 1:
+                all_tri = set()
+                for cp in clean_prevs:
+                    cw = _stem_seq(cp)
+                    for i in range(len(cw) - 2):
+                        all_tri.add(tuple(cw[i : i + 3]))
+                tri_ov_all = sum(1 for t in new_tri if t in all_tri) / float(max(1, len(new_tri)))
+                if tri_ov_all > max_score:
+                    max_score = tri_ov_all
+                if tri_ov_all >= 0.34:
+                    return True, round(tri_ov_all, 3)
 
-        # 4. Content-word (>=4 char) Jaccard similarity
-        p_cw = {w for w in prev_w if len(w) >= 4}
+        # 5. Content-stem Jaccard vs last turn
+        p_cw = {w for w in last_prev_w if len(w) >= 4}
         n_cw = {w for w in new_w if len(w) >= 4}
-        if len(p_cw) >= 14 and len(n_cw) >= 14:
+        if len(p_cw) >= 12 and len(n_cw) >= 12:
             cw_jac = len(p_cw & n_cw) / float(len(p_cw | n_cw))
             if cw_jac > max_score:
                 max_score = cw_jac
-            if cw_jac >= 0.70:
+            if cw_jac >= 0.45:
                 return True, round(cw_jac, 3)
+
+        # 6. Internal self-repetition inside the same Continue reply
+        if len(new_sent_sets) >= 3:
+            self_dupes = 0
+            for i in range(len(new_sent_sets)):
+                for j in range(i + 1, len(new_sent_sets)):
+                    s_jac = len(new_sent_sets[i][1] & new_sent_sets[j][1]) / float(len(new_sent_sets[i][1] | new_sent_sets[j][1]))
+                    if s_jac >= 0.62:
+                        self_dupes += 1
+                        if s_jac > max_score:
+                            max_score = s_jac
+            if self_dupes >= 2:
+                return True, round(max(max_score, 0.65), 3)
 
         return False, round(max_score, 3)
 
@@ -6692,40 +6988,35 @@ class LMStudioBridge:
             else:
                 chat_msgs.append({"role": "user", "content": u_text})
         prev_assistant_text = ""
+        recent_assistant_texts = []
         prev_tail = ""
         if mode == "continue":
             for _cm in reversed(chat_msgs):
                 if _cm.get("role") == "assistant" and isinstance(_cm.get("content"), str) and _cm["content"].strip():
-                    prev_assistant_text = _cm["content"].strip()
-                    break
-            prev_tail = self._extract_last_sentences(prev_assistant_text, max_chars=200)
+                    recent_assistant_texts.append(_cm["content"].strip())
+                    if len(recent_assistant_texts) >= 3:
+                        break
+            recent_assistant_texts.reverse()
+            prev_assistant_text = recent_assistant_texts[-1] if recent_assistant_texts else ""
+            prev_tail = self._extract_last_sentences(prev_assistant_text, max_chars=180)
             if is_tr:
-                if prev_tail:
-                    nudge = (
-                        f"[DEVAM] Bir önceki yanıtın hemen ardından (bir sonraki saniyeden) devam et.\n"
-                        f"Son satır: «{prev_tail}»\n"
-                        f"1. Önceki cümleleri veya hareketleri tekrarlama.\n"
-                        f"2. Yalnızca şu an sahnede olan karakterler, mekân ve konuyla devam et; var olmayan kişi, telefon, kapı çalması veya rastgele yeni olay ASLA uydurma!\n"
-                        f"3. {user_name} adına konuşma veya hareket ettirme."
-                    )
-                else:
-                    nudge = (
-                        f"[DEVAM] Mevcut sahneyi kaldığı yerden doğal biçimde sürdür; önceki satırları tekrarlama, "
-                        f"var olmayan kişi/olay uydurma ve {user_name} adına konuşma."
-                    )
+                nudge = (
+                    f"[DEVAM — TEKRARSIZ YENİ HAMLE & DERİN İNSANİ DUYGU]\n"
+                    f"1. TEKRAR & PARAFRAZ MUTLAK YASAĞI: Bir önceki mesaj(lar)da söylenmiş sözleri, yapılan bakış/jestleri, duygu cümlelerini veya tasvir kalıplarını farklı kelimelerle BİLE olsa ASLA tekrar etme — onlar zaten yaşandı ve bitti!\n"
+                    f"2. YEPYENİ BİR SONRAKİ ADIM: Mevcut mekândan ve sahnedeki karakterlerden kopmadan (var olmayan yeni kişi, telefon, kapı çalması veya rastgele dış olay uydurmadan), "
+                    f"sahneyi GERÇEK bir sonraki hamleyle, yeni bir söz/soru/itiraf/karar veya fiziksel bir değişimle belirgin biçimde İLERİ TAŞI!\n"
+                    f"3. DERİN İNSANİ DUYGULAR: Mekanik veya yüzeysel tepkiler YASAK! Karakterlerin yaşına, ırkına/kimliğine, kişiliğine ve az önceki anın ağırlığına yakışan canlı, katmanlı, bazen çelişkili gerçek insan hislerini (tereddüt, kırılganlık, utanç, öfke, kıskançlık, şefkat, arzu, iç çatışma) ses tonuna ve konuşmasına yedir.\n"
+                    f"4. {user_name} SINIRI: ASLA {user_name} adına konuşma, hareket ettirme veya hissettirme."
+                )
             else:
-                if prev_tail:
-                    nudge = (
-                        f"[CONTINUE] Continue directly from the very next second right after the previous reply.\n"
-                        f"Last line: «{prev_tail}»\n"
-                        f"1. Do not repeat prior lines or actions.\n"
-                        f"2. Stay 100% with the exact characters, location, and topic already in the scene; NEVER invent nonexistent people, phone calls, door knocks, or random events!\n"
-                        f"3. Never speak or act for {user_name}."
-                    )
-                else:
-                    nudge = (
-                        f"[CONTINUE] Continue the exact ongoing scene seamlessly without repeating lines, inventing new characters/events, or acting for {user_name}."
-                    )
+                nudge = (
+                    f"[CONTINUE — ZERO REPETITION, FRESH NEXT BEAT & GENUINE HUMAN EMOTION]\n"
+                    f"1. ZERO REPETITION / PARAPHRASING: NEVER repeat or reword lines, gestures, glances, or dialogue beats from the previous message(s) — those already happened!\n"
+                    f"2. GENUINE FORWARD MOVEMENT: Stay in the exact same location with the existing characters (NO invented visitors, phone calls, door knocks, or random events), "
+                    f"but visibly ADVANCE the moment with a brand-new dialogue turn, revelation, reaction, decision, or emotional shift!\n"
+                    f"3. DEEP HUMAN EMOTION: Avoid flat/robotic reactions; portray layered, authentic human feelings (hesitation, vulnerability, pride, anger, jealousy, warmth, conflict) true to each character's age, identity, and personality.\n"
+                    f"4. NEVER speak, act, think, or feel for {user_name}."
+                )
             chat_msgs.append({"role": "user", "content": nudge})
         elif mode == "autopilot":
             nudge = (
@@ -6860,12 +7151,15 @@ class LMStudioBridge:
                 user_name=user_name,
                 is_simulator=is_simulator,
                 memories=(memories if settings.get("enable_long_term_memory", True) else []),
+                compact=is_cont_mode,
+                is_tr=is_tr,
             )
             user_anchor = self._build_user_appearance_anchor(
                 persona=persona,
                 user_name=user_name,
                 char_name=char_name,
-                max_len=(180 if is_cont_mode else 240),
+                max_len=(340 if is_cont_mode else 520),
+                is_tr=is_tr,
             )
 
             d0_ratio_tr = {
@@ -6932,15 +7226,16 @@ class LMStudioBridge:
                     if content_v == "uncensored_nsfw":
                         cont_lines.append("- AÇIK SANSÜRSÜZ +18: AI sansürü ve kibarlaştırma/örtmece ('erkekliği/kadınlığı/mahrem yeri') YASAK; erotik anlarda doğrudan açık, ham Türkçe ifadeler (sik, am, göt, meme, yalamak, sokmak, boşalmak) kullan!")
                     cont_lines.append("- GERÇEKÇİLİK & SINIRLAR: Karakterler gerçek insandır; fiziksel yorgunluğu, nefes/enerji sınırını, gerçek hayat mantığını ve kendi kişiliğine uygun sınır/reddetme hakkını koru.")
-                    cont_lines.append("- KARAKTER TANIMA & FİZİKSEL SADAKAT: Tanıdık karakterleri asla yabancı sayma; karakterlerin ve kullanıcının fiziksel özelliklerini (saç, göz, boy, vücut, kıyafet) ve hafızadaki gerçekleri koru!")
+                    cont_lines.append("- TEKRARSIZ İLERLEME & DERİN İNSANİ DUYGULAR: Önceki mesaj(lar)daki cümleleri, jestleri ve sözleri ASLA tekrarlama veya parafrazlama! Karakterlerin yaşına, ırkına/kimliğine, kişiliğine ve az önceki olayın duygusal etkisine uygun derin, katmanlı, sahici insani hislerle (tereddüt, kırılganlık, utanç, öfke, şefkat, arzu, iç çatışma) sahneyi yepyeni bir hamleyle ileri taşı!")
+                    cont_lines.append("- KİMLİK, YAŞ/IRK & FİZİKSEL SADAKAT: Tüm NPC'lerin ve kullanıcının yaşını, ırkını/kökenini, fiziksel görünüşünü (saç, göz, boy, vücut, ten, kıyafet), kişiliğini ve hafızadaki gerçekleri %100 koru!")
                     if rb_d0_block:
                         cont_lines.append(rb_d0_block)
                     if cont_mem_d0:
                         cont_lines.append(cont_mem_d0)
                     if char_anchor:
-                        cont_lines.append(f"- AKTİF KARAKTERLER (FİZİKSEL GÖRÜNÜŞ & KİŞİLİK): {char_anchor}")
+                        cont_lines.append(f"- AKTİF KARAKTERLER (KİMLİK/YAŞ/IRK, GÖRÜNÜŞ & KİŞİLİK/DUYGU — ASLA UNUTMA):\n  • {char_anchor}" if "\n" in char_anchor else f"- AKTİF KARAKTERLER (KİMLİK/YAŞ/IRK, GÖRÜNÜŞ & KİŞİLİK/DUYGU — ASLA UNUTMA): {char_anchor}")
                     if user_anchor:
-                        cont_lines.append(f"- KULLANICI GÖRÜNÜŞÜ ({user_name} — SADECE TANIMA İÇİN, ADINA OYNAMA): {user_anchor}")
+                        cont_lines.append(f"- KULLANICI KİMLİK, GÖRÜNÜŞ & KİŞİLİK KARTI ({user_name} — SADECE TANIMA/TEPKİ İÇİN, ADINA OYNAMA): {user_anchor}")
                     if dial_ratio_v in d0_ratio_tr:
                         cont_lines.append(d0_ratio_tr[dial_ratio_v])
                     ooc_note = "\n\n[DEVAM KİLİDİ:\n" + "\n".join(cont_lines) + "\n]"
@@ -6976,14 +7271,14 @@ class LMStudioBridge:
                     if mem_d0_block:
                         lock_lines.append(mem_d0_block)
                     lock_lines.append(
-                        f"- ZORUNLU SÜREKLİ KARAKTER TANIMA, FİZİKSEL ÖZELLİK SADAKATİ & HAFIZA ANLAMA: "
-                        f"Kartta, Lorebook'ta veya Kayıtlı Hafızalar'da geçen her karakteri tanı ve ilişki geçmişini hatırla (asla yabancı gibi görme); "
-                        f"karakterlerin VE {user_name}'in fiziksel özelliklerini (saç, göz, boy, vücut, sakal, dövme/iz, kıyafet) %100 doğru koru ve hafızada yazan bilgileri anlayıp sahneye aktif olarak yansıt!"
+                        f"- ZORUNLU KİMLİK (YAŞ/IRK), GÖRÜNÜŞ, KİŞİLİK, İNSANİ DUYGU & HAFIZA SADAKATİ: "
+                        f"Hem sahnedeki NPC'lerin HEM {user_name}'in YAŞINI, IRKINI/KÖKENİNİ, MESLEĞİNİ/ROLÜNÜ, FİZİKSEL GÖRÜNÜŞÜNÜ (saç, göz, boy, vücut, ten, sakal, dövme/iz, kıyafet) ve KİŞİLİĞİNİ %100 doğru koru (asla unutma/değiştirme); "
+                        f"karakterlere robotik değil katmanlı, sahici insani duygular ver ve Kayıtlı Hafızalar'da yazan her bilgiyi anlayıp sahneye aktif yansıt!"
                     )
                     if char_anchor:
-                        lock_lines.append(f"- SAHNEDEKİ AKTİF KARAKTERLER (FİZİKSEL GÖRÜNÜŞ & KİŞİLİK — ASLA DEĞİŞTİRME): {char_anchor}")
+                        lock_lines.append(f"- SAHNEDEKİ AKTİF KARAKTERLER (KİMLİK/YAŞ/IRK, GÖRÜNÜŞ & KİŞİLİK/DUYGU — ASLA UNUTMA):\n  • {char_anchor}" if "\n" in char_anchor else f"- SAHNEDEKİ AKTİF KARAKTERLER (KİMLİK/YAŞ/IRK, GÖRÜNÜŞ & KİŞİLİK/DUYGU — ASLA UNUTMA): {char_anchor}")
                     if user_anchor:
-                        lock_lines.append(f"- KULLANICI FİZİKSEL GÖRÜNÜŞÜ ({user_name} — SADECE KARAKTERLERİN ALGISI/TANIMASI İÇİN, ADINA KONUŞMA/HAREKET ETME): {user_anchor}")
+                        lock_lines.append(f"- KULLANICI KİMLİK, GÖRÜNÜŞ & KİŞİLİK KARTI ({user_name} — SADECE KARAKTERLERİN ALGISI/TANIMASI İÇİN, ADINA KONUŞMA/HAREKET ETME): {user_anchor}")
                     lock_lines.append(
                         f"- ZORUNLU PROFİL: Bakış={pov_lbl} | Üslup={st_lbl} | Duygu={em_lbl} | Tempo={pc_lbl} | Konuşma={ds_lbl} | İçerik={cm_lbl}."
                     )
@@ -7092,16 +7387,17 @@ class LMStudioBridge:
                     cont_en = [
                         f"- {self._build_length_directive(eff_target_toks, is_tr=False, has_rb_tag=(use_rb and rb_auto_upd), dialogue_ratio=dial_ratio_v)}",
                         f"- POV & FORMAT: {pov_lbl_en}" + ("; *single asterisks* for narration, \"double quotes\" for speech." if fmt_strict else "; free formatting."),
-                        "- CHARACTER RECOGNITION & APPEARANCE: Keep recognizing all known characters, preserve exact physical traits (hair, eyes, height, build, outfit) for characters & user, and honor Saved Memories.",
+                        "- ZERO REPETITION & DEEP HUMAN EMOTION: NEVER repeat or paraphrase prior lines/gestures/dialogue! Advance the moment with a fresh beat and deep, layered, authentic human emotions true to each character's age, race/identity, and personality.",
+                        "- IDENTITY, AGE/RACE & APPEARANCE FIDELITY: Remember exact age, race/ethnicity, role, physical traits, personality, and Saved Memories for ALL NPCs and user!",
                     ]
                     if rb_d0_block:
                         cont_en.append(rb_d0_block)
                     if cont_mem_en:
                         cont_en.append(cont_mem_en)
                     if char_anchor:
-                        cont_en.append(f"- ACTIVE CHARACTERS (APPEARANCE & PERSONALITY): {char_anchor}")
+                        cont_en.append(f"- ACTIVE CHARACTERS (IDENTITY/AGE/RACE, APPEARANCE & PERSONALITY/EMOTION):\n  • {char_anchor}" if "\n" in char_anchor else f"- ACTIVE CHARACTERS (IDENTITY/AGE/RACE, APPEARANCE & PERSONALITY/EMOTION): {char_anchor}")
                     if user_anchor:
-                        cont_en.append(f"- USER APPEARANCE ({user_name} — FOR NPC RECOGNITION ONLY, NEVER PLAY AS USER): {user_anchor}")
+                        cont_en.append(f"- USER IDENTITY, APPEARANCE & PERSONALITY ({user_name} — FOR NPC RECOGNITION ONLY, NEVER PLAY AS USER): {user_anchor}")
                     if dial_ratio_v in d0_ratio_en:
                         cont_en.append(d0_ratio_en[dial_ratio_v])
                     ooc_note = "\n\n[CONTINUE LOCK:\n" + "\n".join(cont_en) + "\n]"
@@ -7116,14 +7412,14 @@ class LMStudioBridge:
                     if mem_d0_block:
                         lock_en.append(mem_d0_block)
                     lock_en.append(
-                        f"- MANDATORY CONTINUOUS CHARACTER RECOGNITION, PHYSICAL TRAIT FIDELITY & MEMORY USE: "
-                        f"Continuously recognize every character from the card, Lorebook, and Saved Memories (never treat known people as strangers); "
-                        f"preserve 100% accurate physical traits (hair, eyes, height, build, tattoos/scars, outfit) for both NPCs and {user_name}, and actively comprehend & apply Saved Memories!"
+                        f"- MANDATORY IDENTITY (AGE/RACE), APPEARANCE, PERSONALITY, HUMAN EMOTION & MEMORY FIDELITY: "
+                        f"Remember exact AGE, RACE/ETHNICITY, ROLE, PHYSICAL TRAITS, and PERSONALITY for BOTH active NPCs AND {user_name} (never forget or contradict); "
+                        f"show deep, layered, authentic human emotions and actively apply Saved Memories!"
                     )
                     if char_anchor:
-                        lock_en.append(f"- ACTIVE SCENE CHARACTERS (APPEARANCE & PERSONALITY — NEVER DRIFT): {char_anchor}")
+                        lock_en.append(f"- ACTIVE SCENE CHARACTERS (IDENTITY/AGE/RACE, APPEARANCE & PERSONALITY/EMOTION — NEVER DRIFT):\n  • {char_anchor}" if "\n" in char_anchor else f"- ACTIVE SCENE CHARACTERS (IDENTITY/AGE/RACE, APPEARANCE & PERSONALITY/EMOTION — NEVER DRIFT): {char_anchor}")
                     if user_anchor:
-                        lock_en.append(f"- USER PHYSICAL APPEARANCE ({user_name} — FOR NPC PERCEPTION ONLY, NEVER IMPERSONATE): {user_anchor}")
+                        lock_en.append(f"- USER IDENTITY, APPEARANCE & PERSONALITY ({user_name} — FOR NPC PERCEPTION ONLY, NEVER IMPERSONATE): {user_anchor}")
                     lock_en.append(
                         f"- MANDATORY PROFILE: POV={pov_lbl_en} | Style={style_v} | Emotion={emo_v} | Pacing={pace_v} | Dialogue={dial_st_v} | Content={content_v}."
                     )
@@ -7213,9 +7509,10 @@ class LMStudioBridge:
         if mode == "regenerate":
             temp = min(1.4, round(temp + 0.08, 2))
         elif mode == "continue":
-            temp = min(temp, 0.62)
-            top_p = min(top_p, 0.85)
-            rep_pen = min(rep_pen, 1.12)
+            # Keep temperature lively for genuine human emotion & fresh wording while raising repeat_penalty to break repetition loops!
+            temp = max(0.72, min(temp, 0.82))
+            top_p = max(0.88, min(top_p, 0.92))
+            rep_pen = min(1.24, max(rep_pen, 1.16))
         elif mode == "autopilot":
             max_toks = min(max_toks, 180)
 
@@ -7229,7 +7526,8 @@ class LMStudioBridge:
                 f"\n{user_name} :",
             ]
 
-        def _run_completion(msg_list, use_temp):
+        def _run_completion(msg_list, use_temp, use_rep_pen=None):
+            eff_rp = rep_pen if use_rep_pen is None else use_rep_pen
             if active_prov == "colab" and self.colab is not None:
                 cb_res = self.colab.complete_messages(
                     messages=msg_list,
@@ -7238,7 +7536,7 @@ class LMStudioBridge:
                     temperature=use_temp,
                     top_p=top_p,
                     top_k=top_k,
-                    repeat_penalty=rep_pen,
+                    repeat_penalty=eff_rp,
                     stop_sequences=stop_seqs[:4],
                     hide_thinking=hide_think,
                 )
@@ -7253,7 +7551,7 @@ class LMStudioBridge:
                     max_tokens=max_toks,
                     temperature=use_temp,
                     top_p=top_p,
-                    repeat_penalty=rep_pen,
+                    repeat_penalty=eff_rp,
                     stop_sequences=stop_seqs[:4],
                     hide_thinking=hide_think,
                 )
@@ -7268,7 +7566,7 @@ class LMStudioBridge:
                     max_tokens=max_toks,
                     temperature=use_temp,
                     top_p=top_p,
-                    repeat_penalty=rep_pen,
+                    repeat_penalty=eff_rp,
                     stop_sequences=stop_seqs[:4],
                     hide_thinking=hide_think,
                 )
@@ -7284,7 +7582,7 @@ class LMStudioBridge:
                     temperature=use_temp,
                     top_p=top_p,
                     top_k=top_k,
-                    repeat_penalty=rep_pen,
+                    repeat_penalty=eff_rp,
                     stop_sequences=stop_seqs[:4],
                     hide_thinking=hide_think,
                 )
@@ -7299,7 +7597,7 @@ class LMStudioBridge:
                     max_tokens=max_toks,
                     temperature=use_temp,
                     top_p=top_p,
-                    repeat_penalty=rep_pen,
+                    repeat_penalty=eff_rp,
                     stop_sequences=stop_seqs[:4],
                     hide_thinking=hide_think,
                 )
@@ -7315,7 +7613,7 @@ class LMStudioBridge:
                     temperature=use_temp,
                     top_p=top_p,
                     top_k=top_k,
-                    rep_pen=rep_pen,
+                    rep_pen=eff_rp,
                     stop_sequences=stop_seqs,
                     hide_thinking=hide_think,
                 )
@@ -7367,33 +7665,66 @@ class LMStudioBridge:
                         used_model_id = used_m2
                         dt = time.time() - t0
 
-        # Anti-repetition post-guard for `continue` mode: retry ONCE if continuation repeats/paraphrases previous reply
-        if mode == "continue" and prev_assistant_text and cleaned:
-            is_rep, rep_score = self._is_repetitive_continuation(prev_assistant_text, cleaned)
+        # Anti-repetition post-guard for `continue` mode: Turkish stem-aware check across last 3 assistant turns + KV-cache-friendly repair
+        if mode == "continue" and recent_assistant_texts and cleaned:
+            is_rep, rep_score = self._is_repetitive_continuation(recent_assistant_texts, cleaned)
             if is_rep:
-                retry_cont = copy.deepcopy(final_messages)
-                rep_note = (
-                    f"\n[TEKRAR DÜZELTME: Bir önceki mesajı birebir tekrarladın (benzerlik={rep_score:.2f}). "
-                    f"Önceki cümleleri tekrarlamadan, var olmayan yeni karakter/olay uydurmadan doğrudan «{prev_tail or '...'}» anının "
-                    f"bir sonraki doğal tepkisiyle devam et.]"
-                    if is_tr
-                    else f"\n[REPETITION CORRECTION: You copied the previous reply (overlap={rep_score:.2f}). "
-                    f"Without repeating prior lines and WITHOUT inventing nonexistent characters or random events, continue strictly after «{prev_tail or '...'}» with the natural next beat.]"
+                dupes = self._find_repeated_snippets(recent_assistant_texts, cleaned, max_items=3)
+                saved_rb_c = re.search(r"<rulebook_update>.*?</rulebook_update>", cleaned, re.S | re.I)
+                saved_mem_c = re.search(r"<memory_add>.*?</memory_add>", cleaned, re.S | re.I)
+                saved_rb_c_str = saved_rb_c.group(0) if saved_rb_c else ""
+                saved_mem_c_str = saved_mem_c.group(0) if saved_mem_c else ""
+                dupe_list_tr = (
+                    "\nYASAKLI TEKRAR CÜMLELER (BUNLARI VE BENZERLERİNİ SİL): " + " | ".join(f"«{d}»" for d in dupes)
+                    if dupes
+                    else ""
                 )
-                for idx_m in range(len(retry_cont) - 1, -1, -1):
-                    if retry_cont[idx_m].get("role") == "user" and isinstance(retry_cont[idx_m].get("content"), str):
-                        retry_cont[idx_m]["content"] += rep_note
-                        break
-                ok_rc, raw_rc, usage_rc, used_mc, _ = _run_completion(retry_cont, min(temp, 0.60))
+                dupe_list_en = (
+                    "\nBANNED REPEATED LINES (DELETE THESE & ANY PARAPHRASE): " + " | ".join(f"«{d}»" for d in dupes)
+                    if dupes
+                    else ""
+                )
+                rep_note = (
+                    f"[TEKRAR DÜZELTME & İNSANİ DUYGU — ZORUNLU]: Az önceki devam yanıtın son mesaj(lar)daki cümleleri veya ifadeleri tekrarladı (benzerlik={rep_score:.2f})!{dupe_list_tr}\n"
+                    f"1) Önceki mesajlarda geçen HİÇBİR cümleyi, hareketi, bakışı veya sözü tekrarlama/parafrazlama!\n"
+                    f"2) Aynı mekân ve mevcut karakterlerle (var olmayan yeni kişi/telefon/olay uydurmadan) sahneyi YEPYENİ bir söz, tepki, duygusal kırılma veya eylemle İLERİ TAŞI!\n"
+                    f"3) Karakterlerin yaşına, ırkına/kimliğine ve kişiliğine yakışan derin, sahici insani duygular (tereddüt, kırılganlık, utanç, öfke, şefkat, arzu, iç çatışma) yansıt; {user_name} adına konuşma."
+                    if is_tr
+                    else f"[REPETITION FIX & HUMAN EMOTION — MANDATORY]: Your draft repeated/paraphrased lines from recent assistant turns (overlap={rep_score:.2f})!{dupe_list_en}\n"
+                    f"1) NEVER reuse or reword any prior sentence, gesture, or spoken line!\n"
+                    f"2) Stay with the exact existing location & characters (NO random visitors/calls/events), but advance cleanly with a brand-new beat!\n"
+                    f"3) Show deep, layered, genuine human emotion fitting each character's age, identity, and personality; never act or speak for {user_name}."
+                )
+                base_c = [copy.deepcopy(m) for m in final_messages]
+                if base_c and base_c[-1].get("role") == "assistant" and "<think>" in str(base_c[-1].get("content") or ""):
+                    base_c.pop()
+                retry_cont = self._apply_no_think_prefill(
+                    base_c
+                    + [
+                        {"role": "assistant", "content": cleaned},
+                        {"role": "user", "content": rep_note},
+                    ],
+                    model_id,
+                    model_meta,
+                    hide_thinking=hide_think,
+                )
+                retry_temp = min(0.88, max(temp + 0.08, 0.78))
+                retry_rp = min(1.26, max(rep_pen + 0.06, 1.18))
+                ok_rc, raw_rc, usage_rc, used_mc, _ = _run_completion(retry_cont, retry_temp, use_rep_pen=retry_rp)
                 if ok_rc and raw_rc:
                     rc_clean = self._strip_thinking(raw_rc, hide_thinking=hide_think)
                     if rc_clean:
-                        _, rep_score2 = self._is_repetitive_continuation(prev_assistant_text, rc_clean)
+                        _, rep_score2 = self._is_repetitive_continuation(recent_assistant_texts, rc_clean)
                         if rep_score2 < rep_score:
+                            if saved_rb_c_str and "<rulebook_update" not in rc_clean.lower():
+                                rc_clean = rc_clean.rstrip() + "\n" + saved_rb_c_str
+                            if saved_mem_c_str and "<memory_add" not in rc_clean.lower():
+                                rc_clean = rc_clean.rstrip() + "\n" + saved_mem_c_str
                             cleaned = rc_clean
                             usage = usage_rc
                             used_model_id = used_mc
                             dt = time.time() - t0
+                            self._log(f"[DevamTekrar] Tekrar giderildi: skor {rep_score:.2f} -> {rep_score2:.2f}")
 
         # Quantitative Dialogue/Narration Ratio post-guard: auto-repair severe drift (e.g., 19% dialogue when user set 65%)
         _ratio_setting_cur = settings.get("rp_dialogue_ratio") or "dialogue_heavy"
