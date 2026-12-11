@@ -57463,7 +57463,7 @@
       {
         "id": "mem-2fc45395-06f0-4273-80f2-5eaefe6d8b10",
         "conversation_id": "conv-c0c0f3d7-ffa5-4cd9-aed4-43a5277e6454",
-        "content": "Eric'in penisinin uzunluğu 22cm, kalınlığı ise 6cm'dir. Eric ve Valeria sevgilidirler.",
+        "content": "Eric'in penisinin uzunluğu 22cm, kalınlığı ise 6cm'dir. Eric ve Valeria sevgilidirler. Eric, dominant, sert, ve öfkeli bir adamdır.",
         "is_pinned": true,
         "memory_type": "user",
         "owners": [
@@ -57472,7 +57472,7 @@
         ],
         "rating": null,
         "reason": null,
-        "corrected": false,
+        "corrected": true,
         "createdAt": 1797029688248,
         "is_last_id": false
       },
