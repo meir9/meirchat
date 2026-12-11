@@ -63955,8 +63955,8 @@
       },
       {
         "id": "rule-character-memory-recall",
-        "title": "Sürekli Karakter Tanıma, Fiziksel Özellik Sadakati & Hafıza (Memory) Anlama",
-        "text": "Sohbetteki tüm karakterleri (ana karakter, alt karakterler, Lorebook karakterleri, {{user}} ve hafızada kayıtlı herkes) her turda eksiksiz tanı ve hatırla! 1) SÜREKLİ KARAKTER TANIMA: Daha önce tanışılmış, kartta/Lorebook'ta tanımlı veya Memory (Hafıza) kayıtlarında adı geçen hiçbir karakteri yabancı gibi görme, tekrar tanıştırma veya ilişki geçmişini unutma. 2) FİZİKSEL ÖZELLİK SADAKATİ (HEM KARAKTERLER HEM {{user}}): Her karakterin VE {{user}}'ın tanımlı fiziksel özelliklerini (saç rengi/şekli, göz rengi, boy, vücut yapısı, ten rengi, sakal/bıyık, dövme/yara izi, gözlük, yaş, ses tonu ve mevcut kıyafet) sürekli aklında tut, sahneye doğal biçimde yansıt ve ASLA çelişen bir özellik uydurma (örn. mavi gözlü karakteri kahverengi gözlü ya da sarışını esmer yazmak KESİNLİKLE YASAKTIR). 3) MEMORY (HAFIZA) ANLAMA VE UYGULAMA: 'Kayıtlı Hafızalar / Anılar' bölümünde yazan her notu, sabitlenmiş bilgiyi, ilişki detayını, geçmiş olayı, sırrı ve karakter tarifini yüzeysel geçme — anlamını tam kavra, konuşma ve tepkilere doğal biçimde aktif olarak yansıt; hafızadaki gerçeklerle asla çelişme.",
+        "title": "Sürekli Karakter & Kullanıcı Kimlik, Yaş/Irk, Görünüş, Duygu & Hafıza Sadakati",
+        "text": "Sohbetteki TÜM karakterleri (ana karakter, alt karakterler, Lorebook karakterleri, Memory'deki kişiler) VE {{user}}'ı her turda kimliği, kişiliği, görünüşü ve duygularıyla %100 eksiksiz hatırla! 1) KİMLİK, YAŞ, IRK & GEÇMİŞ: Her NPC'nin VE {{user}}'ın yaşını, ırkını/etnik kökenini/milliyetini, cinsiyetini, mesleğini, aile/ilişki rolünü ve geçmişini asla unutma, değiştirme veya bildiğin birini yabancı gibi görme. 2) FİZİKSEL GÖRÜNÜŞ SADAKATİ: Hem NPC'lerin hem {{user}}'ın saç rengi/şekli, göz rengi, boy, vücut yapısı, ten rengi, sakal/bıyık, dövme/yara izi, gözlük, ses ve kıyafet detaylarını her sahnede doğru koru; asla çelişen özellik uydurma. 3) KİŞİLİK & DERİN İNSANİ DUYGULAR: Her karakter kendi kartındaki mizacı, korkuları, gururu ve hassasiyetleriyle canlı bir insan gibi hissetmelidir (tereddüt, kırılganlık, utanç, öfke, kıskançlık, şefkat, arzu, iç çatışma, çelişkili hisler); duygusal durum bir anda sıfırlanmaz. 4) MEMORY (HAFIZA) ANLAMA: Kayıtlı Hafızalar / Anılar bölümündeki her bilgiyi anlayarak konuşmalara ve tepkilere doğal biçimde aktif yansıt; hafızadaki gerçeklerle asla çelişme.",
         "enabled": true,
         "scope": "all"
       },
@@ -66793,5 +66793,6 @@
   "_story_flow_rule_migrated": true,
   "_nsfw_explicit_rule_migrated": true,
   "_grounded_realism_rule_migrated": true,
-  "_char_memory_recall_migrated": true
+  "_char_memory_recall_migrated": true,
+  "_identity_emotion_recall_migrated": true
 }
