@@ -38400,11 +38400,12 @@
           "conversation_id": "conv-7ebfa1fb-1f2a-4d5e-99e6-f2dcfd6c3369",
           "character_id": "0a444ee7-6c4f-4de9-927f-4499066826fd",
           "role": "user",
-          "content": "*Anita odasına gider. Öfkeyle geri bilgisayarının başına oturup oyun oynamaya devam eder.*",
+          "content": "*Anita odasına gider. Öfkeyle geri bilgisayarının başına oturup oyun oynamaya devam eder.*\n\n*Alt katta salonda ise yaşanan seks doruk noktasına yaklaşır.*",
           "prev_id": "msg-e2628811-8c5d-4b80-9c0c-6f7664ab164b",
           "is_last_id": false,
           "createdAt": 1796958706388,
-          "created_at": "2026-12-11T03:11:46.000Z"
+          "created_at": "2026-12-11T03:11:46.000Z",
+          "updatedAt": 1796958843587
         },
         {
           "id": "msg-5734e63b-ef67-4075-a4c5-013a16e4357d",
