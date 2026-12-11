@@ -54044,7 +54044,7 @@
     "rp_narrative_style": "natural_vivid",
     "rp_pacing": "proactive",
     "rp_dialogue_style": "bold_direct",
-    "rp_dialogue_ratio": "dialogue_slight",
+    "rp_dialogue_ratio": "adaptive",
     "rp_anti_cliche": true,
     "rp_show_dont_tell": true,
     "rp_enforce_character_agency": false,
