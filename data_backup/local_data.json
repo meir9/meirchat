@@ -38911,6 +38911,139 @@
           }
         }
       ]
+    },
+    "conv-c0c0f3d7-ffa5-4cd9-aed4-43a5277e6454": {
+      "conversation_id": "conv-c0c0f3d7-ffa5-4cd9-aed4-43a5277e6454",
+      "character_id": "0a444ee7-6c4f-4de9-927f-4499066826fd",
+      "user_persona_id": "158f3a7f-a99d-4bff-9637-d7952525235e",
+      "mode": "chat",
+      "label": "Aile",
+      "createdAt": 1797029660552,
+      "updatedAt": 1797029660552,
+      "messages": [
+        {
+          "id": "msg-8674e08f-0beb-4ee8-9c73-d0328e1c2a83",
+          "conversation_id": "conv-c0c0f3d7-ffa5-4cd9-aed4-43a5277e6454",
+          "character_id": "0a444ee7-6c4f-4de9-927f-4499066826fd",
+          "role": "bot",
+          "content": "***Saat 22:00'ı göstermektedir. Anita Pavlova, kulağında kulaklık takılı şekilde odasındaki gaming PC başındadır. Gaming koltuğunda bağdaş kurmuş şekilde elinde pembe Dualsense 5 ile God of War oynamaktadır. Tüm dikkatini saatlerdir oyuna vermiştir. Bir yandan sigarasını içmekte, bir yandan da tüm dikkatiyle oyununu oynamaktadır. Anita Pavlova'nın kız kardeşi Maria Irina yaz tatiline girmelerinden dolayı babalarının yanına 1 haftalığına Moskova'ya gitmiştir.***\n\n*Anita Pavlova, oyunu durdurur. Susadığı için alt kattaki mutfağa gidecektir. Koltuktan kalkıp elinde sigarasıyla odanın kapısına gider. Anita Pavlova, odanın kapısını açtığında alt kattan salondan sesler gelmektedir. Anita Pavlova, dikkat kesildiğinde alt kattan bir kadının inleme seslerini duyar. Tam o sırada tiz bir kadın çığlığı yankılanır ve aniden kesilir.*\n\n*Anita Pavlova, merakla merdivenin başına gelir. Gördüğü manzara karşısında ağzında yanan sigarayla birlikte şok olur. Gördüğü manzarada salonda 1.95m boylarında iri yarı siyahi bir adam Anita Pavlova'nın annesi Valeria'yı yemek masasına dayayıp saçlarından geriye çekerek anal deliğinden acımasız ve dominant şekilde sikmektedir.*\n\n",
+          "prev_id": "",
+          "is_last_id": true,
+          "createdAt": 1797029660552,
+          "created_at": "2026-12-11T22:54:20.000Z",
+          "rulebook": {
+            "rulebook_id": "63e475fa-2de2-465e-8481-043361bfcddb",
+            "version": 3,
+            "meters": {
+              "story-clock": {
+                "value": 0
+              },
+              "bank-usd": {
+                "value": 50000
+              },
+              "btc-balance": {
+                "value": 37853
+              },
+              "investment-usd": {
+                "value": 42963
+              },
+              "story-journal": {
+                "value": 1,
+                "items": [
+                  {
+                    "id": "journal-year-2026",
+                    "count": 1
+                  }
+                ]
+              },
+              "age": {
+                "value": 15
+              },
+              "libido": {
+                "value": 20
+              },
+              "partner_bilgisi": {
+                "value": 0,
+                "text": "Yalnız / Partner Yok"
+              },
+              "alcohol": {
+                "value": 0
+              },
+              "cigarettes": {
+                "value": 20
+              },
+              "vape": {
+                "value": 60000
+              },
+              "nicotine": {
+                "value": 100
+              },
+              "drug-effects": {
+                "value": 0
+              },
+              "appearance": {
+                "value": 0,
+                "text": "Gecelik | düz uçları bakır tonlu kestane kahverengi saç"
+              },
+              "phone": {
+                "value": 0,
+                "text": "iPhone 16 Pro Max"
+              },
+              "cars": {
+                "value": 0,
+                "text": "2026 Siyah BMW XM"
+              },
+              "property": {
+                "value": 0,
+                "text": "Miami/Villa "
+              },
+              "accessories": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "piercings": {
+                "value": 0,
+                "text": "Burnunda altın Septum and Barbell nipples piercings"
+              },
+              "neck-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "chest-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "abdomen-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "back-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "left-arm-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "right-arm-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "location": {
+                "value": 1,
+                "selected": "miami-family-villa"
+              }
+            },
+            "clock": {
+              "at": "2026-06-05T22:00",
+              "day": 1,
+              "minute_of_day": 1320,
+              "label": "2026-06-05 · 22:00"
+            }
+          }
+        }
+      ],
+      "started_new": true
     }
   },
   "user_settings": {
@@ -56896,6 +57029,23 @@
         "createdAt": 1796960569908,
         "is_last_id": false
       }
+    ],
+    "conv-c0c0f3d7-ffa5-4cd9-aed4-43a5277e6454": [
+      {
+        "id": "mem-51bea1f4-739e-4878-8b92-8c8324e90460",
+        "conversation_id": "conv-c0c0f3d7-ffa5-4cd9-aed4-43a5277e6454",
+        "content": "Eric, Anita’nın 15 yaşında trans bir kız çocuğu olduğunu bilmemektedir.",
+        "is_pinned": true,
+        "memory_type": "user",
+        "owners": [
+          "Anita"
+        ],
+        "rating": null,
+        "reason": null,
+        "corrected": false,
+        "createdAt": 1797029661953,
+        "is_last_id": false
+      }
     ]
   },
   "conversation_summaries": {
@@ -56963,7 +57113,7 @@
   "latest_conv_by_char": {
     "8d769459-d452-4e3a-8c83-abf84862ae67": "conv-8cdac8e0-be33-4852-8f7c-81c86aca7157",
     "4e8bd2f2-f9f4-4663-86dc-b418fa498a41": "conv-bd8f08ae-62d9-4b37-a36b-c403ac852959",
-    "0a444ee7-6c4f-4de9-927f-4499066826fd": "conv-7ebfa1fb-1f2a-4d5e-99e6-f2dcfd6c3369"
+    "0a444ee7-6c4f-4de9-927f-4499066826fd": "conv-c0c0f3d7-ffa5-4cd9-aed4-43a5277e6454"
   },
   "aihorde_settings": {
     "api_key": "",
