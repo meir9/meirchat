@@ -37972,7 +37972,8 @@
           "prev_id": "msg-greeting-b648c7a5-d406-4b9a-840f-6b037f00c867",
           "is_last_id": false,
           "createdAt": 1797025956757,
-          "created_at": "2026-12-11T21:52:36.000Z"
+          "created_at": "2026-12-11T21:52:36.000Z",
+          "updatedAt": 1797027199665
         },
         {
           "id": "msg-bb24f63e-5879-4a79-b18a-27375c90ea92",
