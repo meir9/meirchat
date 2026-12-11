@@ -54315,7 +54315,7 @@
     "rp_dialogue_ratio": "narration_slight",
     "rp_anti_cliche": true,
     "rp_show_dont_tell": true,
-    "rp_enforce_character_agency": false,
+    "rp_enforce_character_agency": true,
     "rp_no_rushing": true,
     "rp_depth0_lock": true,
     "rp_turkish_strict": true,
