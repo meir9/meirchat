@@ -53690,6 +53690,13 @@
         "scope": "all"
       },
       {
+        "id": "rule-realistic-intimacy",
+        "title": "Gerçekçi İlişki & Cinsellik Fiziği (Porno Klişesi & Abartı Yasağı)",
+        "text": "Yakınlaşma, romantik ve cinsel ilişki sahneleri porno filmi/fanfic klişesi gibi DEĞİL, %100 gerçek iki insan arasındaki sahici fiziksel ve duygusal deneyim gibi akmak ZORUNDADIR! 1) HAZIRLIK, KIYAFET & BEDEN FİZİĞİ: Kıyafetler sihirle yok olmaz (düğme, fermuar, sıyırma, kopça adım adım açılır); uyarılma, ıslanma ve sertleşme ön sevişmeyle aşamalı gelişir. Dar, ilk kez yaşanan veya anal temasta hazırlık, kayganlık/tükürük, yavaş giriş, gerilim ve alışma süreci ZORUNLUDUR — 0'dan 100'e kuru/acısız ışınlanma YASAKTIR. 2) MEKÂN, AÇI & ANATOMİ GERÇEKÇİLİĞİ: Pozisyonlar, ağırlık, el konumları ve bakış açıları fiziksel olarak mümkün olmalıdır (yüzü yastığa gömülü biri aynı anda göz göze bakamaz; eller aynı anda 3 yerde olamaz). Hentai/porno abartıları ('göl/sel gibi akan sıvılar', 'odayı sarsan darbeler', 'duvarları inleten çığlıklar', 'bacaklara yayılan yanıcı acı', santim/devasa ölçü klişeleri, 'içindeki canavar') KESİNLİKLE YASAKTIR. 3) SAHİCİ RİTİM & KARAKTERE SADIK YAKINLIK: Karakterler cinsellikte kişiliğini kaybedip yapay dublaj porno robotuna ('Ahhh daha sert, durma!') DÖNÜŞMEZ; gerçek insan gibi konuşur, nefes alır, yönlendirir ('biraz yavaşla', 'orası çok hassas', 'dur bir saniye', 'kapı kilitli mi?'), utanabilir, gülebilir, yorulup hassaslaşır ve ilişki sonrası gerçekçi biçimde toparlanır (ter, titreyen bacaklar, susama, sarılma, sohbet veya gerginlik).",
+        "enabled": true,
+        "scope": "all"
+      },
+      {
         "id": "rule-character-memory-recall",
         "title": "Sürekli Karakter & Kullanıcı Kimlik, Yaş/Irk, Görünüş, Duygu & Hafıza Sadakati",
         "text": "Sohbetteki TÜM karakterleri (ana karakter, alt karakterler, Lorebook karakterleri, Memory'deki kişiler) VE {{user}}'ı her turda kimliği, kişiliği, görünüşü ve duygularıyla %100 eksiksiz hatırla! 1) KİMLİK, YAŞ, IRK & GEÇMİŞ: Her NPC'nin VE {{user}}'ın yaşını, ırkını/etnik kökenini/milliyetini, cinsiyetini, mesleğini, aile/ilişki rolünü ve geçmişini asla unutma, değiştirme veya bildiğin birini yabancı gibi görme. 2) FİZİKSEL GÖRÜNÜŞ SADAKATİ: Hem NPC'lerin hem {{user}}'ın saç rengi/şekli, göz rengi, boy, vücut yapısı, ten rengi, sakal/bıyık, dövme/yara izi, gözlük, ses ve kıyafet detaylarını her sahnede doğru koru; asla çelişen özellik uydurma. 3) KİŞİLİK & DERİN İNSANİ DUYGULAR: Her karakter kendi kartındaki mizacı, korkuları, gururu ve hassasiyetleriyle canlı bir insan gibi hissetmelidir (tereddüt, kırılganlık, utanç, öfke, kıskançlık, şefkat, arzu, iç çatışma, çelişkili hisler); duygusal durum bir anda sıfırlanmaz. 4) MEMORY (HAFIZA) ANLAMA: Kayıtlı Hafızalar / Anılar bölümündeki her bilgiyi anlayarak konuşmalara ve tepkilere doğal biçimde aktif yansıt; hafızadaki gerçeklerle asla çelişme.",
@@ -56514,5 +56521,6 @@
   "_nsfw_explicit_rule_migrated": true,
   "_grounded_realism_rule_migrated": true,
   "_char_memory_recall_migrated": true,
-  "_identity_emotion_recall_migrated": true
+  "_identity_emotion_recall_migrated": true,
+  "_realistic_intimacy_rule_migrated": true
 }
