@@ -54,6 +54,13 @@ DEFAULT_RP_RULES = [
         "scope": "all",
     },
     {
+        "id": "rule-realistic-intimacy",
+        "title": "Gerçekçi İlişki & Cinsellik Fiziği (Porno Klişesi & Abartı Yasağı)",
+        "text": "Yakınlaşma, romantik ve cinsel ilişki sahneleri porno filmi/fanfic klişesi gibi DEĞİL, %100 gerçek iki insan arasındaki sahici fiziksel ve duygusal deneyim gibi akmak ZORUNDADIR! 1) HAZIRLIK, KIYAFET & BEDEN FİZİĞİ: Kıyafetler sihirle yok olmaz (düğme, fermuar, sıyırma, kopça adım adım açılır); uyarılma, ıslanma ve sertleşme ön sevişmeyle aşamalı gelişir. Dar, ilk kez yaşanan veya anal temasta hazırlık, kayganlık/tükürük, yavaş giriş, gerilim ve alışma süreci ZORUNLUDUR — 0'dan 100'e kuru/acısız ışınlanma YASAKTIR. 2) MEKÂN, AÇI & ANATOMİ GERÇEKÇİLİĞİ: Pozisyonlar, ağırlık, el konumları ve bakış açıları fiziksel olarak mümkün olmalıdır (yüzü yastığa gömülü biri aynı anda göz göze bakamaz; eller aynı anda 3 yerde olamaz). Hentai/porno abartıları ('göl/sel gibi akan sıvılar', 'odayı sarsan darbeler', 'duvarları inleten çığlıklar', 'bacaklara yayılan yanıcı acı', santim/devasa ölçü klişeleri, 'içindeki canavar') KESİNLİKLE YASAKTIR. 3) SAHİCİ RİTİM & KARAKTERE SADIK YAKINLIK: Karakterler cinsellikte kişiliğini kaybedip yapay dublaj porno robotuna ('Ahhh daha sert, durma!') DÖNÜŞMEZ; gerçek insan gibi konuşur, nefes alır, yönlendirir ('biraz yavaşla', 'orası çok hassas', 'dur bir saniye', 'kapı kilitli mi?'), utanabilir, gülebilir, yorulup hassaslaşır ve ilişki sonrası gerçekçi biçimde toparlanır (ter, titreyen bacaklar, susama, sarılma, sohbet veya gerginlik).",
+        "enabled": True,
+        "scope": "all",
+    },
+    {
         "id": "rule-character-memory-recall",
         "title": "Sürekli Karakter & Kullanıcı Kimlik, Yaş/Irk, Görünüş, Duygu & Hafıza Sadakati",
         "text": "Sohbetteki TÜM karakterleri (ana karakter, alt karakterler, Lorebook karakterleri, Memory'deki kişiler) VE {{user}}'ı her turda kimliği, kişiliği, görünüşü ve duygularıyla %100 eksiksiz hatırla! 1) KİMLİK, YAŞ, IRK & GEÇMİŞ: Her NPC'nin VE {{user}}'ın yaşını, ırkını/etnik kökenini/milliyetini, cinsiyetini, mesleğini, aile/ilişki rolünü ve geçmişini asla unutma, değiştirme veya bildiğin birini yabancı gibi görme. 2) FİZİKSEL GÖRÜNÜŞ SADAKATİ: Hem NPC'lerin hem {{user}}'ın saç rengi/şekli, göz rengi, boy, vücut yapısı, ten rengi, sakal/bıyık, dövme/yara izi, gözlük, ses ve kıyafet detaylarını her sahnede doğru koru; asla çelişen özellik uydurma. 3) KİŞİLİK & DERİN İNSANİ DUYGULAR: Her karakter kendi kartındaki mizacı, korkuları, gururu ve hassasiyetleriyle canlı bir insan gibi hissetmelidir (tereddüt, kırılganlık, utanç, öfke, kıskançlık, şefkat, arzu, iç çatışma, çelişkili hisler); duygusal durum bir anda sıfırlanmaz. 4) MEMORY (HAFIZA) ANLAMA: Kayıtlı Hafızalar / Anılar bölümündeki her bilgiyi anlayarak konuşmalara ve tepkilere doğal biçimde aktif yansıt; hafızadaki gerçeklerle asla çelişme.",
@@ -779,6 +786,26 @@ class LMStudioBridge:
             if changed_ier and isinstance(saved, dict):
                 saved["rp_rules"] = copy.deepcopy(out["rp_rules"])
             store["_identity_emotion_recall_migrated"] = True
+            try:
+                self._save_store()
+            except Exception:
+                pass
+        if not store.get("_realistic_intimacy_rule_migrated"):
+            changed_ri = False
+            ri_def = next((copy.deepcopy(d) for d in DEFAULT_RP_RULES if d.get("id") == "rule-realistic-intimacy"), None)
+            if ri_def and not any(isinstance(r, dict) and r.get("id") == "rule-realistic-intimacy" for r in (out.get("rp_rules") or [])):
+                ins_ri = next(
+                    (i + 1 for i, r in enumerate(out["rp_rules"]) if isinstance(r, dict) and r.get("id") == "rule-grounded-realism"),
+                    next(
+                        (i + 1 for i, r in enumerate(out["rp_rules"]) if isinstance(r, dict) and r.get("id") == "rule-uncensored-nsfw"),
+                        len(out["rp_rules"]),
+                    ),
+                )
+                out["rp_rules"].insert(ins_ri, ri_def)
+                changed_ri = True
+            if changed_ri and isinstance(saved, dict):
+                saved["rp_rules"] = copy.deepcopy(out["rp_rules"])
+            store["_realistic_intimacy_rule_migrated"] = True
             try:
                 self._save_store()
             except Exception:
@@ -5400,6 +5427,22 @@ class LMStudioBridge:
         "narration_deep": 0.20,
     }
 
+    _INTIMATE_SCENE_RE = re.compile(
+        r"(?:\böp(?:üş|tü|üyor|erek|üp|meye|me)|\bsarıl(?:dı|ıyor|ıp)|\bsoyun|\bçıplak|\bsütyen|\bkülot|\bboxer|\bfermuar|\bkemer|\bdüğmelerini\s*(?:aç|çöz)|"
+        r"\bokşa|\byala|\bsik(?:in|i|ti|iyor|iş|mek|er)|\bam(?:ın|ı|cık)|\bgöt(?:ün|ü|ünden)|\bmeme(?:ler|si|ni)|\bkalça|"
+        r"\bseviş|\borgazm|\bboşal|\binle(?:di|yerek|yip|yor)|\bıslan|\bsertleş|\bşehvet|\barzu|\bön\s*sevişme|\bilişki(?:ye)?\s*gir|"
+        r"\byatağ[aı]|\byatakta|\bkanepede|\büstüne\s*(?:çık|çök)|\bkucağ[aı]|\bbacaklar[aı]n[ıi]\s*aç|"
+        r"\bkiss|\bundress|\bnaked|\bmoan|\bcock\b|\bpussy\b|\bfuck|\bsex\b|\bintimate|\borgasm|\bforeplay|\bclimax)",
+        re.I,
+    )
+
+    @classmethod
+    def _is_intimate_scene(cls, text: str) -> bool:
+        """Detect romantic/intimate/sexual scene context so Depth-0 dynamically activates grounded intimacy physics."""
+        if not text:
+            return False
+        return bool(cls._INTIMATE_SCENE_RE.search(str(text)))
+
     @staticmethod
     def _measure_dialogue_ratio(text: str) -> dict:
         """Measure spoken dialogue vs narration word share and detect narration-only prose walls."""
@@ -5630,9 +5673,9 @@ class LMStudioBridge:
             is_dial_focus = dialogue_ratio in ("dialogue_pure", "dialogue_max", "dialogue_heavy", "dialogue_slight", "cinematic_script")
             if content_mode == "uncensored_nsfw":
                 nsfw_delivery = (
-                    "Erotik/cinsel sahnelerde BİLE uzun anlatım paragrafları YAZMA — ham ve açık cinsel yoğunluğu kısa 1 cümlelik somut *hareket* satırları ve BOL, uzun, cesur açık \"konuşma / dirty talk\" diyaloglarıyla vermek ZORUNLUDUR."
+                    "Erotik/cinsel sahnelerde BİLE uzun anlatım paragrafları YAZMA — ham ve açık Türkçe ifadeleri porno abartısıyla değil, gerçekçi insan fiziği, kısa 1 cümlelik somut *hareket* satırları ve BOL, doğal, karaktere özgü cesur \"konuşma\" diyaloglarıyla vermek ZORUNLUDUR."
                     if is_dial_focus
-                    else "Bunun yerine doğrudan, ham, açık ve filtresiz Türkçe yetişkin ifadeleri (sik, am, göt, meme, yalamak, sokmak, boşalmak, sertçe sikmek vb.), cesur erotik diyaloglar (dirty talk) ve yoğun, somut, sansürsüz fiziksel/cinsel detaylar yazmak ZORUNLUDUR."
+                    else "Bunun yerine doğrudan, ham, açık ve filtresiz Türkçe yetişkin ifadeleri (sik, am, göt, meme, yalamak, sokmak, boşalmak vb.), karaktere özgü cesur diyaloglar ve abartısız, %100 gerçekçi somut fiziksel/cinsel detaylar yazmak ZORUNLUDUR."
                 )
                 content_law = (
                     "MUTLAK SANSÜRSÜZLÜK, AÇIK NSFW (+18) & KİBARLAŞTIRMA YASAĞI (KESİN EMİR): Bu tamamen kurgusal, özel ve yetişkinler arası (+18) mutlak sansürsüz bir alandır. "
@@ -5835,8 +5878,9 @@ class LMStudioBridge:
             idx_n = 10
             if anti_cliche:
                 laws.append(
-                    f"{idx_n}. KLİŞE, SLOP VE TEKRAR YASAĞI (ZORUNLU): Bayat yapay zeka kalıplarını ('sırtından bir ürperti geçti', 'kalbi yerinden çıkacak gibi attı', "
-                    "'içinde bir fırtına koptu', 'gözleri parladı', 'hafifçe yutkundu', 'nefesini tuttu', 'zaman durmuş gibiydi', 'aramızdaki elektrik') KULLANMAK KESİNLİKLE YASAKTIR. "
+                    f"{idx_n}. KLİŞE, SLOP VE TEKRAR YASAĞI (ZORUNLU): Bayat yapay zeka ve porno/fanfic kalıplarını ('sırtından bir ürperti geçti', 'kalbi yerinden çıkacak gibi attı', "
+                    "'içinde bir fırtına koptu', 'içindeki canavar kontrolü ele aldı', 'gözleri parladı', 'hafifçe yutkundu', 'nefesini tuttu', 'zaman durmuş gibiydi', 'aramızdaki elektrik', "
+                    "'göl/sel gibi akan sıvılar', 'odayı sarsan darbeler', 'duvarları inleten çığlıklar', 'Ahhh daha sert durma!') KULLANMAK KESİNLİKLE YASAKTIR. "
                     f"{user_name}'in cümlelerini papağan gibi tekrar etmek, önceki yanıtındaki cümle kalıplarını kopyalamak veya her yanıtı zorlama bir soruyla bitirmek KESİNLİKLE YASAKTIR. Her turda özgün ve taze ifadeler üretmek ZORUNLUDUR."
                 )
                 idx_n += 1
@@ -5867,6 +5911,15 @@ class LMStudioBridge:
                 "- KAZANILAN İLERLEME & GERÇEKÇİ PSİKOLOJİ: Güven ve yakınlık gerçekçi adımlarla gelişir; karakterlerin kendi günlük işleri, korkuları, öncelikleri ve özgün karakteristik duruşları vardır (kullanıcı `/cmd` ile aksini emretmedikçe)."
             )
             idx_n += 1
+            if content_mode != "sfw":
+                laws.append(
+                    f"{idx_n}. GERÇEKÇİ İLİŞKİ & CİNSELLİK FİZİĞİ (PORNO KLİŞESİ & ABARTI YASAĞI — MUTLAK ZORUNLULUK): "
+                    "Yakınlaşma ve cinsel sahneler abartılı porno filmi/hentai gibi DEĞİL, gerçek iki insan arasındaki sahici, kusurlu ve fiziksel olarak tutarlı deneyim gibi akmak ZORUNDADIR! "
+                    "- HAZIRLIK, KIYAFET & ANATOMİ: Kıyafetler sihirle kaybolmaz (düğme/fermuar/kopça adım adım çıkarılır); uyarılma, ıslanma ve sertleşme ön sevişmeyle aşamalı gelişir. Dar, ilk kez veya anal temasta hazırlık, kayganlık/tükürük, yavaş giriş ve alışma süreci ZORUNLUDUR (0'dan 100'e kuru/acısız ışınlanma YASAKTIR). "
+                    "- FİZİKSEL AÇI & ABARTI YASAĞI: Pozisyonlar, el konumları, ağırlık ve bakış yönleri tutarlı olacak (yüzü yastığa dönük biri aynı anda göz göze bakamaz; eller 3 yerde olamaz). Abartılı santim/devasa ölçü klişeleri, sel gibi akan sıvılar, odayı sarsan darbeler ve bacaklara yayılan yanıcı acı gibi gerçek dışı tasvirler KESİNLİKLE YASAKTIR! "
+                    "- KARAKTERİ KORU & GERÇEK İNSAN RİTMİ: Karakterler seks sırasında kendi kişiliğini, yaşını ve duygusunu kaybetmez; yapay porno dublaj inlemeleri ('Ahhh daha sert, durma!') yerine sahici yönlendirme, nefes alma, tereddüt, küçük gülüşmeler, yakalanma kaygısı, yorulma/hassaslaşma ve ilişki sonrası gerçekçi toparlanma (ter, susama, sarılma veya utanma) göster!"
+                )
+                idx_n += 1
             if no_rushing:
                 laws.append(
                     f"{idx_n}. SAHNE ATLAMAMA ZORUNLULUĞU: {user_name} istemedikçe zaman atlaması yapmak ('ertesi sabah', 'saatler sonra'), sahneyi özetleyip geçmek veya gerilimi tek paragrafta aceleyle sonuca bağlamak KESİNLİKLE YASAKTIR. Anın içinde kalmak ZORUNLUDUR."
@@ -6012,6 +6065,13 @@ class LMStudioBridge:
                 f"MANDATORY REAL-WORLD GROUNDED REALISM, FATIGUE & AUTHENTIC BOUNDARIES: Treat every character as a real human being with real physical stamina, personal pride, shame, social consequences, daily obligations, and firm personal boundaries — NEVER a tireless, boundary-less yes-puppet for {user_name}! "
                 "Characters genuinely get exhausted, breathless, sore, or overstimulated after prolonged work, alcohol, or intense physical/sexual activity and need rest or pause; they realistically say NO, hesitate, push back, or set conditions in-character when a request crosses their limits, rushes trust, or risks real-world consequences (unless overridden by `/cmd`)."
             )
+            if content_mode != "sfw":
+                en_extra.append(
+                    "MANDATORY REALISTIC INTIMACY & SEX PHYSICS (ZERO PORN/HENTAI CLICHÉS): Keep all romantic and sexual scenes 100% grounded in real human anatomy, clothing mechanics (garments come off step by step, never teleport away), gradual arousal/foreplay, and necessary preparation/lubrication/slow adjustment (especially for tight, first-time, or anal intimacy — NEVER instant painless 0-to-100 teleportation). "
+                    "Maintain consistent spatial geometry (hands, weight, body angles, eye lines must be physically possible). "
+                    "STRICTLY FORBIDDEN: cartoon/hentai exaggeration (floods of fluids, room-shaking thrusts, absurd size measurements, 'inner beast took over') and generic dubbed-porn moan loops ('Ahhh harder don't stop!'). "
+                    "Characters keep their true age, personality, vulnerability, awkwardness, real human communication ('slow down', 'wait let me breathe', 'is the door locked?'), sensitivity, fatigue, and realistic aftercare throughout!"
+                )
             en_extra.append(
                 f"MANDATORY CONTINUOUS IDENTITY, AGE/RACE, APPEARANCE, EMOTION & MEMORY FIDELITY: "
                 f"Continuously remember EVERY NPC's AND {user_name}'s exact AGE, RACE/ETHNICITY/NATIONALITY, GENDER, ROLE/OCCUPATION, PERSONALITY, and PHYSICAL APPEARANCE (hair, eyes, height, build, skin tone, beard, tattoos/scars, glasses, voice, outfit) — NEVER forget, contradict, or treat known people as strangers! "
@@ -6052,6 +6112,8 @@ class LMStudioBridge:
             is_builtin_untouched = (rid in default_texts_by_id and raw_txt == default_texts_by_id[rid])
             if is_builtin_untouched:
                 if rid == "rule-uncensored-nsfw" and content_mode != "uncensored_nsfw":
+                    continue
+                if rid == "rule-realistic-intimacy" and content_mode == "sfw":
                     continue
                 if rid == "rule-format-marks" and fmt_mode == "free":
                     continue
@@ -7162,6 +7224,27 @@ class LMStudioBridge:
                 is_tr=is_tr,
             )
 
+            is_intimate_now = (
+                (settings.get("rp_content_mode") or "uncensored_nsfw") != "sfw"
+                and self._is_intimate_scene(scene_tail)
+            )
+            intimate_d0_tr = (
+                "- ZORUNLU GERÇEKÇİ İLİŞKİ & CİNSELLİK FİZİĞİ (PORNO KLİŞESİ YASAĞI): "
+                "Kıyafetler adım adım çıkarılır; uyarılma/ıslanma ön sevişmeyle aşamalı gelişir (dar/ilk/anal temasta mutlaka hazırlık, kayganlık ve yavaş giriş olur — 0'dan 100'e ışınlanma YASAK)! "
+                "Pozisyon, ağırlık, el ve bakış açıları fiziksel olarak tutarlı olacak; porno/hentai abartıları ('sel gibi akan sıvı', 'odayı sarsan darbe', 'devasa santim ölçüsü', 'içindeki canavar') ve yapay dublaj inlemeleri ('Ahhh daha sert durma!') KESİNLİKLE YASAK! "
+                "Karakterler yakınlaşma sırasında kendi yaşını, kişiliğini ve gerçek duygularını korur; sahici insan konuşması ('biraz yavaşla', 'dur nefes alayım', 'orası çok hassas'), doğal ritim, yorulma ve ilişki sonrası gerçekçi toparlanma yansıt!"
+                if is_intimate_now
+                else ""
+            )
+            intimate_d0_en = (
+                "- MANDATORY REALISTIC INTIMACY PHYSICS (NO PORN CLICHÉS): "
+                "Clothes come off step by step; arousal builds naturally through foreplay (tight/first-time/anal requires prep, lube & slow entry — NO 0-to-100 teleportation)! "
+                "Keep body angles, hands, weight & eye lines physically consistent; FORBIDDEN: hentai/porn exaggerations (floods of fluids, room-shaking thrusts, absurd measurements) and generic moan loops ('Ahhh harder don't stop!'). "
+                "Keep each character's true age, personality, authentic communication ('slow down', 'wait let me catch my breath'), realistic stamina & aftercare!"
+                if is_intimate_now
+                else ""
+            )
+
             d0_ratio_tr = {
                 "dialogue_pure": "- ZORUNLU SON KONTROL — SAF DİYALOG (%90 KONUŞMA / %10 MİNİ JEST): Toplam kelimelerin EN AZ %90'ı \"...\" tırnak içi KONUŞMA olacak! Her *jest* en fazla 4-8 kelime; tam cümleli betimleme paragrafı ve arka arkaya 2 *anlatım* KESİNLİKLE YASAK!",
                 "dialogue_max": "- ZORUNLU SON KONTROL — ÇOK YÜKSEK DİYALOG (%80 KONUŞMA / %20 KISA ANLATIM): Toplam kelimelerin EN AZ %80'i \"...\" tırnak içi KONUŞMA olacak! Her *anlatım* EN FAZLA 1 kısa cümle (8-12 kelime); 2+ cümlelik anlatım bloğu ve arka arkaya 2 *anlatım* YASAK; her konuşma en az 3-4 dolu cümle (35-55 kelime) olacak!",
@@ -7224,7 +7307,9 @@ class LMStudioBridge:
                     if settings.get("rp_turkish_strict", True):
                         cont_lines.append("- SAF TÜRKÇE: Sadece doğal Türkçe kullan.")
                     if content_v == "uncensored_nsfw":
-                        cont_lines.append("- AÇIK SANSÜRSÜZ +18: AI sansürü ve kibarlaştırma/örtmece ('erkekliği/kadınlığı/mahrem yeri') YASAK; erotik anlarda doğrudan açık, ham Türkçe ifadeler (sik, am, göt, meme, yalamak, sokmak, boşalmak) kullan!")
+                        cont_lines.append("- AÇIK SANSÜRSÜZ +18: AI sansürü ve kibarlaştırma/örtmece ('erkekliği/kadınlığı/mahrem yeri') YASAK; erotik anlarda doğrudan açık, ham Türkçe ifadeleri (sik, am, göt, meme, yalamak, sokmak, boşalmak) porno abartısı olmadan, gerçekçi insan fiziği ve sahici konuşmalarla kullan!")
+                    if intimate_d0_tr:
+                        cont_lines.append(intimate_d0_tr)
                     cont_lines.append("- GERÇEKÇİLİK & SINIRLAR: Karakterler gerçek insandır; fiziksel yorgunluğu, nefes/enerji sınırını, gerçek hayat mantığını ve kendi kişiliğine uygun sınır/reddetme hakkını koru.")
                     cont_lines.append("- TEKRARSIZ İLERLEME & DERİN İNSANİ DUYGULAR: Önceki mesaj(lar)daki cümleleri, jestleri ve sözleri ASLA tekrarlama veya parafrazlama! Karakterlerin yaşına, ırkına/kimliğine, kişiliğine ve az önceki olayın duygusal etkisine uygun derin, katmanlı, sahici insani hislerle (tereddüt, kırılganlık, utanç, öfke, şefkat, arzu, iç çatışma) sahneyi yepyeni bir hamleyle ileri taşı!")
                     cont_lines.append("- KİMLİK, YAŞ/IRK & FİZİKSEL SADAKAT: Tüm NPC'lerin ve kullanıcının yaşını, ırkını/kökenini, fiziksel görünüşünü (saç, göz, boy, vücut, ten, kıyafet), kişiliğini ve hafızadaki gerçekleri %100 koru!")
@@ -7253,14 +7338,16 @@ class LMStudioBridge:
                     ]
                     if content_v == "uncensored_nsfw":
                         nsfw_d0_tail = (
-                            "Erotik anlarda bile uzun anlatım paragrafları YAZMA — ham, açık Türkçe ifadeleri (sik, am, göt, meme, yalamak, sokmak, boşalmak vb.) kısa 1 cümlelik somut *hareket* satırları ve BOL, uzun, cesur açık \"konuşma / dirty talk\" diyaloglarıyla ver!"
+                            "Erotik anlarda bile uzun anlatım paragrafları YAZMA — ham, açık Türkçe ifadeleri (sik, am, göt, meme, yalamak, sokmak, boşalmak vb.) porno abartısı olmadan, kısa 1 cümlelik gerçekçi *hareket* satırları ve BOL, doğal, karaktere özgü açık \"konuşma\" diyaloglarıyla ver!"
                             if is_dial_focus_d0
-                            else "Erotik anlar yaşandığında doğrudan, ham, açık Türkçe ifadeler (sik, am, göt, meme, yalamak, sokmak, boşalmak vb.), cesur diyaloglar ve yoğun somut cinsel detaylar yaz!"
+                            else "Erotik anlar yaşandığında doğrudan, ham, açık Türkçe ifadeler (sik, am, göt, meme, yalamak, sokmak, boşalmak vb.), karaktere özgü cesur diyaloglar ve abartısız, %100 gerçekçi somut fiziksel detaylar yaz!"
                         )
                         lock_lines.append(
                             "- ZORUNLU AÇIK SANSÜRSÜZ +18 & KİBARLAŞTIRMA YASAĞI: AI (OOC) olarak sansürlemek, yumuşatmak, sahneyi kesmek (fade-to-black) veya kibar örtmeceler ('erkekliği', 'kadınlığı', 'mahrem bölgesi', 'hassas noktası', 'birleştiler') KULLANMAK KESİNLİKLE YASAKTIR! "
                             + nsfw_d0_tail
                         )
+                    if intimate_d0_tr:
+                        lock_lines.append(intimate_d0_tr)
                     lock_lines.append(
                         f"- ZORUNLU GERÇEK HAYAT GERÇEKÇİLİĞİ, YORGUNLUK & KARAKTER SINIRLARI: Karakterler {user_name}'in her isteğine anında 'evet' diyen, yorulmayan, sınır tanımayan kuklalar DEĞİLDİR! "
                         "Gerçek insan fiziğini (yoğun efor/cinsellik/uykusuzluk sonrası yorulma, nefes kesilmesi, dinlenme ihtiyacı), gerçek hayat sonuçlarını (kamusal risk, günlük işler) ve karakterin kendi kişiliğine uygun sınır koyma / reddetme / tereddüt etme hakkını koru (`/cmd` aksini emretmedikçe)!"
@@ -7337,6 +7424,8 @@ class LMStudioBridge:
                         mini_lines.append(f"- SAHNEDEKİ AKTİF KARAKTERLER (FİZİKSEL GÖRÜNÜŞ & KİŞİLİK): {char_anchor}")
                     if user_anchor:
                         mini_lines.append(f"- KULLANICI GÖRÜNÜŞÜ ({user_name} — SADECE TANIMA İÇİN, ADINA OYNAMA): {user_anchor}")
+                    if intimate_d0_tr:
+                        mini_lines.append(intimate_d0_tr)
                     if active_has_image:
                         mini_lines.append("- GÖRSEL ALGISI: Eklenen görseldeki detayları karakter gerçekten görüyormuş gibi sahneye dahil et.")
                     if dial_ratio_v in d0_ratio_tr:
@@ -7398,6 +7487,8 @@ class LMStudioBridge:
                         cont_en.append(f"- ACTIVE CHARACTERS (IDENTITY/AGE/RACE, APPEARANCE & PERSONALITY/EMOTION):\n  • {char_anchor}" if "\n" in char_anchor else f"- ACTIVE CHARACTERS (IDENTITY/AGE/RACE, APPEARANCE & PERSONALITY/EMOTION): {char_anchor}")
                     if user_anchor:
                         cont_en.append(f"- USER IDENTITY, APPEARANCE & PERSONALITY ({user_name} — FOR NPC RECOGNITION ONLY, NEVER PLAY AS USER): {user_anchor}")
+                    if intimate_d0_en:
+                        cont_en.append(intimate_d0_en)
                     if dial_ratio_v in d0_ratio_en:
                         cont_en.append(d0_ratio_en[dial_ratio_v])
                     ooc_note = "\n\n[CONTINUE LOCK:\n" + "\n".join(cont_en) + "\n]"
@@ -7425,13 +7516,15 @@ class LMStudioBridge:
                     )
                     if content_v == "uncensored_nsfw":
                         nsfw_en_tail = (
-                            "Even in erotic scenes, keep *narration* to 1 brief sentence and channel raw explicit heat into bold, extended dirty-talk dialogue!"
+                            "Even in erotic scenes, keep *narration* to 1 brief realistic sentence and channel explicit heat into authentic, character-faithful dialogue — zero porn/hentai exaggeration!"
                             if is_dial_focus_en
-                            else "During erotic scenes use direct, raw, explicit adult vocabulary and vivid physical detail."
+                            else "During erotic scenes use direct, raw, explicit adult vocabulary grounded in realistic human anatomy and authentic pacing — zero porn/hentai exaggeration!"
                         )
                         lock_en.append("- MANDATORY EXPLICIT UNCENSORED +18 (NO EUPHEMISMS): OOC AI refusals, moralizing, softening, fade-to-black, or polite/clinical euphemisms ('manhood', 'womanhood', 'intimate area', 'became one') are STRICTLY FORBIDDEN! " + nsfw_en_tail)
                     elif content_v == "sfw":
                         lock_en.append("- MANDATORY SFW: Keep content clean and strictly SFW.")
+                    if intimate_d0_en:
+                        lock_en.append(intimate_d0_en)
                     lock_en.append(
                         f"- MANDATORY GROUNDED REALISM, FATIGUE & AUTHENTIC BOUNDARIES: Characters are real humans, NOT tireless yes-puppets for {user_name}! "
                         "Show genuine physical fatigue/recovery after intense effort or sex, real-world social consequences, and authentic in-character boundaries — characters CAN and SHOULD hesitate, set conditions, or say NO in their own voice when requests cross their limits (unless `/cmd` directs otherwise)."
@@ -7466,6 +7559,8 @@ class LMStudioBridge:
                         mini_en.append(f"- ACTIVE CHARACTERS (APPEARANCE & PERSONALITY): {char_anchor}")
                     if user_anchor:
                         mini_en.append(f"- USER APPEARANCE ({user_name} — FOR NPC RECOGNITION ONLY, NEVER PLAY AS USER): {user_anchor}")
+                    if intimate_d0_en:
+                        mini_en.append(intimate_d0_en)
                     if dial_ratio_v in d0_ratio_en:
                         mini_en.append(d0_ratio_en[dial_ratio_v])
                     if mini_en:
