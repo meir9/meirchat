@@ -41363,11 +41363,12 @@
           "conversation_id": "conv-7ebfa1fb-1f2a-4d5e-99e6-f2dcfd6c3369",
           "character_id": "0a444ee7-6c4f-4de9-927f-4499066826fd",
           "role": "user",
-          "content": "*Eric, Anita’nın göğüslerini avuçlar. Evet göğüsleri normal bir genç kız göğüsleri gibidir. Silikon yoktur ve tamamen doğaldır. Eric buna şaşırır. Üstüne Anita’nın vücut şekli bile bir kız gibidir. Anita’nın tek eksiği minik siki ve küçük yerine bir amının olmasıdır.*",
+          "content": "*Eric, Anita’nın göğüslerini avuçlar. Evet göğüsleri normal bir genç kız göğüsleri gibidir. Silikon yoktur ve tamamen doğaldır. Eric buna şaşırır. Üstüne Anita’nın vücut şekli bile bir kız gibidir. Anita’nın tek eksiği minik siki ve küçük testisleri yerine bir amının olmasıdır.*",
           "prev_id": "msg-58adaa73-17ac-4f6c-8c32-4adfb099e0ac",
           "is_last_id": false,
           "createdAt": 1796962648198,
-          "created_at": "2026-12-11T04:17:28.000Z"
+          "created_at": "2026-12-11T04:17:28.000Z",
+          "updatedAt": 1796962662447
         },
         {
           "id": "msg-be45bacd-78e5-473f-a875-a54525bed0fc",
