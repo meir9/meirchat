@@ -54045,7 +54045,7 @@
     "rp_narrative_style": "dark_intense",
     "rp_pacing": "dynamic_fast",
     "rp_dialogue_style": "sharp_authentic",
-    "rp_dialogue_ratio": "balanced",
+    "rp_dialogue_ratio": "adaptive",
     "rp_anti_cliche": true,
     "rp_show_dont_tell": true,
     "rp_enforce_character_agency": false,
