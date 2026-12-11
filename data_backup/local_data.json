@@ -54285,7 +54285,7 @@
     "auto_start_server": true,
     "auto_load_model": true,
     "default_model": "deepseek-v4-pro-qwen3.5-4b-uncensored-heretic",
-    "context_length": 32768,
+    "context_length": 65536,
     "gpu_offload": "max",
     "max_tokens": 500,
     "use_custom_max_tokens": true,
@@ -54304,14 +54304,14 @@
     "history_window_messages": 32,
     "custom_system_prompt": "",
     "timeout_seconds": 180,
-    "rp_pov": "3rd_person",
+    "rp_pov": "script",
     "rp_content_mode": "uncensored_nsfw",
-    "rp_emotion_depth": "balanced",
+    "rp_emotion_depth": "high",
     "rp_formatting_mode": "spicychat_strict",
     "rp_strictness": "ironclad",
-    "rp_narrative_style": "dark_intense",
-    "rp_pacing": "dynamic_fast",
-    "rp_dialogue_style": "sharp_authentic",
+    "rp_narrative_style": "literary_deep",
+    "rp_pacing": "slow_burn",
+    "rp_dialogue_style": "subtext_heavy",
     "rp_dialogue_ratio": "adaptive",
     "rp_anti_cliche": true,
     "rp_show_dont_tell": true,
@@ -57186,7 +57186,7 @@
     "api_key": "",
     "base_url": "https://api.groq.com/openai/v1",
     "selected_model": "qwen/qwen3.8-27b",
-    "max_context_length": 32768,
+    "max_context_length": 65536,
     "max_tokens": 500,
     "timeout_seconds": 60
   },
@@ -57201,7 +57201,7 @@
       "google/gemma-4-26b-a4b-it:free",
       "openrouter/free"
     ],
-    "max_context_length": 32768,
+    "max_context_length": 65536,
     "max_tokens": 500,
     "timeout_seconds": 90
   },
@@ -57218,7 +57218,7 @@
       "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
       "nvidia/nemotron-3.5-bolt-e4b"
     ],
-    "max_context_length": 32768,
+    "max_context_length": 65536,
     "max_tokens": 500,
     "timeout_seconds": 60
   },
@@ -57234,7 +57234,7 @@
       "qwen3.8-27b-uncensored:free",
       "laguna-xs-2.1:free"
     ],
-    "max_context_length": 32768,
+    "max_context_length": 65536,
     "max_tokens": 500,
     "timeout_seconds": 60
   },
@@ -57247,7 +57247,7 @@
     "base_url": "https://fingers-heading-versions-rejected.trycloudflare.com/v1",
     "api_key": "",
     "selected_model": "koboldcpp/gemma-4-26B-A4B-it-ultra-uncensored-heretic-Q4_K_M",
-    "max_context_length": 32768,
+    "max_context_length": 65536,
     "max_tokens": 500,
     "timeout_seconds": 180
   },
