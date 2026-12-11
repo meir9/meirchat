@@ -53754,10 +53754,10 @@
     "default_model": "deepseek-v4-pro-qwen3.5-4b-uncensored-heretic",
     "context_length": 32768,
     "gpu_offload": "max",
-    "max_tokens": 680,
+    "max_tokens": 500,
     "use_custom_max_tokens": true,
-    "temperature": 1.0,
-    "top_p": 0.75,
+    "temperature": 1.2,
+    "top_p": 0.8,
     "top_k": 40,
     "repeat_penalty": 1.1,
     "hide_thinking": true,
@@ -56577,7 +56577,7 @@
       "koboldcpp/gemma-4-31B-it-heretic"
     ],
     "max_context_length": 32768,
-    "max_length": 680,
+    "max_length": 500,
     "trusted_workers": false,
     "slow_workers": true,
     "timeout_seconds": 120
@@ -56588,7 +56588,7 @@
     "base_url": "https://api.groq.com/openai/v1",
     "selected_model": "qwen/qwen3.8-27b",
     "max_context_length": 32768,
-    "max_tokens": 680,
+    "max_tokens": 500,
     "timeout_seconds": 60
   },
   "openrouter_settings": {
@@ -56603,7 +56603,7 @@
       "openrouter/free"
     ],
     "max_context_length": 32768,
-    "max_tokens": 680,
+    "max_tokens": 500,
     "timeout_seconds": 90
   },
   "favorite_collections": [],
@@ -56620,7 +56620,7 @@
       "nvidia/nemotron-3.5-bolt-e4b"
     ],
     "max_context_length": 32768,
-    "max_tokens": 680,
+    "max_tokens": 500,
     "timeout_seconds": 60
   },
   "oneai_settings": {
@@ -56636,7 +56636,7 @@
       "laguna-xs-2.1:free"
     ],
     "max_context_length": 32768,
-    "max_tokens": 680,
+    "max_tokens": 500,
     "timeout_seconds": 60
   },
   "favorite_models": {
@@ -56649,7 +56649,7 @@
     "api_key": "",
     "selected_model": "koboldcpp/gemma-4-26B-A4B-it-ultra-uncensored-heretic-Q4_K_M",
     "max_context_length": 32768,
-    "max_tokens": 680,
+    "max_tokens": 500,
     "timeout_seconds": 180
   },
   "_dialogue_balance_migrated": true,
