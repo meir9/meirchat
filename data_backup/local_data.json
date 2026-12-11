@@ -54312,7 +54312,7 @@
     "rp_narrative_style": "literary_deep",
     "rp_pacing": "slow_burn",
     "rp_dialogue_style": "subtext_heavy",
-    "rp_dialogue_ratio": "adaptive",
+    "rp_dialogue_ratio": "narration_slight",
     "rp_anti_cliche": true,
     "rp_show_dont_tell": true,
     "rp_enforce_character_agency": false,
