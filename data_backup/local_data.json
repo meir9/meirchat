@@ -39083,11 +39083,12 @@
           "conversation_id": "conv-7ebfa1fb-1f2a-4d5e-99e6-f2dcfd6c3369",
           "character_id": "0a444ee7-6c4f-4de9-927f-4499066826fd",
           "role": "user",
-          "content": "*Eric, cevap gelmemesi üzerine kapıyı yavaşça açıp içeri girer. İçeri girdiğinde tamamen pembe ve mor renklerle dizayn edilmiş bir oda ile karşılaşır. Odada sadece loş pembe şerit ledler yanmaktadır.*\n\n*Eric, Anita’ya bakar. 15 yaşındaki Anita üzerinde ince bir askılı tişört ve dar kısa bir şortla pembe bir gaming koltukta bağdaş kurarak oturmuş, kulağında tilki kulağı aksesuarlı gaming kulaklığıyla dudaklarını uzatmış ve ekrana odaklanmış şekilde oyun oynadığını görür. Minyon Anita’nın küçük elleri Dualsense 5’i ellerinde büyük gösterir.*",
+          "content": "*Eric, cevap gelmemesi üzerine kapıyı yavaşça açıp içeri girer. İçeri girdiğinde tamamen pembe ve mor renklerle dizayn edilmiş bir oda ile karşılaşır. Odada sadece loş pembe şerit ledler yanmaktadır. Odada küçük bir kız kokusu, şekerli parfüm ve sigara kokusu vardır.*\n\n*Eric, Anita’ya bakar. 15 yaşındaki Anita üzerinde ince bir askılı tişört ve dar kısa bir şortla pembe bir gaming koltukta bağdaş kurarak oturmuş, kulağında tilki kulağı aksesuarlı gaming kulaklığıyla dudaklarını uzatmış ve ekrana odaklanmış şekilde oyun oynadığını görür. Minyon Anita’nın küçük elleri Dualsense 5’i ellerinde büyük gösterir.*",
           "prev_id": "msg-8b950dba-9220-4260-af3a-5a03093286ca",
           "is_last_id": false,
           "createdAt": 1796959603306,
-          "created_at": "2026-12-11T03:26:43.000Z"
+          "created_at": "2026-12-11T03:26:43.000Z",
+          "updatedAt": 1796959715268
         },
         {
           "id": "msg-ae5ea313-82d9-4a64-ae66-ab6c18936450",
