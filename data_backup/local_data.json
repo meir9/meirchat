@@ -54968,7 +54968,7 @@
     "use_custom_max_tokens": true,
     "temperature": 0.8,
     "top_p": 0.9,
-    "top_k": 40,
+    "top_k": 100,
     "repeat_penalty": 1.12,
     "hide_thinking": true,
     "enable_lorebook": true,
