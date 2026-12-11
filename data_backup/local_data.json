@@ -58015,6 +58015,21 @@
         "corrected": false,
         "createdAt": 1796960537030,
         "is_last_id": false
+      },
+      {
+        "id": "mem-34b8a052-03f7-44f4-82ed-c03d5774c269",
+        "conversation_id": "conv-7ebfa1fb-1f2a-4d5e-99e6-f2dcfd6c3369",
+        "content": "Eric, Anita’nın 15 yaşında trans bir kız çocuğu olduğunu bilmektedir.",
+        "is_pinned": true,
+        "memory_type": "user",
+        "owners": [
+          "Anita"
+        ],
+        "rating": null,
+        "reason": null,
+        "corrected": false,
+        "createdAt": 1796960569908,
+        "is_last_id": false
       }
     ]
   },
