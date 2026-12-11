@@ -57076,6 +57076,24 @@
         "corrected": false,
         "createdAt": 1797029688248,
         "is_last_id": false
+      },
+      {
+        "id": "mem-55801509-b718-4563-9513-2b92869045be",
+        "conversation_id": "conv-c0c0f3d7-ffa5-4cd9-aed4-43a5277e6454",
+        "content": "Eric, 38 yaşında Nijerya asıllı Amerikalı bir siyahidir. Eric, 1.95m boyunda, iri yapılı ve kaslıdır. Eric'in Valentina adında 16 yaşında beyaz bir kadından olan Afro-Amerikalı bir oğlu vardır.",
+        "is_pinned": true,
+        "memory_type": "user",
+        "owners": [
+          "Nijerya",
+          "Amerikalı",
+          "Eric",
+          "Valentina"
+        ],
+        "rating": null,
+        "reason": null,
+        "corrected": false,
+        "createdAt": 1797029700031,
+        "is_last_id": false
       }
     ]
   },
