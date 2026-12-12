@@ -11927,7 +11927,7 @@
       "creator_username": "meirchat",
       "status": "approved",
       "moderation_status": "approved",
-      "num_messages": 348,
+      "num_messages": 349,
       "num_messages_24h": 0,
       "rating_score": 1.0,
       "createdAt": 1796862803,
@@ -39020,7 +39020,7 @@
       "mode": "chat",
       "label": "Aile",
       "createdAt": 1797029660552,
-      "updatedAt": 1797046851288,
+      "updatedAt": 1797046951228,
       "messages": [
         {
           "id": "msg-8674e08f-0beb-4ee8-9c73-d0328e1c2a83",
@@ -39305,10 +39305,143 @@
           "role": "bot",
           "content": "*Eric kahkahayla güldüğünde sesi salonu doldurdu. Valiyeria onu dinlemezden gelip elini aşağı indirdi ve yüzüne baktığında gözlerini kapattı.*\n\n*Valeria sadece mırıltıyla cevap verdi, boğuk sesli, daha çok yalvarmış gibi... O sırada salonda sessizlik oluştu ve sonra Anita yüksek ses tonunu kullanarak sorusuna devam etti!*",
           "prev_id": "msg-22f4fe08-72f5-4ead-8623-072dc24a695e",
-          "is_alternative": false,
-          "is_last_id": true,
+          "is_alternative": true,
+          "is_last_id": false,
           "createdAt": 1797046851288,
           "created_at": "2026-12-12T03:40:51.000Z",
+          "model": "koboldcpp/TheDrummer_Big-Tiger-Gemma-27B-v3-Q4_K_M",
+          "rulebook": {
+            "rulebook_id": "63e475fa-2de2-465e-8481-043361bfcddb",
+            "version": 3,
+            "meters": {
+              "story-clock": {
+                "value": 6,
+                "delta": 3
+              },
+              "bank-usd": {
+                "value": 50000.0
+              },
+              "btc-balance": {
+                "value": 37853
+              },
+              "investment-usd": {
+                "value": 42963.0
+              },
+              "story-journal": {
+                "value": 1,
+                "items": [
+                  {
+                    "id": "journal-year-2026",
+                    "count": 1
+                  }
+                ]
+              },
+              "age": {
+                "value": 15
+              },
+              "libido": {
+                "value": 20
+              },
+              "partner_bilgisi": {
+                "value": 0,
+                "text": "Yalnız / Partner Yok"
+              },
+              "alcohol": {
+                "value": 0
+              },
+              "cigarettes": {
+                "value": 20
+              },
+              "vape": {
+                "value": 60000
+              },
+              "nicotine": {
+                "value": 95,
+                "delta": -5
+              },
+              "drug-effects": {
+                "value": 0
+              },
+              "appearance": {
+                "value": 0,
+                "text": "Gecelik | düz uçları bakır tonlu kestane kahverengi saç"
+              },
+              "phone": {
+                "value": 0,
+                "text": "iPhone 16 Pro Max"
+              },
+              "cars": {
+                "value": 0,
+                "text": "2026 Siyah BMW XM"
+              },
+              "property": {
+                "value": 0,
+                "text": "Miami/Villa "
+              },
+              "accessories": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "piercings": {
+                "value": 0,
+                "text": "Burnunda altın Septum and Barbell nipples piercings"
+              },
+              "neck-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "chest-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "abdomen-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "back-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "left-arm-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "right-arm-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "location": {
+                "value": 1,
+                "selected": "valeria-restaurant"
+              }
+            },
+            "clock": {
+              "at": "2026-06-05T22:06",
+              "day": 1,
+              "minute_of_day": 1326,
+              "label": "2026-06-05 · 22:06"
+            },
+            "_turn_index": 2,
+            "_trigger_last_turn": {
+              "bank-usd.bank-usd-nonnegative": 2,
+              "btc-balance.btc-balance-nonnegative": 2,
+              "investment-usd.investment-usd-nonnegative": 2,
+              "cigarettes.cigarettes-nonnegative": 2,
+              "vape.vape-nonnegative": 2
+            }
+          }
+        },
+        {
+          "id": "msg-04ab393a-1c13-4046-8d69-58fb58dce428",
+          "conversation_id": "conv-c0c0f3d7-ffa5-4cd9-aed4-43a5277e6454",
+          "character_id": "0a444ee7-6c4f-4de9-927f-4499066826fd",
+          "role": "bot",
+          "content": "*Eric kafasını kaldırıp Anita Pavlova’ya doğru döndü. Keskin bakışları genç kızın yüzünde gezindi.*\n\nEric: \"Sen mi geldin burda milleti dinleme amaçlı? Seni siktirip babana havale ederim.\"\n\n*Valeria titreyerek homurdandı, azgınca bağırdığında gözleri yarı kapalıydı… Dudaklarından köpükli tükürüğüyle salyaları fışkırıyordu; alt dudaklarındaki mor kan damarı şişmişti. Genç kadın nefes alış verişlerinde çığlık atıyor gibiydi ama inlemeyi bastırmaya çalışıyordu. Kasık bölgesindeki ağrı hissi midene akacak kadar kötü hissediliyordu.*\n\nAnita şaşkınlıkla geri adım attı.* Ellerini göğsüne çekti. Gözünden yaşlar yavaşça süzülmeye başladı\n\n*Annesi sağından destek alıyormuş gibi durmaya çalıştı. Alt dudağı kenarından diş izi vardı. Yerde bıraktığı duman yüklü sigara yarım kaldı.*\n\nEric dudaklarını büzdü. Şeytan çarpmış bir adam gibi kafa atmakta neredeyse fark edilmiyor bile görünüyordu: \"Müdahale etmek isteyecek misin küstâh?\" Vurgulayarak acıyla tepki verdi. Valeri'yı o sırada daha derine itmesini sağlayacaktı….\n\n*Kadının hayvani içgütü çok hoşuna gitti.…*",
+          "prev_id": "msg-22f4fe08-72f5-4ead-8623-072dc24a695e",
+          "is_alternative": false,
+          "is_last_id": true,
+          "createdAt": 1797046951228,
+          "created_at": "2026-12-12T03:42:31.000Z",
           "model": "koboldcpp/TheDrummer_Big-Tiger-Gemma-27B-v3-Q4_K_M",
           "rulebook": {
             "rulebook_id": "63e475fa-2de2-465e-8481-043361bfcddb",
