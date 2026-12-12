@@ -40206,8 +40206,14 @@
               },
               "location": {
                 "value": 1,
-                "selected": "valeria-restaurant",
-                "turn_item_id": "valeria-restaurant"
+                "selected": "miami-family-villa",
+                "turn_item_id": "valeria-restaurant",
+                "_prev_state": {
+                  "value": 1,
+                  "selected": "valeria-restaurant",
+                  "turn_item_id": "valeria-restaurant"
+                },
+                "_user_modified": true
               }
             },
             "clock": {
@@ -56743,8 +56749,14 @@
           },
           "location": {
             "value": 1,
-            "selected": "valeria-restaurant",
-            "turn_item_id": "valeria-restaurant"
+            "selected": "miami-family-villa",
+            "turn_item_id": "valeria-restaurant",
+            "_prev_state": {
+              "value": 1,
+              "selected": "valeria-restaurant",
+              "turn_item_id": "valeria-restaurant"
+            },
+            "_user_modified": true
           }
         },
         "clock": {
