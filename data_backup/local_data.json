@@ -54807,9 +54807,9 @@
     "auto_start_server": true,
     "auto_load_model": true,
     "default_model": "deepseek-v4-pro-qwen3.5-4b-uncensored-heretic",
-    "context_length": 16384,
+    "context_length": 8192,
     "gpu_offload": "max",
-    "max_tokens": 1000,
+    "max_tokens": 600,
     "use_custom_max_tokens": true,
     "temperature": 1.0,
     "top_p": 1.0,
@@ -54828,10 +54828,10 @@
     "timeout_seconds": 180,
     "rp_pov": "3rd_person",
     "rp_content_mode": "uncensored_nsfw",
-    "rp_emotion_depth": "concise",
+    "rp_emotion_depth": "balanced",
     "rp_formatting_mode": "spicychat_strict",
     "rp_strictness": "ironclad",
-    "rp_narrative_style": "cinematic_raw",
+    "rp_narrative_style": "natural_vivid",
     "rp_pacing": "proactive",
     "rp_dialogue_style": "sharp_authentic",
     "rp_dialogue_ratio": "dialogue_slight",
@@ -57826,8 +57826,8 @@
       "koboldcpp/Qwen3.5-35B-A3B-heretic-v2",
       "koboldcpp/gemma-4-31B-it-heretic"
     ],
-    "max_context_length": 16384,
-    "max_length": 1000,
+    "max_context_length": 8192,
+    "max_length": 600,
     "trusted_workers": false,
     "slow_workers": true,
     "timeout_seconds": 120
@@ -57837,8 +57837,8 @@
     "api_key": "",
     "base_url": "https://api.groq.com/openai/v1",
     "selected_model": "qwen/qwen3.8-27b",
-    "max_context_length": 16384,
-    "max_tokens": 1000,
+    "max_context_length": 8192,
+    "max_tokens": 600,
     "timeout_seconds": 60
   },
   "openrouter_settings": {
@@ -57852,8 +57852,8 @@
       "google/gemma-4-26b-a4b-it:free",
       "openrouter/free"
     ],
-    "max_context_length": 16384,
-    "max_tokens": 1000,
+    "max_context_length": 8192,
+    "max_tokens": 600,
     "timeout_seconds": 90
   },
   "favorite_collections": [],
@@ -57869,8 +57869,8 @@
       "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
       "nvidia/nemotron-3.5-bolt-e4b"
     ],
-    "max_context_length": 16384,
-    "max_tokens": 1000,
+    "max_context_length": 8192,
+    "max_tokens": 600,
     "timeout_seconds": 60
   },
   "oneai_settings": {
@@ -57885,8 +57885,8 @@
       "qwen3.8-27b-uncensored:free",
       "laguna-xs-2.1:free"
     ],
-    "max_context_length": 16384,
-    "max_tokens": 1000,
+    "max_context_length": 8192,
+    "max_tokens": 600,
     "timeout_seconds": 60
   },
   "favorite_models": {
@@ -57898,8 +57898,8 @@
     "base_url": "https://sudden-guidance-realized-plays.trycloudflare.com/v1",
     "api_key": "",
     "selected_model": "koboldcpp/TheDrummer_Big-Tiger-Gemma-27B-v3-Q4_K_M",
-    "max_context_length": 32768,
-    "max_tokens": 1000,
+    "max_context_length": 8192,
+    "max_tokens": 600,
     "timeout_seconds": 180
   },
   "_dialogue_balance_migrated": true,
