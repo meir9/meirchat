@@ -58604,6 +58604,21 @@
         "corrected": false,
         "createdAt": 1797126571035,
         "is_last_id": false
+      },
+      {
+        "id": "mem-3693ad5e-102a-444d-b450-64ef65beb6cb",
+        "conversation_id": "conv-242c7ae1-49a7-48c3-8385-cefd39721b59",
+        "content": "Eric, Anita'dan 40cm daha uzundur. Anita'nın boyu 1.55m'dir.",
+        "is_pinned": true,
+        "memory_type": "user",
+        "owners": [
+          "Anita"
+        ],
+        "rating": null,
+        "reason": null,
+        "corrected": false,
+        "createdAt": 1797126583013,
+        "is_last_id": false
       }
     ]
   },
