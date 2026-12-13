@@ -35,6 +35,8 @@
   let activeTab = "world";
   let selectedConvId = "";
   let isOpen = false;
+  let lastPathSnapshot = window.location.pathname + window.location.search;
+  let mountScheduled = false;
 
   function esc(s) {
     return String(s == null ? "" : s)
@@ -60,9 +62,28 @@
     return await r.json();
   }
 
-  function detectActiveConvFromUrl() {
-    const m = window.location.pathname.match(/\/chat\/([a-zA-Z0-9_-]+)/);
-    return m ? m[1] : "";
+  function detectChatContextFromUrl() {
+    const out = { convId: "", charId: "" };
+    try {
+      const qs = new URLSearchParams(window.location.search || "");
+      out.convId = (qs.get("conversationId") || qs.get("conversation_id") || qs.get("conv_id") || "").trim();
+      out.charId = (qs.get("characterId") || qs.get("character_id") || "").trim();
+      const path = window.location.pathname || "";
+      const m = path.match(/\/chat\/([a-zA-Z0-9_-]+)(?:\/([a-zA-Z0-9_-]+))?/);
+      if (m) {
+        if (m[1] && !out.charId) out.charId = m[1];
+        if (m[2] && !out.convId) out.convId = m[2];
+      }
+      // Also check chatbot profile link inside the active chat header if URL lacks ID
+      if (!out.charId) {
+        const profLink = document.querySelector('[data-testid="ChatPageHeaderRow"] a[aria-label="chatbot-profile"]');
+        if (profLink && profLink.getAttribute("href")) {
+          const hm = profLink.getAttribute("href").match(/\/chatbot\/([a-zA-Z0-9_-]+)/);
+          if (hm && hm[1]) out.charId = hm[1];
+        }
+      }
+    } catch (e) {}
+    return out;
   }
 
   function injectChatText(text) {
@@ -79,16 +100,31 @@
     return true;
   }
 
-  async function loadAllData() {
+  async function loadAllData(forceFromUrl) {
     try {
-      const q = selectedConvId ? ("?conv_id=" + encodeURIComponent(selectedConvId)) : "";
+      const params = new URLSearchParams();
+      if (forceFromUrl) {
+        const ctx = detectChatContextFromUrl();
+        if (ctx.convId) {
+          selectedConvId = ctx.convId;
+          params.set("conv_id", ctx.convId);
+        } else if (ctx.charId) {
+          selectedConvId = "";
+          params.set("char_id", ctx.charId);
+        } else if (selectedConvId) {
+          params.set("conv_id", selectedConvId);
+        }
+      } else if (selectedConvId) {
+        params.set("conv_id", selectedConvId);
+      }
+      const q = params.toString() ? ("?" + params.toString()) : "";
       const [v2, tr, cl] = await Promise.all([
         apiJson("/__local_lms/v2/state" + q),
         apiJson("/__local_lms/trash"),
         apiJson("/__local_custom_local/status"),
       ]);
       state = v2;
-      if (!selectedConvId && v2 && v2.conversation_id) selectedConvId = v2.conversation_id;
+      if (v2 && v2.conversation_id) selectedConvId = v2.conversation_id;
       trashItems = (tr && tr.items) ? tr.items : [];
       localApiStatus = cl;
       render();
@@ -107,38 +143,61 @@
     if (!document.getElementById("mc-v2-phone-drawer")) {
       const dr = document.createElement("aside");
       dr.id = "mc-v2-phone-drawer";
+      dr.setAttribute("role", "dialog");
+      dr.setAttribute("aria-label", "Meirchat 2.0 Sanal Telefon");
       dr.innerHTML = [
         '<div class="mc-v2-notch-bar">',
         '  <span id="mc-v2-clock-lbl">19:30</span>',
         '  <span class="mc-v2-notch-pill">📱 Meirchat 2.0</span>',
-        '  <button class="mc-v2-close-btn" id="mc-v2-close" title="Kapat">✕</button>',
+        '  <button type="button" class="mc-v2-close-btn" id="mc-v2-close" title="Kapat" aria-label="Telefonu Kapat">✕ Kapat</button>',
         '</div>',
         '<div class="mc-v2-conv-bar">',
-        '  <select id="mc-v2-conv-sel"></select>',
-        '  <button class="mc-v2-icon-btn" id="mc-v2-refresh" title="Yenile">🔄</button>',
-        '  <button class="mc-v2-icon-btn" id="mc-v2-export-chat" title="Bu Sohbeti İndir">📥</button>',
+        '  <select id="mc-v2-conv-sel" aria-label="Sohbet seç"></select>',
+        '  <button type="button" class="mc-v2-icon-btn" id="mc-v2-refresh" title="Yenile">🔄</button>',
+        '  <button type="button" class="mc-v2-icon-btn" id="mc-v2-export-chat" title="Bu Sohbeti Taşınabilir Dosya Olarak İndir">📥</button>',
         '</div>',
         '<div class="mc-v2-tabs" id="mc-v2-tabs">',
-        '  <button class="mc-v2-tab active" data-tab="world"><span class="ico">🌍</span>Dünya</button>',
-        '  <button class="mc-v2-tab" data-tab="psych"><span class="ico">🧠</span>Psikoloji</button>',
-        '  <button class="mc-v2-tab" data-tab="bank"><span class="ico">🏦</span>Banka/RB</button>',
-        '  <button class="mc-v2-tab" data-tab="phone"><span class="ico">💬</span>Telefon</button>',
-        '  <button class="mc-v2-tab" data-tab="journal"><span class="ico">📓</span>Hafıza</button>',
-        '  <button class="mc-v2-tab" data-tab="system"><span class="ico">⚡</span>Sistem</button>',
+        '  <button type="button" class="mc-v2-tab active" data-tab="world"><span class="ico">🌍</span>Dünya</button>',
+        '  <button type="button" class="mc-v2-tab" data-tab="psych"><span class="ico">🧠</span>Psikoloji</button>',
+        '  <button type="button" class="mc-v2-tab" data-tab="bank"><span class="ico">🏦</span>Banka/RB</button>',
+        '  <button type="button" class="mc-v2-tab" data-tab="phone"><span class="ico">💬</span>Telefon</button>',
+        '  <button type="button" class="mc-v2-tab" data-tab="journal"><span class="ico">📓</span>Hafıza</button>',
+        '  <button type="button" class="mc-v2-tab" data-tab="system"><span class="ico">⚡</span>Sistem</button>',
         '</div>',
         '<div class="mc-v2-body" id="mc-v2-body"></div>',
       ].join("");
       document.body.appendChild(dr);
 
-      dr.querySelector("#mc-v2-close").addEventListener("click", closeDrawer);
-      dr.querySelector("#mc-v2-refresh").addEventListener("click", loadAllData);
+      dr.querySelector("#mc-v2-close").addEventListener("click", (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        closeDrawer();
+      });
+      dr.querySelector("#mc-v2-refresh").addEventListener("click", () => loadAllData(false));
       dr.querySelector("#mc-v2-conv-sel").addEventListener("change", (ev) => {
         selectedConvId = ev.target.value;
-        loadAllData();
+        loadAllData(false);
       });
-      dr.querySelector("#mc-v2-export-chat").addEventListener("click", () => {
+      dr.querySelector("#mc-v2-export-chat").addEventListener("click", async () => {
         if (!selectedConvId) { toast("Aktif sohbet seçili değil."); return; }
-        window.location.href = "/__local_lms/conversations/" + encodeURIComponent(selectedConvId) + "/export";
+        try {
+          const reply = await fetch("/__local_lms/backup/chat?id=" + encodeURIComponent(selectedConvId));
+          if (!reply.ok) {
+            const err = await reply.json().catch(() => ({}));
+            throw new Error(err.error || "Sohbet indirilemedi.");
+          }
+          const url = URL.createObjectURL(await reply.blob());
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = "Meirchat-sohbet-" + selectedConvId.slice(-8) + ".json";
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(url), 60000);
+          toast("Taşınabilir sohbet dosyası indirildi!");
+        } catch (e) {
+          toast(e.message || "Sohbet indirilemedi.");
+        }
       });
       dr.querySelectorAll(".mc-v2-tab").forEach((btn) => {
         btn.addEventListener("click", () => {
@@ -150,38 +209,151 @@
     }
   }
 
-  function mountHeaderPill() {
-    let pill = document.getElementById("mc-v2-phone-pill");
+  function dismissMenus() {
+    try {
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", code: "Escape", keyCode: 27, bubbles: true }));
+    } catch (e) {}
+  }
+
+  function mountChatMenuItem() {
+    const genItem = document.querySelector('[data-testid="chat-gen-settings-menu-item"]');
+    if (!genItem || !genItem.isConnected || !genItem.parentElement) return;
+    if (document.getElementById("mc-v2-chat-menu-item")) return;
+    const item = document.createElement("button");
+    item.id = "mc-v2-chat-menu-item";
+    item.type = "button";
+    item.setAttribute("role", "menuitem");
+    item.innerHTML = '<span>📱</span><span>Meirchat 2.0 Telefonu</span>';
+    item.addEventListener("click", (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      dismissMenus();
+      setTimeout(() => openDrawer(), 20);
+    });
+    genItem.parentElement.insertBefore(item, genItem);
+  }
+
+  function findChatActionRow(moreBtn) {
+    let node = moreBtn;
+    let parent = moreBtn.parentElement;
+    for (let depth = 0; depth < 5 && parent; depth++) {
+      try {
+        const cs = window.getComputedStyle(parent);
+        if (cs && cs.display && cs.display.indexOf("flex") !== -1 && cs.flexDirection === "row") {
+          return { row: parent, beforeNode: node };
+        }
+      } catch (e) {}
+      node = parent;
+      parent = parent.parentElement;
+    }
+    return { row: moreBtn.parentElement, beforeNode: moreBtn };
+  }
+
+  function mountPhoneTriggers() {
+    const curLoc = window.location.pathname + window.location.search;
+    if (curLoc !== lastPathSnapshot) {
+      lastPathSnapshot = curLoc;
+      if (isOpen) closeDrawer();
+    }
+
+    mountChatMenuItem();
+
+    const moreBtn = document.querySelector('[data-testid="ChatTopMenu-MoreButton"]');
     const lmsPill = document.getElementById("mc-lms-header-pill");
+    const existingPill = document.getElementById("mc-v2-phone-pill");
+    const existingChatBtn = document.getElementById("mc-v2-chat-phone-btn");
+
+    // Case 1: Inside a Chat screen -> mount native button horizontally beside [✨] and [•••]
+    if (moreBtn && moreBtn.isConnected && moreBtn.parentElement) {
+      if (existingPill && existingPill.classList.contains("mc-v2-floating")) {
+        existingPill.remove();
+      }
+      const target = findChatActionRow(moreBtn);
+      if (!existingChatBtn || !existingChatBtn.isConnected || existingChatBtn.parentElement !== target.row) {
+        if (existingChatBtn) existingChatBtn.remove();
+        const cbtn = document.createElement("button");
+        cbtn.id = "mc-v2-chat-phone-btn";
+        cbtn.type = "button";
+        cbtn.title = "Meirchat 2.0 Sanal Telefon (Dünya, Psikoloji, Banka, Hafıza)";
+        cbtn.setAttribute("aria-label", "Meirchat 2.0 Sanal Telefon");
+        cbtn.innerHTML = '<span>📱</span><span class="mc-v2-chat-lbl">2.0</span>';
+        cbtn.addEventListener("click", (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          toggleDrawer();
+        });
+        target.row.insertBefore(cbtn, target.beforeNode);
+      }
+      return;
+    }
+
+    // Not in a chat -> remove any stale chat header button
+    if (existingChatBtn && !existingChatBtn.isConnected) {
+      existingChatBtn.remove();
+    }
+
+    // Case 2: Global Navbar (Home / Explore / Profile) -> mount pill right before #mc-lms-header-pill
+    let pill = existingPill;
     if (!pill) {
       pill = document.createElement("button");
       pill.id = "mc-v2-phone-pill";
       pill.type = "button";
       pill.title = "Meirchat 2.0 Sanal Telefon, Psikoloji, Banka & Yerel API";
       pill.innerHTML = "<span>📱</span><span>2.0</span>";
-      pill.addEventListener("click", toggleDrawer);
+      pill.addEventListener("click", (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        toggleDrawer();
+      });
     }
-    if (lmsPill && lmsPill.parentNode) {
-      if (pill.parentNode !== lmsPill.parentNode) {
+
+    if (lmsPill && lmsPill.isConnected && lmsPill.parentElement) {
+      if (pill.parentElement !== lmsPill.parentElement) {
         pill.classList.remove("mc-v2-floating");
-        lmsPill.parentNode.insertBefore(pill, lmsPill);
+        lmsPill.parentElement.insertBefore(pill, lmsPill);
       }
-    } else if (!pill.parentNode) {
+      return;
+    }
+
+    // Case 3: Fallback (neither Chat header nor Global navbar visible yet) -> safe-area floating pill
+    if (!pill.isConnected) {
       pill.classList.add("mc-v2-floating");
       document.body.appendChild(pill);
     }
   }
 
-  function openDrawer() {
+  function scheduleMount() {
+    if (mountScheduled) return;
+    mountScheduled = true;
+    requestAnimationFrame(() => {
+      mountScheduled = false;
+      mountPhoneTriggers();
+    });
+  }
+
+  function openDrawer(forcedTab) {
     ensureDom();
+    if (forcedTab) {
+      activeTab = forcedTab;
+      const dr0 = document.getElementById("mc-v2-phone-drawer");
+      if (dr0) {
+        dr0.querySelectorAll(".mc-v2-tab").forEach((b) =>
+          b.classList.toggle("active", b.getAttribute("data-tab") === activeTab)
+        );
+      }
+    }
     isOpen = true;
+    document.documentElement.classList.add("mc-v2-scroll-lock");
+    document.body.classList.add("mc-v2-scroll-lock");
     document.getElementById("mc-v2-phone-backdrop").classList.add("open");
     document.getElementById("mc-v2-phone-drawer").classList.add("open");
-    loadAllData();
+    loadAllData(true);
   }
 
   function closeDrawer() {
     isOpen = false;
+    document.documentElement.classList.remove("mc-v2-scroll-lock");
+    document.body.classList.remove("mc-v2-scroll-lock");
     const bd = document.getElementById("mc-v2-phone-backdrop");
     const dr = document.getElementById("mc-v2-phone-drawer");
     if (bd) bd.classList.remove("open");
@@ -215,7 +387,7 @@
         '<option value="' + esc(opt) + '"' + ((w.weather || 'Açık') === opt ? ' selected' : '') + '>' + esc(opt) + '</option>'
       ).join(""),
       '  </select>',
-      '  <button class="mc-v2-btn" id="mc-v2-w-save">💾 Dünya Durumunu Kaydet</button>',
+      '  <button type="button" class="mc-v2-btn" id="mc-v2-w-save">💾 Dünya Durumunu Kaydet</button>',
       '</div>',
       '<div class="mc-v2-card">',
       '  <h4>📊 Son Yanıt Özeti ' + (qScore != null ? '<span class="mc-v2-badge ' + qCls + '">Kalite ' + qScore + '/100</span>' : '') + '</h4>',
@@ -237,7 +409,7 @@
         }),
       });
       toast("Dünya durumu güncellendi!");
-      loadAllData();
+      loadAllData(false);
     });
   }
 
@@ -263,7 +435,7 @@
         '<h4>👤 ' + esc(nm) + ' <span class="mc-v2-badge">' + esc(c.mood || "dengeli") + '</span></h4>' +
         bars +
         '<div class="mc-v2-btn-row" style="margin-top:8px">' +
-        '  <button class="mc-v2-btn secondary mc-v2-psych-reset" data-npc="' + esc(nm) + '">↺ Varsayılana Sıfırla</button>' +
+        '  <button type="button" class="mc-v2-btn secondary mc-v2-psych-reset" data-npc="' + esc(nm) + '">↺ Varsayılana Sıfırla</button>' +
         '</div></div>';
     }).join("");
 
@@ -276,7 +448,7 @@
           body: JSON.stringify({ name: npc, reset: true }),
         });
         toast(npc + " psikolojisi sıfırlandı.");
-        loadAllData();
+        loadAllData(false);
       });
     });
   }
@@ -303,7 +475,7 @@
     body.innerHTML = [
       '<div class="mc-v2-card"><h4>🏦 Canlı Rulebook & Banka</h4>' + meterHtml + '</div>',
       '<div class="mc-v2-card">',
-      '  <h4>📜 İşlem Geçmişi (' + hist.length + ') ' + (hist.length ? '<button class="mc-v2-btn secondary" id="mc-v2-rb-undo" style="padding:3px 8px;font-size:11px">↩️ Geri Al</button>' : '') + '</h4>',
+      '  <h4>📜 İşlem Geçmişi (' + hist.length + ') ' + (hist.length ? '<button type="button" class="mc-v2-btn secondary" id="mc-v2-rb-undo" style="padding:3px 8px;font-size:11px;min-height:28px">↩️ Geri Al</button>' : '') + '</h4>',
       histHtml,
       '</div>',
     ].join("");
@@ -314,7 +486,7 @@
         const res = await apiJson("/__local_lms/v2/rulebook/undo/" + encodeURIComponent(selectedConvId), { method: "POST" });
         if (res && res.ok) {
           toast("Son Rulebook değişikliği geri alındı!");
-          loadAllData();
+          loadAllData(false);
         } else {
           toast((res && res.error) || "Geri alınamadı.");
         }
@@ -336,14 +508,14 @@
       '    <option value="bank">💸 Banka Havalesi Gönder</option>',
       '  </select>',
       '  <textarea class="mc-v2-textarea" id="mc-v2-sms-body" placeholder="Mesajını, konuşmanı veya paylaşımını yaz..."></textarea>',
-      '  <button class="mc-v2-btn" id="mc-v2-sms-send">📲 Sohbete Aktar</button>',
+      '  <button type="button" class="mc-v2-btn" id="mc-v2-sms-send">📲 Sohbete Aktar</button>',
       '</div>',
       '<div class="mc-v2-card">',
       '  <h4>📋 Hızlı Günlük Eylemler</h4>',
       '  <div class="mc-v2-btn-row">',
-      '    <button class="mc-v2-btn secondary mc-v2-quick-act" data-act="*Telefonunu eline alıp saate ve yeni bildirimlere baktı.*">🔔 Bildirimlere Bak</button>',
-      '    <button class="mc-v2-btn secondary mc-v2-quick-act" data-act="*Banka uygulamasını açıp güncel bakiyesini kontrol etti.*">🏦 Bakiye Kontrol</button>',
-      '    <button class="mc-v2-btn secondary mc-v2-quick-act" data-act="*Haritalar uygulamasından trafik ve yol süresine baktı.*">🗺️ Harita/Trafik</button>',
+      '    <button type="button" class="mc-v2-btn secondary mc-v2-quick-act" data-act="*Telefonunu eline alıp saate ve yeni bildirimlere baktı.*">🔔 Bildirimlere Bak</button>',
+      '    <button type="button" class="mc-v2-btn secondary mc-v2-quick-act" data-act="*Banka uygulamasını açıp güncel bakiyesini kontrol etti.*">🏦 Bakiye Kontrol</button>',
+      '    <button type="button" class="mc-v2-btn secondary mc-v2-quick-act" data-act="*Haritalar uygulamasından trafik ve yol süresine baktı.*">🗺️ Harita/Trafik</button>',
       '  </div>',
       '</div>',
     ].join("");
@@ -385,7 +557,7 @@
       '<div class="mc-v2-card">',
       '  <h4>📝 Hızlı Sabit Not / Söz Ekle</h4>',
       '  <textarea class="mc-v2-textarea" id="mc-v2-note-txt" placeholder="Örn: Cuma sabahı Valeria ile bahçede buluşup yedek anahtarı teslim edecek (Eric bilmiyor)."></textarea>',
-      '  <button class="mc-v2-btn" id="mc-v2-note-add">📌 Sabit Hafıza Olarak Kaydet</button>',
+      '  <button type="button" class="mc-v2-btn" id="mc-v2-note-add">📌 Sabit Hafıza Olarak Kaydet</button>',
       '</div>',
       '<div class="mc-v2-card"><h4>📓 Hafıza Günlüğü (' + mems.length + ')</h4>' + listHtml + '</div>',
     ].join("");
@@ -399,7 +571,7 @@
         body: JSON.stringify({ content: txt, is_pinned: true }),
       });
       toast("Sabit hafıza kaydedildi!");
-      loadAllData();
+      loadAllData(false);
     });
   }
 
@@ -411,7 +583,7 @@
     const trashHtml = trashItems.length
       ? trashItems.map((t) =>
           '<div class="mc-v2-row"><span><strong>' + esc(t.character_name) + '</strong> <span class="mc-v2-muted">(' + esc(t.message_count) + ' msj)</span></span>' +
-          '<button class="mc-v2-btn secondary mc-v2-restore-btn" data-cid="' + esc(t.conversation_id) + '" style="padding:4px 8px;font-size:11px">♻️ Geri Yükle</button></div>'
+          '<button type="button" class="mc-v2-btn secondary mc-v2-restore-btn" data-cid="' + esc(t.conversation_id) + '" style="padding:4px 8px;font-size:11px;min-height:30px">♻️ Geri Yükle</button></div>'
         ).join("")
       : '<p class="mc-v2-muted">Çöp kutusu boş.</p>';
 
@@ -423,16 +595,16 @@
       '<div class="mc-v2-card">',
       '  <h4>🖥️ Doğrudan Yerel / Özel API <span class="mc-v2-badge ' + (cl.connected ? 'good' : 'warn') + '">' + (cl.connected ? 'Bağlı' : 'Hazır') + '</span></h4>',
       '  <div class="mc-v2-btn-row" style="margin-bottom:8px">',
-      '    <button class="mc-v2-btn secondary mc-v2-preset" data-preset="lmstudio" data-url="http://127.0.0.1:1234/v1">LM Studio</button>',
-      '    <button class="mc-v2-btn secondary mc-v2-preset" data-preset="ollama" data-url="http://127.0.0.1:11434/v1">Ollama</button>',
-      '    <button class="mc-v2-btn secondary mc-v2-preset" data-preset="llamacpp" data-url="http://127.0.0.1:8080/v1">llama.cpp</button>',
+      '    <button type="button" class="mc-v2-btn secondary mc-v2-preset" data-preset="lmstudio" data-url="http://127.0.0.1:1234/v1">LM Studio</button>',
+      '    <button type="button" class="mc-v2-btn secondary mc-v2-preset" data-preset="ollama" data-url="http://127.0.0.1:11434/v1">Ollama</button>',
+      '    <button type="button" class="mc-v2-btn secondary mc-v2-preset" data-preset="llamacpp" data-url="http://127.0.0.1:8080/v1">llama.cpp</button>',
       '  </div>',
       '  <input class="mc-v2-input" id="mc-v2-cl-url" placeholder="http://127.0.0.1:1234/v1" value="' + esc(cl.base_url || st.base_url || "") + '">',
       '  <input class="mc-v2-input" id="mc-v2-cl-model" placeholder="Model ID (boşsa ilk model seçilir)" value="' + esc(cl.selected_model || "") + '">',
       (mods.length ? '<div class="mc-v2-muted" style="margin-bottom:6px">Bulunan modeller: ' + esc(mods.slice(0, 5).map((m) => m.id).join(", ")) + '</div>' : ''),
-      '  <label class="mc-v2-row" style="cursor:pointer"><span>🔒 Yerel Gizlilik Modu (Bulut API engelle)</span><input type="checkbox" id="mc-v2-cl-priv"' + (cl.local_privacy_mode ? ' checked' : '') + '></label>',
+      '  <label class="mc-v2-row" style="cursor:pointer;align-items:center"><span>🔒 Yerel Gizlilik Modu (Bulut API engelle)</span><input type="checkbox" id="mc-v2-cl-priv"' + (cl.local_privacy_mode ? ' checked' : '') + '></label>',
       '  <div class="mc-v2-btn-row" style="margin-top:8px">',
-      '    <button class="mc-v2-btn" id="mc-v2-cl-save">🚀 Kaydet & Yerel API\'yi Aktifleştir</button>',
+      '    <button type="button" class="mc-v2-btn" id="mc-v2-cl-save">🚀 Kaydet & Yerel API\'yi Aktifleştir</button>',
       '  </div>',
       '</div>',
       '<div class="mc-v2-card"><h4>📚 Son Tur Tetiklenen Lorebook (' + ltrace.length + ')</h4><div>' + loreHtml + '</div></div>',
@@ -456,7 +628,7 @@
         }),
       });
       toast(res && res.ok ? "Yerel/Özel API etkinleştirildi!" : "Bağlantı hatası.");
-      loadAllData();
+      loadAllData(false);
     });
     body.querySelectorAll(".mc-v2-restore-btn").forEach((b) => {
       b.addEventListener("click", async () => {
@@ -469,7 +641,7 @@
         if (res && res.ok) {
           toast("Sohbet tüm hafıza ve ayarlarıyla geri yüklendi!");
           selectedConvId = cid;
-          loadAllData();
+          loadAllData(false);
         }
       });
     });
@@ -498,8 +670,20 @@
   }
 
   function boot() {
-    mountHeaderPill();
-    setInterval(mountHeaderPill, 2000);
+    mountPhoneTriggers();
+    setInterval(mountPhoneTriggers, 1500);
+    window.addEventListener("popstate", () => {
+      if (isOpen) closeDrawer();
+      scheduleMount();
+    });
+    document.addEventListener("keydown", (ev) => {
+      if (ev.key === "Escape" && isOpen) closeDrawer();
+    });
+    if (typeof MutationObserver === "function" && document.body) {
+      const mo = new MutationObserver(scheduleMount);
+      mo.observe(document.body, { childList: true, subtree: true });
+    }
+    window.__MEIRCHAT_V2_PHONE = { open: openDrawer, close: closeDrawer, toggle: toggleDrawer };
   }
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", boot);

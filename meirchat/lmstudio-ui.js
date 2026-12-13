@@ -488,6 +488,7 @@
   }
 
   function setActiveTab(tabName) {
+    if (state.tab === "system" && tabName !== "system" && !transfer.busy) resetTransfer();
     state.tab = normalizeTab(tabName);
     var bd = document.getElementById("mc-lms-backdrop");
     if (bd) {
@@ -512,6 +513,7 @@
   }
 
   function closeDrawer() {
+    if (!transfer.busy) resetTransfer();
     state.open = false;
     var bd = document.getElementById("mc-lms-backdrop");
     if (bd) bd.classList.remove("open");
@@ -536,7 +538,7 @@
       if (state.open) {
         if (silent) {
           renderProviderBar();
-          if (state.tab === "system" && !isDrawerInputFocused()) {
+          if (state.tab === "system" && !transfer.pending && !isDrawerInputFocused()) {
             renderDrawerBody();
           }
         } else {
@@ -1602,6 +1604,191 @@
   }
 
   /* ==================== TAB 3: SYSTEM, CLOUD BACKUP & LIVE LOGS ==================== */
+  // Keep the pending file in memory only. Never save a backup in browser storage.
+  var transfer = { selected: "", pending: null, busy: false, sequence: 0 };
+
+  function resetTransfer() {
+    transfer.sequence++;
+    transfer.pending = null;
+    transfer.busy = false;
+  }
+
+  function transferCard() {
+    return `<section class="mc-lms-card mc-transfer" aria-labelledby="mc-transfer-title">
+      <div class="mc-transfer-heading">
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 7h17l-4-4m4 4-4 4M21 17H4l4 4m-4-4 4-4"/>
+        </svg>
+        <h3 id="mc-transfer-title">Sohbet aktarımı</h3>
+      </div>
+      <p>Tek bir sohbeti hafızası, psikolojisi, dünya durumu, bağlı kitapları ve görselleriyle taşı. Diğer sohbetler korunur.</p>
+      <select class="mc-lms-select" id="mc-chat-select" aria-label="Aktarılacak sohbet" disabled>
+        <option>Sohbetler yükleniyor…</option>
+      </select>
+      <div class="mc-transfer-actions">
+        <button type="button" class="mc-lms-btn primary" id="mc-chat-download" disabled>Sohbeti indir</button>
+        <button type="button" class="mc-lms-btn" id="mc-chat-import">Sohbet ekle</button>
+        <input type="file" id="mc-chat-file" accept=".json,application/json" hidden>
+      </div>
+      <div class="mc-transfer-preview" id="mc-chat-preview" aria-live="polite"></div>
+    </section>`;
+  }
+
+  function chatLabel(row) {
+    var title = row.character;
+    if (row.label && row.label !== title) title += " · " + row.label;
+    var when = row.updated ? new Date(row.updated).toLocaleString("tr-TR", {
+      day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit"
+    }) : "";
+    return [title, when, row.messages + " mesaj"].filter(Boolean).join(" · ");
+  }
+
+  function previewHtml(job) {
+    var p = job.preview;
+    if (!p) return '<p role="status">' + esc(job.status) + '</p>';
+    var confirm = job.single ? "Sohbeti ekle" : "Tüm verileri değiştir";
+    var html;
+    if (job.single) {
+      html = "<strong>" + esc(chatLabel(p)) + "</strong><p>" + p.memories + " hafıza · " +
+        p.rulebooks + " kural kitabı · " + p.lorebooks + " bilgi kitabı · " + p.images + " görsel</p>";
+      if (p.mode === "duplicate") {
+        html += "<p>Bu sohbet zaten kayıtlı. İkinci bir kopya eklenmeyecek.</p>";
+        confirm = "";
+      } else {
+        if (p.mode === "copy") {
+          html += "<p>Aynı sohbet bu cihazda farklı ilerlemiş. Gelen sürüm ayrı bir kayıt olarak eklenecek.</p>";
+          confirm = "Ayrı kayıt ekle";
+        }
+        if (p.reused) html += "<p>Farklı olan " + p.reused + " karakter, persona veya kitap kaydında bu cihazdaki sürüm kullanılacak.</p>";
+        if (p.missing) html += '<p class="mc-transfer-warning">' + p.missing + " görsel bulunamadı.</p>";
+      }
+    } else {
+      html = "<strong>" + esc(job.name) + "</strong>" +
+        '<table><thead><tr><th>Kayıt</th><th>Cihazda</th><th>Yedekte</th></tr></thead><tbody>' +
+        [["conversations", "Sohbet"], ["custom_characters", "Karakter"], ["personas", "Persona"],
+         ["rulebooks", "Kural kitabı"], ["lorebooks", "Bilgi kitabı"]].map(function (pair) {
+          return "<tr><th>" + pair[1] + "</th><td>" + p.current[pair[0]] + "</td><td>" + p.incoming[pair[0]] + "</td></tr>";
+        }).join("") + "</tbody></table>" +
+        '<p class="mc-transfer-warning">Mevcut sohbetler, karakterler ve ayarlar yedekle değiştirilecek. Yedekte olmayan kayıtlar silinecek. API anahtarların ve bağlantı adreslerin korunacak.</p>';
+    }
+    var lock = transfer.busy ? " disabled" : "";
+    return html + '<div class="mc-transfer-actions">' +
+      '<button type="button" class="mc-lms-btn" data-action="cancel"' + lock + '>' + (confirm ? "Vazgeç" : "Kapat") + '</button>' +
+      (confirm ? '<button type="button" class="mc-lms-btn ' + (job.single ? 'primary' : 'danger') +
+        '" data-action="accept"' + lock + '>' + (transfer.busy ? "Kaydediliyor…" : confirm) + '</button>' : "") + "</div>";
+  }
+
+  function updatePreview() {
+    var job = transfer.pending;
+    var chat = document.getElementById("mc-chat-preview");
+    var full = document.getElementById("mc-backup-preview");
+    if (!chat || !full) return;
+    chat.innerHTML = full.innerHTML = "";
+    var box = job && (job.single ? chat : full);
+    if (!box) return;
+    box.innerHTML = previewHtml(job);
+    var cancel = box.querySelector('[data-action="cancel"]');
+    var accept = box.querySelector('[data-action="accept"]');
+    if (cancel) cancel.onclick = function () { resetTransfer(); updatePreview(); };
+    if (accept) accept.onclick = function () { saveTransfer(job); };
+  }
+
+  async function sendTransfer(job, commit) {
+    var path = "/__local_lms/backup/" + (job.single ? "chat/" : "") + (commit ? "import" : "preview");
+    var headers = { "Content-Type": "application/json" };
+    if (commit) headers["X-Meirchat-Confirm"] = job.token;
+    var reply = await fetch(path, {method: "POST", headers: headers, body: job.file});
+    var result = await reply.json();
+    if (!reply.ok || !result.ok) throw new Error(result.error || "İşlem tamamlanamadı.");
+    return result;
+  }
+
+  function bindFilePicker(button, input, single) {
+    button.onclick = function () { if (!transfer.busy) input.click(); };
+    input.onchange = async function () {
+      var file = input.files && input.files[0];
+      input.value = "";
+      if (!file || transfer.busy) return;
+      resetTransfer();
+      var seq = transfer.sequence;
+      var job = {file: file, name: file.name, single: single, status: "Dosya kontrol ediliyor…"};
+      transfer.pending = job;
+      updatePreview();
+      try {
+        if (single && file.size > 32 * 1024 * 1024) throw new Error("Sohbet dosyası 32 MB sınırını aşıyor.");
+        var result = await sendTransfer(job, false);
+        if (seq !== transfer.sequence) return;
+        job.preview = result.preview;
+        job.token = result.confirmation;
+      } catch (e) {
+        if (seq !== transfer.sequence) return;
+        job.file = null;
+        job.status = e.message;
+      }
+      updatePreview();
+      var el = document.getElementById(single ? "mc-chat-preview" : "mc-backup-preview");
+      if (el) el.scrollIntoView({block: "nearest"});
+    };
+  }
+
+  async function saveTransfer(job) {
+    if (transfer.busy || job !== transfer.pending) return;
+    transfer.busy = true;
+    updatePreview();
+    try {
+      await sendTransfer(job, true);
+      resetTransfer();
+      showToast(job.single ? "Sohbet eklendi. Karakterin kayıtlı sohbetlerinden açabilirsin." : "Tam yedek geri yüklendi.", "ok");
+      document.getElementById("mc-lms-body").scrollTop = 0;
+      setTimeout(function () { window.location.reload(); }, 1600);
+    } catch (e) {
+      resetTransfer();
+      transfer.pending = {single: job.single, status: e.message};
+      updatePreview();
+    }
+  }
+
+  function bindTransfer() {
+    var select = document.getElementById("mc-chat-select");
+    var download = document.getElementById("mc-chat-download");
+    bindFilePicker(document.getElementById("mc-chat-import"), document.getElementById("mc-chat-file"), true);
+    bindFilePicker(document.getElementById("mc-backup-import-btn"), document.getElementById("mc-backup-file-inp"), false);
+    updatePreview();
+    select.onchange = function () { transfer.selected = select.value; };
+    lmsApi("/backup/chats").then(function (result) {
+      if (!select.isConnected) return;
+      var rows = result.chats;
+      select.options.length = 0;
+      if (!rows.length) { select.add(new Option("Henüz sohbet yok", "")); return; }
+      rows.forEach(function (row) { select.add(new Option(chatLabel(row), row.id)); });
+      if (rows.some(function (row) { return row.id === transfer.selected; })) select.value = transfer.selected;
+      select.disabled = download.disabled = false;
+    }).catch(function () { select.options[0].text = "Sohbet listesi alınamadı"; });
+    download.onclick = async function () {
+      if (!select.value || transfer.busy) return;
+      download.disabled = true;
+      download.textContent = "Hazırlanıyor…";
+      try {
+        var id = select.value;
+        var reply = await fetch("/__local_lms/backup/chat?id=" + encodeURIComponent(id));
+        if (!reply.ok) throw new Error((await reply.json()).error || "Sohbet indirilemedi.");
+        var url = URL.createObjectURL(await reply.blob());
+        var a = document.createElement("a");
+        a.href = url;
+        a.download = "Meirchat-sohbet-" + id.slice(-8) + ".json";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+      } catch (e) {
+        showToast(e.message, "err");
+      } finally {
+        download.disabled = false;
+        download.textContent = "Sohbeti indir";
+      }
+    };
+  }
+
   function renderSystemTab(body, st, toastHtml) {
     var cfg = getActiveProvCfg(st);
     var curModel = getActiveModelIdentifier(st);
@@ -1636,7 +1823,7 @@
       : "";
 
     body.innerHTML =
-      toastHtml +
+      toastHtml + transferCard() +
       "<div class=\"mc-lms-card\">" +
       "  <div style=\"display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;\">" +
       "    <div style=\"font-size:12.5px;font-weight:700;color:#f4f4f5;\"><span class=\"mc-lms-dot " + cfg.dot + "\" style=\"margin-right:6px;\"></span>" + esc(cfg.name) + " \u00b7 <span style=\"color:#a5b4fc;\">" + esc(curModel || "-") + "</span></div>" +
@@ -1644,16 +1831,18 @@
       "  </div>" +
       "</div>" +
       "<div class=\"mc-lms-card\">" +
-      "  <div class=\"mc-lms-card-label\" style=\"display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;\"><span>Bulut Yedekleme &amp; Veri</span>" + csBadge + "</div>" +
+      "  <div class=\"mc-lms-card-label\" style=\"display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;\"><span>Tam yedek</span>" + csBadge + "</div>" +
       "  <div style=\"font-size:11.5px;color:#a1a1aa;margin-bottom:9px;\">" + esc(csLast) + (cs.last_error && !csWarnOnRender ? (" \u00b7 <span style=\"color:#fca5a5;\">" + esc(cs.last_error) + "</span>") : "") + "</div>" +
       csWarnBox +
+      '<p class="mc-backup-hint">Tüm sohbetleri, karakterleri ve ayarları tek JSON dosyasına kaydet. Görsel dosyaları ve API anahtarları dahil edilmez.</p>' +
       "  <div style=\"display:flex;gap:7px;flex-wrap:wrap;\">" +
       (cs.enabled ? "<button type=\"button\" class=\"mc-lms-btn primary\" id=\"mc-cloud-sync-btn\">\u015eimdi Yedekle</button>" : "") +
-      "    <button type=\"button\" class=\"mc-lms-btn\" id=\"mc-backup-export-btn\">Yedek \u0130ndir (.json)</button>" +
-      "    <button type=\"button\" class=\"mc-lms-btn\" id=\"mc-backup-import-btn\">Yedek Y\u00fckle</button>" +
+      "    <button type=\"button\" class=\"mc-lms-btn\" id=\"mc-backup-export-btn\">Yedek indir</button>" +
+      "    <button type=\"button\" class=\"mc-lms-btn\" id=\"mc-backup-import-btn\">Tam yedek seç</button>" +
       "    <input type=\"file\" id=\"mc-backup-file-inp\" accept=\".json,application/json\" style=\"display:none;\">" +
       (st.auth_enabled ? "<button type=\"button\" class=\"mc-lms-btn danger\" id=\"mc-logout-btn\" style=\"margin-left:auto;\">\u00c7\u0131k\u0131\u015f Yap</button>" : "") +
       "  </div>" +
+      '<div class="mc-transfer-preview" id="mc-backup-preview" aria-live="polite"></div>' +
       "</div>" +
       "<div class=\"mc-lms-card\">" +
       "  <div class=\"mc-lms-card-label\">Canl\u0131 Sistem G\u00fcnl\u00fc\u011f\u00fc</div>" +
@@ -1683,27 +1872,7 @@
     var expBtn = document.getElementById("mc-backup-export-btn");
     if (expBtn) expBtn.addEventListener("click", function () { window.location.href = "/__local_lms/backup/export"; });
 
-    var impBtn = document.getElementById("mc-backup-import-btn");
-    var impInp = document.getElementById("mc-backup-file-inp");
-    if (impBtn && impInp) {
-      impBtn.addEventListener("click", function () { impInp.click(); });
-      impInp.addEventListener("change", function () {
-        var file = impInp.files && impInp.files[0];
-        if (!file) return;
-        var reader = new FileReader();
-        reader.onload = async function () {
-          try {
-            var parsed = JSON.parse(String(reader.result || "{}"));
-            var res = await lmsApi("/backup/import", "POST", parsed);
-            showToast((res && res.message) || "Yedek y\u00fcklendi! Yenileniyor...", "ok");
-            setTimeout(function () { window.location.reload(); }, 900);
-          } catch (e) {
-            showToast("Yedek y\u00fcklenemedi: " + e.message, "err");
-          }
-        };
-        reader.readAsText(file);
-      });
-    }
+    bindTransfer();
 
     var logoutBtn = document.getElementById("mc-logout-btn");
     if (logoutBtn) logoutBtn.addEventListener("click", function () { window.location.href = "/__local_logout"; });

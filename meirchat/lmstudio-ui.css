@@ -1648,3 +1648,80 @@ footer:has(.footer-statement-link) {
     font-size: 10.5px !important;
   }
 }
+
+/* Single-chat transfer and full restore */
+#mc-lms-drawer .mc-transfer {
+  background: linear-gradient(118deg, #202138, #181a22 78%);
+  border-color: #393a5b;
+}
+.mc-transfer-heading {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #a5b4fc;
+}
+.mc-transfer-heading h3 {
+  color: #f4f4ff;
+  font-size: 15px;
+  font-weight: 650;
+  margin: 0;
+}
+.mc-transfer p, .mc-backup-hint, .mc-transfer-preview p {
+  margin: 7px 0 12px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #b9bbcc;
+}
+#mc-chat-select {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  text-overflow: ellipsis;
+  background: #11121d;
+  border-color: #41445b;
+  color: #f0f1fa;
+  min-height: 41px;
+  margin: 0 0 10px;
+  color-scheme: dark;
+}
+.mc-transfer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.mc-transfer-actions .mc-lms-btn {
+  flex: 1 0 auto;
+  min-height: 39px;
+}
+.mc-transfer-preview:not(:empty) {
+  margin-top: 14px;
+  padding: 12px;
+  border: 1px solid #393d54;
+  border-radius: 9px;
+  background: #101119;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #e5e7ff;
+}
+.mc-transfer-preview p:last-child { margin: 0; }
+.mc-transfer-preview p.mc-transfer-warning { color: #ffc49b; }
+.mc-transfer-preview table {
+  width: 100%;
+  margin: 7px 0;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.mc-transfer-preview th, .mc-transfer-preview td {
+  padding: 4px 0;
+  text-align: right;
+  border-bottom: 1px solid #292b3b;
+}
+.mc-transfer-preview tbody th { font-weight: 400; }
+.mc-transfer-preview tr th:first-child { text-align: left; }
+#mc-lms-drawer .mc-transfer-actions button:focus-visible,
+#mc-chat-select:focus-visible { outline: 2px solid #a5b4fc; outline-offset: 2px; }
+#mc-chat-file[hidden] { display: none !important; }
+@media (max-width: 640px) {
+  .mc-transfer-actions .mc-lms-btn, #mc-backup-export-btn, #mc-backup-import-btn { min-height: 44px; }
+}

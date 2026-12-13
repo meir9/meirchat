@@ -27,6 +27,7 @@ try:
 except Exception:
     pass
 
+import chat_transfer
 import lmstudio_bridge
 from aihorde_bridge import AIHordeBridge
 from cloud_sync import GitHubCloudSync, sanitize_store_for_cloud
@@ -70,6 +71,7 @@ if os.path.abspath(DATA_DIR) != os.path.abspath(BASE_DIR):
 
 AUTH_PASSWORD = (os.environ.get("MEIRCHAT_PASSWORD") or "").strip()
 AUTH_COOKIE_NAME = "meirchat_auth"
+_BACKUP_CONFIRM_KEY = os.urandom(32)
 AUTH_PUBLIC_PATHS = {
     "/__local_health",
     "/__local_login",
@@ -234,7 +236,8 @@ def load_real_characters():
         slug = os.path.splitext(fname)[0]
         fp = os.path.join(pages_dir, fname)
         try:
-            txt = open(fp, encoding="utf-8", errors="replace").read()
+            with open(fp, encoding="utf-8", errors="replace") as source:
+                txt = source.read()
         except Exception:
             continue
 
@@ -830,7 +833,8 @@ def extract_all_i18n_base():
 
     for fp in glob.glob(os.path.join(assets_dir, "**", "*.js"), recursive=True):
         try:
-            txt = open(fp, encoding="utf-8", errors="replace").read()
+            with open(fp, encoding="utf-8", errors="replace") as source:
+                txt = source.read()
         except Exception:
             continue
         for m in re.finditer(
@@ -3121,10 +3125,10 @@ RUNTIME_SHIM = rb"""<meta name="apple-mobile-web-app-capable" content="yes">
   }
 })();
 </script>
-<link rel="stylesheet" href="/meirchat/lmstudio-ui.css?v=34">
-<link rel="stylesheet" href="/meirchat/meirchat-v2-phone.css?v=1">
-<script defer src="/meirchat/lmstudio-ui.js?v=36"></script>
-<script defer src="/meirchat/meirchat-v2-phone.js?v=1"></script>"""
+<link rel="stylesheet" href="/meirchat/lmstudio-ui.css?v=37">
+<link rel="stylesheet" href="/meirchat/meirchat-v2-phone.css?v=3">
+<script defer src="/meirchat/lmstudio-ui.js?v=37"></script>
+<script defer src="/meirchat/meirchat-v2-phone.js?v=3"></script>"""
 
 
 def run_typesense_search(search_req):
@@ -3575,9 +3579,113 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
         except Exception:
             return {}
 
+    def _handle_backup(self, path, method, raw_body, query):
+        if path == "/backup/status":
+            self._send_json({**CLOUD_SYNC.get_status(), "auth_enabled": bool(AUTH_PASSWORD)})
+            return
+        if path == "/backup/sync" and method == "POST":
+            self._send_json(CLOUD_SYNC.sync_now())
+            return
+        if path == "/backup/chats" and method == "GET":
+            self._send_json({"chats": chat_transfer.catalog(snapshot_local_store())})
+            return
+        if path in ("/backup/export", "/backup/chat") and method == "GET":
+            snapshot = snapshot_local_store()
+            stamp = time.strftime("%Y%m%d-%H%M%S")
+            if path == "/backup/chat":
+                cid = urllib.parse.parse_qs(query).get("id", [""])[0]
+                payload = chat_transfer.export_chat(snapshot, cid, UPLOADS_DIR)
+                name = f"meirchat-sohbet-{stamp}.json"
+            else:
+                payload = json.dumps(sanitize_store_for_cloud(snapshot), ensure_ascii=False, indent=2).encode()
+                name = f"meirchat-yedek-{stamp}.json"
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Disposition", f'attachment; filename="{name}"')
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+            return
+
+        if method != "POST" or path not in ("/backup/chat/preview", "/backup/chat/import",
+                                            "/backup/preview", "/backup/import"):
+            self._send_json({"error": "Geçersiz yedekleme işlemi."}, 405)
+            return
+        body = self._read_json(raw_body)
+        preview = path.endswith("/preview")
+        single = path.startswith("/backup/chat/")
+        if not single:
+            chat_transfer.validate_store(body)
+        with STORE_LOCK:
+            snap = snapshot_local_store()
+            if single:
+                info, additions, files = chat_transfer.plan_import(snap, body, UPLOADS_DIR)
+            else:
+                def counts(data):
+                    return {key: len(data[key]) for key in (*chat_transfer.COLLECTIONS, "conversations")}
+                info = {"current": counts(snap), "incoming": counts(body)}
+            # Bind explicit confirmation to both the exact input and the state previewed.
+            digest = hmac.new(_BACKUP_CONFIRM_KEY, raw_body, hashlib.sha256)
+            digest.update(json.dumps(snap, sort_keys=True, ensure_ascii=False).encode())
+            token = digest.hexdigest()
+            if preview:
+                result = {"ok": True, "preview": info, "confirmation": token}
+            elif self.headers.get("X-Meirchat-Confirm") != token:
+                result = None
+            elif single:
+                if additions:
+                    chat_transfer.commit(LOCAL_STORE, snap, additions, files, write_store_snapshot)
+                result = {"ok": True, "mode": info["mode"], "id": info["id"]}
+            else:
+                restored = sanitize_store_for_cloud(body)
+                # Never pair a local key (including one supplied via environment)
+                # with a provider address read from an imported file.
+                for name in ("lmstudio", "groq", "openrouter", "aihorde", "nvidia", "oneai", "colab", "custom_local"):
+                    bucket = name + "_settings"
+                    settings = LOCAL_STORE.get(bucket) or {}
+                    if bucket not in restored and not settings:
+                        continue
+                    target = restored.setdefault(bucket, {})
+                    for key in ("base_url", "api_key"):
+                        target.pop(key, None)
+                        if key in settings:
+                            target[key] = settings[key]
+                if "user_profile" in restored:
+                    restored["user_profile"]["permissions"] = list(ALL_USER_PERMISSIONS)
+                write_store_snapshot(restored)
+                LOCAL_STORE.clear()
+                LOCAL_STORE.update(restored)
+                LOCAL_USER_PROFILE.update(restored.get("user_profile", {}))
+                result = {"ok": True, "message": "Tam yedek geri yüklendi."}
+        if result is None:
+            self._send_json({"error": "Önizleme gerekli veya veriler değişti. Dosyayı yeniden seçin."}, 409)
+            return
+        if not preview and result.get("mode") != "duplicate":
+            try:
+                CLOUD_SYNC.schedule_sync()
+            except Exception:
+                pass
+        self._send_json(result)
+
     def _handle_local_api(self, method):
         parsed = urllib.parse.urlsplit(self.path)
         p = parsed.path
+        if p.startswith("/__local_lms/backup/"):
+            origin = self.headers.get("Origin")
+            if origin and origin.rstrip("/") != self._public_origin():
+                self.close_connection = True
+                self._send_json({"error": "Yedekleme için Meirchat sayfasını açın."}, 403)
+                return True
+            if AUTH_PASSWORD and not self._is_authenticated():
+                self.close_connection = True
+                self._send_json({"error": "Oturum gerekli. Lütfen giriş yapın."}, 401)
+                return True
+            if p.startswith("/__local_lms/backup/chat/"):
+                length = self.headers.get("Content-Length", "0")
+                if not length.isdecimal() or len(length) > 10 or int(length) > chat_transfer.MAX_BYTES:
+                    self.close_connection = True
+                    self._send_json({"error": "Sohbet dosyası 32 MB sınırını aşıyor."}, 413)
+                    return True
         raw_body = self._read_body() if method in ("POST", "PUT", "PATCH", "DELETE") else b""
 
         if p == "/__local_health":
@@ -3916,13 +4024,24 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
             if lms_path.startswith("/v2/state"):
                 qs_v2 = urllib.parse.parse_qs(parsed.query)
                 req_cid = lms_path[len("/v2/state"):].strip("/") or (qs_v2.get("conv_id") or [""])[0]
+                req_char_id = (qs_v2.get("char_id") or [""])[0].strip()
                 convs_map = LOCAL_STORE.get("conversations") or {}
                 conv_list = sorted(
                     [c for c in convs_map.values() if isinstance(c, dict) and c.get("conversation_id")],
                     key=lambda x: int(x.get("updatedAt") or x.get("createdAt") or 0),
                     reverse=True,
                 )
-                target_conv = get_conversation_by_id(req_cid) if req_cid else (conv_list[0] if conv_list else None)
+                target_conv = None
+                if req_cid:
+                    target_conv = get_conversation_by_id(req_cid)
+                elif req_char_id:
+                    latest_cid = (LOCAL_STORE.get("latest_conv_by_char") or {}).get(req_char_id)
+                    if latest_cid:
+                        target_conv = get_conversation_by_id(latest_cid)
+                    if not target_conv:
+                        target_conv = next((c for c in conv_list if c.get("character_id") == req_char_id), None)
+                if not target_conv and conv_list:
+                    target_conv = conv_list[0]
                 cid_v2 = target_conv.get("conversation_id") if isinstance(target_conv, dict) else ""
                 ch_v2 = enrich_character(find_char(target_conv.get("character_id"))) if isinstance(target_conv, dict) else None
                 per_v2 = find_persona(target_conv.get("user_persona_id")) if isinstance(target_conv, dict) else None
@@ -4134,76 +4253,15 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 st_out["auth_enabled"] = bool(AUTH_PASSWORD)
                 self._send_json(st_out)
                 return True
-            if lms_path == "/backup/status":
-                st_b = CLOUD_SYNC.get_status()
-                st_b["auth_enabled"] = bool(AUTH_PASSWORD)
-                self._send_json(st_b)
-                return True
-            if lms_path == "/backup/sync" and method == "POST":
-                self._send_json(CLOUD_SYNC.sync_now())
-                return True
-            if lms_path == "/backup/export":
-                payload_b = json.dumps(sanitize_store_for_cloud(snapshot_local_store()), ensure_ascii=False, indent=2).encode("utf-8")
-                fname = f"meirchat-yedek-{time.strftime('%Y%m%d-%H%M')}.json"
-                self.send_response(200)
-                self.send_header("Content-Type", "application/json; charset=utf-8")
-                self.send_header("Content-Disposition", f'attachment; filename="{fname}"')
-                self.send_header("Content-Length", str(len(payload_b)))
-                self.end_headers()
-                self.wfile.write(payload_b)
-                return True
-            if lms_path == "/backup/import" and method == "POST":
-                body = self._read_json(raw_body)
-                list_keys = ("custom_characters", "personas", "lorebooks", "rulebooks")
-                has_any_core = isinstance(body, dict) and any(
-                    k in body for k in ("conversations", *list_keys)
-                )
-                valid_types = (
-                    has_any_core
-                    and ("conversations" not in body or (isinstance(body["conversations"], dict) and all(isinstance(v, dict) for v in body["conversations"].values())))
-                    and all(
-                        (k not in body) or (isinstance(body[k], list) and all(isinstance(v, dict) for v in body[k]))
-                        for k in list_keys
-                    )
-                    and not any(
-                        not isinstance(v, dict)
-                        for k, v in body.items()
-                        if k.endswith("_settings") or k in ("user_profile", "user_persist")
-                    )
-                )
-                if not valid_types:
-                    self._send_json({"ok": False, "error": "Eksik veya geçersiz Meirchat yedek dosyası."}, 400)
-                    return True
-                restored = sanitize_store_for_cloud(body)
-                # Ensure all core buckets exist cleanly even when importing older/partial backups
-                restored.setdefault("conversations", {})
-                for lk in list_keys:
-                    restored.setdefault(lk, [])
-                with STORE_LOCK:
-                    # Preserve existing non-empty API keys if imported backup has blank keys
-                    for bucket, settings in LOCAL_STORE.items():
-                        if bucket.endswith("_settings") and isinstance(settings, dict):
-                            old_k = str(settings.get("api_key") or "").strip()
-                            if old_k:
-                                tgt_b = restored.setdefault(bucket, {})
-                                if isinstance(tgt_b, dict) and not str(tgt_b.get("api_key") or "").strip():
-                                    tgt_b["api_key"] = old_k
-                    if isinstance(restored.get("user_profile"), dict):
-                        restored["user_profile"]["permissions"] = list(ALL_USER_PERMISSIONS)
-                    try:
-                        write_store_snapshot(restored)
-                    except OSError:
-                        self._send_json({"ok": False, "error": "Yedek diske yazılamadı."}, 500)
-                        return True
-                    LOCAL_STORE.clear()
-                    LOCAL_STORE.update(restored)
-                    if isinstance(restored.get("user_profile"), dict):
-                        LOCAL_USER_PROFILE.update(restored["user_profile"])
+            if lms_path.startswith("/backup/"):
                 try:
-                    CLOUD_SYNC.schedule_sync()
-                except Exception:
-                    pass
-                self._send_json({"ok": True, "message": "Yedek basariyla geri yuklendi!"})
+                    self._handle_backup(lms_path, method, raw_body, parsed.query)
+                except chat_transfer.Invalid as exc:
+                    self._send_json({"error": str(exc)}, 400)
+                except (ValueError, TypeError, KeyError, RecursionError, OverflowError, AttributeError):
+                    self._send_json({"error": "Dosya okunamadı. Meirchat yedeğini kontrol edin."}, 400)
+                except OSError:
+                    self._send_json({"error": "Dosya okunamadı veya diske yazılamadı."}, 500)
                 return True
             if lms_path == "/models/refresh":
                 body = self._read_json(raw_body) if method in ("POST", "PUT", "PATCH") else {}
@@ -6687,7 +6745,8 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
         return candidate
 
     def end_headers(self):
-        self.send_header("Cache-Control", "no-cache")
+        private = getattr(self, "path", "").startswith("/__local_lms/backup/")
+        self.send_header("Cache-Control", "no-store" if private else "no-cache")
         super().end_headers()
 
     def copyfile(self, source, outputfile):
@@ -6708,7 +6767,7 @@ class ThreadingHTTPServer(socketserver.ThreadingMixIn, http.server.HTTPServer):
     allow_reuse_address = True
 
 
-def main():
+def main(on_ready=None):
     import atexit
     import signal
 
@@ -6735,6 +6794,8 @@ def main():
     sync_mode = f"GitHub ({CLOUD_SYNC.repo}@{CLOUD_SYNC.branch})" if CLOUD_SYNC.enabled else "Kapali"
     print(f"Serving Meirchat on http://{host}:{port}/ | Erisim: {auth_mode} | Bulut Yedek: {sync_mode}", flush=True)
     try:
+        if on_ready:
+            on_ready()
         server.serve_forever()
     except (KeyboardInterrupt, SystemExit):
         pass
