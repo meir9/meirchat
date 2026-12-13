@@ -29,7 +29,7 @@ except Exception:
 
 import lmstudio_bridge
 from aihorde_bridge import AIHordeBridge
-from cloud_sync import GitHubCloudSync
+from cloud_sync import GitHubCloudSync, sanitize_store_for_cloud
 from colab_bridge import ColabLLMBridge
 from groq_bridge import GroqBridge
 from lmstudio_bridge import LMStudioBridge
@@ -1918,11 +1918,11 @@ def load_local_store():
         "conversations": {},
     }
     if os.path.isfile(DATA_FILE):
-        try:
-            loaded = json.load(open(DATA_FILE, encoding="utf-8"))
-            default_store.update(loaded)
-        except Exception:
-            pass
+        with open(DATA_FILE, encoding="utf-8") as src:
+            loaded = json.load(src)
+        if not isinstance(loaded, dict):
+            raise ValueError("local_data.json okunamadı. Dosyayı yedekten kurtarın.")
+        default_store.update(loaded)
     return default_store
 
 
@@ -1931,7 +1931,6 @@ if CLOUD_SYNC.enabled:
     CLOUD_SYNC.restore_on_startup()
 
 LOCAL_STORE = load_local_store()
-CLOUD_SYNC._get_store = lambda: LOCAL_STORE
 if isinstance(LOCAL_STORE.get("user_profile"), dict):
     LOCAL_USER_PROFILE.update(LOCAL_STORE["user_profile"])
 LOCAL_USER_PROFILE["permissions"] = list(ALL_USER_PERMISSIONS)
@@ -1980,20 +1979,25 @@ def _ensure_conv_rulebook_dict(conv_id: str) -> dict:
 CLOUD_SYNC._get_store = snapshot_local_store
 
 
-def save_local_store():
-    snap = snapshot_local_store()
-    with STORE_LOCK:
+def write_store_snapshot(snap: dict):
+    """Atomically write a store snapshot to disk (preserves last good file on error; retries brief Windows locks)."""
+    tmp_file = DATA_FILE + ".tmp"
+    with open(tmp_file, "w", encoding="utf-8") as f:
+        json.dump(snap, f, ensure_ascii=False, indent=2)
+    last_err = None
+    for attempt in range(4):
         try:
-            tmp_file = DATA_FILE + ".tmp"
-            with open(tmp_file, "w", encoding="utf-8") as f:
-                json.dump(snap, f, ensure_ascii=False, indent=2)
             os.replace(tmp_file, DATA_FILE)
-        except Exception:
-            try:
-                with open(DATA_FILE, "w", encoding="utf-8") as f:
-                    json.dump(snap, f, ensure_ascii=False, indent=2)
-            except Exception:
-                pass
+            return
+        except OSError as exc:
+            last_err = exc
+            time.sleep(0.05 * (attempt + 1))
+    raise last_err
+
+
+def save_local_store():
+    with STORE_LOCK:
+        write_store_snapshot(snapshot_local_store())
     try:
         CLOUD_SYNC.schedule_sync()
     except Exception:
@@ -3824,7 +3828,7 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 self._send_json(CLOUD_SYNC.sync_now())
                 return True
             if lms_path == "/backup/export":
-                payload_b = json.dumps(LOCAL_STORE, ensure_ascii=False, indent=2).encode("utf-8")
+                payload_b = json.dumps(sanitize_store_for_cloud(snapshot_local_store()), ensure_ascii=False, indent=2).encode("utf-8")
                 fname = f"meirchat-yedek-{time.strftime('%Y%m%d-%H%M')}.json"
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json; charset=utf-8")
@@ -3835,28 +3839,55 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 return True
             if lms_path == "/backup/import" and method == "POST":
                 body = self._read_json(raw_body)
-                if not isinstance(body, dict) or not any(
-                    k in body for k in ("custom_characters", "conversations", "personas", "lorebooks", "rulebooks")
-                ):
-                    self._send_json({"ok": False, "error": "Gecersiz Meirchat yedek dosyasi."}, 400)
+                list_keys = ("custom_characters", "personas", "lorebooks", "rulebooks")
+                has_any_core = isinstance(body, dict) and any(
+                    k in body for k in ("conversations", *list_keys)
+                )
+                valid_types = (
+                    has_any_core
+                    and ("conversations" not in body or (isinstance(body["conversations"], dict) and all(isinstance(v, dict) for v in body["conversations"].values())))
+                    and all(
+                        (k not in body) or (isinstance(body[k], list) and all(isinstance(v, dict) for v in body[k]))
+                        for k in list_keys
+                    )
+                    and not any(
+                        not isinstance(v, dict)
+                        for k, v in body.items()
+                        if k.endswith("_settings") or k in ("user_profile", "user_persist")
+                    )
+                )
+                if not valid_types:
+                    self._send_json({"ok": False, "error": "Eksik veya geçersiz Meirchat yedek dosyası."}, 400)
                     return True
-                # Preserve existing non-empty API keys if imported backup has blank keys
-                old_keys = {
-                    kb: str((LOCAL_STORE.get(kb) or {}).get("api_key") or "").strip()
-                    for kb in ("groq_settings", "openrouter_settings", "aihorde_settings", "nvidia_settings", "oneai_settings", "colab_settings")
-                }
-                LOCAL_STORE.clear()
-                LOCAL_STORE.update(body)
-                for kb, ok_val in old_keys.items():
-                    if ok_val:
-                        if not isinstance(LOCAL_STORE.get(kb), dict):
-                            LOCAL_STORE[kb] = {}
-                        if not str(LOCAL_STORE[kb].get("api_key") or "").strip():
-                            LOCAL_STORE[kb]["api_key"] = ok_val
-                if isinstance(LOCAL_STORE.get("user_profile"), dict):
-                    LOCAL_STORE["user_profile"]["permissions"] = list(ALL_USER_PERMISSIONS)
-                    LOCAL_USER_PROFILE.update(LOCAL_STORE["user_profile"])
-                save_local_store()
+                restored = sanitize_store_for_cloud(body)
+                # Ensure all core buckets exist cleanly even when importing older/partial backups
+                restored.setdefault("conversations", {})
+                for lk in list_keys:
+                    restored.setdefault(lk, [])
+                with STORE_LOCK:
+                    # Preserve existing non-empty API keys if imported backup has blank keys
+                    for bucket, settings in LOCAL_STORE.items():
+                        if bucket.endswith("_settings") and isinstance(settings, dict):
+                            old_k = str(settings.get("api_key") or "").strip()
+                            if old_k:
+                                tgt_b = restored.setdefault(bucket, {})
+                                if isinstance(tgt_b, dict) and not str(tgt_b.get("api_key") or "").strip():
+                                    tgt_b["api_key"] = old_k
+                    if isinstance(restored.get("user_profile"), dict):
+                        restored["user_profile"]["permissions"] = list(ALL_USER_PERMISSIONS)
+                    try:
+                        write_store_snapshot(restored)
+                    except OSError:
+                        self._send_json({"ok": False, "error": "Yedek diske yazılamadı."}, 500)
+                        return True
+                    LOCAL_STORE.clear()
+                    LOCAL_STORE.update(restored)
+                    if isinstance(restored.get("user_profile"), dict):
+                        LOCAL_USER_PROFILE.update(restored["user_profile"])
+                try:
+                    CLOUD_SYNC.schedule_sync()
+                except Exception:
+                    pass
                 self._send_json({"ok": True, "message": "Yedek basariyla geri yuklendi!"})
                 return True
             if lms_path == "/models/refresh":

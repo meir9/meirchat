@@ -255,16 +255,13 @@ class GitHubCloudSync:
                             or remote_store.get("rulebooks")
                             or remote_store.get("lorebooks")
                         ):
-                            # Strip removed paid provider buckets if present in older cloud snapshots
-                            for removed_b in ("inferway_settings", "nearai_settings", "uncensored_settings"):
-                                remote_store.pop(removed_b, None)
-                            if str(remote_store.get("ai_provider") or "").lower() in ("inferway", "nearai", "uncensored"):
-                                remote_store["ai_provider"] = "oneai"
+                            remote_store = sanitize_store_for_cloud(remote_store)
                             # Preserve any existing non-empty local keys (if disk wasn't blank)
                             if os.path.isfile(self.data_file):
                                 try:
-                                    local_old = json.load(open(self.data_file, encoding="utf-8"))
-                                    for kb in ("groq_settings", "openrouter_settings", "aihorde_settings", "nvidia_settings", "oneai_settings", "colab_settings"):
+                                    with open(self.data_file, encoding="utf-8") as lf:
+                                        local_old = json.load(lf)
+                                    for kb in ("lmstudio_settings", "groq_settings", "openrouter_settings", "aihorde_settings", "nvidia_settings", "oneai_settings", "colab_settings"):
                                         old_k = ((local_old.get(kb) or {}).get("api_key") or "").strip()
                                         rem_b = remote_store.setdefault(kb, {})
                                         if old_k and not (rem_b.get("api_key") or "").strip():
