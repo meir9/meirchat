@@ -11927,7 +11927,7 @@
       "creator_username": "meirchat",
       "status": "approved",
       "moderation_status": "approved",
-      "num_messages": 446,
+      "num_messages": 447,
       "num_messages_24h": 0,
       "rating_score": 1.0,
       "createdAt": 1796862803,
@@ -39428,7 +39428,7 @@
       "mode": "chat",
       "label": "Aile",
       "createdAt": 1797114304191,
-      "updatedAt": 1797136542726,
+      "updatedAt": 1797160438081,
       "messages": [
         {
           "id": "msg-greeting-4aa97cb8-9f0b-4359-9791-964cb04a0c20",
@@ -39437,7 +39437,7 @@
           "role": "bot",
           "content": "***Saat 22:00'ı göstermektedir. {{user}}, kulağında kulaklık takılı şekilde odasındaki gaming PC başındadır. Gaming koltuğunda bağdaş kurmuş şekilde elinde pembe Dualsense 5 ile God of War oynamaktadır. Tüm dikkatini saatlerdir oyuna vermiştir. Bir yandan sigarasını içmekte, bir yandan da tüm dikkatiyle oyununu oynamaktadır. {{user}}'nın kız kardeşi Maria Irina yaz tatiline girmelerinden dolayı babalarının yanına 1 haftalığına Moskova'ya gitmiştir.***\n\n*{{user}}, oyunu durdurur. Susadığı için alt kattaki mutfağa gidecektir. Koltuktan kalkıp elinde sigarasıyla odanın kapısına gider. {{user}}, odanın kapısını açtığında alt kattan salondan sesler gelmektedir. {{user}}, dikkat kesildiğinde alt kattan sohbet sesleri duyar.*\n\n*{{user}}, merakla merdivenin başına gelir. Gördüğü manzara salonda 1.95m boylarında iri yarı siyahi bir adam {{user}}'nın annesi Valeria ile kanepede oturmuş ellerinde şarap kadehleriyle neşeli ve cilveli bir sohbet içerisindedir.*\n\n",
           "prev_id": "",
-          "is_last_id": true,
+          "is_last_id": false,
           "createdAt": 1797114304191,
           "created_at": "2026-12-12T22:25:04.000Z",
           "rulebook": {
@@ -39548,6 +39548,150 @@
               "day": 1,
               "minute_of_day": 1320,
               "label": "2026-06-05 · 22:00"
+            }
+          }
+        },
+        {
+          "id": "msg-85ad8406-dbb7-4b1c-9b7f-947d9944ecba",
+          "conversation_id": "conv-242c7ae1-49a7-48c3-8385-cefd39721b59",
+          "character_id": "0a444ee7-6c4f-4de9-927f-4499066826fd",
+          "role": "user",
+          "content": "*Anita Pavlova, bir kaç basamak aşağıya iner. Şaşkın haldeyken sigaranın varlığı umurunda değildir. Sigaradan derin bir nefes çekip dumanı üflerken tek kaşını kaldırıp ağzı açık şaşkın bir şekilde konuşur.*\n\nAnne? Bu adam kim?\n\n/cmd Valeria'nın yanındaki sohbet ettiği siyahi adamın adı Eric'dir. Eric, 38 yaşında Nijerya asıllı Amerikalı bir siyahidir. Eric, 1.95m boyunda, iri yapılı ve kaslıdır. Eric'in Valentina adında 16 yaşında beyaz bir kadından olan Tom adında Afro-Amerikalı bir oğlu vardır. Eric'in penisinin uzunluğu 22cm, kalınlığı ise 6cm'dir. Eric, dominant, sert, ve öfkeli bir adamdır. Eric ve Valeria 1 haftadır sevgilidirler. Valeria bu ilişkiyi çocuklardan saklamaktadır. Aslında Eric ve Valeria birbirilerini sevmektedirler. ",
+          "prev_id": "msg-greeting-4aa97cb8-9f0b-4359-9791-964cb04a0c20",
+          "is_last_id": false,
+          "createdAt": 1797160438080,
+          "created_at": "2026-12-13T11:13:58.000Z"
+        },
+        {
+          "id": "msg-04287bd3-2e37-43d8-868b-19259e9bc257",
+          "conversation_id": "conv-242c7ae1-49a7-48c3-8385-cefd39721b59",
+          "character_id": "0a444ee7-6c4f-4de9-927f-4499066826fd",
+          "role": "bot",
+          "content": "*Eric, 1.95m boyuyla kanepenin kenarından doğrultu verir; geniş omuzları Anita'nın 1.55m boylarındaki küçük kareğini gölgeler. Valeria'nın elindeki şarap kadehi masaya çarparken Eric'in kaslı kolu Anita'nın omzuna hafifçe basar. Siyah ciltli eliyle Anita'nın sigarasını alır, bir çeker ve dumanı üflerken hafifçe gülümser.*\n\nEric: \"Anne diye seslenene ben kim? Ben Eric, Valeria'nın arkadaşıyım. Seninle tanışmamı beceremedik zaten.\"\n\n*Valeria, yeşil gözlerini Anita'nın yüzüne diker ve şarap kadehini iki parmakla tutarak hafifçe eğilir. Pembe dudakları arasında bir fısıltı gibi konuşur, sesi sıcak ama baskındır.*\n\nValeria: \"Eric'in buraya gelmesiyle ilgili hiçbir şey bilmediğini sanıyorum, değil mi? Bizim aramız sadece arkadaşlık değil, daha derişi bir şey.\"",
+          "prev_id": "msg-85ad8406-dbb7-4b1c-9b7f-947d9944ecba",
+          "is_alternative": false,
+          "is_last_id": true,
+          "createdAt": 1797160438081,
+          "created_at": "2026-12-13T11:13:58.000Z",
+          "model": "private/nvidia/nemotron-3.5-super-120b-a12b",
+          "rulebook": {
+            "rulebook_id": "63e475fa-2de2-465e-8481-043361bfcddb",
+            "version": 3,
+            "meters": {
+              "story-clock": {
+                "value": 3,
+                "delta": 3
+              },
+              "bank-usd": {
+                "value": 50000.0
+              },
+              "btc-balance": {
+                "value": 37853
+              },
+              "investment-usd": {
+                "value": 42963.0
+              },
+              "story-journal": {
+                "value": 1,
+                "items": [
+                  {
+                    "id": "journal-year-2026",
+                    "count": 1
+                  }
+                ]
+              },
+              "age": {
+                "value": 15
+              },
+              "libido": {
+                "value": 20
+              },
+              "partner_bilgisi": {
+                "value": 0,
+                "text": "Yalnız / Partner Yok"
+              },
+              "alcohol": {
+                "value": 0
+              },
+              "cigarettes": {
+                "value": 20
+              },
+              "vape": {
+                "value": 60000
+              },
+              "nicotine": {
+                "value": 100
+              },
+              "drug-effects": {
+                "value": 0
+              },
+              "appearance": {
+                "value": 0,
+                "text": "Gecelik | düz uçları bakır tonlu kestane kahverengi saç"
+              },
+              "phone": {
+                "value": 0,
+                "text": "iPhone 16 Pro Max"
+              },
+              "cars": {
+                "value": 0,
+                "text": "2026 Siyah BMW XM"
+              },
+              "property": {
+                "value": 0,
+                "text": "Miami/Villa "
+              },
+              "accessories": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "piercings": {
+                "value": 0,
+                "text": "Burnunda altın Septum and Barbell nipples piercings"
+              },
+              "neck-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "chest-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "abdomen-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "back-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "left-arm-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "right-arm-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "location": {
+                "value": 1,
+                "selected": "valeria-restaurant",
+                "turn_item_id": "valeria-restaurant"
+              }
+            },
+            "clock": {
+              "at": "2026-06-05T22:03",
+              "day": 1,
+              "minute_of_day": 1323,
+              "label": "2026-06-05 · 22:03"
+            },
+            "_turn_index": 1,
+            "_trigger_last_turn": {
+              "bank-usd.bank-usd-nonnegative": 1,
+              "btc-balance.btc-balance-nonnegative": 1,
+              "investment-usd.investment-usd-nonnegative": 1,
+              "cigarettes.cigarettes-nonnegative": 1,
+              "vape.vape-nonnegative": 1
             }
           }
         }
@@ -55972,16 +56116,17 @@
         "version": 3,
         "meters": {
           "story-clock": {
-            "value": 0
+            "value": 3,
+            "delta": 3
           },
           "bank-usd": {
-            "value": 50000
+            "value": 50000.0
           },
           "btc-balance": {
             "value": 37853
           },
           "investment-usd": {
-            "value": 42963
+            "value": 42963.0
           },
           "story-journal": {
             "value": 1,
@@ -56067,14 +56212,23 @@
           },
           "location": {
             "value": 1,
-            "selected": "miami-family-villa"
+            "selected": "valeria-restaurant",
+            "turn_item_id": "valeria-restaurant"
           }
         },
         "clock": {
-          "at": "2026-06-05T22:00",
+          "at": "2026-06-05T22:03",
           "day": 1,
-          "minute_of_day": 1320,
-          "label": "2026-06-05 · 22:00"
+          "minute_of_day": 1323,
+          "label": "2026-06-05 · 22:03"
+        },
+        "_turn_index": 1,
+        "_trigger_last_turn": {
+          "bank-usd.bank-usd-nonnegative": 1,
+          "btc-balance.btc-balance-nonnegative": 1,
+          "investment-usd.investment-usd-nonnegative": 1,
+          "cigarettes.cigarettes-nonnegative": 1,
+          "vape.vape-nonnegative": 1
         }
       }
     }
