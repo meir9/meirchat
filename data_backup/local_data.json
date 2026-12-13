@@ -11927,7 +11927,7 @@
       "creator_username": "meirchat",
       "status": "approved",
       "moderation_status": "approved",
-      "num_messages": 394,
+      "num_messages": 395,
       "num_messages_24h": 0,
       "rating_score": 1.0,
       "createdAt": 1796862803,
@@ -39428,7 +39428,7 @@
       "mode": "chat",
       "label": "Aile",
       "createdAt": 1797114304191,
-      "updatedAt": 1797130735709,
+      "updatedAt": 1797130819085,
       "messages": [
         {
           "id": "msg-greeting-4aa97cb8-9f0b-4359-9791-964cb04a0c20",
@@ -40748,145 +40748,6 @@
           "created_at": "2026-12-13T02:57:59.000Z"
         },
         {
-          "id": "msg-792e5fff-6ddf-436e-b235-5d166abff74f",
-          "conversation_id": "conv-242c7ae1-49a7-48c3-8385-cefd39721b59",
-          "character_id": "0a444ee7-6c4f-4de9-927f-4499066826fd",
-          "role": "bot",
-          "content": "*Salondaki loş ışık, sadece televizyonun ekranından sızan soluk mavi parıltıyla aydınlanıyordu. Tom, karşısındaki kanepede bağdaş kurmuş oturan Anita'ya bakarken ellerini dizlerinin üzerinde birleştirdi; odadaki ağır sessizlik, sigara dumanının havada asılı kalmasıyla daha da belirginleşmişti.*\n\nTom: \"Annemler çok geç döner mi dersin? Sanki bütün gece burada tek başımıza kalacakmışız gibi hissettim.\"\n\n*Tom, yerindeki huzursuzca kıpırdanırken gözlerini kaçırıp salonun boş koridoruna doğru çevirdi. Bakışları kısa süreliğine de olsa Anita’nın bacaklarını okşayan narin parmaklarına kaydı ama hemen ardından yüzünü yere eğerek utangaç bir tavır takındı.*\n\nTom: \"Yani, kötü bir şey olacağını söylemiyorum tabii. Sadece... Bu ev bazen fazla büyük ve ıssız geliyor.\"\n\n*Anita, elindeki sigarayı kül tablasına bastırırken çıkan hafif cızırtı sesi sessizliği bozdu. Kendi kendine mırıldandığı şarkıyı bitirip derin bir nefesi dışarı üflerken, Tom'a karşı olan mesafeli duruşunu biraz olsun gevşetmeye çalıştı.*\n\nTom: \"Sen hiç sıkılmıyor musun böyle otururken? Ben olsam kesinlikle uyuyakalmış olurdum ya da başka şeyler yapardım.\"\n\n*Tom, sankin kendi söylediği sözden çekinmişçesine omuzlarını düşürdü ve ayağa kalkıp yavaşça kanepenin kenarına yaklaştı. Gözleri hala yerdeydi ancak vücudunun açısı, konuşmaya devam etmek istediğini belli ediyordu.*\n\nTom: \"Belim ağrıdı artık şu koltukta oturmaktan. Belki mutfağa gidip kendime bir şeyler bakmalıyım, ne dersin?\"",
-          "prev_id": "msg-3f42f660-3524-4957-b1ba-c85f92086306",
-          "is_alternative": true,
-          "is_last_id": false,
-          "createdAt": 1797130679034,
-          "created_at": "2026-12-13T02:57:59.000Z",
-          "model": "koboldcpp/gemma-4-26B-A4B-it-ultra-uncensored-heretic-Q4_K_M",
-          "rulebook": {
-            "rulebook_id": "63e475fa-2de2-465e-8481-043361bfcddb",
-            "version": 3,
-            "meters": {
-              "story-clock": {
-                "value": 81,
-                "delta": 60
-              },
-              "bank-usd": {
-                "value": 50000.0
-              },
-              "btc-balance": {
-                "value": 37853
-              },
-              "investment-usd": {
-                "value": 42963.0
-              },
-              "story-journal": {
-                "value": 1,
-                "items": [
-                  {
-                    "id": "journal-year-2026",
-                    "count": 1
-                  }
-                ]
-              },
-              "age": {
-                "value": 15
-              },
-              "libido": {
-                "value": 20
-              },
-              "partner_bilgisi": {
-                "value": 0,
-                "text": "Yalnız / Partner Yok"
-              },
-              "alcohol": {
-                "value": 0
-              },
-              "cigarettes": {
-                "value": 20
-              },
-              "vape": {
-                "value": 60000
-              },
-              "nicotine": {
-                "value": 100,
-                "delta": 15
-              },
-              "drug-effects": {
-                "value": 0
-              },
-              "appearance": {
-                "value": 0,
-                "text": "Gecelik | düz uçları bakır tonlu kestane kahverengi saç"
-              },
-              "phone": {
-                "value": 0,
-                "text": "iPhone 16 Pro Max"
-              },
-              "cars": {
-                "value": 0,
-                "text": "2026 Siyah BMW XM"
-              },
-              "property": {
-                "value": 0,
-                "text": "Miami/Villa "
-              },
-              "accessories": {
-                "value": 0,
-                "text": "Yok"
-              },
-              "piercings": {
-                "value": 0,
-                "text": "Burnunda altın Septum and Barbell nipples piercings"
-              },
-              "neck-tattoo": {
-                "value": 0,
-                "text": "Yok"
-              },
-              "chest-tattoo": {
-                "value": 0,
-                "text": "Yok"
-              },
-              "abdomen-tattoo": {
-                "value": 0,
-                "text": "Yok"
-              },
-              "back-tattoo": {
-                "value": 0,
-                "text": "Yok"
-              },
-              "left-arm-tattoo": {
-                "value": 0,
-                "text": "Yok"
-              },
-              "right-arm-tattoo": {
-                "value": 0,
-                "text": "Yok"
-              },
-              "location": {
-                "value": 1,
-                "selected": "valeria-restaurant",
-                "_prev_state": {
-                  "value": 1,
-                  "selected": "valeria-restaurant",
-                  "turn_item_id": "valeria-restaurant"
-                },
-                "_user_modified": true
-              }
-            },
-            "clock": {
-              "at": "2026-06-05T23:21",
-              "day": 1,
-              "minute_of_day": 1401,
-              "label": "2026-06-05 · 23:21"
-            },
-            "_turn_index": 8,
-            "_trigger_last_turn": {
-              "bank-usd.bank-usd-nonnegative": 8,
-              "btc-balance.btc-balance-nonnegative": 8,
-              "investment-usd.investment-usd-nonnegative": 8,
-              "cigarettes.cigarettes-nonnegative": 8,
-              "vape.vape-nonnegative": 8
-            }
-          }
-        },
-        {
           "id": "msg-bcbe0a72-9754-4a3a-8a00-3bcec7e38f7b",
           "conversation_id": "conv-242c7ae1-49a7-48c3-8385-cefd39721b59",
           "character_id": "0a444ee7-6c4f-4de9-927f-4499066826fd",
@@ -40894,7 +40755,7 @@
           "content": "*Tom, karşısındaki kanepede bağdaş kurmuş oturan kıza bakarken ellerini dizlerinin üzerine koyup hafifçe öne eğildi.*\n\nTom: \"Yani... Annemler hemen döner herhalde, değil mi? Yani çok uzun sürmez diye tahmin ediyorum ama bu sessizlik beni biraz germeye başladı sanki. Sence de bir şeyler ters gidiyor gibi gelmiyor mu?\"\n\n*Bakışlarını yerdeki halıya kaçırdı, ardından suçlu bir ifadeyle tekrar Anita’ya doğru çevirdi.*\n\nTom: \"Burada tek başıma oturmak gerçekten çok garip hissettiriyor aslında. Senin de canın sıkılıyor olmalı, ne yapacağımızı bilmeden öylece duruyoruz işte. İstersen televizyonu falan açabiliriz ya da başka bir şeyle uğraşabiliriz.\"\n\n*Eric ile Valeria gittikten sonra salonun loş ışığı altında Tom’un yüzündeki mahcubiyet iyice belirginleşti.*\n\nTom: \"Sadece selam vermek istemiştim işte babama. Kapıyı çalınca seni burada böyle görünce de şaşırdım doğrusu. Sankın kendi dünyandaymışsın gibi görünüyorsun, ben ise sadece izleyici gibiyim.\"\n\n*Kendi kendine mırıldanırken parmaklarıyla koltuğun kumaşını sertçe sıktı ve derin bir nefes aldı.*\n\nTom: \"Belki de en iyisi mutfağa gidip kendime bir içecek bulmaktır, buradaki gerilim gitgide artıyor sanırım.\"",
           "prev_id": "msg-3f42f660-3524-4957-b1ba-c85f92086306",
           "is_alternative": false,
-          "is_last_id": true,
+          "is_last_id": false,
           "createdAt": 1797130735709,
           "created_at": "2026-12-13T02:58:55.000Z",
           "model": "koboldcpp/gemma-4-26B-A4B-it-ultra-uncensored-heretic-Q4_K_M",
@@ -41022,6 +40883,155 @@
               "investment-usd.investment-usd-nonnegative": 8,
               "cigarettes.cigarettes-nonnegative": 8,
               "vape.vape-nonnegative": 8
+            }
+          }
+        },
+        {
+          "id": "msg-5a32695f-adfa-4bdf-ad7d-0ff8629573d2",
+          "conversation_id": "conv-242c7ae1-49a7-48c3-8385-cefd39721b59",
+          "character_id": "0a444ee7-6c4f-4de9-927f-4499066826fd",
+          "role": "user",
+          "content": "Sen hep böyle utangaç mısın?\n\n*{{user}} alt dudağını ısırarak cilveli şekilde bakar.*",
+          "prev_id": "msg-bcbe0a72-9754-4a3a-8a00-3bcec7e38f7b",
+          "is_last_id": false,
+          "createdAt": 1797130819084,
+          "created_at": "2026-12-13T03:00:19.000Z"
+        },
+        {
+          "id": "msg-063d4b7a-2658-4e6a-ad3d-930e839cfdb6",
+          "conversation_id": "conv-242c7ae1-49a7-48c3-8385-cefd39721b59",
+          "character_id": "0a444ee7-6c4f-4de9-927f-4499066826fd",
+          "role": "bot",
+          "content": "*Tom, Anita'nın beklenmedik flörtöz tavrı karşısında bir an duraksadı; yüzündeki mahcup ifade yerini şaşkınlık dolu bir kızarıklığa bıraktı. Bakışlarını kaçırmaya çalışsa da, elindeki parmakları koltuğun kenarında istemsizce titremeye başladı.*\n\nTom: \"Ben mi? Yani... Hayır, öyle değil işte. Sadece babamla buradayken biraz garip hissediyorum.\"\n\n*Genç çocuk, ensesini kaşıyarak hafifçe geriye çekildi; sankın bu ani yakınlıktan dolayı nefes almakta güçlük çekiyormuş gibi göğsü hızla inip kalkıyordu. Gözleri kısa süreliğine Anita’nın alt dudağına kaydı, ardından hemen salonun loş köşelerine odaklandı.*\n\nTom: \"Utangaç falan değilim aslında. Sadece ortam çok sessiz olunca ne diyeceğimi bilemiyorum. Sen de sanki her şeyin farkındaymışsın gibi bakıyorsun...\"\n\n*Salondaki ağır hava, Tom'un tedirginliğiyle iyice yoğunlaşmıştı. Eric gitmiş olsa da, onun yarattığı o baskın enerji hala odanın kuytu köşelerinde asılı kalmış gibiydi. Tom, oturduğu yerde kıpırdanırken bacaklarını birbirine sürttü ve bakışlarını tekrar yere indirdi.*\n\nTom: \"Yani... Eğer istersen konuşabiliriz. Konu bulmamız lazım yoksa böyle dik dik bakışmaya devam edeceğiz sadece.\"",
+          "prev_id": "msg-5a32695f-adfa-4bdf-ad7d-0ff8629573d2",
+          "is_alternative": false,
+          "is_last_id": true,
+          "createdAt": 1797130819085,
+          "created_at": "2026-12-13T03:00:19.000Z",
+          "model": "koboldcpp/gemma-4-26B-A4B-it-ultra-uncensored-heretic-Q4_K_M",
+          "rulebook": {
+            "rulebook_id": "63e475fa-2de2-465e-8481-043361bfcddb",
+            "version": 3,
+            "meters": {
+              "story-clock": {
+                "value": 27,
+                "delta": 3
+              },
+              "bank-usd": {
+                "value": 50000.0
+              },
+              "btc-balance": {
+                "value": 37853
+              },
+              "investment-usd": {
+                "value": 42963.0
+              },
+              "story-journal": {
+                "value": 1,
+                "items": [
+                  {
+                    "id": "journal-year-2026",
+                    "count": 1
+                  }
+                ]
+              },
+              "age": {
+                "value": 15
+              },
+              "libido": {
+                "value": 20
+              },
+              "partner_bilgisi": {
+                "value": 0,
+                "text": "Yalnız / Partner Yok"
+              },
+              "alcohol": {
+                "value": 0
+              },
+              "cigarettes": {
+                "value": 20
+              },
+              "vape": {
+                "value": 60000
+              },
+              "nicotine": {
+                "value": 80
+              },
+              "drug-effects": {
+                "value": 0
+              },
+              "appearance": {
+                "value": 0,
+                "text": "Gecelik | düz uçları bakır tonlu kestane kahverengi saç"
+              },
+              "phone": {
+                "value": 0,
+                "text": "iPhone 16 Pro Max"
+              },
+              "cars": {
+                "value": 0,
+                "text": "2026 Siyah BMW XM"
+              },
+              "property": {
+                "value": 0,
+                "text": "Miami/Villa "
+              },
+              "accessories": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "piercings": {
+                "value": 0,
+                "text": "Burnunda altın Septum and Barbell nipples piercings"
+              },
+              "neck-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "chest-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "abdomen-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "back-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "left-arm-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "right-arm-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "location": {
+                "value": 1,
+                "selected": "valeria-restaurant",
+                "_prev_state": {
+                  "value": 1,
+                  "selected": "valeria-restaurant",
+                  "turn_item_id": "valeria-restaurant"
+                },
+                "_user_modified": true
+              }
+            },
+            "clock": {
+              "at": "2026-06-05T22:27",
+              "day": 1,
+              "minute_of_day": 1347,
+              "label": "2026-06-05 · 22:27"
+            },
+            "_turn_index": 9,
+            "_trigger_last_turn": {
+              "bank-usd.bank-usd-nonnegative": 9,
+              "btc-balance.btc-balance-nonnegative": 9,
+              "investment-usd.investment-usd-nonnegative": 9,
+              "cigarettes.cigarettes-nonnegative": 9,
+              "vape.vape-nonnegative": 9
             }
           }
         }
@@ -57446,7 +57456,7 @@
         "version": 3,
         "meters": {
           "story-clock": {
-            "value": 24,
+            "value": 27,
             "delta": 3
           },
           "bank-usd": {
@@ -57487,8 +57497,7 @@
             "value": 60000
           },
           "nicotine": {
-            "value": 80,
-            "delta": -5
+            "value": 80
           },
           "drug-effects": {
             "value": 0
@@ -57553,18 +57562,18 @@
           }
         },
         "clock": {
-          "at": "2026-06-05T22:24",
+          "at": "2026-06-05T22:27",
           "day": 1,
-          "minute_of_day": 1344,
-          "label": "2026-06-05 · 22:24"
+          "minute_of_day": 1347,
+          "label": "2026-06-05 · 22:27"
         },
-        "_turn_index": 8,
+        "_turn_index": 9,
         "_trigger_last_turn": {
-          "bank-usd.bank-usd-nonnegative": 8,
-          "btc-balance.btc-balance-nonnegative": 8,
-          "investment-usd.investment-usd-nonnegative": 8,
-          "cigarettes.cigarettes-nonnegative": 8,
-          "vape.vape-nonnegative": 8
+          "bank-usd.bank-usd-nonnegative": 9,
+          "btc-balance.btc-balance-nonnegative": 9,
+          "investment-usd.investment-usd-nonnegative": 9,
+          "cigarettes.cigarettes-nonnegative": 9,
+          "vape.vape-nonnegative": 9
         }
       }
     }
@@ -59460,8 +59469,8 @@
       "last_summary_msg_count": 15
     },
     "conv-242c7ae1-49a7-48c3-8385-cefd39721b59": {
-      "last_utility_llm_ts": 1797130679.4958389,
-      "last_auto_memory_count": 14,
+      "last_utility_llm_ts": 1797130819.6865964,
+      "last_auto_memory_count": 20,
       "last_summary_msg_count": 18
     }
   },
