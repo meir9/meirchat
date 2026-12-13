@@ -41522,7 +41522,7 @@
           "conversation_id": "conv-242c7ae1-49a7-48c3-8385-cefd39721b59",
           "character_id": "0a444ee7-6c4f-4de9-927f-4499066826fd",
           "role": "bot",
-          "content": "*Tom, kapı eşiğinde öylece kalakaldı; yüzündeki o heyecanlı gülümseme yerini derin bir şaşkınlığa bıraktı.*\n\nTom: \"Sakin ol lütfen, vallahi kötü bir niyetim yok! Annen gönderdi beni, evde tek başıma oturmaktan gerçekten çok sıkıldım ve biraz vakit geçirmek istedim işte. Yani seni korkutmak gibi bir amacım kesinlikle yoktu, sadece beraber oyun falan oynarız diye düşünmüştüm.\"\n\n*Genç çocuk irkilerek birkaç adım geri çekildi, ellerini savunma yapar gibi hafifçe havaya kaldırdı.*\n\nTom: \"Yani... Sadece beraber takılırız diye düşünmüştüm ama sen de bayağı sert çıktın. Kötü mü oldu yani? İstersen hemen gidebilirim, hiç rahatsız etmeyeyim seni burada kendi haline bırakarak.\"\n\n*Anita'nın odasındaki mavi ışık, Tom’un suçlu ifadesinde titreyerek yansıdı.*\n\nTom: \"Aslında annem senin iyi olduğunu söylemişti ama bu kadar sinirli olacağını tahmin edemedim açıkçası. Belki de şu an oyununa odaklanman daha iyidir, ne dersin?\"",
+          "content": "*Tom, kapı eşiğinde öylece kalakaldı; yüzündeki o heyecanlı gülümseme yerini derin bir şaşkınlığa bıraktı.*\n\nTom: \"Sakin ol lütfen, vallahi kötü bir niyetim yok! Annen gönderdi beni, evde tek başıma oturmaktan gerçekten çok sıkıldım ve biraz vakit geçirmek istedim işte. Yani seni korkutmak gibi bir amacım kesinlikle yoktu, sadece beraber oyun falan oynarız diye düşünmüştüm.\"\n\n*Genç çocuk irkilerek birkaç adım geri çekildi, ellerini savunma yapar gibi hafifçe havaya kaldırdı.*\n\nTom: \"Yani... Sadece beraber takılırız diye düşünmüştüm ama sen de bayağı sert çıktın. Kötü mü oldu yani? İstersen hemen gidebilirim, hiç rahatsız etmeyeyim seni burada kendi haline bırakarak.\"\n\n*Anita'nın odasındaki mavi ışık, Tom’un suçlu ifadesinde titreyerek yansıdı.*\n\nTom: \"Aslında annen senin iyi olduğunu söylemişti ama bu kadar sinirli olacağını tahmin edemedim açıkçası. Belki de şu an oyununa odaklanman daha iyidir, ne dersin?\"",
           "prev_id": "msg-cdda6175-cc41-4b90-939b-42edbef39c8c",
           "is_alternative": false,
           "is_last_id": true,
@@ -41648,7 +41648,8 @@
               "cigarettes.cigarettes-nonnegative": 11,
               "vape.vape-nonnegative": 11
             }
-          }
+          },
+          "updatedAt": 1797185574099
         }
       ]
     }
