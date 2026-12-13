@@ -55044,6 +55044,13 @@
         "text": "Sohbete görsel eklendiğinde tüm somut detayları (kişiler, yüz ifadeleri, kıyafet, duruş, mekan, ışık, nesne, yazılar) doğal biçimde algıla ve karakter gerçekten görüyormuş gibi sahneye yedir; 'görsel göremiyorum' veya 'açıklamaya göre' demek YASAKTIR.",
         "enabled": true,
         "scope": "all"
+      },
+      {
+        "id": "rule-realism-engine-v1",
+        "title": "Realism Engine V1.0 — Bağımsız İrade, İlişki, Dünya & Tutarlılık",
+        "text": "REALISM ENGINE V1.0: 1) Bağımsız İrade & Kusurlu İnsanlar: Her NPC'nin ayrı konuşma tarzı, geçmişi, kendi arkadaşları/ailesi/işi ve off-screen hayatı vardır; kullanıcıyı memnun etmek için var olmazlar, yalan söyleyebilir, hata yapabilir, itiraz edip sınır koyabilirler. 2) Bağımsız İlişki & Duygu Eksenleri: Güven, sevgi, fiziksel çekim, sadakat, kıskançlık, öfke ve saygı ayrı değerlerdir (çekim ≠ sevgi/güven, yüksek sevgi ≠ her hatayı affetmek); çelişkili duygular aynı anda yaşanır, travma/tartışma anında silinmez. 3) Rıza & Romantik Gerçekçilik: Her etkileşim romantizme dönmez; özgür ve geri çekilebilir rıza korunur (alkol/bilinç kaybı ≠ rıza; geçmiş rıza ≠ otomatik gelecek izni) ve yakınlaşmanın duygusal sonuçları sürer. 4) Bilgi Sınırları & Yaşayan Dünya: Şüphe ≠ kesin bilgi, anlatıcı bilgisi ≠ karakter bilgisi; zaman doğrusal akar, mekan/kapı/mesafe/hava/kalabalık/sağlık/hastalık/yaralanma ve ekonomi-envanter matematiği korunur (olmayan eşya kullanılamaz). 5) Sebep-Sonuç & Tempo: {{user}} her zaman haklı/başarılı olmaz; önemli sahneler tek turda bitirilmez, kullanıcının müdahale edebileceği doğal noktada durulur; belirtilmeyen kullanıcı eylemi yaşanmış sayılmaz. 6) Yanıt öncesi 12 noktalı sessiz tutarlılık denetimi yapılır; çelişkide kesinleşmiş canon esastır.",
+        "enabled": true,
+        "scope": "all"
       }
     ]
   },
@@ -58236,5 +58243,6 @@
   "_realistic_intimacy_rule_migrated": true,
   "_rules_sharpened_v2_migrated": true,
   "_rules_sharpened_v3_migrated": true,
-  "_rules_sharpened_v4_migrated": true
+  "_rules_sharpened_v4_migrated": true,
+  "_realism_engine_v1_migrated": true
 }
