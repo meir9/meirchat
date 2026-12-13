@@ -28,6 +28,8 @@ except Exception:
     pass
 
 import chat_transfer
+import studio
+studio.app = sys.modules[__name__]
 import lmstudio_bridge
 from aihorde_bridge import AIHordeBridge
 from cloud_sync import GitHubCloudSync, sanitize_store_for_cloud
@@ -3125,10 +3127,10 @@ RUNTIME_SHIM = rb"""<meta name="apple-mobile-web-app-capable" content="yes">
   }
 })();
 </script>
-<link rel="stylesheet" href="/meirchat/lmstudio-ui.css?v=37">
+<link rel="stylesheet" href="/meirchat/lmstudio-ui.css?v=38">
 <link rel="stylesheet" href="/meirchat/meirchat-v2-phone.css?v=3">
-<script defer src="/meirchat/lmstudio-ui.js?v=37"></script>
-<script defer src="/meirchat/meirchat-v2-phone.js?v=3"></script>"""
+<script defer src="/meirchat/lmstudio-ui.js?v=38"></script>
+<script defer src="/meirchat/meirchat-v2-phone.js?v=4"></script>"""
 
 
 def run_typesense_search(search_req):
@@ -3341,7 +3343,7 @@ def get_conversation_by_id(conv_id: str):
     return None
 
 
-def create_new_conversation(char_id: str, user_persona_id: str = None, mode: str = "chat", custom_messages=None):
+def create_new_conversation(char_id: str, user_persona_id: str = None, mode: str = "chat", custom_messages=None, persist=True):
     convs = LOCAL_STORE.setdefault("conversations", {})
     ch = _find_char_global(char_id)
     greeting = (ch or {}).get("greeting") or "Merhaba! Sohbete hazir misin?"
@@ -3397,9 +3399,10 @@ def create_new_conversation(char_id: str, user_persona_id: str = None, mode: str
         "updatedAt": now_ms,
         "messages": msgs,
     }
-    convs[conv_id] = conv
-    LOCAL_STORE.setdefault("latest_conv_by_char", {})[char_id] = conv_id
-    save_local_store()
+    if persist:
+        convs[conv_id] = conv
+        LOCAL_STORE.setdefault("latest_conv_by_char", {})[char_id] = conv_id
+        save_local_store()
     return conv
 
 
@@ -3559,8 +3562,9 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
-        self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Access-Control-Allow-Headers", "*")
+        if not self.path.startswith("/__local_studio"):
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("Access-Control-Allow-Headers", "*")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
         self.end_headers()
         self.wfile.write(body)
@@ -3670,6 +3674,36 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
     def _handle_local_api(self, method):
         parsed = urllib.parse.urlsplit(self.path)
         p = parsed.path
+        if p == "/__local_studio":
+            origin = self.headers.get("Origin")
+            if (origin and origin.rstrip("/") != self._public_origin()) or self.headers.get("Sec-Fetch-Site") == "cross-site":
+                self.close_connection = True
+                self._send_json({"error": "Meirchat sekmesini kullanın."}, 403)
+                return True
+            if not self._is_authenticated():
+                self.close_connection = True
+                self._send_json({"error": "Tekrar giriş yapın."}, 401)
+                return True
+            length = self.headers.get("Content-Length", "")
+            if method != "POST" or self.headers.get_content_type() != "application/json":
+                self.close_connection = True
+                self._send_json({"error": "JSON isteği bekleniyor."}, 400)
+                return True
+            if not length.isdecimal() or len(length) > 9 or int(length) > 13_000_000:
+                self.close_connection = True
+                self._send_json({"error": "Dosya boyutu sınırı aşıldı."}, 413)
+                return True
+            try:
+                result = studio.dispatch(self._read_json(self._read_body()))
+            except studio.Problem as exc:
+                self._send_json({"error": str(exc)}, 400)
+            except (KeyError, ValueError, TypeError, OverflowError, IndexError, AttributeError):
+                self._send_json({"error": "Veri biçimi uyuşmuyor. Alanları kontrol edin."}, 400)
+            except OSError:
+                self._send_json({"error": "Dosya okunamadı veya kaydedilemedi."}, 500)
+            else:
+                self._send_json(result)
+            return True
         if p.startswith("/__local_lms/backup/"):
             origin = self.headers.get("Origin")
             if origin and origin.rstrip("/") != self._public_origin():
@@ -3734,6 +3768,18 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
             self.send_response(302)
             self.send_header("Location", "/__local_login")
             self.end_headers()
+            return True
+
+        if p in ("/studio", "/studio/") and method == "GET":
+            self._send_html(b"""<!doctype html><html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Meirchat | St&#252;dyo</title><link rel="icon" href="/meirchat/meirchat-icon.svg">
+<link rel="stylesheet" href="/meirchat/lmstudio-ui.css?v=38">
+<script defer src="/meirchat/lmstudio-ui.js?v=38"></script></head>
+<body class="mx-app"><main id="mx"><p>Meirchat a&#231;&#305;l&#305;yor...</p></main>
+<dialog id="mx-dialog"></dialog><div id="mx-note" role="status"></div><article id="mx-print"></article></body></html>""")
             return True
 
         if p == "/__local_noop.js":
@@ -5298,6 +5344,22 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
             else:
                 history_msgs = build_linear_history(conv["messages"], chosen_alt_id=alt_message_id)
 
+            if conv.get("studio") and chat_mode in ("normal", "continue"):
+                try:
+                    out = studio.dispatch({
+                        "op": "send",
+                        "mode": "continue" if chat_mode == "continue" else "chat",
+                        "id": conv["conversation_id"],
+                        "rev": conv["studio"]["rev"],
+                        "message": user_text,
+                        "image_key": image_key,
+                    })
+                    fresh = get_conversation_by_id(out["id"])
+                    self._send_json({"message": fresh["messages"][-1], "capped_message_id": None})
+                except studio.Problem as err:
+                    self._send_json({"error": str(err), "message": str(err), "errorCode": "INFERENCE_REQUEST_ERROR_GENERATE_MESSAGE"}, 400)
+                return True
+
             # Collect ALL attached Lorebooks (character + active/all group sub_characters + persona + conversation)
             attached_lbs = []
             seen_lb_ids = set()
@@ -5376,6 +5438,16 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 raw_conv_memories, active_msg_ids=active_msg_ids, conv_all_msg_ids=all_conv_msg_ids
             )
             conv_summary = (LOCAL_STORE.get("conversation_summaries") or {}).get(conv["conversation_id"]) or ""
+            scene_note = ""
+            if conv.get("studio"):
+                scene = conv["studio"]
+                sw = scene["live"]
+                history_msgs = [m for m in history_msgs if sw["speaker"] in m.get("witnesses", [sw["people"][0]["id"]])]
+                scene_note, conv_memories = studio.context(sw, scene)
+                if len(sw["people"]) > 1:
+                    conv_summary = ""
+                attached_lbs = [normalize_lorebook(x) for x in all_lbs_store if x.get("id") in sw["lbs"]]
+                attached_lbs.append({"name": "Sahne defteri", "entries": studio.visible_lore(sw)})
             rb_is_frozen = bool(isinstance(conv_rb_settings, dict) and conv_rb_settings.get("frozen") is True)
             cur_psych_state = copy.deepcopy((LOCAL_STORE.get("conversation_psych") or {}).get(conv["conversation_id"]) or {})
             cur_world_state = copy.deepcopy((LOCAL_STORE.get("conversation_world") or {}).get(conv["conversation_id"]) or {})
@@ -5411,6 +5483,7 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 psych_state=cur_psych_state,
                 world_state=cur_world_state,
                 rb_history=cur_rb_history,
+                scene_context=scene_note,
             )
 
             if not gen.get("ok"):
@@ -5505,6 +5578,16 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
             if isinstance(gen.get("world_state"), dict) and gen["world_state"].get("time"):
                 bot_msg["world_snapshot"] = copy.deepcopy(gen["world_state"])
                 LOCAL_STORE.setdefault("conversation_world", {})[conv["conversation_id"]] = gen["world_state"]
+
+            if conv.get("studio"):
+                scene = conv["studio"]
+                sw = scene["live"]
+                bot_msg.update(witnesses=[sw["speaker"]], speaker=studio.npc(sw)["name"], scene_at=sw["at"])
+                scene["rev"] += 1
+                if sw.get("primary"):
+                    bot_msg["rulebook"] = copy.deepcopy(sw["books"][sw["primary"]])
+                studio.capture(conv, bot_msg["id"])
+                studio.sync(LOCAL_STORE, conv)
 
             conv["messages"].append(bot_msg)
             conv["updatedAt"] = now_ms + 1
@@ -6244,37 +6327,41 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                         deleted.append(str(m_item.get("id")))
                     else:
                         kept.append(m_item)
-                conv["messages"] = kept
-                _normalize_conv_messages(conv)
-                # Sync rulebook, memories, summary, psychology & world state back to remaining timeline!
-                conv_rb_store = LOCAL_STORE.get("conversation_rulebooks")
-                if isinstance(conv_rb_store, dict) and isinstance(conv_rb_store.get(conv_id), dict):
-                    rem_snaps = [m.get("rulebook") for m in kept if m.get("role") == "bot" and isinstance(m.get("rulebook"), dict)]
-                    if rem_snaps:
-                        conv_rb_store[conv_id]["snapshot"] = rem_snaps[-1]
-                    else:
-                        conv_rb_store[conv_id].pop("snapshot", None)
-                # Meirchat 2.0: Rewind auto-memories created by or after the deleted messages!
-                cur_mems_del = (LOCAL_STORE.get("conversation_memories") or {}).get(conv_id)
-                if isinstance(cur_mems_del, list):
-                    LOCAL_STORE["conversation_memories"][conv_id] = MemoryV2Engine.rewind_memories_on_delete(
-                        cur_mems_del, deleted_ids=set(deleted) | ids_to_del, remaining_messages=kept
-                    )
-                if deleted:
-                    # Invalidate rolling summary & meta when history is rewound so future events don't linger in summary
-                    LOCAL_STORE.setdefault("conversation_summaries", {}).pop(conv_id, None)
-                    LOCAL_STORE.setdefault("conversation_memory_meta", {}).pop(conv_id, None)
-                # Rewind Psychology & World snapshots to latest remaining bot message
-                rem_psych = [m.get("psych_snapshot") for m in kept if m.get("role") == "bot" and isinstance(m.get("psych_snapshot"), dict)]
-                if rem_psych:
-                    LOCAL_STORE.setdefault("conversation_psych", {})[conv_id] = copy.deepcopy(rem_psych[-1])
-                elif isinstance(LOCAL_STORE.get("conversation_psych"), dict):
-                    LOCAL_STORE["conversation_psych"].pop(conv_id, None)
-                rem_world = [m.get("world_snapshot") for m in kept if m.get("role") == "bot" and isinstance(m.get("world_snapshot"), dict)]
-                if rem_world:
-                    LOCAL_STORE.setdefault("conversation_world", {})[conv_id] = copy.deepcopy(rem_world[-1])
-                elif isinstance(LOCAL_STORE.get("conversation_world"), dict):
-                    LOCAL_STORE["conversation_world"].pop(conv_id, None)
+                if conv.get("studio"):
+                    studio.restore(LOCAL_STORE, conv, kept)
+                    _normalize_conv_messages(conv)
+                else:
+                    conv["messages"] = kept
+                    _normalize_conv_messages(conv)
+                    # Sync rulebook, memories, summary, psychology & world state back to remaining timeline!
+                    conv_rb_store = LOCAL_STORE.get("conversation_rulebooks")
+                    if isinstance(conv_rb_store, dict) and isinstance(conv_rb_store.get(conv_id), dict):
+                        rem_snaps = [m.get("rulebook") for m in kept if m.get("role") == "bot" and isinstance(m.get("rulebook"), dict)]
+                        if rem_snaps:
+                            conv_rb_store[conv_id]["snapshot"] = rem_snaps[-1]
+                        else:
+                            conv_rb_store[conv_id].pop("snapshot", None)
+                    # Meirchat 2.0: Rewind auto-memories created by or after the deleted messages!
+                    cur_mems_del = (LOCAL_STORE.get("conversation_memories") or {}).get(conv_id)
+                    if isinstance(cur_mems_del, list):
+                        LOCAL_STORE["conversation_memories"][conv_id] = MemoryV2Engine.rewind_memories_on_delete(
+                            cur_mems_del, deleted_ids=set(deleted) | ids_to_del, remaining_messages=kept
+                        )
+                    if deleted:
+                        # Invalidate rolling summary & meta when history is rewound so future events don't linger in summary
+                        LOCAL_STORE.setdefault("conversation_summaries", {}).pop(conv_id, None)
+                        LOCAL_STORE.setdefault("conversation_memory_meta", {}).pop(conv_id, None)
+                    # Rewind Psychology & World snapshots to latest remaining bot message
+                    rem_psych = [m.get("psych_snapshot") for m in kept if m.get("role") == "bot" and isinstance(m.get("psych_snapshot"), dict)]
+                    if rem_psych:
+                        LOCAL_STORE.setdefault("conversation_psych", {})[conv_id] = copy.deepcopy(rem_psych[-1])
+                    elif isinstance(LOCAL_STORE.get("conversation_psych"), dict):
+                        LOCAL_STORE["conversation_psych"].pop(conv_id, None)
+                    rem_world = [m.get("world_snapshot") for m in kept if m.get("role") == "bot" and isinstance(m.get("world_snapshot"), dict)]
+                    if rem_world:
+                        LOCAL_STORE.setdefault("conversation_world", {})[conv_id] = copy.deepcopy(rem_world[-1])
+                    elif isinstance(LOCAL_STORE.get("conversation_world"), dict):
+                        LOCAL_STORE["conversation_world"].pop(conv_id, None)
                 save_local_store()
             self._send_json({"deleted_ids": deleted or list(ids_to_del), "failed_ids": []})
             return True
@@ -6288,6 +6375,11 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
             if sub_op == "clone" and method == "POST" and conv is not None:
                 body = self._read_json(raw_body)
                 cloned_msgs = body.get("messages") or conv.get("messages")
+                if conv.get("studio") and cloned_msgs and any(m.get("id") == cloned_msgs[-1].get("id") for m in conv["messages"]):
+                    new_c = studio.branch(LOCAL_STORE, conv, cloned_msgs[-1]["id"], str(body.get("label") or "")[:100])
+                    save_local_store()
+                    self._send_json({"id": new_c["conversation_id"], "conversation_id": new_c["conversation_id"]})
+                    return True
                 cloned = create_new_conversation(
                     conv.get("character_id") or "",
                     user_persona_id=conv.get("user_persona_id"),
@@ -6335,6 +6427,10 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                     LOCAL_STORE.setdefault("conversation_world", {})[new_cid] = copy.deepcopy(c_world[-1])
                 elif is_full_clone and isinstance((LOCAL_STORE.get("conversation_world") or {}).get(conv_id), dict):
                     LOCAL_STORE.setdefault("conversation_world", {})[new_cid] = copy.deepcopy(LOCAL_STORE["conversation_world"][conv_id])
+                save_local_store()
+                if len(cloned_msgs or []) < len(conv.get("messages") or []):
+                    studio.legacy_cleanup(LOCAL_STORE, cloned)
+                studio.remap(cloned, new_cid)
                 save_local_store()
                 self._send_json({"id": new_cid, "conversation_id": new_cid})
                 return True
@@ -6529,8 +6625,9 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
 
     def do_OPTIONS(self):
         self.send_response(204)
-        self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Access-Control-Allow-Headers", "*")
+        if not self.path.startswith("/__local_studio"):
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("Access-Control-Allow-Headers", "*")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
         self.end_headers()
 
@@ -6745,7 +6842,7 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
         return candidate
 
     def end_headers(self):
-        private = getattr(self, "path", "").startswith("/__local_lms/backup/")
+        private = getattr(self, "path", "").startswith(("/__local_lms/backup/", "/__local_studio", "/studio"))
         self.send_header("Cache-Control", "no-store" if private else "no-cache")
         super().end_headers()
 
@@ -6774,7 +6871,8 @@ def main(on_ready=None):
     port = int(sys.argv[1]) if len(sys.argv) > 1 else int(os.environ.get("PORT", "8090"))
     default_host = "0.0.0.0" if (os.environ.get("RENDER") or os.environ.get("PORT")) else "127.0.0.1"
     host = (os.environ.get("MEIRCHAT_HOST") or default_host).strip()
-    LMS_BRIDGE.warmup_async()
+    if os.environ.get("MEIRCHAT_WARMUP") == "1" or os.environ.get("RENDER"):
+        LMS_BRIDGE.warmup_async()
     server = ThreadingHTTPServer((host, port), SpicyChatHandler)
     atexit.register(CLOUD_SYNC.flush_sync)
 

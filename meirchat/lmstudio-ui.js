@@ -2037,7 +2037,542 @@
     renderDrawerBody();
   }
 
+  function startStudio() {
+    const $=id=>document.getElementById(id), root=$("mx"), dlg=$("mx-dialog"), note=$("mx-note");
+    const icons={
+      add:"M12 5v14M5 12h14",x:"M6 6l12 12M18 6L6 18",menu:"M3 5h18M3 12h18M3 19h18",
+      search:"M20 20l-5-5M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0",
+      star:"M6 3h12v18l-6-4-6 4z",download:"M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5",
+      live:"M3 3h18v18H3zM14 3v18M17 7h1M17 11h1", chat:"M21 12a8 8 0 0 1-8 8H4l2-4A9 9 0 1 1 21 12M8 11h8M8 14h5",
+      send:"M3 3l18 9-18 9 3-9zM6 12h15",voice:"M9 5a3 3 0 0 1 6 0v6a3 3 0 1 1-6 0zM5 10v1a7 7 0 0 0 14 0v-1M12 18v4M9 22h6",
+      audio:"M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8M19 5q7 7 0 14",
+      photo:"M3 4h18v16H3zM3 16l5-5 4 4 3-3 6 6M16 8a1 1 0 1 0 0 .1",
+      time:"M12 3a9 9 0 1 0 .1 0M12 7v5l4 2",world:"M12 3a9 9 0 1 0 .1 0M3 12h18M12 3q-8 9 0 18 8-9 0-18",
+      people:"M9 4a4 4 0 1 0 .01 0M2 20q0-6 7-6t7 6M16 5q6 3 0 6M18 14q4 1 4 6",
+      book:"M12 5Q8 2 2 4v15q6-2 10 1 4-3 10-1V4q-6-2-10 1v15",
+      memory:"M9 20a6 6 0 0 1-4-10 5 5 0 0 1 7-6 5 5 0 0 1 7 6 6 6 0 0 1-4 10l-3-1zM12 4v15M8 9l4 3 4-3",
+      log:"M5 4h14v16H5zM9 8h6M9 12h6M9 16h4",phone:"M8 2h8q2 0 2 2v16q0 2-2 2H8q-2 0-2-2V4q0-2 2-2M11 18h2",
+      settings:"M3 6h5m4 0h9M3 17h10m4 0h4M8 3v6h4V3zM13 14v6h4v-6z",
+      fork:"M6 3v14M6 15q0-5 6-5t6-5M16 3h4v4M4 17h4v4H4z",
+      undo:"M4 4v6h6M4 10a9 9 0 1 1 1 8", edit:"M4 20l1-5L17 3l4 4L9 19zM14 6l4 4",
+      down:"M6 9l6 6 6-6",up:"M6 15l6-6 6 6",pin:"M12 21s7-8 7-12a7 7 0 1 0-14 0c0 4 7 12 7 12M12 7a2 2 0 1 0 .1 0",
+      coin:"M12 3a9 9 0 1 0 .1 0M15 8H9v4h6v4H9M12 6v2M12 16v2",refresh:"M4 10a8 8 0 0 1 15-2l2 3m0-6v6h-6M20 15a8 8 0 0 1-15 1",
+      more:"M5 11v2M12 11v2M19 11v2",stop:"M5 5h14v14H5z"
+    };
+    const ic=(name,size=18)=>`<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[name]||icons.more}"/></svg>`;
+    const btn=(op,txt="",ico="",key="",cls="",tip="")=>`<button type="button" data-do="${op}" data-key="${esc(key)}" class="mx-b ${cls} ${!txt?'mx-ic':''}" title="${esc(tip||txt)}" aria-label="${esc(tip||txt)}">${ico?ic(ico):''}${esc(txt)}</button>`;
+    const ib=(op,ico,tip,key="",cls="")=>btn(op,"",ico,key,cls,tip);
+    const stamp=(v,dateOnly=false)=>v?new Date(v).toLocaleString("tr-TR", dateOnly?{day:"numeric",month:"short"}:{hour:"2-digit",minute:"2-digit"}):"";
+    const dateStr=v=>new Date(v).toLocaleDateString("sv-SE");
+    const fmt=n=>Number(n).toLocaleString("tr-TR",{maximumFractionDigits:2});
+    const cash=n=>fmt(n)+" "+esc(w.currency);
+    const find=(arr,k)=>arr.find(i=>i.id===k);
+    const fields={food:"Tokluk",water:"Su",energy:"Enerji",rest:"Dinlenme",clean:"Temizlik"};
+    const traits={trust:"Güven",love:"Sevgi",anger:"Öfke",jealousy:"Kıskançlık",bond:"Bağlılık"};
+    const options=(obj,val)=>Object.entries(obj).map(([k,v])=>`<option value="${esc(k)}" ${String(val)===k?"selected":""}>${esc(v)}</option>`).join("");
+    const opts=(items,key="name")=>Object.fromEntries(items.map(p=>[p.id,p[key]]));
+    const input=(name,label,value="",type="text",extra="")=>`<label>${esc(label)}<input name="${name}" type="${type}" value="${esc(value)}" ${type==="number"?'step="any"':''} ${extra}></label>`;
+    const sel=(name,label,obj,val="")=>`<label>${esc(label)}<select name="${name}">${options(obj,val)}</select></label>`;
+    const area=(key,label,val="",n=500)=>`<label>${esc(label)}<textarea name="${key}" rows="3" maxlength="${n}" required>${esc(val)}</textarea></label>`;
+    const check=(name,label,on,val="1")=>`<label class="mx-check"><input type="checkbox" name="${name}" value="${esc(val)}" ${on?"checked":""}>${esc(label)}</label>`;
+    const duo=(...args)=>`<div class="mx-duo">${args.join("")}</div>`;
+    const hint=t=>`<p class="mx-hint">${esc(t)}</p>`;
+    const heading=(t,more="")=>`<div class="mx-between"><h3>${esc(t)}</h3>${more}</div>`;
+    const block=html=>`<div class="mx-block">${html}</div>`;
+    const tag=t=>`<span class="mx-tag">${esc(t)}</span>`;
+    const media=url=>{const match=String(url||"").match(/(?:^|\/)uploads\/([\w-]+\.(?:png|jpe?g|webp|gif|avif|webm))(?:\?.*)?$/i);return match?"/uploads/"+match[1]:"";};
+    const avatar=(item,sz=38)=>`<span class="mx-avatar" style="--size:${sz}px">${media(item?.avatar_url)?`<img src="${media(item.avatar_url)}" alt="">`:esc((item?.name||"M").slice(0,1).toLocaleUpperCase("tr-TR"))}</span>`;
+    const buttons=(...parts)=>`<div class="mx-row">${parts.join("")}</div>`;
+    const empty=t=>`<div class="mx-empty">${esc(t)}</div>`;
+    const person=id=>find(w.people,id||w.speaker)||w.people[0];
+    const names=ids=>ids?.map(id=>person(id).name).join(", ")||"Ortak";
+    let list,C,S,w,tab="world",query="",day="",starred=false,searchOpen=false,drag="",contact="",busy=false,timer;
+    let recording=null,voice="",photo="",filePreview="",formAction=null,voiceUrl="",lastButton;
+    let drawer=innerWidth>=1120,rail=innerWidth>=820,sideFilter="";
+    let speech=window.speechSynthesis;
+    function toast(msg,err=false){
+      clearTimeout(timer);note.textContent=String(msg);note.className=err?"error":"ok";
+      note.hidden=false;timer=setTimeout(()=>{note.hidden=true;},4600);
+      if(dlg.open){const status=$("mx-form-status");if(status) status.textContent=msg;}
+    }
+    async function request(op,payload={}){
+      const response=await fetch("/__local_studio",{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({op,id:C?.id,rev:S?.rev,...payload})});
+      let r;try{r=await response.json();}catch{throw Error("Sunucu yanıt vermedi. Bağlantıyı kontrol et.");}
+      if(!response.ok) throw Error(r.error||"İşlem tamamlanamadı.");
+      return r;
+    }
+    function mount(){
+      root.innerHTML=`<aside id="mx-rail"></aside><section id="mx-main">
+         <header id="mx-head"></header><div id="mx-search"></div><div id="mx-thread"></div>
+         <footer id="mx-foot"><div id="mx-attach"></div><div class="mx-compose">
+         <textarea id="mx-text" placeholder="Bir şey yaz…" aria-label="Mesaj" rows="2"></textarea>
+         <div class="mx-between">${buttons(ib("pick","photo","Fotoğraf ekle"),ib("record","voice","Ses kaydet"),ib("continue","refresh","Hikâyeyi devam ettir"))}
+         ${buttons(btn("action","Eylem","time","","","Model çağırmadan sahneyi ilerlet"),btn("send","Gönder","send","","mx-hot"))}</div>
+         </div><div class="mx-footline" id="mx-footline"></div><input id="mx-image" type="file" hidden accept="image/png,image/webp,image/jpeg,image/gif">
+         </footer></section><aside id="mx-side"></aside>`;
+      $("mx-image").onchange=async e=>{
+        const f=e.target.files[0],chat=C.id;e.target.value="";if(!f)return;
+        try{const data=await fileData(f);const uploaded=await request("upload",{data});if(chat===C.id){photo=uploaded.path;filePreview=media(photo);attachments();}}
+        catch(err){toast(err.message,true);}
+      };
+      $("mx-text").oninput=e=>{e.target.style.height="auto";e.target.style.height=Math.min(154,e.target.scrollHeight)+"px";};
+      $("mx-text").onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();run(()=>send("chat"));}};
+    }
+    async function fileData(file){
+      if(!file||file.size>8388608)throw Error("Dosya seç. Boyut sınırı 8 MB.");
+      return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(Error("Dosya okunamadı."));reader.readAsDataURL(file);});
+    }
+    function attachments(){
+      $("mx-attach").innerHTML=(photo?`<img alt="Eklenecek fotoğraf" src="${filePreview}">${ib("unphoto","x","Fotoğrafı kaldır")}`:"")+
+      (voice?`<audio controls src="${voiceUrl}"></audio>${ib("unvoice","x","Kaydı kaldır")}`:"")+(recording?btn("record","Kaydı bitir","stop","","mx-alert"):"");
+    }
+    function form(title,html,action=null,ok="Kaydet",wide=false){
+      formAction=action;dlg.className=wide?"mx-wide":"";
+      dlg.innerHTML=`<div class="mx-modalhead"><h2>${esc(title)}</h2>${ib("close","x","Kapat")}</div><form id="mx-form">
+      <div class="mx-modalbody">${html}</div><div id="mx-form-status" role="alert"></div>
+      ${action?`<div class="mx-modalfoot">${btn("close","Vazgeç")}<button class="mx-b mx-hot" type="submit">${esc(ok)}</button></div>`:""}</form>`;
+      if(!dlg.open)dlg.showModal();
+      $("mx-form").onsubmit=e=>{
+        e.preventDefault();if(!formAction)return;
+        run(async()=>{const f=new FormData(e.target), v=Object.fromEntries(f);const old=formAction;
+          await old(v,f);if(old===formAction&&dlg.open)dlg.close();});
+      };
+    }
+    function setLayout(){
+      root.className=(rail?"mx-left ":"")+(drawer&&C?"mx-right ":"")+(C?"":"mx-blank");
+    }
+    function railBody(){
+      $("mx-rail").innerHTML=`<div class="mx-brand"><img width="32" src="/meirchat/meirchat-icon.svg" alt="">Meirchat
+      <small>STÜDYO</small>${ib("rail","x","Listeyi kapat","","mx-small-screen")}</div>
+      ${btn("new","Yeni sohbet","add","","mx-new")}
+      <div class="mx-filter">${ic("search",16)}<input id="mx-filter" placeholder="Sohbetlerde ara" value="${esc(sideFilter)}" aria-label="Sohbetlerde ara"></div>
+      <div class="mx-kicker">Sohbetler <span>${list.chats.length}</span></div><div id="mx-list"></div>
+      <div class="mx-tools">${btn("settings","Bağlantı ve üretim","settings") }${btn("backup","Sistem ve yedek","download")}<a class="mx-b" href="/tr">${ic("book")}Karakter ve kitap arşivi</a></div>`;
+      $("mx-filter").oninput=e=>{sideFilter=e.target.value;chatList();};
+      chatList();
+    }
+    function chatList(){
+      $("mx-list").innerHTML=list.chats.filter(row=>lower([row.title,row.last,find(list.chars,row.char)?.name].join(" ")).includes(lower(sideFilter))).map(row=>`
+        <button class="mx-chat ${row.id===C?.id?'on':''}" type="button" data-do="load" data-key="${esc(row.id)}">${avatar(find(list.chars,row.char),40)}
+        <span><b>${row.parent?ic("fork",13):""}${esc(row.title)}</b><small>${esc(row.last||"Henüz mesaj yok")}</small></span><time>${stamp(row.at,true)}</time></button>`).join("")||empty("Sohbet bulunamadı.");
+    }
+    function topbar(){
+      const unread=S.phone.filter(m=>!m.seen).length;
+      $("mx-head").innerHTML=`${ib("rail","menu","Sohbet listesi")}${avatar(find(list.chars,C.char),42)}
+        <div class="mx-title"><b>${esc(C.title)}</b><small>${esc(person().name)} · ${C.messages.length} mesaj</small></div>
+        ${buttons(ib("search","search","Mesaj ara","",searchOpen?"on":""),ib("bookmarks","star","Yer imleri","",starred?"on":""),
+        ib("phone","phone",unread?unread+" yeni mesaj":"Telefon","",unread?"mx-ping":""),ib("more","more","Sohbet seçenekleri"),
+        ib("panel","live","Durum paneli","",drawer?"on":""))}`;
+      $("mx-footline").innerHTML=`<span>${ic("pin",14)}${esc(w.city)} · ${esc(w.location)}</span><span>${ic("time",14)}${esc(w.at.replace("T"," · "))}</span>`;
+      $("mx-text").placeholder=person().name+" ile konuş…";
+    }
+    function lower(t){return String(t).toLocaleLowerCase("tr-TR").replace(/ı/g,"i");}
+    function searchBar(){
+      $("mx-search").innerHTML=searchOpen?`<div class="mx-search-row"><input id="mx-q" placeholder="Mesajlarda ara…" aria-label="Mesajlarda ara" value="${esc(query)}">
+        <input type="date" id="mx-day" title="Mesajın yazıldığı tarih" value="${esc(day)}"><span id="mx-found"></span>${ib("reset","x","Aramayı kapat")}</div>`:"";
+      if(searchOpen){$("mx-q").oninput=e=>{query=e.target.value;thread();};$("mx-day").oninput=e=>{day=e.target.value;thread();};}
+    }
+    function thread(bottom=false){
+      let last="";
+      const pane=$("mx-thread"), old=pane.scrollTop;
+      const filtered=C.messages.filter(m=>(!starred||S.bookmarks.includes(m.id))&&(!day||dateStr(m.createdAt)===day)&&lower(m.content).includes(lower(query)));
+      if($("mx-found"))$("mx-found").textContent=filtered.length+" sonuç";
+      pane.innerHTML=`<div class="mx-story">${filtered.map(m=>{
+        const mine=m.role==="user",date=dateStr(m.createdAt),key=m.id;
+        const divider=date!==last?`<div class="mx-date">${new Date(m.createdAt).toLocaleDateString("tr-TR",{day:"numeric",month:"long",year:"numeric"})}</div>`:"";last=date;
+        const label=mine?C.user:m.speaker||C.name;
+        const body=esc(m.content).replace(/\*([^*\n]+)\*/g,"<em>$1</em>");
+        return `${divider}<section class="mx-msg ${mine?"mine":""}">${avatar(!mine&&label===C.name?find(list.chars,C.char):{name:label},33)}
+        <div class="mx-msgcol"><div class="mx-by"><strong>${esc(label)}</strong><time>${esc(m.scene_at?.slice(11)||stamp(m.createdAt))}</time></div>
+        <div class="mx-bubble">${media(m.image_url)?`<img class="mx-inline" src="${media(m.image_url)}" alt="Sohbet görseli">`:""}${m.voice&&media(m.voice)?`<audio src="${media(m.voice)}" controls></audio>`:""}${body}</div>
+        <div class="mx-msgtools">${ib("mark","star","Yer imi",key,S.bookmarks.includes(key)?"on":"")}${ib("readout","audio","Seslendir",key)}${ib("take","memory","Hafızaya ekle",key)}${ib("fork","fork","Buradan yeni bir hikâye başlat",key)}${ib("rewind","undo","Bu mesaja geri sar",key)}</div></div></section>`;
+      }).join("")||empty(starred?"Henüz eşleşen bir yer imi yok.":"Bu aramayla eşleşen mesaj yok.")}</div>`;
+      pane.scrollTop=bottom?pane.scrollHeight:old;
+      if(bottom)pane.querySelectorAll("img.mx-inline").forEach(im=>{im.onload=()=>{pane.scrollTop=pane.scrollHeight;};});
+    }
+    function bar(label,val,hue="mint",limit=100){
+      const pc=Math.max(0,Math.min(100,100*Number(val)/limit));
+      return `<div class="mx-bar ${hue}"><div class="mx-between"><span>${esc(label)}</span><b>${fmt(val)}</b></div><div><i style="width:${pc}%"></i></div></div>`;
+    }
+    const tabs={world:"Dünya",people:"Kişiler",memory:"Hafıza",book:"Kurallar",log:"Günlük"};
+    function scene(){
+      const d=new Date(w.at),night=d.getHours()<7||d.getHours()>19;
+      return `<div class="mx-sky ${night?'night':''}">
+      <svg viewBox="0 0 340 154" preserveAspectRatio="none" aria-hidden="true">
+       <circle cx="276" cy="60" r="26" fill="${night?'#c0ceec':'#ffd9a4'}"/><path d="M0 145 L92 55 135 96 166 76 224 101 294 49 340 78V154H0" fill="#675575" opacity=".62"/>
+       <path d="M0 128L80 85 132 107 183 89 240 122 324 66 340 75V154H0" fill="#393651"/>
+       <path d="M0 132Q66 95 153 123T340 92V154H0" fill="#28273d"/>
+       <path d="M211 154V117h13v-10h9v-8h4v8h9v18h8V86h13v35h7v-17h10V84h13v12h10v25h5V77h17v77Z" fill="#1d2035"/>
+       <path d="M258 94h5m-5 7h5m26-8h4m24-7h7m-7 10h7m-97 22h5" stroke="#ffd090" opacity=".72" stroke-width="2"/>
+      </svg><small>${esc(d.toLocaleDateString("tr-TR",{day:"numeric",month:"long",year:"numeric",weekday:"long"}))}</small>
+      <strong>${esc(w.at.slice(11))}</strong><span>${ic("pin",15)}${esc(w.city)} · ${esc(w.location)}</span><small>${esc(C.weather)} · Simülasyon</small></div>
+      ${buttons(btn("advance","Zamanı ilerlet","time","","mx-grow"),ib("config","settings","Dünya ayarları"))}
+      ${block(heading("İhtiyaçlar",tag(w.auto?"Saat açık":"Eylemle ilerler"))+Object.entries(fields).map(([k,label])=>bar(label,Math.round(w.needs[k]),w.needs[k]<25?"red":k==="water"?"blue":k==="energy"?"gold":"mint")).join(""))}
+      ${w.meters.some(m=>!m.hidden)?block(heading("Sahne göstergeleri",ib("tab","book","Kurallara git","book"))+w.meters.filter(m=>!m.hidden).map(m=>heading(m.label,tag(fmt(m.value)))).join("")):""}
+      ${block(heading("Cüzdan",ib("money","add","İşlem ekle"))+`<strong class="mx-amount">${cash(w.balance)}</strong><div class="mx-between"><span>Borç</span><span>${cash(w.debt)}</span></div>`+hint("Her ayın "+w.payday+". günü"))}`;
+    }
+
+
+    function people(){
+      const p=person();
+      return heading("Karakterler",ib("person","add","Karakter ekle"))+
+        w.people.map(a=>`<div class="mx-human ${p.id===a.id?"on":""}"><button type="button" data-do="switch" data-key="${esc(a.id)}">${avatar(a,34)}
+        <span><b>${esc(a.name)}</b><small>${esc(a.location)} · ${esc(a.role)}</small></span></button>${ib("person","edit","Düzenle",a.id)}</div>`).join("")+
+        hint("Adına dokunduğun karakter sahnede konuşur.")+
+        block(heading(p.name,tag(p.habit))+hint(p.mood+" · "+p.plan)+Object.entries(traits).map(([k,l])=>bar(l,p.traits[k],k==="anger"?"red":"pink")).join("")+
+        `<details><summary>Gizli düşünce</summary><p>${esc(p.thought+" "+p.private)}</p></details>`+
+        buttons(btn("relate","Etkileşim"),btn("contact","Mesaj","phone",p.id)))+
+        buttons(btn("graph","İlişki haritası","people"),btn("album","Albüm","photo"));
+    }
+    function memories(){
+      const stateNames={fixed:"Kalıcı",active:"Etkin",private:"Özel",faded:"Unutuldu"};
+      return heading("Hafıza",ib("memory","add","Anı ekle"))+hint(person().name+" için özel veya unutulmuş kayıtlar modele gönderilmez.")+
+      buttons(btn("extract","Notları çıkar","book"),btn("lore","Lorebook · "+w.lore.length))+
+      (w.facts.slice().reverse().map(f=>block(`<div class="mx-between">${tag(stateNames[C.states[f.id]])}<small>${esc(names(f.known))}</small></div><p>${esc(f.content)}</p>`+
+        buttons(ib("memory-edit","edit","Anıyı düzenle",f.id),btn("pin",f.is_pinned?"Sabitlemeyi kaldır":"Sabitle","pin",f.id),ib("rm-facts","x","Sil",f.id)))).join("")||empty("Bir mesajdaki hafıza simgesiyle ilk anını kaydet."));
+    }
+    function bookValue(m,v,book){
+      if(m.type==="clock")return book.clock?.at?.replace("T"," · ")||"–";
+      if(m.type==="select")return v.selected?.label||find(m.items||[],v.selected)?.label||v.selected?.id||v.selected||"–";
+      if(v.items)return v.items.map(x=>(find(m.items||[],x.id)?.label||x.label||x.id)+" × "+(x.count||1)).join(" · ")||"Boş";
+      return v.text??(fmt(v.value||0)+" "+(m.unit||""));
+    }
+    function rules(){
+      return heading("Kitaplar",btn("connect","Bağla","add"))+hint(C.books.length+" Rulebook · "+w.lbs.length+" Lorebook"+(w.frozen?" · Donduruldu":""))+
+      C.books.map(b=>`<details class="mx-block"><summary>${esc(b.name)} ${b.id===w.primary?" · Ana":""}</summary>${b.meters.filter(m=>m.visible!==false&&m.visible!=="hidden").map(m=>{
+        let book=w.books[b.id],val=bookValue(m,book.meters[m.id]||{},book);
+        return `<div class="mx-meterrow"><span>${esc(m.label)}</span><b>${esc(val)}</b>${["bar","number","text","select","pips"].includes(m.type)?ib("book-edit","edit","Değeri değiştir",JSON.stringify([b.id,m.id])):""}</div>`;
+      }).join("")}</details>`).join("")+
+      heading("Sahne göstergeleri",ib("meter","add","Gösterge ekle"))+
+      (w.meters.map((m,i)=>`<div draggable="true" data-drag="${esc(m.id)}" class="mx-drag">
+        <span>⠿</span><b>${esc(m.label)}</b><small>${m.hidden?"Gizli":fmt(m.value)}</small>
+        ${i?ib("up","up","Yukarı taşı",m.id):""}${ib("meter","edit","Göstergeyi düzenle",m.id)}</div>`).join("")||hint("Bir gösterge ekle. Sürükleyerek sıralayabilirsin."))+
+      heading("Koşullar",ib("rule","add","Koşul ekle"))+w.rules.map(r=>block(heading(r.name,ib("rule","edit","Kuralı düzenle",r.id))+
+        hint((sources()[r.source]||"?")+" "+comparisons[r.op]+" "+r.threshold+" → "+sources()[r.target]+" "+(r.delta>=0?"+":"")+r.delta)+
+        (r.effect?hint(r.effect):"")+btn("toggle",r.enabled?"Devre dışı bırak":"Etkinleştir","",r.id))).join("")+
+      buttons(btn("lore","Hikâye notları","book"),btn("hidden","Gizli değerler"));
+    }
+    const comparisons={gte:"≥",gt:">",eq:"=",lte:"≤",lt:"<"};
+    const sources=()=>({...fields,...traits,balance:"Bakiye",debt:"Borç",...opts(w.meters,"label")});
+    function logRows(all=false){
+      const format=v=>typeof v==="object"?JSON.stringify(v):typeof v==="number"?fmt(v):v;
+      const rows=S.events.filter(m=>all||!m.hidden).slice().reverse();
+      return rows.map(m=>`<div class="mx-event"><small>${esc(m.at.replace("T"," · "))}</small><b>${esc(m.label||m.reason)}</b>
+       ${m.old!=null?`<span>${esc(format(m.old))} → ${esc(format(m.new))}</span>`:""}${m.label?hint(m.reason):""}</div>`).join("")||empty("Değişiklikler burada görünecek.");
+    }
+    function panel(keep=false){
+      const y=$("mx-inside")?.scrollTop||0;
+      $("mx-side").innerHTML=`<div class="mx-sidehead">${heading("Sahne",ib("panel","x","Paneli kapat"))}
+        <nav>${Object.keys(tabs).map(t=>btn("tab",tabs[t],t,t,tab===t?"on":"")).join("")}</nav></div><div id="mx-inside">${({world:scene,people,memory:memories,book:rules,log:logRows})[tab]()}</div>`;
+      if(keep)$("mx-inside").scrollTop=y;
+    }
+    function graph(){
+      const coords=w.people.map((p,i)=>{let a=i*2*Math.PI/w.people.length-Math.PI/2;return {...p,x:260+186*Math.cos(a),y:184+134*Math.sin(a)};});
+      const center={x:260,y:184};
+      const line=(a,b,stroke)=>`<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${stroke}" stroke-width="2"/>`;
+      const node=(p,color)=>`<circle cx="${p.x}" cy="${p.y}" r="19" fill="${color}"/><text x="${p.x}" y="${p.y+5}" fill="#191820" text-anchor="middle">${esc(p.name.slice(0,1))}</text><text x="${p.x}" y="${p.y+38}" fill="#fff" text-anchor="middle">${esc(p.name.slice(0,16))}</text>`;
+      form("İlişki haritası",`<svg viewBox="0 0 520 368" class="mx-graph" aria-label="İlişki ağı">${coords.map(p=>line(center,p,p.traits.trust>=50?"#71cbb0":"#eb926e")).join("")}
+       ${w.links.map(l=>line(find(coords,l.a),find(coords,l.b),"#bda4ed")).join("")}${coords.map(p=>node(p,"#c1aeff")).join("")}${node({...center,name:C.user},"#ffc497")}</svg>`+
+       hint("Yeşil çizgi en az 50 güveni, turuncu daha düşük güveni, mor kişiler arası bağı gösterir.")+
+       w.links.map(l=>heading(person(l.a).name+" · "+l.label+" · "+person(l.b).name,ib("rm-links","x","Bağı kaldır",l.id))).join("")+
+       (w.people.length>1?duo(sel("a","Kim",opts(w.people)),sel("b","Kiminle",opts(w.people),w.people[1].id))+input("label","Bağ","Arkadaş","text","required")+check("share","Aralarındaki sosyal olaylar duyulabilsin",false):hint("Bağ kurmak için bir kişi daha ekle.")),
+       w.people.length>1?v=>commit("link",v):null,"Bağ ekle",true);
+    }
+    function phone(id){
+      contact=id||contact||w.speaker;
+      if(!find(w.people,contact))contact=w.speaker;
+      const p=person(contact);
+      const messages=S.phone.filter(m=>m.who===contact);
+      form("Telefon",`<div class="mx-contacts">${w.people.map(a=>btn("contact",a.name+(S.phone.some(m=>m.who===a.id&&!m.seen)?" •":""),"",a.id,a.id===contact?"on":"")).join("")}</div>
+      <div class="mx-phone" id="mx-sms">${messages.map(m=>`<div class="${m.side}">${esc(m.body)}<small>${esc(m.at.replace("T"," · "))}</small></div>`).join("")||empty("Henüz mesaj yok.")}</div>`+
+      hint(p.inbox?"Kurgusal mesajlar sahne saatiyle gelir.":"Bu kişinin otomatik mesajları kapalı.")+
+      buttons(btn("waitsms","3 dakika ilerlet","time"),btn("album","Albüm","photo",contact))+
+      input("body","Mesaj","","text",'required maxlength="2000" autocomplete="off"'),
+      async v=>{await commit("phone",{...v,key:contact});phone(contact);},"Gönder");
+      $("mx-sms").scrollTop=$("mx-sms").scrollHeight;
+    }
+    function album(id){
+      const who=id||w.speaker;
+      const photos=S.photos.filter(i=>i.who===who).concat(C.messages.filter(m=>media(m.image_url)&&(!m.witnesses?who===w.people[0].id:m.witnesses.includes(who))).map(m=>({image_url:m.image_url,caption:m.content.slice(0,80)})));
+      form("Karakter albümü",buttons(...w.people.map(a=>btn("album",a.name,"",a.id,a.id===who?"on":"")))+
+        `<div class="mx-gallery">${photos.map(p=>`<figure><a href="${media(p.image_url)}" target="_blank" rel="noopener"><img src="${media(p.image_url)}" alt="${esc(p.caption)}"></a><figcaption>${esc(p.caption)}</figcaption></figure>`).join("")}</div>`+
+        input("photo","Fotoğraf","","file",'accept="image/jpeg,image/png,image/gif,image/webp" required')+
+        input("caption","Açıklama","","text",'maxlength="150"'),async v=>{
+          await commit("photo",{who,data:await fileData(v.photo),caption:v.caption});album(who);},"Albüme ekle",true);
+    }
+    function dialogFor(op,k){
+      const bind=type=>v=>commit(type,{...v,key:k});
+      switch(op){
+      case "new":return form("Yeni sohbet",list.chars.length?
+        sel("char","Karakter",opts(list.chars),C?.char)+sel("user","Persona",{"":"Varsayılan",...opts(list.personas)})+
+        input("label","Sohbet adı (isteğe bağlı)"):hint("Önce klasik arşivden bir karakter oluştur.")+'<a class="mx-b" href="/tr">Arşivi aç</a>',
+        list.chars.length?v=>commit("new",v,true):null,"Başlat");
+      case "config":return form("Dünya ayarları",duo(input("city","Şehir",w.city),input("location","Konum",w.location))+
+        duo(input("balance","Bakiye",w.balance,"number"),input("debt","Borç",w.debt,"number"))+
+        duo(input("salary","Aylık maaş",w.salary,"number"),input("bills","Aylık faturalar",w.bills,"number"))+
+        duo(input("currency","Para birimi",w.currency),input("payday","Ödeme günü",w.payday,"number",'min="1" max="28"'))+
+        check("auto","Gerçek zamanda da ilerlet",w.auto)+hint("Açıkken geçen süre, sonraki kontrolde sahneye eklenir. Faturaların bakiyeyi aşan kısmı borca yazılır.")+
+        check("auto_lore","Önemli anılardan otomatik Lorebook oluştur",w.auto_lore)+
+        (!w.elapsed&&!S.time_set?btn("clock","Başlangıç tarihini seç","time"):""),(v,f)=>commit("settings",{...v,auto:f.has("auto"),auto_lore:f.has("auto_lore")}));
+      case "clock":return form("Başlangıç",input("at","Tarih ve saat",w.at,"datetime-local","required"),bind("clock"));
+      case "advance":{
+        const durations={wait:30,eat:25,drink:2,sleep:480,shower:15,work:60,travel:30,sport:45,talk:2};
+        form("Zamanı ilerlet",sel("action","Eylem",{wait:"Bekle",eat:"Yemek ye",drink:"Su iç",sleep:"Uyu",shower:"Duş al",work:"Çalış",travel:"Yolculuk yap",sport:"Spor yap",talk:"Konuş"})+
+          input("minutes","Süre (dakika)",30,"number",'min="1" max="43200" required')+input("to","Varış yeri (isteğe bağlı)")+
+          hint("Bu sırada diğer karakterler de kendi rutinlerine devam eder."),bind("advance"),"İlerlet");
+        const f=$("mx-form").elements; f.namedItem("action").onchange=e=>{f.namedItem("minutes").value=durations[e.target.value];};return;
+      }
+      case "money":return form("Cüzdan",sel("type","İşlem",{spend:"Harcama",income:"Gelir",loan:"Borç al",pay:"Borç öde"})+
+        input("amount","Tutar ("+w.currency+")","","number",'min="0.01" required')+input("note","Açıklama"),bind("money"),"İşlemi kaydet");
+      case "person":{
+        const p=k?person(k):{location:w.location,home:w.location,role:"Arkadaş",goal:"Birlikte kahve içmek",active:true,inbox:true};
+        return form(k?p.name:"Yeni karakter",(k?"":input("name","Ad","","text","required"))+duo(input("role","Rol",p.role),input("location","Şu anki konum",p.location))+
+        duo(input("home","Ev",p.home),input("work","Hafta içi rutin yeri",p.work||"İş yeri"))+
+        duo(input("begin","Başlangıç saati",p.begin??9,"number"),input("end","Bitiş saati",p.end??17,"number"))+
+        duo(input("outing","Akşam gittiği yer",p.outing||"Kafe"),input("goal","Hedefi",p.goal))+
+        input("private","Gizli düşünce",p.private||"")+
+        `<details><summary>İlişki değerleri</summary>${Object.entries(traits).map(([a,l],i)=>input(a,l,p.traits?.[a]??[50,25,0,0,25][i],"number",'min="0" max="100"')).join("")}</details>`+
+        check("active","Kendi rutinini uygulasın",p.active)+check("inbox","Kendiliğinden mesaj gönderebilsin",p.inbox),
+        (v,f)=>commit("person",{...v,key:k,active:f.has("active"),inbox:f.has("inbox")}),"Kaydet",true);
+      }
+      case "relate":return form(person().name+" ile etkileşim",sel("signal","Olay",{care:"Yakınlık göster",promise:"Söz ver",repair:"Özür dile",envy:"Kıskandır",hurt:"Kalbini kır"}),v=>commit("relate",{...v,key:w.speaker}));
+      case "memory-edit":case "lore-edit":case "memory":case "take":case "lore-new":{
+        const isLore=op.startsWith("lore-"), editing=op.endsWith("-edit");
+        const item=editing?find(isLore?w.lore:w.facts,k):null;
+        const content=item?.content||(op==="take"?find(C.messages,k).content.slice(0,600):"");
+        return form(isLore?"Hikâye notu":editing?"Anıyı düzenle":"Yeni anı",area("content","İçerik",content,isLore?1000:600)+
+          (isLore?input("keywords","Anahtar kelimeler",item?.keywords?.join(", ")||"","text",'maxlength="500"')+hint("Virgülle ayır. Boş bırakırsan metinden çıkarılır."):
+            sel("weight","Önem",{1:"Ayrıntı · 3 gün",2:"Normal · 30 gün",3:"Kalıcı"},item?.weight||2)+check("pinned","Her zaman hatırlasın",item?.is_pinned)+hint("Sabit bilgi için “Göz rengi = mavi” biçimini kullan. Süresi dolan kayıtlar silinmez."))+
+          heading("Kimler biliyor?")+w.people.map(p=>check("known",p.name,(item?.known||[w.speaker]).includes(p.id),p.id)).join(""),
+          (v,f)=>commit(isLore?"lore":"memory",{...v,key:op==="take"?k:"",edit:item?.id,known:f.getAll("known"),pinned:f.has("pinned")}));
+      }
+      case "lore":return form("Hikâye notları",buttons(btn("lore-new","Not ekle","add"),btn("extract","Sohbeti tara","search"),btn("publish","Kitaplığa kopyala","book"))+
+        hint("Notlar bu hikâyeye özeldir. Kitaplığa kopyalanan kayıtlar bağımsız olur.")+
+        (w.lore.map(m=>block(heading(names(m.known),buttons(ib("lore-edit","edit","Notu düzenle",m.id),ib("rm-lore","x","Kaldır",m.id)))+`<p>${esc(m.content)}</p>`+hint(m.keywords.join(" · ")))).join("")||empty("Henüz not yok.")));
+      case "publish":return form("Lorebook oluştur",input("name","Kitap adı",C.title+" · Notlar")+hint("Sadece seçili karakterin bildiği etkin notlar kopyalanır. Bu kopya geri sarmadan etkilenmez."),bind("publish_lore"));
+      case "connect":return form("Kitapları yönet",heading("Rulebook")+
+        list.rules.map(b=>check("ids",b.name,!!w.books[b.id],b.id)).join("")+
+        sel("primary","Ana kitap",{"":"İlk etkin kitap",...opts(list.rules)},w.primary)+
+        hint("Ana kitap doğrudan model güncellemelerini alır. Ek kitaplar yönergeleri, anahtar kelimeleri ve tetikleyicileriyle çalışır.")+
+        (!w.elapsed?check("initialize","Ana kitabı değiştirirken başlangıç saatini, bütçesini, konumunu ve ihtiyaçlarını al",false):"")+
+        check("frozen","Kitap değerlerini dondur",w.frozen)+heading("Lorebook")+
+        list.lore.map(b=>check("lbs",b.name,w.lbs.includes(b.id),b.id)).join(""),
+        (v,f)=>commit("books",{ids:f.getAll("ids"),primary:f.getAll("ids").includes(v.primary)?v.primary:"",initialize:f.has("initialize"),frozen:f.has("frozen"),lbs:f.getAll("lbs")}));
+      case "meter":{
+        const m=find(w.meters,k)||{min:0,max:100,value:50};
+        return form("Sahne göstergesi",input("label","Ad",m.label||"","text","required")+duo(input("min","En az",m.min,"number"),input("max","En çok",m.max,"number"))+
+          input("value","Değer",m.value,"number","required")+check("hidden","Gizli tut",m.hidden)+(k?btn("rm-meters","Göstergeyi sil","x",k,"mx-alert"):""),
+          (v,f)=>commit("meter",{...v,key:k,hidden:f.has("hidden")}));
+      }
+      case "rule":{
+        if(!w.meters.length)return form("Koşul ekle",hint("Önce değişecek bir sahne göstergesi oluştur.")+btn("meter","Gösterge ekle","add"));
+        const r=find(w.rules,k)||{};
+        return form("Koşullu kural",input("name","Kural adı",r.name||"","text","required")+heading("Eğer")+
+          sel("source","Gösterge",sources(),r.source)+duo(sel("optest","Koşul",comparisons,r.op),input("threshold","Eşik",r.threshold??50,"number"))+
+          heading("O zaman")+duo(sel("target","Hedef",opts(w.meters,"label"),r.target),input("delta","Değişim",r.delta??5,"number"))+
+          input("effect","Hikâyedeki sonuç",r.effect||"")+hint("Koşul ilk kez sağlandığında çalışır. Etkisi başka bir kuralı tetikleyebilir.")+
+          (k?btn("rm-rules","Kuralı kaldır","x",k,"mx-alert"):""),bind("rule"));
+      }
+      case "book-edit":{
+        const [book,id]=JSON.parse(k),m=find(find(C.books,book).meters,id),v=w.books[book].meters[id];
+        return form(m.label,(m.type==="select"?sel("value","Seçim",opts(m.items,"label"),v.selected?.id||v.selected):input("value","Değer",v.text??v.value,m.type==="text"?"text":"number")),v=>commit("book_value",{...v,key:id,book}));
+      }
+      case "hidden":return form("Gizli değerler",
+        w.meters.filter(m=>m.hidden).map(m=>heading(m.label,tag(m.value))).join("")+
+        C.books.map(b=>b.meters.filter(m=>m.visible===false||m.visible==="hidden").map(m=>heading(m.label,tag(bookValue(m,w.books[b.id].meters[m.id]||{},w.books[b.id])))).join("")).join("")+heading("Tüm değişimler")+logRows(true));
+      case "fork":case "rewind":return form(op==="fork"?"Yeni hikâye dalı":"Bu mesaja geri dön",
+        hint(find(C.messages,k).content.slice(0,220))+
+        (!C.point_ids.includes(k)?hint("Bu eski mesajın sahne kaydı yok. Sonraki hafıza ve özetler temizlenerek mevcut verilerden başlangıç durumu kurulacak."):"")+
+        (op==="fork"?input("label","Yeni dalın adı",C.title.slice(0,65)+" · Alternatif"):hint("Şimdiki sürüm ayrı bir sohbet olarak saklanacak.")),v=>commit(op,{...v,key:k},true),op==="fork"?"Dal oluştur":"Geri sar");
+      case "more":return form("Sohbet seçenekleri",buttons(btn("rename","Adını değiştir","edit"),btn("album","Albüm","photo"),btn("novel","Roman indir","book"),btn("pdf","Yazdır / PDF","download"),btn("backup","Yedekler","download"),btn("reload","Yenile","refresh"))+hint("Roman ve PDF yalnızca etkin hikâyenin görünen metnini içerir. Arama filtreleri dışa aktarmayı etkilemez."));
+      case "rename":return form("Sohbet adı",input("label","Ad",C.title,"text","required"),bind("rename"));
+      }
+    }
+
+
+    async function run(fn){
+      if(busy)return;
+      busy=true;
+      try{await fn();}
+      catch(err){toast(err.message||"İşlem başarısız.",true);}
+      finally{busy=false;}
+    }
+    function show(r,reset=false,bottom=false){
+      C=r;S=C.studio;w=S.live;
+      if(reset){
+        query=day=contact="";starred=searchOpen=false;photo=voice=filePreview=voiceUrl="";
+        $("mx-text").value="";attachments();
+        if(innerWidth<820)rail=false;
+        speech?.cancel();
+      }
+      const focused=document.activeElement?.id, cursor=document.activeElement?.selectionStart;
+      setLayout();railBody();topbar();searchBar();thread(reset||bottom);panel(!reset);
+      if(!reset&&["mx-q","mx-filter","mx-day"].includes(focused)&&$(focused)){
+        $(focused).focus();if(cursor!=null)$(focused).setSelectionRange(cursor,cursor);
+      }
+      history.replaceState(null,"","#"+encodeURIComponent(C.id));
+    }
+    async function commit(op,data={},reset=false){
+      if(reset&&recording)throw Error("Önce ses kaydını bitir.");
+      const r=await request(op,data);
+      if(r.unchanged)return;
+      if(["new","fork","rewind","rename","send","publish_lore"].includes(op))list=await request("list");
+      show(r,reset,op==="send");
+      if(op==="extract")toast("Hikâye notları güncellendi.");
+      if(op==="publish_lore")toast("Lorebook arşive eklendi.");
+      if(op==="rewind")toast("Eski sürüm ayrı bir sohbet olarak korundu.");
+    }
+    async function send(mode){
+      if(recording)throw Error("Önce kaydı bitir.");
+      const box=$("mx-text"),raw=box.value.trim();
+      if(mode==="continue"&&(raw||photo||voice))throw Error("Devam etmeden önce taslağını gönder veya temizle.");
+      if(mode!=="continue"&&!raw&&!voice&&!photo)throw Error("Bir mesaj yaz veya dosya ekle.");
+      if(voice&&!raw) mode="action";
+      const status=$("mx-footline");
+      status.textContent=mode==="action"?"Sahne ilerliyor…":"Yanıt hazırlanıyor…";
+      box.disabled=true;
+      try{
+        const payload={mode,message:raw||(voice?"Sesli mesaj":""),image_key:photo,voice};
+        await commit("send",payload);
+        photo=voice=voiceUrl=filePreview="";attachments();box.value="";box.style.height="";
+        query=day="";starred=searchOpen=false;searchBar();thread(true);
+      }finally{box.disabled=false;box.focus();topbar();}
+    }
+    async function mic(){
+      if(recording){if(recording.state==="recording")recording.stop();return;}
+      if(!navigator.mediaDevices||!window.MediaRecorder)throw Error("Mikrofon için localhost veya HTTPS kullan.");
+      const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+      let recorder;
+      try{recorder=new MediaRecorder(stream,{mimeType:"audio/webm"});}
+      catch(e){stream.getTracks().forEach(t=>t.stop());throw e;}
+      const parts=[];
+      recorder.ondataavailable=e=>parts.push(e.data);
+      recorder.onstop=async()=>{
+        stream.getTracks().forEach(t=>t.stop());
+        try{
+          const data=await fileData(new Blob(parts,{type:"audio/webm"}));
+          voice=(await request("upload",{kind:"voice",data})).path;voiceUrl=media(voice);attachments();
+          toast("Ses kaydı hazır. Modelin okuyabilmesi için yanına metin yazabilirsin.");
+        }catch(e){toast(e.message,true);}
+        finally{recording=null;attachments();}
+      };
+      recorder.start();recording=recorder;attachments();
+      setTimeout(()=>{if(recorder.state==="recording")recorder.stop();},120000);
+    }
+    function readout(key){
+      if(!speech)throw Error("Tarayıcı seslendirmeyi desteklemiyor.");
+      if(speech.speaking){speech.cancel();return;}
+      const tr=speech.getVoices().filter(v=>v.lang.toLowerCase().startsWith("tr")).sort((a,b)=>Number(b.localService)-Number(a.localService))[0];
+      const txt=find(C.messages,key).content.replace(/\*/g,"");
+      const parts=txt.match(/.{1,200}(?:[.!?]\s+|\s+|$)|.{1,200}/gu)||[];
+      for(const chunk of parts){
+        const u=new SpeechSynthesisUtterance(chunk);u.lang="tr-TR";if(tr)u.voice=tr;
+        u.onerror=e=>{if(!["interrupted","canceled"].includes(e.error))toast("Türkçe ses kullanılabilirliğini Chrome'da kontrol et.",true);};
+        speech.speak(u);
+      }
+    }
+    function exportText(pdf){
+      const pages=C.messages.map(m=>{
+        const speaker=m.role==="user"?C.user:m.speaker||C.name;
+        return {speaker,text:m.content.replaceAll("*",""),at:m.scene_at?.replace("T"," · ")||""};
+      });
+      if(pdf){
+        $("mx-print").innerHTML=`<h1>${esc(C.title)}</h1>`+pages.map(m=>`<section><b>${esc(m.speaker)}</b> <small>${esc(m.at)}</small><p>${esc(m.text)}</p></section>`).join("");
+        window.print();return;
+      }
+      const raw=C.title+"\n\n"+pages.map(m=>m.speaker+(m.at?" · "+m.at:"")+"\n"+m.text).join("\n\n");
+      const url=URL.createObjectURL(new Blob(["\uFEFF",raw],{type:"text/plain;charset=utf-8"}));
+      const a=document.createElement("a");a.href=url;a.download="Meirchat-roman.txt";a.click();
+      setTimeout(()=>URL.revokeObjectURL(url),20000);
+    }
+    async function handle(op,k){
+      if(op.startsWith("rm-")){
+        return form("Kaydı kaldır",hint("Seçili kaydı bu sahneden kaldırmak istiyor musun?"),()=>commit("remove",{type:op.slice(3),key:k}),"Kaldır");
+      }
+      switch(op){
+        case "close":dlg.close();break;
+        case "settings":case "backup":if(dlg.open)dlg.close();openDrawer(op==="backup"?"system":"connection");break;
+        case "rail":rail=!rail;if(innerWidth<820&&rail)drawer=false;setLayout();break;
+        case "panel":drawer=!drawer;if(innerWidth<1120&&drawer)rail=false;setLayout();break;
+        case "load":return commit("load",{id:k},true);
+        case "reload":dlg.close();return commit("load");
+        case "tab":tab=k;panel();break;
+        case "search":if(searchOpen){query=day="";}searchOpen=!searchOpen;searchBar();thread(!searchOpen);$("mx-q")?.focus();break;
+        case "bookmarks":starred=!starred;searchOpen=starred;query=day="";topbar();searchBar();thread(!starred);break;
+        case "reset":starred=searchOpen=false;query=day="";topbar();searchBar();thread(true);break;
+        case "mark":return commit("bookmark",{key:k});
+        case "pin":case "switch":case "toggle":return commit(op,{key:k});
+        case "extract":await commit("extract");dialogFor("lore");break;
+        case "album":return album(k);
+        case "graph":return graph();
+        case "phone":case "contact":case "waitsms":{
+          if(op==="waitsms")await commit("advance",{minutes:3});
+          const to=k||contact||S.phone.find(m=>!m.seen)?.who||w.speaker;
+          if(S.phone.some(m=>m.who===to&&!m.seen))await commit("read",{key:to});
+          phone(to);break;
+        }
+        case "up":{const order=w.meters.map(m=>m.id),i=order.indexOf(k);if(i>0){[order[i-1],order[i]]=[order[i],order[i-1]];await commit("sort",{order});}break;}
+        case "pick":$("mx-image").click();break;
+        case "record":return mic();
+        case "unvoice":voice=voiceUrl="";attachments();break;
+        case "unphoto":photo=filePreview="";attachments();break;
+        case "send":case "action":case "continue":return send(op==="send"?"chat":op);
+        case "pdf":case "novel":dlg.close();exportText(op==="pdf");break;
+        case "readout":readout(k);break;
+        default:return dialogFor(op,k);
+      }
+    }
+    function clicked(e){
+      const b=e.target.closest("[data-do]");if(!b)return;
+      e.preventDefault();lastButton=b;
+      run(()=>handle(b.dataset.do,b.dataset.key||""));
+    }
+    root.addEventListener("click",clicked);dlg.addEventListener("click",clicked);
+    root.addEventListener("dragstart",e=>{drag=e.target.closest("[data-drag]")?.dataset.drag||"";if(drag)e.dataTransfer.setData("text/plain",drag);});
+    root.addEventListener("dragover",e=>{if(drag&&e.target.closest("[data-drag]"))e.preventDefault();});
+    root.addEventListener("drop",e=>{
+      const to=e.target.closest("[data-drag]")?.dataset.drag;
+      if(!to||!drag||to===drag)return;e.preventDefault();
+      const order=w.meters.map(m=>m.id),i=order.indexOf(drag),j=order.indexOf(to);order.splice(i,1);order.splice(j,0,drag);
+      run(()=>commit("sort",{order}));drag="";
+    });
+    root.addEventListener("dragend",()=>drag="");
+    document.addEventListener("keydown",e=>{
+      if(e.key==="Escape"&&state.open)closeDrawer();
+      else if(e.key==="Escape"&&!dlg.open&&searchOpen)handle("reset");
+      else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="f"&&C&&!dlg.open&&!state.open){
+        e.preventDefault();if(!searchOpen)handle("search");else $("mx-q").focus();
+      }
+    });
+    async function load(){
+      mount();list=await request("list");
+      const hash=decodeURIComponent(location.hash.slice(1));
+      if(list.chats.length)await commit("load",{id:(find(list.chats,hash)||list.chats[0]).id},true);
+      else{
+        rail=true;setLayout();railBody();
+        $("mx-thread").innerHTML=empty("Bir karakter seç ve ilk sahneni başlat.")+btn("new","Yeni sohbet","add","","mx-hot");
+      }
+    }
+    run(load);
+    setInterval(()=>{
+      if(!busy&&w?.auto&&!dlg.open&&!state.open&&!recording&&!Array.from(root.querySelectorAll("audio")).some(a=>!a.paused)){
+        run(()=>commit("tick"));
+      }
+    },30000);
+  }
+
+
   function boot() {
+    if(document.body.classList.contains("mx-app")) {
+      startStudio();
+      return;
+    }
+    var link=document.createElement("a");
+    link.href="/studio";link.className="mx-launch";link.textContent="Stüdyo";
+    link.title="Meirchat Stüdyo'yu aç";
+    document.body.appendChild(link);
+
     installGenerationSettingsHook();
     injectChromeButtons();
     injectCharacterModeSelector();

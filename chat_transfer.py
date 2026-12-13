@@ -24,8 +24,8 @@ V2_CONTEXT = {
 }
 ALL_CONTEXT = {**CONTEXT, **V2_CONTEXT}
 LINKS = ("rulebook_attachments", "lorebook_attachments")
-MEDIA_FIELDS = ("avatar_url", "image_url", "cover_url", "background_url")
-MEDIA = re.compile(r"(?:(?:https?://[^/]+)?/)?(?:_local/)?uploads/([a-zA-Z0-9_-]{1,100}\.(?:jpg|jpeg|png|gif|webp|avif))(?:\?[^#]*)?", re.I)
+MEDIA_FIELDS = ("avatar_url", "image_url", "cover_url", "background_url", "voice")
+MEDIA = re.compile(r"(?:(?:https?://[^/]+)?/)?(?:_local/)?uploads/([a-zA-Z0-9_-]{1,100}\.(?:jpg|jpeg|png|gif|webp|avif|webm))(?:\?[^#]*)?", re.I)
 
 
 class Invalid(ValueError):
@@ -157,6 +157,14 @@ def _subset(store, cid):
             owners["persona:" + pid] = persona
             out["personas"].append(persona)
     rb_ids, lb_ids = set(), set()
+    if "studio" in c:
+        scene = c["studio"]
+        require(isinstance(scene, dict) and isinstance(scene.get("live"), dict) and isinstance(scene.get("points"), dict))
+        for w in [scene["live"]] + [p["live"] for p in scene["points"].values()]:
+            require(isinstance(w.get("people"), list) and w["people"] and isinstance(w.get("facts"), list))
+            rb_ids.update(w.get("books", {}))
+            rb_ids.update(w.get("off_books", {}))
+            lb_ids.update(w.get("lbs", []))
     for owner, obj in owners.items():
         for link, ids in zip(LINKS, (rb_ids, lb_ids)):
             value = store.get(link, {}).get(owner)
@@ -197,6 +205,8 @@ def media_refs(data):
 
 def _image_valid(name, raw):
     ext = name.rsplit(".", 1)[-1].lower()
+    if ext == "webm":
+        return raw.startswith(b"\x1aE\xdf\xa3")
     if ext == "webp":
         return raw.startswith(b"RIFF") and raw[8:12] == b"WEBP"
     if ext == "avif":
@@ -285,6 +295,9 @@ def _fork(data, old, new):
         m["id"] = mapping[m["id"]]
         if m.get("prev_id") in mapping:
             m["prev_id"] = mapping[m["prev_id"]]
+    if "studio" in c:
+        from studio import remap_scene
+        remap_scene(c["studio"], new, mapping)
     for key in ALL_CONTEXT:
         if key in data and old in data[key]:
             data[key][new] = data[key].pop(old)
@@ -344,6 +357,21 @@ def plan_import(store, package, directory):
         if mode == "copy" or not valid_id(m.get("id")) or m["id"] in memory_ids:
             m["id"] = "mem-" + str(uuid.uuid4())
         memory_ids.add(m["id"])
+    scene = data["conversations"][cid].get("studio")
+    if scene:
+        # Scene facts live in multiple checkpoints. Share their IDs with the classic view.
+        scene_facts = scene["live"]["facts"]
+        if mode == "copy":
+            data.setdefault("conversation_memories", {})[cid] = copy.deepcopy(scene_facts)
+        else:
+            rows = data.get("conversation_memories", {}).get(cid, [])
+            if len(rows) == len(scene_facts):
+                mid = {x["id"]: r["id"] for x, r in zip(scene_facts, rows) if x.get("content") == r.get("content")}
+                for w in [scene["live"]] + [point["live"] for point in scene["points"].values()]:
+                    for fact in w["facts"]:
+                        if fact.get("id") in mid:
+                            fact["id"] = mid[fact["id"]]
+                            fact["conversation_id"] = cid
     # Reuse local records and their attachments. Never replace a local default persona.
     new_owners = {"conversation:" + cid}
     for key in COLLECTIONS:

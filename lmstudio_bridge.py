@@ -5546,14 +5546,12 @@ class LMStudioBridge:
             else copy.deepcopy(all_linear_messages[-min(16, msg_count):])
         ) if should_summarize else []
 
+        last_source = all_linear_messages[-1].get("id") if all_linear_messages else ""
         def _conv_still_exists() -> bool:
-            convs = store.get("conversations") or {}
-            if conv_id in convs:
-                return True
-            return any(
-                isinstance(c, dict) and (c.get("conversation_id") == conv_id or c.get("id") == conv_id)
-                for c in convs.values()
-            )
+            c = next((c for c in (store.get("conversations") or {}).values()
+                      if isinstance(c, dict) and (c.get("conversation_id") == conv_id or c.get("id") == conv_id)), None)
+            return bool(c and not c.get("studio") and
+                        (not last_source or any(isinstance(m, dict) and m.get("id") == last_source for m in c.get("messages", []))))
 
         def _worker():
             try:
@@ -5634,6 +5632,7 @@ class LMStudioBridge:
                                 "category": cat_v2,
                                 "known_by": list(item_owners),
                                 "source_message_id": latest_src_id,
+                                "source_id": last_source or latest_src_id,
                                 "is_pinned": False,
                                 "memory_type": "auto",
                                 "owners": item_owners,
@@ -6844,6 +6843,7 @@ class LMStudioBridge:
         psych_state: dict = None,
         world_state: dict = None,
         rb_history: list = None,
+        scene_context: str = "",
     ) -> dict:
         settings = self.get_settings()
         req_m = (inference_model or "").strip()
@@ -7263,7 +7263,8 @@ class LMStudioBridge:
         rb_prompt_snap = rulebook_snapshot
         if use_rb:
             # Preview user-initiated time skips / location transitions (e.g. ***Sabah olur...*** / Saat 12 oldu) so active Rulebook rules fire on THIS turn!
-            rb_prompt_snap = self._preview_rulebook_snapshot_for_prompt(rulebook_norm, rulebook_snapshot, user_message, char_name=char_name, user_name=user_name)
+            if not scene_context:
+                rb_prompt_snap = self._preview_rulebook_snapshot_for_prompt(rulebook_norm, rulebook_snapshot, user_message, char_name=char_name, user_name=user_name)
             rb_block = self._format_rulebook_prompt(
                 rulebook_norm,
                 rb_prompt_snap,
@@ -7274,6 +7275,8 @@ class LMStudioBridge:
             if rb_block:
                 sys_parts.append(rb_block)
 
+        if scene_context:
+            sys_parts.append(scene_context)
         system_prompt = "\n\n".join(p for p in sys_parts if p.strip())
 
         def _prefix_user_msg(txt: str) -> str:
