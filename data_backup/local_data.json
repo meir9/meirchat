@@ -11927,7 +11927,7 @@
       "creator_username": "meirchat",
       "status": "approved",
       "moderation_status": "approved",
-      "num_messages": 474,
+      "num_messages": 475,
       "num_messages_24h": 0,
       "rating_score": 1.0,
       "createdAt": 1796862803,
@@ -26596,7 +26596,7 @@
       "mode": "chat",
       "label": "Aile",
       "createdAt": 1797114304191,
-      "updatedAt": 1797185676401,
+      "updatedAt": 1797203160467,
       "messages": [
         {
           "id": "msg-greeting-4aa97cb8-9f0b-4359-9791-964cb04a0c20",
@@ -28837,8 +28837,8 @@
           "role": "bot",
           "content": "*Tom, Anita'nın ani gülüşüyle birlikte üzerindeki o ağır gerginliği üzerinden attı; yüzündeki şaşkınlık yerini hafif bir rahatlamaya bıraktı. Odadaki mavi ışığın altında parlayan gözleri, kızın bu kadar hızlı mod değiştirmesine anlam veremese de yavaşça yan taraftaki sandalyeye doğru ilerledi.*\n\nTom: \"Ben Tom. Yani... Babamın oğlu işte. Sadece biraz oyun falan oynayalım diye geldim, yani seni çok sıkmam.\"\n\n*Sandalyeyi çekip otururken bakışlarını hâlâ bilgisayar ekranındaki hareketli karakterlere odakladı; kalbi ise sankın gizemli kıza karşı garip bir heyecanla çarpmaya devam ediyordu. Elini ensesine götürüp terleyen avuç içlerini pantolonuna sildi.*\n\nTom: \"Oyunun adı ne? Çok havalı görünüyor ama ben pek anlamam böyle şeylerden. Sen bayağı profesyonel gibi duruyorsun.\"\n\n*Anita, kulaklığını boynuna indirmiş halde arkasına yaslanırken, odanın loşluğu ve ekrandan gelen sesler arasında sessizce oturan genci süzdü. Kendi kendine mırıldandığı kelimeler artık sadece oyun dünyasına aitti.*\n\nAnita: \"God of War oynuyoruz burada, çocuk oyuncağı değil yani. Geldiysen otur bakalım, izle de öğren bari.\"\n\n*Tom, sandalyesine iyice gömülürken Anita'nın bu kendinden emin tavrına hayranlıkla baktı; dudaklarında belli belirsiz, etkilenmiş bir gülümseme beliriverdi.*",
           "prev_id": "msg-9555c3e2-3ecb-4546-beee-7c0220233d11",
-          "is_alternative": false,
-          "is_last_id": true,
+          "is_alternative": true,
+          "is_last_id": false,
           "createdAt": 1797185676401,
           "created_at": "2026-12-13T18:14:36.000Z",
           "model": "koboldcpp/gemma-4-26B-A4B-it-ultra-uncensored-heretic-Q4_K_M",
@@ -28961,6 +28961,175 @@
               "cigarettes.cigarettes-nonnegative": 12,
               "vape.vape-nonnegative": 12
             }
+          }
+        },
+        {
+          "id": "msg-8fb30dd9-106b-41f9-9063-f5a6afab8cd8",
+          "conversation_id": "conv-242c7ae1-49a7-48c3-8385-cefd39721b59",
+          "character_id": "0a444ee7-6c4f-4de9-927f-4499066826fd",
+          "role": "bot",
+          "content": "*Tom, Anita’nın ani tepkisiyle irkilerek geri adım attı; yüzündeki o şaşkın ifade, kızın gülümsemesiyle birlikte yavaşça yumuşadı. Odadaki mavi ışık altında endişeli bakışlarını yere indirdi ve sanki suçlu bir çocukmuş gibi başını hafifçe öne eğdi.*\n\nTom: \"Ben de Tom... Yani babamın oğlu işte. Sadece biraz sıkılmıştım da.\"\n\n*Yavaş adımlarla odanın köşesindeki sandalyeye yaklaştı, parmaklarıyla kumaş kaplı koltuğun kenarını sıktı. Gözleri hala ekrandaki oyun görüntülerinde geziniyordu ama zihni tamamen karşısında oturan bu narin kıza odaklanmıştı.*\n\nTom: \"Valla bayağı iyi oynuyorsun ha! Ben de böyle şeyler yapabiliyor muyum acaba? Hiç anlamam ama izlemesi bile heyecan vericiymiş.\"\n\n*Sandalyeyi çekip otururken hareketleri oldukça temkinliydi; sankya her an kovulacakmış gibi tedirgin görünüyordu. Bakışları kısa süreliğine Anita'nın elindeki kontrolcüye kaydı, sonra tekrar onun gülen gözlerine kilitlendi.*\n\nTom: \"Eee, ne oynuyoruz şimdi? Bana da öğretebilir misin yoksa sadece seyirci miyim?\"",
+          "prev_id": "msg-9555c3e2-3ecb-4546-beee-7c0220233d11",
+          "is_alternative": false,
+          "is_last_id": true,
+          "createdAt": 1797203160467,
+          "created_at": "2026-12-13T23:06:00.000Z",
+          "model": "koboldcpp/gemma-4-26B-A4B-it-ultra-uncensored-heretic-Q4_K_M",
+          "rulebook": {
+            "rulebook_id": "63e475fa-2de2-465e-8481-043361bfcddb",
+            "version": 3,
+            "meters": {
+              "story-clock": {
+                "value": 36,
+                "delta": 3
+              },
+              "bank-usd": {
+                "value": 50000.0
+              },
+              "btc-balance": {
+                "value": 37853
+              },
+              "investment-usd": {
+                "value": 42963.0
+              },
+              "story-journal": {
+                "value": 1,
+                "items": [
+                  {
+                    "id": "journal-year-2026",
+                    "count": 1
+                  }
+                ]
+              },
+              "age": {
+                "value": 15
+              },
+              "libido": {
+                "value": 20
+              },
+              "partner_bilgisi": {
+                "value": 0,
+                "text": "Yalnız / Partner Yok"
+              },
+              "alcohol": {
+                "value": 0
+              },
+              "cigarettes": {
+                "value": 20
+              },
+              "vape": {
+                "value": 60000
+              },
+              "nicotine": {
+                "value": 70,
+                "delta": -5
+              },
+              "drug-effects": {
+                "value": 0
+              },
+              "appearance": {
+                "value": 0,
+                "text": "Gecelik | düz uçları bakır tonlu kestane kahverengi saç"
+              },
+              "phone": {
+                "value": 0,
+                "text": "iPhone 16 Pro Max"
+              },
+              "cars": {
+                "value": 0,
+                "text": "2026 Siyah BMW XM"
+              },
+              "property": {
+                "value": 0,
+                "text": "Miami/Villa "
+              },
+              "accessories": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "piercings": {
+                "value": 0,
+                "text": "Burnunda altın Septum and Barbell nipples piercings"
+              },
+              "neck-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "chest-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "abdomen-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "back-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "left-arm-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "right-arm-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "location": {
+                "value": 1,
+                "selected": "miami"
+              }
+            },
+            "clock": {
+              "at": "2026-06-05T22:36",
+              "day": 1,
+              "minute_of_day": 1356,
+              "label": "2026-06-05 · 22:36"
+            },
+            "_turn_index": 12,
+            "_trigger_last_turn": {
+              "bank-usd.bank-usd-nonnegative": 12,
+              "btc-balance.btc-balance-nonnegative": 12,
+              "investment-usd.investment-usd-nonnegative": 12,
+              "cigarettes.cigarettes-nonnegative": 12,
+              "vape.vape-nonnegative": 12
+            }
+          },
+          "psych_snapshot": {
+            "characters": {
+              "Aile": {
+                "name": "Aile",
+                "axes": {
+                  "trust": 65,
+                  "love": 75,
+                  "attraction": 40,
+                  "loyalty": 75,
+                  "jealousy": 15,
+                  "anger": 10,
+                  "hurt": 10,
+                  "longing": 20,
+                  "courage": 55,
+                  "shyness": 30,
+                  "stress": 20,
+                  "fatigue": 20
+                },
+                "mood": "sıcak/bağlı",
+                "updated_at": 1797203160465
+              }
+            },
+            "updated_at": 1797203160465
+          },
+          "world_snapshot": {
+            "at": "2026-06-05T22:36",
+            "date": "2026-06-05",
+            "time": "22:36",
+            "weekday": "Cuma",
+            "is_weekend": false,
+            "season": "Yaz",
+            "time_of_day": "Gece",
+            "weather": "Açık",
+            "location": "Miami",
+            "updated_at": 1797203160466
           }
         }
       ]
@@ -60511,7 +60680,192 @@
       "rb_history": []
     }
   ],
-  "conversation_psych": {},
-  "conversation_world": {},
-  "conversation_rb_history": {}
+  "conversation_psych": {
+    "conv-242c7ae1-49a7-48c3-8385-cefd39721b59": {
+      "characters": {
+        "Aile": {
+          "name": "Aile",
+          "axes": {
+            "trust": 65,
+            "love": 75,
+            "attraction": 40,
+            "loyalty": 75,
+            "jealousy": 15,
+            "anger": 10,
+            "hurt": 10,
+            "longing": 20,
+            "courage": 55,
+            "shyness": 30,
+            "stress": 20,
+            "fatigue": 20
+          },
+          "mood": "sıcak/bağlı",
+          "updated_at": 1797203160465
+        }
+      },
+      "updated_at": 1797203160465
+    }
+  },
+  "conversation_world": {
+    "conv-242c7ae1-49a7-48c3-8385-cefd39721b59": {
+      "at": "2026-06-05T22:36",
+      "date": "2026-06-05",
+      "time": "22:36",
+      "weekday": "Cuma",
+      "is_weekend": false,
+      "season": "Yaz",
+      "time_of_day": "Gece",
+      "weather": "Açık",
+      "location": "Miami",
+      "updated_at": 1797203160466
+    }
+  },
+  "conversation_rb_history": {
+    "conv-242c7ae1-49a7-48c3-8385-cefd39721b59": [
+      {
+        "id": "tx-67191abf",
+        "ts": 1797203160464,
+        "reason": "regenerate",
+        "changes": [
+          {
+            "meter": "clock",
+            "before": "2026-06-05T22:33",
+            "after": "2026-06-05T22:36"
+          },
+          {
+            "meter": "story-clock",
+            "field": "value",
+            "before": 33,
+            "after": 36
+          },
+          {
+            "meter": "nicotine",
+            "field": "value",
+            "before": 75,
+            "after": 70
+          }
+        ],
+        "prev_snapshot": {
+          "rulebook_id": "63e475fa-2de2-465e-8481-043361bfcddb",
+          "version": 3,
+          "meters": {
+            "story-clock": {
+              "value": 33,
+              "delta": 3
+            },
+            "bank-usd": {
+              "value": 50000.0
+            },
+            "btc-balance": {
+              "value": 37853
+            },
+            "investment-usd": {
+              "value": 42963.0
+            },
+            "story-journal": {
+              "value": 1,
+              "items": [
+                {
+                  "id": "journal-year-2026",
+                  "count": 1
+                }
+              ]
+            },
+            "age": {
+              "value": 15
+            },
+            "libido": {
+              "value": 20
+            },
+            "partner_bilgisi": {
+              "value": 0,
+              "text": "Yalnız / Partner Yok"
+            },
+            "alcohol": {
+              "value": 0
+            },
+            "cigarettes": {
+              "value": 20
+            },
+            "vape": {
+              "value": 60000
+            },
+            "nicotine": {
+              "value": 75
+            },
+            "drug-effects": {
+              "value": 0
+            },
+            "appearance": {
+              "value": 0,
+              "text": "Gecelik | düz uçları bakır tonlu kestane kahverengi saç"
+            },
+            "phone": {
+              "value": 0,
+              "text": "iPhone 16 Pro Max"
+            },
+            "cars": {
+              "value": 0,
+              "text": "2026 Siyah BMW XM"
+            },
+            "property": {
+              "value": 0,
+              "text": "Miami/Villa "
+            },
+            "accessories": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "piercings": {
+              "value": 0,
+              "text": "Burnunda altın Septum and Barbell nipples piercings"
+            },
+            "neck-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "chest-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "abdomen-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "back-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "left-arm-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "right-arm-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "location": {
+              "value": 1,
+              "selected": "miami",
+              "turn_item_id": "miami"
+            }
+          },
+          "clock": {
+            "at": "2026-06-05T22:33",
+            "day": 1,
+            "minute_of_day": 1353,
+            "label": "2026-06-05 · 22:33"
+          },
+          "_turn_index": 11,
+          "_trigger_last_turn": {
+            "bank-usd.bank-usd-nonnegative": 11,
+            "btc-balance.btc-balance-nonnegative": 11,
+            "investment-usd.investment-usd-nonnegative": 11,
+            "cigarettes.cigarettes-nonnegative": 11,
+            "vape.vape-nonnegative": 11
+          }
+        }
+      }
+    ]
+  }
 }
