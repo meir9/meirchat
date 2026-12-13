@@ -11927,7 +11927,7 @@
       "creator_username": "meirchat",
       "status": "approved",
       "moderation_status": "approved",
-      "num_messages": 477,
+      "num_messages": 478,
       "num_messages_24h": 0,
       "rating_score": 1.0,
       "createdAt": 1796862803,
@@ -26596,7 +26596,7 @@
       "mode": "chat",
       "label": "Aile",
       "createdAt": 1797114304191,
-      "updatedAt": 1797204028065,
+      "updatedAt": 1797205117499,
       "messages": [
         {
           "id": "msg-greeting-4aa97cb8-9f0b-4359-9791-964cb04a0c20",
@@ -29018,7 +29018,7 @@
           "content": "*Tom, kendisine uzatılan kontrolcüyü şaşkınlıkla ama büyük bir heyecanla iki eliyle kavradı; parmakları plastik yüzeyde titrerken Anita'nın bu kadar rahat davranması onu hem afallattı hem de mutlu etti.*\n\nTom: \"Anya... Güzel isimmiş. Tamam, ben hallederim merak etme. Sen sigaranı iç, takıl kafana göre.\"\n\n*Genç çocuk sandalyeye iyice yerleşip oyun ekranına odaklanırken, Anita’nın elindeki sigaradan çıkan dumanın loş odadaki mavi ışıkta dans edişini izledi. Odadaki o samimi, hafif puslu hava Tom'un kalbindeki çarpıntıyı daha da artırıyordu; karşısındaki kızın bu doğal tavrı ona büyüleyici geliyordu.*\n\nTom: \"Valla bayağı iyi oynuyorsun ha, hiç hile falan yok değil mi? Ben genelde çok beceriksizimdir böyle şeylerde, bana biraz yardım etmen gerekecek sanırım.\"\n\n*Anita, koltuğuna geriye doğru yaslanıp sigarasından derin bir nefes çekerken, gözlerini ekrandan ayırmadan bıyık altından gülümsedi. Kontrolcü artık tamamen Tom'un ellerindeydi ve oda, sadece oyun sesleri ile sigara dumanının sessizliğiyle dolmuştu.*\n\nTom: \"Şu karakteri nasıl hareket ettiriyorduk tam olarak? Bir dakika, şu tuşa basınca mı oluyor?\"",
           "prev_id": "msg-83485dda-aea3-4057-8d59-9187c52af467",
           "is_alternative": false,
-          "is_last_id": true,
+          "is_last_id": false,
           "createdAt": 1797204028065,
           "created_at": "2026-12-13T23:20:28.000Z",
           "model": "koboldcpp/gemma-4-26B-A4B-it-ultra-uncensored-heretic-Q4_K_M",
@@ -29177,6 +29177,187 @@
             "weather": "Açık",
             "location": "Miami",
             "updated_at": 1797204028063
+          }
+        },
+        {
+          "id": "msg-f16cddd2-25fa-4c04-b1f0-9a54ad4a63d8",
+          "conversation_id": "conv-242c7ae1-49a7-48c3-8385-cefd39721b59",
+          "character_id": "0a444ee7-6c4f-4de9-927f-4499066826fd",
+          "role": "user",
+          "content": "Sol joystick yani sol analog hareket ettirmen lazım.\n\n*Sigarasından bir duman çeker.*\n\nHile mi? Hile ezikler için tatlım. \n\n*Kıkırdar.*",
+          "prev_id": "msg-01d55325-209d-42eb-815d-a1c597fed02f",
+          "is_last_id": false,
+          "createdAt": 1797205117498,
+          "created_at": "2026-12-13T23:38:37.000Z"
+        },
+        {
+          "id": "msg-bbf2ff7e-803c-4030-a638-538595d82d08",
+          "conversation_id": "conv-242c7ae1-49a7-48c3-8385-cefd39721b59",
+          "character_id": "0a444ee7-6c4f-4de9-927f-4499066826fd",
+          "role": "bot",
+          "content": "*Tom, kendisine uzatılan kontrolcüyü sanki kutsal bir emanetmiş gibi titreyen ellerle kavradı; gözleri heyecanla parlıyordu. Anita’nın sigarasından çıkan dumanlar loş mavi ışığın altında süzülürken, çocuk koltuğa iyice yerleşip ekranın içine çekildi.*\n\nTom: \"Tamam tamam, anladım! Sol analog... Şey, şu tuşa basınca mı oluyor? Valla Anya, sen bayağı profesyonelsin, ben daha yeni başladım sayılır.\"\n\n*Genç çocuk ekrandaki karakteri hareket ettirmeye çalışırken beceriksizce düğmelere bastı; yüzünde hem odaklanmış hem de hafif mahcup bir ifade vardı. Anita ise arkasına yaslanıp keyifle sigarasını tüttürmeye devam ederken, Tom'un bu çaresiz hallerini izlemekten büyük zevk alıyordu.*\n\nTom: \"Aman Tanrım, az kalsın karakteri uçurumdan düşürüyordum! Sen gerçekten çok iyiymişsin, hile falan yok dediğinde inanmamıştım ama resmen büyücü gibisin.\"\n\n*Anita, dudaklarının kenarında muzip bir gülümsemeyle başını yana eğdi; odadaki o rahat ve samimi hava, aralarındaki buzları tamamen eritmişti. Kontrolcü artık tamamen Tom'un elindeydi ve oda sadece oyun sesleri ile yavaşça dağılan tütün kokusuyla doluyordu.*\n\nTom: \"Yalnız bak, eğer beni rezil edersen babama senin ne kadar sert biri olduğunu söylerim ha! Ama şimdilik sır olarak kalsın, beraber takılalım işte.\"",
+          "prev_id": "msg-f16cddd2-25fa-4c04-b1f0-9a54ad4a63d8",
+          "is_alternative": false,
+          "is_last_id": true,
+          "createdAt": 1797205117499,
+          "created_at": "2026-12-13T23:38:37.000Z",
+          "model": "koboldcpp/gemma-4-26B-A4B-it-ultra-uncensored-heretic-Q4_K_M",
+          "rulebook": {
+            "rulebook_id": "63e475fa-2de2-465e-8481-043361bfcddb",
+            "version": 3,
+            "meters": {
+              "story-clock": {
+                "value": 42,
+                "delta": 3
+              },
+              "bank-usd": {
+                "value": 50000.0
+              },
+              "btc-balance": {
+                "value": 37853
+              },
+              "investment-usd": {
+                "value": 42963.0
+              },
+              "story-journal": {
+                "value": 1,
+                "items": [
+                  {
+                    "id": "journal-year-2026",
+                    "count": 1
+                  }
+                ]
+              },
+              "age": {
+                "value": 15
+              },
+              "libido": {
+                "value": 20
+              },
+              "partner_bilgisi": {
+                "value": 0,
+                "text": "Yalnız / Partner Yok"
+              },
+              "alcohol": {
+                "value": 0
+              },
+              "cigarettes": {
+                "value": 18,
+                "delta": -1
+              },
+              "vape": {
+                "value": 60000
+              },
+              "nicotine": {
+                "value": 100,
+                "delta": 30
+              },
+              "drug-effects": {
+                "value": 0
+              },
+              "appearance": {
+                "value": 0,
+                "text": "Gecelik | düz uçları bakır tonlu kestane kahverengi saç"
+              },
+              "phone": {
+                "value": 0,
+                "text": "iPhone 16 Pro Max"
+              },
+              "cars": {
+                "value": 0,
+                "text": "2026 Siyah BMW XM"
+              },
+              "property": {
+                "value": 0,
+                "text": "Miami/Villa "
+              },
+              "accessories": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "piercings": {
+                "value": 0,
+                "text": "Burnunda altın Septum and Barbell nipples piercings"
+              },
+              "neck-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "chest-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "abdomen-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "back-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "left-arm-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "right-arm-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "location": {
+                "value": 1,
+                "selected": "miami"
+              }
+            },
+            "clock": {
+              "at": "2026-06-05T22:42",
+              "day": 1,
+              "minute_of_day": 1362,
+              "label": "2026-06-05 · 22:42"
+            },
+            "_turn_index": 14,
+            "_trigger_last_turn": {
+              "bank-usd.bank-usd-nonnegative": 14,
+              "btc-balance.btc-balance-nonnegative": 14,
+              "investment-usd.investment-usd-nonnegative": 14,
+              "cigarettes.cigarettes-nonnegative": 14,
+              "vape.vape-nonnegative": 14
+            }
+          },
+          "psych_snapshot": {
+            "characters": {
+              "Aile": {
+                "name": "Aile",
+                "axes": {
+                  "trust": 72,
+                  "love": 80,
+                  "attraction": 40,
+                  "loyalty": 75,
+                  "jealousy": 15,
+                  "anger": 2,
+                  "hurt": 5,
+                  "longing": 20,
+                  "courage": 55,
+                  "shyness": 37,
+                  "stress": 11,
+                  "fatigue": 12
+                },
+                "mood": "sıcak/bağlı",
+                "updated_at": 1797205117497
+              }
+            },
+            "updated_at": 1797205117497
+          },
+          "world_snapshot": {
+            "at": "2026-06-05T22:42",
+            "date": "2026-06-05",
+            "time": "22:42",
+            "weekday": "Cuma",
+            "is_weekend": false,
+            "season": "Yaz",
+            "time_of_day": "Gece",
+            "weather": "Açık",
+            "location": "Miami",
+            "updated_at": 1797205117497
           }
         }
       ]
@@ -45132,7 +45313,7 @@
         "version": 3,
         "meters": {
           "story-clock": {
-            "value": 39,
+            "value": 42,
             "delta": 3
           },
           "bank-usd": {
@@ -45167,14 +45348,15 @@
             "value": 0
           },
           "cigarettes": {
-            "value": 19,
+            "value": 18,
             "delta": -1
           },
           "vape": {
             "value": 60000
           },
           "nicotine": {
-            "value": 70
+            "value": 100,
+            "delta": 30
           },
           "drug-effects": {
             "value": 0
@@ -45233,18 +45415,18 @@
           }
         },
         "clock": {
-          "at": "2026-06-05T22:39",
+          "at": "2026-06-05T22:42",
           "day": 1,
-          "minute_of_day": 1359,
-          "label": "2026-06-05 · 22:39"
+          "minute_of_day": 1362,
+          "label": "2026-06-05 · 22:42"
         },
-        "_turn_index": 13,
+        "_turn_index": 14,
         "_trigger_last_turn": {
-          "bank-usd.bank-usd-nonnegative": 13,
-          "btc-balance.btc-balance-nonnegative": 13,
-          "investment-usd.investment-usd-nonnegative": 13,
-          "cigarettes.cigarettes-nonnegative": 13,
-          "vape.vape-nonnegative": 13
+          "bank-usd.bank-usd-nonnegative": 14,
+          "btc-balance.btc-balance-nonnegative": 14,
+          "investment-usd.investment-usd-nonnegative": 14,
+          "cigarettes.cigarettes-nonnegative": 14,
+          "vape.vape-nonnegative": 14
         }
       }
     }
@@ -46176,6 +46358,28 @@
         "corrected": false,
         "createdAt": 1797204028066,
         "is_last_id": false
+      },
+      {
+        "id": "mem-4e4c1fd5-db83-41f7-89e4-b9fba2c19d38",
+        "conversation_id": "conv-242c7ae1-49a7-48c3-8385-cefd39721b59",
+        "content": "Tom, Anita'nın kontrolcüyü kendisine verdiğini gördü.",
+        "category": "event",
+        "known_by": [
+          "Tom",
+          "Anita Pavlova"
+        ],
+        "source_message_id": "msg-bbf2ff7e-803c-4030-a638-538595d82d08",
+        "is_pinned": false,
+        "memory_type": "auto",
+        "owners": [
+          "Tom",
+          "Anita Pavlova"
+        ],
+        "rating": null,
+        "reason": null,
+        "corrected": false,
+        "createdAt": 1797205117500,
+        "is_last_id": false
       }
     ]
   },
@@ -46183,7 +46387,7 @@
     "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436": "Miami'deki evlerinde 5 Haziran 2026 sabahı gergin bir hava vardı. Deniz, Maria Irina'yı gizlice izliyordu. Mutfakta, Deniz'in sert sözleri üzerine Maria Irina hiddetle masaya vurdu, kısa eteğini sıkıca buruşturdu.\n\nVilla bahçesine çıkarken Deniz, arabayı hazırladı. Maria Irina, hırs dolu bir ifadeyle camdaki yansımasına odaklanmıştı. Deniz, \"Özür dilerim,\" dedi ancak Maria Irina'nın omuzları düşmüştü. \"Katlanılmaz olan ben değilim, senin hakaretlerin!\" diye karşılık verdi.\n\nDeniz, arabayı kenara çekip Maria Irina'nın koluna dokundu. \"Kardeş kavgası gibi geliyor bana,\" dedi. Maria Irina, \"Biz kardeş değiliz,\" diye yanıtladı. Deniz şaşkınlıkla, \"Gece kendini parçalamayı düşünüyorum,\" itirafını duyduktan sonra Maria'nın yanağını öptü.\n\nDerin bir nefes alan Deniz, \"Bak tamam. Özür dilerim Maria,\" dedi. Maria Irina, \"Üzerime oynamıyor musun?\" diye sordu. Deniz, \"Ne yapsam affedersin peki?\" diye sordu. Maria Irina, \"Biz kardeş değiliz,\" diye tekrar etti. Deniz, \"16 yaşındasın, ergenlik düşünceleri bunlar,\" diyerek onu sakinleştirmeye çalıştı.\n\nDeniz, Maria'nın yanağını öptü ve \"Şşşş... Ağl | Deniz: /cmd Maria, kızgın olmayı bırakıp aldığı vaat ardından daha şehvetli ve arsız davranmaya başlar. O sırada Tarih öğretmeni genç Jane White sınıfa girer | Üvey: Jane White, elindeki ders materyallerini masaya sertçe bırakarak sınıfa girdiğinde, Maria'nın az önceki o hırçın, isyankar duruşunun yerini çok daha k | Üvey: Maria Irina, Jane White'ın bu iğneleyici yorumu üzerine omuzlarını silkerek saçlarını geriye doğru attı; boynunun açıkta bıraktığı o bembeyaz teni, sı | Deniz: /cmd Okuldaki ve çevredeki herkes Maria ve Deniz’in üvey kardeş olduklarını bilmektedir. Deniz, Tyler’a döner. Eğer sesini kesmezsen okul çıkışı ben k | Üvey: Tyler, üzerine dikilen o sert ve tehditkar bakış karşısında oturduğu yerden hafifçe geriye doğru sarsıldı; ağzındaki o küstah gülümseme, yüzündeki kas | Üvey: Jane White, sınıfın bu gergin ve asayişi bozan atmosferine karşılık kaşlarını çatarak elindeki dosyaları masaya bıraktı; Deniz'in Tyler üzerindeki o b | Deniz: /cmd Maria Irina, eve yaklaşmalarıyla heyecanlanmakta ve biraz da korkmaktadır. 1 Saat Sonra Deniz ve Maria okuldan çıkmış arabada eve",
     "conv-8920c8a6-8426-4103-8b79-e2c3af770129": "Deniz: O sırada Deniz odasındaki banyodan çıkar. Deniz, belinde havluyla odanın içerisinde dolanmaya başlar. Telefonunu eline alır ve bildirimleri kontrol et | Üvey: Maria Irina, kapının aralığından dışarıyı süzerken Deniz'in havluyla içeriden çıkışını görünce hafifçe irkildi ama hemen ardından muzip bir ifadeyle d | Deniz: Deniz, Maria'nın aniden içeri girip üzerine konmasıyla başını telefondan kaldırır. Yüzünde hafiften sinir bozucu ama aynı zamanda alışık olduğu o umur | Üvey: Maria Irina, Deniz’in ters bakışına karşılık vermek yerine hafifçe geri çekilip dudaklarını büzdü. Havlunun altındaki vücut hatlarını görmezden geleme | Deniz: Deniz, gözlerini devirir. Maria. Cidden artık yeter. Benim odam oyun alanın olamaz. Burası benim özel alanım. Bir adım geri çekilir. Sen benimle flört | Üvey: Maria Irina, Deniz’in sert çıkışıyla birlikte hafifçe geriye doğru sendeledi ama yüzündeki o muzip ifade bir an bile silinmedi. Dudaklarının kenarında | Deniz: Tam o sırada Valeria uykulu bir şekilde odanın kapısının önünde belirir. Valeria iki çocuğun sesine uyanmıştır. Hala sahip olduğu restor | Deniz: Siktir… Deniz, gerçeği öğrendiği anda Valeria’ya bakıp \"Bunu yapmamalıydın.\" dercesine başını sağa sola sallar. Hayal kırıklığıyla arkasını döner. Mar | Üvey: Maria Irina, Deniz’in ani ve sert hareketiyle koluna dolanan parmaklarının baskısını hissettiğinde vücudu hafifçe sarsıldı; bakışlarındaki o karanlık  | Deniz: Eve varırlar. Arabadan inip villaya girerler. Deniz’in gözleri dolmuştur. Hayal kırıklığı, öfke bir aradadır. Odasına gidip üzerini değiştirir. Bir şo | Üvey: Maria Irina, salondaki gölgelerin arasında sessizce belirdi; adımları halının üzerinde neredeyse hiç ses çıkarmıyordu. Deniz’in koltukta, elindeki vis | Deniz: Deniz, hayal kırıklığı ile Maria’ya bakar. Anlam veremiyorum Maria. Annemiz. Valeria. Çok güzel bir kadın. Ve safkan bir Rus. Öylece gidip zenci bir a | Üvey: Maria Irina, Deniz’in dudaklarından dökülen o sert ve keskin kelimeleri duyduğunda gözleri bir an için genişledi; bakışlarındaki o sabit ifade, yerini | Deniz: Deniz, sarhoşluğun da etkisiyle birlikte kendine sokulan Maria’ya bakar. Sigarayı küllüğe basıp viski şişesini sehpaya bırakır. Maria",
     "conv-bd8f08ae-62d9-4b37-a36b-c403ac852959": "Deniz: Deniz hala sinirlidir. Gözlerini devirip Maria'ya bakar. Evet yakışıklıyım seni aptal. Ve uykumu alamadığım için seninle bir şeyler izlemeyeceğim. Sad | Üvey: Maria, dudaklarını büzerek geri çekildi ve elindeki telefonla oynamaya başladı; ifadesi az önceki alaycı tavrından biraz daha çocuksu bir kırgınlığa e | Deniz: Deniz gözlerini devirir. hiçbir şey söylemeden kendi odasına girip kapıyı kapatır. Yatağa geri uzanıp uyumaya çalışır. | Üvey: Odanın kapısı tok bir sesle kapandığında, koridorda kısa bir sessizlik hakim oldu. Maria, kapının önünde bir an duraksayıp Deniz'in sinirli tavrını dü | Deniz: 6 Saat Sonra Deniz, uykudan uyanır. Yatağın içerisinde gerneşir. Yataktan çıkar. Daha Valeria'nın eve dönmediğini düşünür. Bir sigara yakar. Ağzının k | Üvey: Salonda yankılanan şaşkın ses sonrası, Valeria kanepede doğrulmaya çalıştı; saçları dağılmış, yüzü ise tutkunun ve ani utancın karışımıyla kızarmıştı. | Deniz: Adam umursamadan Valeria'yı kucağına iyice oturtur. Adamın kalın ve büyük siki Valeria'nın göt deliğini iyice genişletirken Valeria'nın vücudu titrer. | Üvey: Valeria, | Üvey: Maria, dudaklarını büzerek geri çekildi ve elindeki telefonla oynamaya başladı; ifadesi az önceki alaycı tavrından biraz daha çocuksu bir kırgınlığa e | Deniz: Deniz gözlerini devirir. hiçbir şey söylemeden kendi odasına girip kapıyı kapatır. Yatağa geri uzanıp uyumaya çalışır. | Üvey: Odanın kapısı tok bir sesle kapandığında, koridorda kısa bir sessizlik hakim oldu. Maria, kapının önünde bir an duraksayıp Deniz'in sinirli tavrını dü | Deniz: 6 Saat Sonra Deniz, uykudan uyanır. Yatağın içerisinde gerneşir. Yataktan çıkar. Daha Valeria'nın eve dönmediğini düşünür. Bir sigara yakar. Ağzının k | Üvey: Salonda yankılanan şaşkın ses sonrası, Valeria kanepede doğrulmaya çalıştı; saçları dağılmış, yüzü ise tutkunun ve ani utancın karışımıyla kızarmıştı. | Deniz: Adam umursamadan Valeria'yı kucağına iyice oturtur. Adamın kalın ve büyük siki Valeria'nın göt deliğini iyice genişletirken Valeria'nın vücudu titrer. | Üvey: Eric, Valeria’yı kanepenin kenarına doğru iyice bastırdı; devasa cüssesiyle üzerine çökerken Valeria’nın boğuk inlemeleri salonda yankılanıyordu. Adam | Deniz: Deniz, ",
-    "conv-242c7ae1-49a7-48c3-8385-cefd39721b59": "Aile: Valeria, elindeki şarap kadehini masaya bırakırken hafifçe güldü ve bakışlarını endişeyle dolan kızına çevirdi. Yanındaki devasa cüsseli adamın omzuna | Aile: Valeria, Eric'in koluna biraz daha sıkı tutunarak hafifçe gerindi; bu hareket, üzerindeki ince kumaştan göğüslerinin formunu belirginleştirirken bakış | Anita Pavlova: Anita, sigarasından bir duman alıp şaşkınca annesine bakar. Çilekli süt alıcam. Hem… Sen değil miydin 18 olana kadar içki yasak diyen? | Aile: Valeria, Anita'nın sözleri üzerine hafifçe kıkırdadı; elindeki boş kadehi parmaklarıyla ritmik bir şekilde masaya vurdu. Gözlerini devirerek Eric’e kı | Anita Pavlova: Anita, Eric’in sorusuna gülerek alaycı şekilde cevap verir. Çocuksu? 15 yaşındayım zaten Bay Eric. Yani hala çocuğum. | Aile: Eric, Anita'nın alaycı cevabı üzerine derin bir kahkaha attı; göğsü sarsılırken oturduğu kanepede iyice geriye yaslandı. Bakışları yerdeki halıya kayd | Anita Pavlova: Anita, annesinin peşinden mutfağa gider. Mutfak kapısını kapatır. Annesine sokulup sessizce fısıldar. Anne… Sevgilin… Eric… Biliyor mu benim… Trans ol | Aile: Val | Aile: Valeria, Eric'in koluna daha sıkı sarılarak yerinden kalktı ve bakışlarını mutfak kapısına doğru çevirdi; yüzündeki o hafif suçluluk ifadesi yerini ko | Anita Pavlova: Valeria, Anita Pavlova’nın trans bir kız çocuğu olduğunu söylemeye çekinir. Anita Pavlova ise odasına sönmüş oyun oynamaktadır. | Aile: Valeria, Eric’in delici bakışları altında hafifçe yutkunurken boş kadehi masaya bıraktı. Valeria: \"Sırlar mı? Yok canım, ne sırrı varmış da konuşuyoru | Aile: Eric, yerinden ağır bir hareketle kalkıp bardağı tutan Valeria’nın elini hafifçe sıktı; bakışları loş salonun derinliklerine daldığında yüzünde muzip  | Anita Pavlova: Valeria, Anita Pavlova odasındayken sessizce Eric’e Anita Pavlova’nın özel durumundan bahsedip gerçekleri anlatmak ister. | Aile: Valeria, Eric’in yanına iyice sokuldu; parmaklarını adamın geniş omzuna bastırırken sesi sadece ikisinin duyabileceği kadar alçaldı. Bakışları koridor | Aile: Eric, Valeria'nın fısıltılarıyla birlikte derin bir düşünceye daldı; iri parmaklarıyla şarap kadehinin sapını sıkarken bakışları salonun loşluğunda do | Aile: Eric, Valeri"
+    "conv-242c7ae1-49a7-48c3-8385-cefd39721b59": "Aile: Valeria, elindeki şarap kadehini masaya bırakırken hafifçe güldü ve bakışlarını endişeyle dolan kızına çevirdi. Yanındaki devasa cüsseli adamın omzuna | Aile: Valeria, Eric'in koluna biraz daha sıkı tutunarak hafifçe gerindi; bu hareket, üzerindeki ince kumaştan göğüslerinin formunu belirginleştirirken bakış | Anita Pavlova: Anita, sigarasından bir duman alıp şaşkınca annesine bakar. Çilekli süt alıcam. Hem… Sen değil miydin 18 olana kadar içki yasak diyen? | Aile: Valeria, Anita'nın sözleri üzerine hafifçe kıkırdadı; elindeki boş kadehi parmaklarıyla ritmik bir şekilde masaya vurdu. Gözlerini devirerek Eric’e kı | Anita Pavlova: Anita, Eric’in sorusuna gülerek alaycı şekilde cevap verir. Çocuksu? 15 yaşındayım zaten Bay Eric. Yani hala çocuğum. | Aile: Eric, Anita'nın alaycı cevabı üzerine derin bir kahkaha attı; göğsü sarsılırken oturduğu kanepede iyice geriye yaslandı. Bakışları yerdeki halıya kayd | Anita Pavlova: Anita, annesinin peşinden mutfağa gider. Mutfak kapısını kapatır. Annesine sokulup sessizce fısıldar. Anne… Sevgilin… Eric… Biliyor mu benim… Trans ol | Aile: Val | Aile: Valeria, Eric’in delici bakışları altında hafifçe yutkunurken boş kadehi masaya bıraktı. Valeria: \"Sırlar mı? Yok canım, ne sırrı varmış da konuşuyoru | Aile: Eric, yerinden ağır bir hareketle kalkıp bardağı tutan Valeria’nın elini hafifçe sıktı; bakışları loş salonun derinliklerine daldığında yüzünde muzip  | Anita Pavlova: Valeria, Anita Pavlova odasındayken sessizce Eric’e Anita Pavlova’nın özel durumundan bahsedip gerçekleri anlatmak ister. | Aile: Valeria, Eric’in yanına iyice sokuldu; parmaklarını adamın geniş omzuna bastırırken sesi sadece ikisinin duyabileceği kadar alçaldı. Bakışları koridor | Aile: Eric, Valeria'nın fısıltılarıyla birlikte derin bir düşünceye daldı; iri parmaklarıyla şarap kadehinin sapını sıkarken bakışları salonun loşluğunda do | Aile: Eric, Valeria’nın omzuna bıraktığı elini yavaşça indirdi ve boş kadehi masaya bırakırken derin bir iç çekti; yüzündeki o sert ifade yerini düşünceli b | Anita Pavlova: Eric, Anita Pavlova’nın trans bir kız çocuğu olduğunu öğrendiğinde içten içe zevk alır. Bir yandan da merak etmektedir. Çünkü hiç trans bir tanıdığı"
   },
   "conversation_memory_meta": {
     "conv-8d769459-d452-4e3a-8c83-abf84862ae67": {},
@@ -46218,10 +46422,10 @@
       "last_summarized_msg_id": "msg-2ca7baee-50dd-4bc5-99d2-e2972567502a"
     },
     "conv-242c7ae1-49a7-48c3-8385-cefd39721b59": {
-      "last_utility_llm_ts": 1797204029.2739682,
+      "last_utility_llm_ts": 1797205118.5295565,
       "last_auto_memory_count": 86,
-      "last_summary_msg_count": 30,
-      "last_summarized_msg_id": "msg-06904673-ffa7-432c-bd84-2382070dc331"
+      "last_summary_msg_count": 32,
+      "last_summarized_msg_id": "msg-aa0ece9e-0698-4bbd-9a0b-c1f365430a11"
     }
   },
   "favorites": {
@@ -60755,7 +60959,7 @@
         "Aile": {
           "name": "Aile",
           "axes": {
-            "trust": 69,
+            "trust": 72,
             "love": 80,
             "attraction": 40,
             "loyalty": 75,
@@ -60764,29 +60968,29 @@
             "hurt": 5,
             "longing": 20,
             "courage": 55,
-            "shyness": 30,
+            "shyness": 37,
             "stress": 11,
             "fatigue": 12
           },
           "mood": "sıcak/bağlı",
-          "updated_at": 1797204028062
+          "updated_at": 1797205117497
         }
       },
-      "updated_at": 1797204028062
+      "updated_at": 1797205117497
     }
   },
   "conversation_world": {
     "conv-242c7ae1-49a7-48c3-8385-cefd39721b59": {
-      "at": "2026-06-05T22:39",
+      "at": "2026-06-05T22:42",
       "date": "2026-06-05",
-      "time": "22:39",
+      "time": "22:42",
       "weekday": "Cuma",
       "is_weekend": false,
       "season": "Yaz",
       "time_of_day": "Gece",
       "weather": "Açık",
       "location": "Miami",
-      "updated_at": 1797204028063
+      "updated_at": 1797205117497
     }
   },
   "conversation_rb_history": {
@@ -61220,6 +61424,156 @@
             "investment-usd.investment-usd-nonnegative": 12,
             "cigarettes.cigarettes-nonnegative": 12,
             "vape.vape-nonnegative": 12
+          }
+        }
+      },
+      {
+        "id": "tx-2635ab32",
+        "ts": 1797205117409,
+        "reason": "normal",
+        "changes": [
+          {
+            "meter": "clock",
+            "before": "2026-06-05T22:39",
+            "after": "2026-06-05T22:42"
+          },
+          {
+            "meter": "story-clock",
+            "field": "value",
+            "before": 39,
+            "after": 42
+          },
+          {
+            "meter": "cigarettes",
+            "field": "value",
+            "before": 19,
+            "after": 18
+          },
+          {
+            "meter": "nicotine",
+            "field": "value",
+            "before": 70,
+            "after": 100
+          }
+        ],
+        "prev_snapshot": {
+          "rulebook_id": "63e475fa-2de2-465e-8481-043361bfcddb",
+          "version": 3,
+          "meters": {
+            "story-clock": {
+              "value": 39,
+              "delta": 3
+            },
+            "bank-usd": {
+              "value": 50000.0
+            },
+            "btc-balance": {
+              "value": 37853
+            },
+            "investment-usd": {
+              "value": 42963.0
+            },
+            "story-journal": {
+              "value": 1,
+              "items": [
+                {
+                  "id": "journal-year-2026",
+                  "count": 1
+                }
+              ]
+            },
+            "age": {
+              "value": 15
+            },
+            "libido": {
+              "value": 20
+            },
+            "partner_bilgisi": {
+              "value": 0,
+              "text": "Yalnız / Partner Yok"
+            },
+            "alcohol": {
+              "value": 0
+            },
+            "cigarettes": {
+              "value": 19,
+              "delta": -1
+            },
+            "vape": {
+              "value": 60000
+            },
+            "nicotine": {
+              "value": 70
+            },
+            "drug-effects": {
+              "value": 0
+            },
+            "appearance": {
+              "value": 0,
+              "text": "Gecelik | düz uçları bakır tonlu kestane kahverengi saç"
+            },
+            "phone": {
+              "value": 0,
+              "text": "iPhone 16 Pro Max"
+            },
+            "cars": {
+              "value": 0,
+              "text": "2026 Siyah BMW XM"
+            },
+            "property": {
+              "value": 0,
+              "text": "Miami/Villa "
+            },
+            "accessories": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "piercings": {
+              "value": 0,
+              "text": "Burnunda altın Septum and Barbell nipples piercings"
+            },
+            "neck-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "chest-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "abdomen-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "back-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "left-arm-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "right-arm-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "location": {
+              "value": 1,
+              "selected": "miami"
+            }
+          },
+          "clock": {
+            "at": "2026-06-05T22:39",
+            "day": 1,
+            "minute_of_day": 1359,
+            "label": "2026-06-05 · 22:39"
+          },
+          "_turn_index": 13,
+          "_trigger_last_turn": {
+            "bank-usd.bank-usd-nonnegative": 13,
+            "btc-balance.btc-balance-nonnegative": 13,
+            "investment-usd.investment-usd-nonnegative": 13,
+            "cigarettes.cigarettes-nonnegative": 13,
+            "vape.vape-nonnegative": 13
           }
         }
       }
