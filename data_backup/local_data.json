@@ -11927,7 +11927,7 @@
       "creator_username": "meirchat",
       "status": "approved",
       "moderation_status": "approved",
-      "num_messages": 385,
+      "num_messages": 386,
       "num_messages_24h": 0,
       "rating_score": 1.0,
       "createdAt": 1796862803,
@@ -39428,7 +39428,7 @@
       "mode": "chat",
       "label": "Aile",
       "createdAt": 1797114304191,
-      "updatedAt": 1797126936050,
+      "updatedAt": 1797127080332,
       "messages": [
         {
           "id": "msg-greeting-4aa97cb8-9f0b-4359-9791-964cb04a0c20",
@@ -40300,16 +40300,16 @@
           "created_at": "2026-12-13T01:54:53.000Z"
         },
         {
-          "id": "msg-0e9c8031-ba12-4a08-abe4-9b3d94ecca4f",
+          "id": "msg-ab0d9a15-b205-4d69-b65f-4853e7da1515",
           "conversation_id": "conv-242c7ae1-49a7-48c3-8385-cefd39721b59",
           "character_id": "0a444ee7-6c4f-4de9-927f-4499066826fd",
           "role": "bot",
-          "content": "*Anita, elindeki çilekli süt bardağını sıkıca kavrayarak salondaki diğer kanepeye doğru yürüdü.*\n\nEric: \"Süt mü? Gerçekten mi... Bu kadar küçük olduğun için seni biraz daha minyon sanmıştım ama bu tavırların pek de öyle demiyor. Bakışlarındaki o alaycı ifade, sanki yetişkin bir kadın gibi hükmetmeye çalışıyor sanki.\"\n\n*Valeria mutfak tezgahının başında meyve tabağı hazırlarken bıçağın tahtaya vuruş sesi duyuluyordu.*\n\nValeria: \"Hadi ama çocuklar, konuyu değiştirelim artık. Anita, tatlım, sen neden böyle dalgın duruyorsun? Bir şeyden mi çekindin yoksa sadece uykusuz musun? Gel yanımıza otur da şu heyecanı dağıtalım biraz.\"\n\n*Eric, kanepede iyice yayılıp arkasına yaslanırken gözlerini genç kızdan ayırmadı.*\n\nEric: \"Belki de sadece ne konuşacağımızı bilemiyordur Valeria. Çok fazla gizem yüklüyorsun üzerine. Küçük hanımın bakışları bana sankı her şeyi çözmüş gibi geliyor; çok derinlerde sakladığı şeyler var gibi hissediyorum.\"\n\n*Valeria, elinde tuttuğu meyve tabağını masaya bırakıp ağır adımlarla salona geri döndü.*\n\nValeria: \"Çok fazla düşünme işte, bazen sadece anın tadını çıkarmak gerekir. Eric, seninle olan sohbetimiz harikaydı ama Anita'yı da ihmal etmeyelim, değil mi?\"",
+          "content": "*Anita, elindeki çilekli süt bardağını sıkıca kavrayarak salondaki diğer kanepeye doğru yürüdü; adımları bir yandan çocuksu bir çekingenlik taşıyor, bir yandan da alışık olduğu o zarif kadınsı ritmi koruyordu. Eric'in tam karşısına oturduğunda, gözleri kısa süreliğine mutfakta meyve tabağı hazırlayan Valeria'ya kaydı.*\n\nValeria: \"İşte hazır! Afiyet olsun canım, biraz meyve yemek iyi gelir.\"\n\n*Valeria, elinde renkli meyvelerle dolu tabakla salona döndü ama yüzündeki gergin ifade tamamen silinmemişti. Tabağı sehpanın üzerine bırakırken bakışlarını Anita ile Eric arasında hızlıca gezdirdi, sanki hala ortamdaki o tuhaf elektriği kontrol etmeye çalışıyordu.*\n\nEric: \"Bu küçük hanım gerçekten de çok... farklı biriymiş. Süt içip oturması bile garip bir asalet katıyor kendine.\"\n\n*Eric, kadehini masaya bıraktı ve hafifçe öne eğilerek Anita'nın oturuşunu süzdü. Bakışları kızın üzerinde ağırlaşırken, dudaklarında yine o tahmin edilemez, alaycı gülümseme belirdi. Gözlerini kısmış, sankın Anita’nın ne düşündüğünü çözmeye çalışan bir avcı gibi duruyordu.*\n\nEric: \"Söyle bakalım ufaklık, bu kadar sessizce izleyip ne planlıyorsun? Yokun mu yoksa sadece bizi mi inceliyorsun?\"\n\n*Valeria, yerinden kalkıp bardağını doldurmak için tekrar mutfağa yönelirken parmak uçlarıyla Eric'in omzuna hafifçe dokundu; eli orada takılı kaldı, sanki ona gizli bir mesaj vermeye çalışır gibiydi.*\n\nValeria: \"Bırak çocuk kendi halinde takılsın Eric. Bazen en iyi gözlemciler, hiç konuşmayanlardır.\"",
           "prev_id": "msg-814df4b2-ff92-4c7c-8a7d-c7b35060b220",
-          "is_alternative": true,
+          "is_alternative": false,
           "is_last_id": false,
-          "createdAt": 1797126893843,
-          "created_at": "2026-12-13T01:54:53.000Z",
+          "createdAt": 1797126936050,
+          "created_at": "2026-12-13T01:55:36.000Z",
           "model": "koboldcpp/gemma-4-26B-A4B-it-ultra-uncensored-heretic-Q4_K_M",
           "rulebook": {
             "rulebook_id": "63e475fa-2de2-465e-8481-043361bfcddb",
@@ -40438,23 +40438,34 @@
           }
         },
         {
-          "id": "msg-ab0d9a15-b205-4d69-b65f-4853e7da1515",
+          "id": "msg-45eda831-a2e4-4d56-8416-c0d215e40624",
+          "conversation_id": "conv-242c7ae1-49a7-48c3-8385-cefd39721b59",
+          "character_id": "0a444ee7-6c4f-4de9-927f-4499066826fd",
+          "role": "user",
+          "content": "*Anita alt dudağını ısırıp masum çocuksu bakışlarla Eric’e bakar.*\n\nSadece… Şey… Immm… Çok fazla oyun oynadım ve gözlerim yoruldu. Bu yüzden dalgınım. Evet. Tam olarak sebebi bu.\n\n*Çocukça kıkırdar.*",
+          "prev_id": "msg-ab0d9a15-b205-4d69-b65f-4853e7da1515",
+          "is_last_id": false,
+          "createdAt": 1797127080331,
+          "created_at": "2026-12-13T01:58:00.000Z"
+        },
+        {
+          "id": "msg-598747f6-55c2-4eae-b00d-5e548a43f81e",
           "conversation_id": "conv-242c7ae1-49a7-48c3-8385-cefd39721b59",
           "character_id": "0a444ee7-6c4f-4de9-927f-4499066826fd",
           "role": "bot",
-          "content": "*Anita, elindeki çilekli süt bardağını sıkıca kavrayarak salondaki diğer kanepeye doğru yürüdü; adımları bir yandan çocuksu bir çekingenlik taşıyor, bir yandan da alışık olduğu o zarif kadınsı ritmi koruyordu. Eric'in tam karşısına oturduğunda, gözleri kısa süreliğine mutfakta meyve tabağı hazırlayan Valeria'ya kaydı.*\n\nValeria: \"İşte hazır! Afiyet olsun canım, biraz meyve yemek iyi gelir.\"\n\n*Valeria, elinde renkli meyvelerle dolu tabakla salona döndü ama yüzündeki gergin ifade tamamen silinmemişti. Tabağı sehpanın üzerine bırakırken bakışlarını Anita ile Eric arasında hızlıca gezdirdi, sanki hala ortamdaki o tuhaf elektriği kontrol etmeye çalışıyordu.*\n\nEric: \"Bu küçük hanım gerçekten de çok... farklı biriymiş. Süt içip oturması bile garip bir asalet katıyor kendine.\"\n\n*Eric, kadehini masaya bıraktı ve hafifçe öne eğilerek Anita'nın oturuşunu süzdü. Bakışları kızın üzerinde ağırlaşırken, dudaklarında yine o tahmin edilemez, alaycı gülümseme belirdi. Gözlerini kısmış, sankın Anita’nın ne düşündüğünü çözmeye çalışan bir avcı gibi duruyordu.*\n\nEric: \"Söyle bakalım ufaklık, bu kadar sessizce izleyip ne planlıyorsun? Yokun mu yoksa sadece bizi mi inceliyorsun?\"\n\n*Valeria, yerinden kalkıp bardağını doldurmak için tekrar mutfağa yönelirken parmak uçlarıyla Eric'in omzuna hafifçe dokundu; eli orada takılı kaldı, sanki ona gizli bir mesaj vermeye çalışır gibiydi.*\n\nValeria: \"Bırak çocuk kendi halinde takılsın Eric. Bazen en iyi gözlemciler, hiç konuşmayanlardır.\"",
-          "prev_id": "msg-814df4b2-ff92-4c7c-8a7d-c7b35060b220",
+          "content": "*Eric, Anita'nın çocuksu kıkırdaması üzerine hafifçe sırıttı; bakışlarını bardağın içindeki pembe süte odaklayarak sanki durumu kabullenmiş gibi yaptı. Kaslı kolunu kanepenin arkasına yaslarken vücudunun heybetini iyice sergiledi.*\n\nEric: \"Demek oyunlar... O kadar çok oynadın ki gözlerin bile sana ihanet ediyor ha? Dikkat et de o yorgunlukla bir yerlere çarpıp düşme ufaklık.\"\n\n*Valeria ise mutfaktan elinde meyve tabağıyla çıktı; yüzündeki gerginlik gitmiş olsa da hala biraz temkinliydi. Tabağı masaya bırakırken Eric’e dönüp muzip bir tavır takındı ama gözleri ara sıra salondaki sessizliği kontrol ediyordu.*\n\nValeria: \"Hadi bakalım, herkes ne istiyorsa yesin içsin artık. Ben de şu tabakları toparlayayım, sonra belki hep beraber bir şeyler izleriz.\"\n\n*Eric, parmaklarıyla şarap kadehinin sapını ritmik bir şekilde çevirirken Anita'ya doğru kısa, anlamlı bir bakış attı. Bakışı hem alaycı hem de içinde tanımlayamadığı bir merak barındırıyordu; Sankı kızın bu masum maskesinin altında başka neler olduğunu çözmeye çalışıyor gibiydi.*\n\nEric: \"Oyunların bitince bize anlatırsın belki... Belki daha 'yetişkin' hikayeler bulursun kendine.\"\n\n*Valeria, mutfağa geri dönerken kalçalarını hafifçe salladı ve kapının eşiğinde durup son kez arkasına baktı. Göz göldeki endişeli pırıltı sönmemişti; sanki her an yeni bir sır açığa çıkacakmış gibi tetikte bekliyordu.*\n\nValeria: \"Sütünü bitir Anita, bardağın dibinde kalmasın sakın!\"",
+          "prev_id": "msg-45eda831-a2e4-4d56-8416-c0d215e40624",
           "is_alternative": false,
           "is_last_id": true,
-          "createdAt": 1797126936050,
-          "created_at": "2026-12-13T01:55:36.000Z",
+          "createdAt": 1797127080332,
+          "created_at": "2026-12-13T01:58:00.000Z",
           "model": "koboldcpp/gemma-4-26B-A4B-it-ultra-uncensored-heretic-Q4_K_M",
           "rulebook": {
             "rulebook_id": "63e475fa-2de2-465e-8481-043361bfcddb",
             "version": 3,
             "meters": {
               "story-clock": {
-                "value": 15,
+                "value": 18,
                 "delta": 3
               },
               "bank-usd": {
@@ -40495,7 +40506,8 @@
                 "value": 60000
               },
               "nicotine": {
-                "value": 90
+                "value": 85,
+                "delta": -5
               },
               "drug-effects": {
                 "value": 0
@@ -40560,18 +40572,18 @@
               }
             },
             "clock": {
-              "at": "2026-06-05T22:15",
+              "at": "2026-06-05T22:18",
               "day": 1,
-              "minute_of_day": 1335,
-              "label": "2026-06-05 · 22:15"
+              "minute_of_day": 1338,
+              "label": "2026-06-05 · 22:18"
             },
-            "_turn_index": 5,
+            "_turn_index": 6,
             "_trigger_last_turn": {
-              "bank-usd.bank-usd-nonnegative": 5,
-              "btc-balance.btc-balance-nonnegative": 5,
-              "investment-usd.investment-usd-nonnegative": 5,
-              "cigarettes.cigarettes-nonnegative": 5,
-              "vape.vape-nonnegative": 5
+              "bank-usd.bank-usd-nonnegative": 6,
+              "btc-balance.btc-balance-nonnegative": 6,
+              "investment-usd.investment-usd-nonnegative": 6,
+              "cigarettes.cigarettes-nonnegative": 6,
+              "vape.vape-nonnegative": 6
             }
           }
         }
@@ -56996,7 +57008,7 @@
         "version": 3,
         "meters": {
           "story-clock": {
-            "value": 15,
+            "value": 18,
             "delta": 3
           },
           "bank-usd": {
@@ -57037,7 +57049,8 @@
             "value": 60000
           },
           "nicotine": {
-            "value": 90
+            "value": 85,
+            "delta": -5
           },
           "drug-effects": {
             "value": 0
@@ -57102,18 +57115,18 @@
           }
         },
         "clock": {
-          "at": "2026-06-05T22:15",
+          "at": "2026-06-05T22:18",
           "day": 1,
-          "minute_of_day": 1335,
-          "label": "2026-06-05 · 22:15"
+          "minute_of_day": 1338,
+          "label": "2026-06-05 · 22:18"
         },
-        "_turn_index": 5,
+        "_turn_index": 6,
         "_trigger_last_turn": {
-          "bank-usd.bank-usd-nonnegative": 5,
-          "btc-balance.btc-balance-nonnegative": 5,
-          "investment-usd.investment-usd-nonnegative": 5,
-          "cigarettes.cigarettes-nonnegative": 5,
-          "vape.vape-nonnegative": 5
+          "bank-usd.bank-usd-nonnegative": 6,
+          "btc-balance.btc-balance-nonnegative": 6,
+          "investment-usd.investment-usd-nonnegative": 6,
+          "cigarettes.cigarettes-nonnegative": 6,
+          "vape.vape-nonnegative": 6
         }
       }
     }
@@ -59009,8 +59022,8 @@
       "last_summary_msg_count": 15
     },
     "conv-242c7ae1-49a7-48c3-8385-cefd39721b59": {
-      "last_utility_llm_ts": 1797126490.093586,
-      "last_auto_memory_count": 8,
+      "last_utility_llm_ts": 1797127080.8932018,
+      "last_auto_memory_count": 14,
       "last_summary_msg_count": 10
     }
   },
