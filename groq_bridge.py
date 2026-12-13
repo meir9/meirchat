@@ -415,6 +415,8 @@ class GroqBridge:
                 rp = float(repeat_penalty)
                 if 1.0 < rp <= 2.0:
                     payload["frequency_penalty"] = round(min(0.8, (rp - 1.0) * 1.2), 2)
+                    if rp >= 1.15:
+                        payload["presence_penalty"] = round(min(0.65, (rp - 1.0) * 1.1), 2)
             except Exception:
                 pass
 
@@ -446,9 +448,10 @@ class GroqBridge:
                     p2.pop("reasoning_effort", None)
                 ok, data, code = self._http_json("/chat/completions", method="POST", payload=p2, timeout=timeout)
                 retried = True
-            if not ok and not retried and "frequency_penalty" in payload and any(k in err_s for k in ("frequency_penalty", "penalty", "unsupported", "unknown", "unrecognized")):
+            if not ok and not retried and ("frequency_penalty" in payload or "presence_penalty" in payload) and any(k in err_s for k in ("frequency_penalty", "presence_penalty", "penalty", "unsupported", "unknown", "unrecognized")):
                 p2 = dict(payload)
                 p2.pop("frequency_penalty", None)
+                p2.pop("presence_penalty", None)
                 ok, data, code = self._http_json("/chat/completions", method="POST", payload=p2, timeout=timeout)
                 retried = True
             if not ok and not retried and "stop" in err_s and "stop" in payload:

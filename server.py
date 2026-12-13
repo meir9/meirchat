@@ -1941,17 +1941,57 @@ if isinstance(LOCAL_STORE.get("user_profile"), dict):
 STORE_LOCK = threading.RLock()
 
 
+def snapshot_local_store() -> dict:
+    """Return a thread-safe deep snapshot of LOCAL_STORE (immune to concurrent dict mutation during serialization/sync)."""
+    for _ in range(3):
+        with STORE_LOCK:
+            try:
+                return copy.deepcopy(LOCAL_STORE)
+            except RuntimeError:
+                time.sleep(0.02)
+    with STORE_LOCK:
+        return json.loads(json.dumps(LOCAL_STORE, ensure_ascii=False, default=str))
+
+
+def _ensure_conv_memories_list(conv_id: str) -> list:
+    m_map = LOCAL_STORE.get("conversation_memories")
+    if not isinstance(m_map, dict):
+        m_map = {}
+        LOCAL_STORE["conversation_memories"] = m_map
+    arr = m_map.get(conv_id)
+    if not isinstance(arr, list):
+        arr = []
+        m_map[conv_id] = arr
+    return arr
+
+
+def _ensure_conv_rulebook_dict(conv_id: str) -> dict:
+    rb_map = LOCAL_STORE.get("conversation_rulebooks")
+    if not isinstance(rb_map, dict):
+        rb_map = {}
+        LOCAL_STORE["conversation_rulebooks"] = rb_map
+    cur = rb_map.get(conv_id)
+    if not isinstance(cur, dict):
+        cur = {}
+        rb_map[conv_id] = cur
+    return cur
+
+
+CLOUD_SYNC._get_store = snapshot_local_store
+
+
 def save_local_store():
+    snap = snapshot_local_store()
     with STORE_LOCK:
         try:
             tmp_file = DATA_FILE + ".tmp"
             with open(tmp_file, "w", encoding="utf-8") as f:
-                json.dump(LOCAL_STORE, f, ensure_ascii=False, indent=2)
+                json.dump(snap, f, ensure_ascii=False, indent=2)
             os.replace(tmp_file, DATA_FILE)
         except Exception:
             try:
                 with open(DATA_FILE, "w", encoding="utf-8") as f:
-                    json.dump(LOCAL_STORE, f, ensure_ascii=False, indent=2)
+                    json.dump(snap, f, ensure_ascii=False, indent=2)
             except Exception:
                 pass
     try:
@@ -5087,7 +5127,7 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
 
             # Immediately persist any pivotal inline memories emitted by the LLM (<memory_add>)
             if chat_mode in ("normal", "continue") and gen.get("new_memories"):
-                convo_mems = LOCAL_STORE.setdefault("conversation_memories", {}).setdefault(conv["conversation_id"], [])
+                convo_mems = _ensure_conv_memories_list(conv["conversation_id"])
                 added_inline = 0
                 for im in gen["new_memories"]:
                     if not isinstance(im, dict):
@@ -5467,8 +5507,7 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
         if m_conv_rb:
             conv_id = urllib.parse.unquote(m_conv_rb.group(1))
             meter_id = urllib.parse.unquote(m_conv_rb.group(2)) if m_conv_rb.group(2) else None
-            conv_rb_store = LOCAL_STORE.setdefault("conversation_rulebooks", {})
-            c_settings = conv_rb_store.setdefault(conv_id, {})
+            c_settings = _ensure_conv_rulebook_dict(conv_id)
             if meter_id and method in ("PUT", "PATCH", "POST"):
                 body = self._read_json(raw_body)
                 msg_id = body.get("message_id") or ""
@@ -5612,7 +5651,7 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 x for x in [(per_obj or {}).get("name") or "Kullanici", (ch_obj or {}).get("name") or "Karakter"]
                 if x
             ]
-            mem_store = LOCAL_STORE.setdefault("conversation_memories", {}).setdefault(conv_id, [])
+            mem_store = _ensure_conv_memories_list(conv_id)
             saved = []
             now_ms = int(time.time() * 1000)
             for idx, c in enumerate(cands):
@@ -5654,7 +5693,7 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
         m_conv_mems = re.match(r"^/(?:v[12]/)?conversations/([^/?]+)/memories/?$", api_path)
         if m_conv_mems:
             conv_id = urllib.parse.unquote(m_conv_mems.group(1))
-            mem_store = LOCAL_STORE.setdefault("conversation_memories", {}).setdefault(conv_id, [])
+            mem_store = _ensure_conv_memories_list(conv_id)
             qs = urllib.parse.parse_qs(parsed.query)
             if method == "POST":
                 body = self._read_json(raw_body)
@@ -5815,8 +5854,8 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 conv["messages"] = kept
                 _normalize_conv_messages(conv)
                 # Sync rulebook snapshot back to latest remaining bot message
-                conv_rb_store = LOCAL_STORE.setdefault("conversation_rulebooks", {})
-                if conv_id in conv_rb_store:
+                conv_rb_store = LOCAL_STORE.get("conversation_rulebooks")
+                if isinstance(conv_rb_store, dict) and isinstance(conv_rb_store.get(conv_id), dict):
                     rem_snaps = [m.get("rulebook") for m in kept if m.get("role") == "bot" and isinstance(m.get("rulebook"), dict)]
                     if rem_snaps:
                         conv_rb_store[conv_id]["snapshot"] = rem_snaps[-1]
@@ -5834,16 +5873,41 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
             conv = get_conversation_by_id(conv_id)
             if sub_op == "clone" and method == "POST" and conv is not None:
                 body = self._read_json(raw_body)
+                cloned_msgs = body.get("messages") or conv.get("messages")
                 cloned = create_new_conversation(
                     conv.get("character_id") or "",
                     user_persona_id=conv.get("user_persona_id"),
                     mode=conv.get("mode") or "chat",
-                    custom_messages=body.get("messages") or conv.get("messages"),
+                    custom_messages=cloned_msgs,
                 )
+                new_cid = cloned["conversation_id"]
                 if body.get("label"):
                     cloned["label"] = body["label"]
-                    save_local_store()
-                self._send_json({"id": cloned["conversation_id"], "conversation_id": cloned["conversation_id"]})
+                # Preserve memories, rolling summary & rulebook snapshot in cloned/forked conversation
+                src_mems = (LOCAL_STORE.get("conversation_memories") or {}).get(conv_id)
+                if isinstance(src_mems, list) and src_mems:
+                    dst_mems = _ensure_conv_memories_list(new_cid)
+                    for sm in src_mems:
+                        if isinstance(sm, dict):
+                            cm = copy.deepcopy(sm)
+                            cm["id"] = f"mem-{uuid.uuid4()}"
+                            cm["conversation_id"] = new_cid
+                            dst_mems.append(cm)
+                src_sum = (LOCAL_STORE.get("conversation_summaries") or {}).get(conv_id)
+                if isinstance(src_sum, str) and src_sum.strip():
+                    LOCAL_STORE.setdefault("conversation_summaries", {})[new_cid] = src_sum
+                src_rb = (LOCAL_STORE.get("conversation_rulebooks") or {}).get(conv_id)
+                if isinstance(src_rb, dict) and src_rb:
+                    dst_rb = copy.deepcopy(src_rb)
+                    c_bot_snaps = [
+                        m.get("rulebook") for m in (cloned.get("messages") or [])
+                        if isinstance(m, dict) and m.get("role") == "bot" and isinstance(m.get("rulebook"), dict)
+                    ]
+                    if c_bot_snaps:
+                        dst_rb["snapshot"] = copy.deepcopy(c_bot_snaps[-1])
+                    LOCAL_STORE.setdefault("conversation_rulebooks", {})[new_cid] = dst_rb
+                save_local_store()
+                self._send_json({"id": new_cid, "conversation_id": new_cid})
                 return True
             if method == "DELETE":
                 convs_map = LOCAL_STORE.get("conversations") or {}
@@ -6005,6 +6069,24 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
         print(f"[UNHANDLED_LOCAL_API] {method} {api_path}", flush=True)
         self._send_json({})
         return True
+
+    def do_HEAD(self):
+        parsed = urllib.parse.urlsplit(self.path)
+        p = parsed.path
+        if p == "/__local_health":
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+        if p in ("/", "/tr", "/en", "/index.html"):
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+        super().do_HEAD()
 
     def do_OPTIONS(self):
         self.send_response(204)

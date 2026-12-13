@@ -530,9 +530,18 @@ class AIHordeBridge:
                     text = str(g0.get("text") or "")
                     used_model = str(g0.get("model") or primary)
                     worker_name = str(g0.get("worker_name") or "")
-                    # Strip any stray template end tokens
+                    # Strip any stray template end tokens & hidden reasoning blocks
                     for tok in ("<|im_end|>", "<|im_start|>", "<end_of_turn>", "<|eot_id|>"):
                         text = text.replace(tok, "")
+                    if hide_thinking and text:
+                        text = re.sub(r"<think>.*?</think>", "", text, flags=re.S | re.I)
+                        text = re.sub(r"<thought>.*?</thought>", "", text, flags=re.S | re.I)
+                        if "</think>" in text.lower():
+                            text = re.split(r"</think>", text, maxsplit=1, flags=re.I)[-1]
+                        elif "<think>" in text.lower():
+                            before = re.split(r"<think>", text, maxsplit=1, flags=re.I)[0].strip()
+                            if len(before) >= 20:
+                                text = before
                     dt = time.time() - t0
                     with self._lock:
                         self._last_used_model = used_model

@@ -831,6 +831,8 @@ class ColabLLMBridge:
                 rp = float(repeat_penalty)
                 if 1.0 <= rp <= 2.0:
                     payload["repeat_penalty"] = rp
+                    if rp >= 1.15:
+                        payload["presence_penalty"] = round(min(0.65, (rp - 1.0) * 1.1), 2)
             except Exception:
                 pass
         if hide_thinking:
@@ -858,7 +860,7 @@ class ColabLLMBridge:
             p2 = {
                 k: v
                 for k, v in payload.items()
-                if k not in ("top_k", "repeat_penalty", "reasoning_effort", "chat_template_kwargs", "continue_assistant_turn")
+                if k not in ("top_k", "repeat_penalty", "presence_penalty", "reasoning_effort", "chat_template_kwargs", "continue_assistant_turn")
             }
             if len(p2) != len(payload):
                 last_payload = p2

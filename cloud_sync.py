@@ -252,6 +252,8 @@ class GitHubCloudSync:
                             remote_store.get("custom_characters")
                             or remote_store.get("conversations")
                             or remote_store.get("personas")
+                            or remote_store.get("rulebooks")
+                            or remote_store.get("lorebooks")
                         ):
                             # Strip removed paid provider buckets if present in older cloud snapshots
                             for removed_b in ("inferway_settings", "nearai_settings", "uncensored_settings"):

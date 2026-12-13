@@ -499,6 +499,8 @@ class OpenRouterBridge:
                 rp = float(repeat_penalty)
                 if 1.0 < rp <= 2.0:
                     payload["repetition_penalty"] = rp
+                    if rp >= 1.15:
+                        payload["presence_penalty"] = round(min(0.65, (rp - 1.0) * 1.1), 2)
             except Exception:
                 pass
         if hide_thinking:
@@ -511,8 +513,8 @@ class OpenRouterBridge:
             err_l = self._extract_error(data, code).lower()
             p2 = dict(payload)
             changed = False
-            for opt_k in ("top_k", "repetition_penalty"):
-                if opt_k in p2 and (opt_k in err_l or "extra" in err_l or "unknown" in err_l or "unsupported" in err_l):
+            for opt_k in ("top_k", "repetition_penalty", "presence_penalty"):
+                if opt_k in p2 and (opt_k in err_l or "penalty" in err_l or "extra" in err_l or "unknown" in err_l or "unsupported" in err_l):
                     p2.pop(opt_k, None)
                     changed = True
             if "reasoning" in err_l and "reasoning" in p2:

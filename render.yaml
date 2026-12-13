@@ -21,6 +21,10 @@ services:
         sync: false
       - key: ONEAI_API_KEY
         sync: false
+      - key: COLAB_LLM_URL
+        sync: false
+      - key: COLAB_LLM_API_KEY
+        sync: false
       - key: MEIRCHAT_SYNC_GITHUB_TOKEN
         sync: false
       - key: MEIRCHAT_SYNC_GITHUB_REPO
