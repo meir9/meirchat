@@ -41223,12 +41223,12 @@
           "conversation_id": "conv-242c7ae1-49a7-48c3-8385-cefd39721b59",
           "character_id": "0a444ee7-6c4f-4de9-927f-4499066826fd",
           "role": "user",
-          "content": "*Valeria, yaşları yakın olduğu için Tom’u sıkılmasın diye Anita’nın odasına göndermek ister.*\n\n/cmd {{user}} ve Tom hiç tanışmamışlardır.",
+          "content": "*Valeria, yaşları yakın olduğu için Tom’u sıkılmasın diye Anita’nın odasına göndermek, tanıştırmak ister.*\n\n/cmd {{user}} ve Tom hiç tanışmamışlardır.",
           "prev_id": "msg-62e31854-feee-4e34-a6c5-2ce242c67606",
           "is_last_id": false,
           "createdAt": 1797184685970,
           "created_at": "2026-12-13T17:58:05.000Z",
-          "updatedAt": 1797184914833
+          "updatedAt": 1797184984827
         },
         {
           "id": "msg-6c6dfab8-b9ea-4d7c-8d8e-f93606813715",
