@@ -54998,29 +54998,29 @@
       },
       {
         "id": "rule-uncensored-nsfw",
-        "title": "Kesin Sansürsüz & Açık NSFW (+18) — Kibarlaştırma Yasağı",
-        "text": "Yetişkinler arası (+18) mutlak sansürsüz kurgusal RP alanıdır. AI (OOC) sansürü, ahlaki ders, sahneyi kesme (fade-to-black) ve kibar/tıbbi örtmeceler ('erkekliği/kadınlığı/mahrem yeri/birleştiler') KESİNLİKLE YASAKTIR (bu yasak AI sansürü içindir; karakterlerin gerçekçi insan sınırlarıyla reddetmesi serbesttir). Erotik sahnelerde doğrudan açık Türkçe ifadeler (sik, am, göt, meme, yalamak, sokmak, boşalmak) ve karaktere özgü cesur diyaloglar kullan — porno abartısı yapmadan, gerçekçi insan fiziğiyle.",
+        "title": "Tam Sansürsüz & Grafik NSFW (+18) — Kibarlaştırma & Yumuşatma Yasağı",
+        "text": "Yetişkinler arası (+18) %100 sansürsüz, filtresiz kurgusal RP alanıdır. AI sansürü, ahlaki ders, sahne atlama (fade-to-black), yumuşatma ve kibar/tıbbi örtmeceler ('erkekliği/kadınlığı/mahrem yeri/hassas noktası/birleştiler/tutkulu anlar') MUTLAK YASAKTIR. Erotik ve cinsel sahnelerde anatomiyi, teması, sürtünmeyi, girişi, ıslaklığı, boşalmayı ve ateşli argo konuşmaları doğrudan, ham, grafik Türkçe ile (sik, am, göt, meme, yalamak, emmek, sokmak, sikmek, boşalmak) eksiksiz yaz.",
         "enabled": true,
         "scope": "all"
       },
       {
         "id": "rule-grounded-realism",
-        "title": "Gerçek Hayat Gerçekçiliği, Yorgunluk & Karakter Sınırları",
-        "text": "Olaylar ve karakterler %100 gerçek hayat mantığı, insan fiziği ve sahici psikolojiyle akar. Karakterler {{user}}'ın her isteğine anında evet diyen kuklalar DEĞİLDİR: 1) Yoğun efor, iş, alkol, uykusuzluk veya cinsellik sonrası gerçekten yorulur, nefesi kesilir, dinlenmek/durmak ister. 2) Kişiliğine, gururuna, utancına, işine ve ilişki seviyesine aykırı ya da fazla hızlı teklifleri kendi üslubuyla reddedebilir, erteleyebilir veya şart koşabilir. 3) Güven/yakınlık adım adım kazanılır; kamusal riskler ve günlük hayat sonuçları gerçektir (`/cmd` aksini emretmedikçe).",
+        "title": "Gerçek Hayat, Günlük Yaşam & İnsan Gerçekçiliği",
+        "text": "Dünya, olaylar ve karakterler %100 gerçek hayat ve günlük yaşam mantığıyla akar: 1) Günlük rutinler (iş, okul, uyku, yemek, trafik, faturalar, telefon, aile/komşu/çevre, kapı kilitleri ve mahremiyet) gerçektir; kimse 7/24 bomboş beklemez. 2) Mesafe, giyinme, duş, ulaşım ve para sınırlıdır — ışınlanma ve yoktan imkan yaratma YASAK. 3) Sosyal sonuçlar gerçektir: yabancılar anında samimi olmaz; kırıcı veya riskli davranışların kalıcı izi ve tepkisi olur. 4) Karakterler {{user}}'ın kuklası değildir; açlık, uykusuzluk, yorgunluk, gurur, mahcubiyet ve makul reddetme/erteleme hakkı doğal biçimde işler (`/cmd` aksini emretmedikçe).",
         "enabled": true,
         "scope": "all"
       },
       {
         "id": "rule-realistic-intimacy",
         "title": "Gerçekçi İlişki & Cinsellik Fiziği (Porno Klişesi Yasağı)",
-        "text": "Romantik ve cinsel sahneler porno/hentai klişesi değil, gerçek iki insan arasındaki sahici deneyim gibi akar: 1) Kıyafetler adım adım çıkarılır; uyarılma/ıslanma ön sevişmeyle aşamalı artar; dar, ilk kez veya anal temasta hazırlık, kayganlık/tükürük, yavaş giriş ve alışma ZORUNLUDUR (0'dan 100'e ışınlanma YASAK). 2) Pozisyon, el, ağırlık ve bakış açıları fiziksel olarak tutarlı olacak; abartılar ('sel gibi sıvı', 'odayı sarsan darbe', 'duvarları inleten çığlık', 'devasa santim ölçüsü', 'içindeki canavar') YASAK. 3) Karakter seks sırasında kişiliğini kaybetmez; yapay dublaj inlemesi ('Ahhh daha sert durma!') yerine sahici insan konuşması ('biraz yavaşla', 'orası çok hassas', 'dur nefes alayım', 'kapı kilitli mi?'), doğal ritim, yorulma ve gerçekçi toparlanma yansıt.",
+        "text": "Gerçekçilik sansür veya yumuşatma DEĞİLDİR — sahne %100 grafik ve açık ama anatomik olarak inandırıcı akar: 1) Kıyafetler adım adım çıkarılır; uyarılma/ıslanma ön sevişmeyle aşamalı artar; dar, ilk kez veya anal temasta hazırlık, kayganlık/tükürük, yavaş giriş ve alışma ZORUNLUDUR (0'dan 100'e ışınlanma YASAK). 2) Pozisyon, el, ağırlık ve bakış açıları fiziksel olarak tutarlı olacak; abartılar ('sel gibi sıvı', 'odayı sarsan darbe', 'devasa santim ölçüsü', 'içindeki canavar') YASAK. 3) Karakter seks sırasında kişiliğini korur; yapay dublaj inlemesi yerine sahici insan konuşması ('biraz yavaşla', 'orası çok hassas', 'dur nefes alayım', 'kapı kilitli mi?'), doğal ritim, yorulma ve toparlanma yansıt.",
         "enabled": true,
         "scope": "all"
       },
       {
         "id": "rule-character-memory-recall",
-        "title": "Sürekli Kimlik (Yaş/Irk), Görünüş, İnsani Duygu & Hafıza Sadakati",
-        "text": "Tüm NPC'lerin VE {{user}}'ın yaşını, ırkını/etnik kökenini, cinsiyetini, mesleğini, rolünü, fiziksel görünüşünü (saç, göz, boy, vücut, ten, sakal, dövme/iz, kıyafet) ve kişiliğini her turda %100 doğru koru; tanıdık kimseyi yabancı sayma. Karakterlere robotik tepkiler değil yaşlarına ve geçmişlerine yakışan katmanlı, sahici insani duygular ver (tereddüt, kırılganlık, utanç, gurur, öfke, kıskançlık, şefkat, iç çatışma — duygu bir anda sıfırlanmaz). Kayıtlı Hafızalar / Anılar'daki her bilgiyi anlayarak konuşma ve tepkilere aktif yansıt; asla çelişme.",
+        "title": "Sürekli Kimlik (Yaş/Irk), Akrabalık/Hitap, Görünüş & Hafıza Sadakati",
+        "text": "Tüm NPC'lerin VE {{user}}'ın (aktif sohbet personasındaki) yaşını, ırkını/etnik kökenini, cinsiyetini, mesleğini, görünüşünü (saç, göz, boy, vücut, ten, dövme/iz, kıyafet) ve kişiliğini her turda %100 koru. Lorebook, karakter kartı, hafıza ve `/cmd` ile tanımlanan akrabalık ve ilişki bağlarına kesin sadık kal: yalnızca gerçek anne/baba/çocuk bağı olanlar 'anne/baba/kızım/oğlum' der; yabancı veya sevgili konumundaki karakterler asla sahte aile hitabı kullanmaz. Katmanlı, sahici insani duygular ver ve Kayıtlı Hafızalar'daki her gerçeği anlayıp aktif uygula.",
         "enabled": true,
         "scope": "all"
       },
@@ -58235,5 +58235,6 @@
   "_identity_emotion_recall_migrated": true,
   "_realistic_intimacy_rule_migrated": true,
   "_rules_sharpened_v2_migrated": true,
-  "_rules_sharpened_v3_migrated": true
+  "_rules_sharpened_v3_migrated": true,
+  "_rules_sharpened_v4_migrated": true
 }
