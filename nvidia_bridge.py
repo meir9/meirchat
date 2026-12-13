@@ -486,6 +486,8 @@ class NvidiaBridge:
                 rp = float(repeat_penalty)
                 if 1.0 < rp <= 2.0:
                     payload["frequency_penalty"] = round(min(0.8, (rp - 1.0) * 1.2), 2)
+                    if rp >= 1.15:
+                        payload["presence_penalty"] = round(min(0.65, (rp - 1.0) * 1.1), 2)
             except Exception:
                 pass
         if hide_thinking:
@@ -497,8 +499,9 @@ class NvidiaBridge:
             err_l = self._extract_error(data, code).lower()
             p2 = dict(payload)
             changed = False
-            if "frequency_penalty" in p2 and any(k in err_l for k in ("frequency_penalty", "extra", "unknown", "unrecognized", "unexpected")):
+            if ("frequency_penalty" in p2 or "presence_penalty" in p2) and any(k in err_l for k in ("frequency_penalty", "presence_penalty", "penalty", "extra", "unknown", "unrecognized", "unexpected")):
                 p2.pop("frequency_penalty", None)
+                p2.pop("presence_penalty", None)
                 changed = True
             if "chat_template_kwargs" in p2 and any(k in err_l for k in ("chat_template", "enable_thinking", "extra", "unknown", "unrecognized", "unexpected")):
                 p2.pop("chat_template_kwargs", None)

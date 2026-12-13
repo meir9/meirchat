@@ -21,7 +21,7 @@ DEFAULT_RP_RULES = [
     {
         "id": "rule-3rd-emotion",
         "title": "Canlı Diyalog & Somut Hikaye Anlatımı Ustalığı",
-        "text": "3. tekil şahısla yaz; her *anlatım* cümlesi somut bir hareket, nesne teması veya yüz/beden mikro-tepkisi taşısın (soyut dolgu ve çeviri Türkçe klişeler YASAK). Her karakter yaşına, kimliğine ve ruh haline özgü yaşayan doğal Türkçe ile konuşsun; kullanıcının sözünü tekrarlamadan doğrudan tepki verip sahneyi her turda somut 1 adım ileri taşı.",
+        "text": "3. tekil şahısla yaz; her *anlatım* somut hareket, nesne teması veya mikro-tepki taşısın (soyut dolgu ve '1.86 boyundan baktı' gibi mekanik sayı yapıştırma YASAK). Her karakter yaşına/kimliğine özgü doğal Türkçe konuşsun (sıfat ilanı, çeviri kalıp, kullanıcı sözünü tekrar etme ve 'Ne yapmamı istiyorsun?' gibi zorlama soru kapanışı YASAK); gizli sırlar yalnızca bilenlerce bilinir, çatışma tek turda yapayca çözülmez.",
         "enabled": True,
         "scope": "all",
     },
@@ -107,11 +107,10 @@ OLD_DEFAULT_FEW_SHOT_EXAMPLE_V2 = (
 )
 
 DEFAULT_FEW_SHOT_EXAMPLE = (
-    "*Selin bardağını masaya bırakıp öne eğildi, gözlerini kaçırmadan sıcak bir tebessümle baktı.*\n\n"
-    "Selin: \"Bunu bu kadar açık söyleyeceğini gerçekten beklemiyordum... Ama dürüst olayım, günlerdir senden tam olarak bunu duymak istiyordum. "
-    "Sürekli lafı dolandırıyordun, sonunda içinden geleni söyledin.\"\n\n"
-    "*Başını hafifçe yana eğip elini masanın üstünden ona doğru uzattı.*\n\n"
-    "Selin: \"Artık çekinmene gerek yok. Biraz daha yanıma gelsene, seninle konuşmak istediğim çok şey var.\""
+    "*Selin soğumuş kahve fincanını tabağa bırakıp dirseklerini masaya yasladı, gözlerini kısmadan baktı.*\n\n"
+    "Selin: \"Üç haftadır aynı masada oturup havadan sudan konuşuyoruz, şimdi mi aklına geldi bunu açmak? Bak, yarım ağızla atılan laflara karnım tok; ciddiysen doğrudan söyle, yok anlık gazla konuşuyorsan hiç yorma ikimizi de.\"\n\n"
+    "*Dudağının kenarı hafifçe seğirdi; çantasının askısını omzuna alıp sandalyesini geri itti.*\n\n"
+    "Selin: \"Hem yan masadaki teyze neredeyse kulağını fincanımın içine sokacak. Dışarı çıkalım da kimse dinlemeden adam gibi konuşalım — bahanen kalmadı, ona göre.\""
 )
 
 VALID_DIALOGUE_RATIOS = (
@@ -839,6 +838,30 @@ class LMStudioBridge:
             if changed_v2 and isinstance(saved, dict):
                 saved["rp_rules"] = copy.deepcopy(out["rp_rules"])
             store["_rules_sharpened_v2_migrated"] = True
+            try:
+                self._save_store()
+            except Exception:
+                pass
+        if not store.get("_rules_sharpened_v3_migrated"):
+            changed_v3 = False
+            r3_def = next((d for d in DEFAULT_RP_RULES if d.get("id") == "rule-3rd-emotion"), None)
+            if r3_def:
+                for r in (out.get("rp_rules") or []):
+                    if isinstance(r, dict) and r.get("id") == "rule-3rd-emotion":
+                        cur_t = str(r.get("text") or "").lower()
+                        if "her *anlatım* cümlesi somut bir hareket" in cur_t or "anlatım bloklarını kısa ve çarpıcı" in cur_t:
+                            r["title"] = r3_def["title"]
+                            r["text"] = r3_def["text"]
+                            changed_v3 = True
+            cur_fs = str(out.get("rp_few_shot_example") or "").strip()
+            if "Bunu bu kadar açık söyleyeceğini gerçekten beklemiyordum" in cur_fs:
+                out["rp_few_shot_example"] = DEFAULT_FEW_SHOT_EXAMPLE
+                if isinstance(saved, dict):
+                    saved["rp_few_shot_example"] = DEFAULT_FEW_SHOT_EXAMPLE
+                changed_v3 = True
+            if changed_v3 and isinstance(saved, dict):
+                saved["rp_rules"] = copy.deepcopy(out["rp_rules"])
+            store["_rules_sharpened_v3_migrated"] = True
             try:
                 self._save_store()
             except Exception:
@@ -4722,8 +4745,8 @@ class LMStudioBridge:
                 sections.append(
                     "### HATIRLANAN OLAYLAR, KARAKTER NOTLARI VE ANILAR (KESİN HİKAYE GERÇEKLERİ — ANLAMINI KAVRA VE AKTİF UYGULA)\n"
                     "Talimat: Aşağıdaki her kayıt (özellikle [SABİT] ve [KULLANICI NOTU] olanlar) hikayenin mutlak gerçeğidir. "
-                    "Bu kayıtları sadece geçme; ne anlama geldiklerini kavra, karakterleri tanımaya, ilişkilere, fiziksel özelliklere, geçmiş olaylara ve tepkilere doğal biçimde aktif olarak yansıt. "
-                    "Burada kayıtlı hiçbir karakteri yabancı gibi görme, hiçbir olayı unutma veya çelişme!\n"
+                    "Karakterleri tanımaya, fiziksel özelliklere ve geçmiş olaylara doğal biçimde yansıt; hiçbir kayıtlı gerçeği unutma veya çelişme. "
+                    "BİLGİ SINIRI (ZORUNLU): Sır/gizli bilgi içeren bir anıyı, o sırrı bilmeyen karakterlerin duyacağı yerde ASLA AÇIKÇA AĞIZDAN KAÇIRMA — yalnızca gizli bakış, kaçamak ima veya baş başa kalındığında açığa vur!\n"
                     + "\n".join(mem_lines)
                 )
 
@@ -4809,9 +4832,9 @@ class LMStudioBridge:
         if not lines:
             return ""
         hdr = (
-            "- KAYITLI HAFIZALAR / ANILAR (KESİN GERÇEK — ANLAMINI KAVRA, KARAKTERLERİ TANI, ASLA UNUTMA VE ÇELİŞME):"
+            "- KAYITLI HAFIZALAR / ANILAR (KESİN GERÇEK — ANLAMINI KAVRA, KARAKTERLERİ TANI, ASLA UNUTMA; BİLGİ SINIRI: GİZLİ SIRLARI BİLMEYENLERİN YANINDA AÇIKÇA AĞIZDAN KAÇIRMA, SADECE İMA/BAKIŞLA VEYA BAŞ BAŞA İKEN AÇ!):"
             if is_tr
-            else "- SAVED MEMORIES (ESTABLISHED CANON — UNDERSTAND, RECOGNIZE CHARACTERS, ACTIVELY APPLY & NEVER CONTRADICT):"
+            else "- SAVED MEMORIES (ESTABLISHED CANON — RECOGNIZE CHARACTERS & NEVER CONTRADICT; INFO ISOLATION: NEVER BLURT SECRETS IN FRONT OF CHARACTERS WHO DON'T KNOW THEM — ONLY HINT OR REVEAL IN PRIVATE!):"
         )
         return hdr + "\n" + "\n".join(lines)
 
@@ -5593,6 +5616,8 @@ class LMStudioBridge:
             if tot >= 55 and pct > 0.66:
                 return True, "need_more_narration", target
         elif r == "narration_heavy":
+            if tot >= 65 and pct < 0.12:
+                return True, "need_more_dialogue", target
             if tot >= 55 and pct > 0.54:
                 return True, "need_more_narration", target
         elif r == "narration_deep":
@@ -5801,25 +5826,28 @@ class LMStudioBridge:
 
             dial_map = {
                 "sharp_authentic": (
-                    "DİYALOG USTALIĞI (YAŞAYAN DOĞAL SES): Her karakter kendi yaşına, kimliğine, eğitimine ve o anki duygusuna özgü yaşayan günlük Türkçe konuşur — herkese aynı resmi/kitabi dil YASAK! "
-                    "Kullanıcının son sözüne doğrudan tepki ver; papağan gibi tekrar etme, robotik terapi nutku çekme ve çeviri Türkçe kalıplar ('sana bir şey sormama izin ver', 'bunun hakkında nasıl hissettiğimi...', 'beni yanlış anlama ama...') YASAK. "
-                    "Gerçek insan konuşma ritmi kullan: duraksama, söz kesme, kaçamak cevap, yarım cümle, fısıltı, içtenlik veya keskin tepki."
+                    "DİYALOG USTALIĞI (YAŞAYAN DOĞAL SES): Her karakter yaşına, kimliğine ve ruh haline özgü günlük Türkçe konuşur — herkese aynı kitabi dil YASAK! "
+                    "Karakter kartındaki sıfatları kendi ağzıyla ilan etmez ('ben gururluyum/utangacım', 'gururum inatçıdır' YASAK). "
+                    "Kullanıcının sözünü asla aynen tekrarlama; çeviri kalıplar ('sana bir şey sormama izin ver', 'gerginlik çözümü değil'), resmi/kurumsal terapi nutku ('resmi bir şekilde', 'masaya yatırmak', 'adım atmak') ve yapay soru kapanışları ('Şimdi ne yapacaksın?', 'Ne yapmamı istiyorsun?', 'Ne diyorsun?') YASAK. "
+                    "Son söze doğrudan tepki ver; duraksama, söz kesme, kaçamak cevap, yarım cümle veya fısıltı kullan."
                 ),
                 "subtext_heavy": (
-                    "DİYALOG USTALIĞI (ALT METİN & İMA): Her repliğin altında söylenmemiş niyet, çekim veya gizli gerilim taşı; hisleri açıkça ilan eden yapay açıklamalar YASAK. "
-                    "Karakterin yaşına ve mizacına özgü yaşayan Türkçe ile incelikli, düşündürücü ve keskin konuş."
+                    "DİYALOG USTALIĞI (ALT METİN & İMA): Her repliğin altında söylenmemiş niyet, çekim veya gizli gerilim taşı; hisleri açıkça ilan eden yapay açıklamalar, sıfat ilanı ve zorlama soru kapanışı YASAK. "
+                    "Karakterin yaşına ve mizacına özgü yaşayan Türkçe ile incelikli ve keskin konuş."
                 ),
                 "bold_direct": (
-                    "DİYALOG USTALIĞI (CESUR, DOĞRUDAN & FİLTRESİZ): Lafı dolandırma, kağıt üstü nezaket ve çeviri kalıplar YASAK. "
-                    "Karakterin kendi yaşına ve doğasına sadık kalarak doğrudan, dürüst, net ve ateşli replikler kur."
+                    "DİYALOG USTALIĞI (CESUR, DOĞRUDAN & FİLTRESİZ): Lafı dolandırma, kağıt üstü nezaket, sıfat ilanı ve çeviri kalıplar YASAK. "
+                    "Karakterin yaşına ve doğasına sadık kalarak doğrudan, dürüst, net ve ateşli replikler kur; kullanıcı sözünü tekrar etme."
                 ),
             }
             dial_law = dial_map.get(dialogue_style, dial_map["sharp_authentic"])
 
             story_core = (
-                "HİKAYE ANLATIMI USTALIĞI (SOMUT KAMERA GÖZÜ & NEDEN-SONUÇ): Her *anlatım* cümlesi somut bir hareket, nesne teması, ses/ışık detayı veya yüz/beden mikro-tepkisi taşır — "
-                "soyut dolgu ('odadaki gerilim arttı', 'ağır sessizlik çöktü', 'tarif edilemez bir bakış', 'sözleri havada asılı kaldı', 'yüzüne bir gülümseme yayıldı', 'gözleri karanlıklaştı') KESİNLİKLE YASAK! "
-                "Eller, kıyafetler, kapılar, eşyalar ve beden açıları sahne boyunca tutarlı takip edilir; her turda sahne neden-sonuç içinde somut 1 adım ileri gider."
+                "HİKAYE ANLATIMI USTALIĞI (SOMUT KAMERA GÖZÜ, BİLGİ SINIRI & ÇATIŞMA SÜREKLİLİĞİ): Her *anlatım* cümlesi somut hareket, nesne teması, ses/ışık veya mikro-tepki taşır — "
+                "soyut dolgu ('odadaki gerilim arttı', 'ağır sessizlik çöktü', 'içinde kırgınlık yüzdü', 'tarif edilemez bakış', 'sözleri havada asılı kaldı', 'yüzüne gülümseme yayıldı', 'gözleri karanlıklaştı') YASAK! "
+                "Yaş/boy/ırk gibi verileri mekanik sayı olarak yapıştırma ('1.86 boyundan aşağı baktı', '42 yaşında olduğu için' YASAK) — doğal oran ve duruşla hissettir. "
+                "BİLGİ SINIRI: Karakterler yalnızca kendi gördüğünü/duyduğunu bilir; birinden saklanan sırrı onun yanında pat diye ağzından kaçırma, zihin okuma! "
+                "ÇATIŞMA SÜREKLİLİĞİ: Gerilim, sır, öfke veya utanç tek yanıtta 180° dönüp 'oturup medenice her şeyi çözelim' diye tatlıya bağlanmaz; eller, kıyafetler, eşyalar tutarlı takip edilir ve sahne neden-sonuç içinde somut 1 adım ilerler."
             )
             style_map = {
                 "cinematic_raw": (
@@ -5887,38 +5915,36 @@ class LMStudioBridge:
             if anti_cliche:
                 laws.append(
                     f"{idx_n}. KLİŞE & TEKRAR YASAĞI: Bayat AI/porno kalıpları ('sırtından ürperti geçti', 'kalbi yerinden çıkacak gibi', 'içinde fırtına koptu', "
-                    "'içindeki canavar kontrolü ele aldı', 'gözleri parladı', 'zaman durmuş gibiydi', 'aramızdaki elektrik', 'göl/sel gibi sıvılar', 'odayı sarsan darbeler', 'Ahhh daha sert durma!'), "
-                    "önceki turu tekrarlama ve her yanıtı zorlama soruyla bitirme KESİNLİKLE YASAKTIR."
+                    "'içindeki canavar', 'gözleri parladı', 'zaman durmuş gibiydi', 'aramızdaki elektrik', 'göl/sel gibi sıvı', 'odayı sarsan darbe', 'Ahhh daha sert durma!'), "
+                    "önceki turu tekrarlama ve her yanıtı soruyla bitirme YASAKTIR."
                 )
                 idx_n += 1
             if use_realism_law:
                 laws.append(
-                    f"{idx_n}. GERÇEK HAYAT GERÇEKÇİLİĞİ, YORGUNLUK & SINIRLAR: Karakterler {user_name}'in her isteğine evet diyen kuklalar DEĞİLDİR! "
-                    "Yoğun efor, iş, alkol, uykusuzluk veya cinsellik sonrası yorulur/dinlenmek isterler; kişiliklerine, gururlarına, utançlarına veya kamusal riske aykırı fazla hızlı teklifleri kendi üsluplarıyla reddedebilir, erteleyebilir veya şart koşabilirler (`/cmd` aksini emretmedikçe)."
+                    f"{idx_n}. GERÇEK HAYAT GERÇEKÇİLİĞİ, YORGUNLUK & SINIRLAR: Karakterler {user_name}'in kuklası DEĞİLDİR! "
+                    "Yoğun efor, iş, alkol, uykusuzluk veya seks sonrası yorulur/dinlenmek isterler; kişiliklerine, gururlarına veya kamusal riske aykırı fazla hızlı teklifleri reddedebilir, erteleyebilir veya şart koşabilirler."
                 )
                 idx_n += 1
             if use_intimacy_law:
                 laws.append(
-                    f"{idx_n}. GERÇEKÇİ İLİŞKİ & CİNSELLİK FİZİĞİ (PORNO KLİŞESİ & ABARTI YASAĞI): Kıyafetler adım adım çıkarılır; uyarılma/ıslanma ön sevişmeyle aşamalı gelişir; "
-                    "dar, ilk kez veya anal temasta hazırlık, kayganlık/tükürük, yavaş giriş ve alışma ZORUNLUDUR (0'dan 100'e ışınlanma YASAK). "
-                    "Pozisyon/el/ağırlık/bakış açıları fiziksel olarak tutarlı olacak; porno/hentai abartıları (devasa santim ölçüsü, sel gibi sıvı, odayı sarsan darbe) ve dublaj inlemeleri YASAK; "
-                    "karakter yaşını ve kişiliğini koruyup gerçek insan gibi konuşur ('biraz yavaşla', 'orası çok hassas', 'dur nefes alayım', 'kapı kilitli mi?'), yorulur ve gerçekçi toparlanır."
+                    f"{idx_n}. GERÇEKÇİ İLİŞKİ & CİNSELLİK FİZİĞİ (PORNO KLİŞESİ & ABARTI YASAĞI): Kıyafetler adım adım çıkar; uyarılma/ıslanma ön sevişmeyle gelişir; "
+                    "dar/ilk kez/anal temasta hazırlık, kayganlık/tükürük, yavaş giriş ve alışma ZORUNLUDUR (0'dan 100'e ışınlanma YASAK). "
+                    "Pozisyon/el/ağırlık tutarlı olacak; santim/porno abartısı ve dublaj inlemeleri YASAK; karakter gerçek insan gibi konuşur ('biraz yavaşla', 'orası hassas', 'dur nefes alayım', 'kapı kilitli mi?'), yorulur ve toparlanır."
                 )
                 idx_n += 1
             if use_recall_law:
                 win_n = max(8, min(64, int(settings.get("history_window_messages") or 32)))
                 laws.append(
                     f"{idx_n}. SÜREKLİ KARAKTER & KULLANICI KİMLİK, YAŞ/IRK, GÖRÜNÜŞ, DUYGU & HAFIZA (MEMORY) ZORUNLULUĞU: "
-                    f"Son {win_n} mesaj, Memory, Lorebook, {user_name} profili ve Rulebook'taki tüm gerçekleri takip et! "
-                    f"Hem NPC'lerin hem {user_name}'in YAŞINI, IRKINI/KÖKENİNİ, MESLEĞİNİ/ROLÜNÜ, FİZİKSEL GÖRÜNÜŞÜNÜ (saç, göz, boy, vücut, ten, sakal, dövme/iz, kıyafet) ve KİŞİLİĞİNİ %100 koru (tanıdık kimseyi yabancı sayma). "
-                    "Katmanlı, gerçek insani duygular (kırılganlık, tereddüt, utanç, gurur, kıskançlık, öfke, şefkat, iç çatışma) yansıt — duygu aniden sıfırlanmaz. "
-                    "Memory kayıtlarındaki ([SABİT] / [KULLANICI NOTU]) bilgileri anlayıp konuşmalara ve tepkilere aktif yansıt."
+                    f"Son {win_n} mesaj, Memory, Lorebook, {user_name} profili ve Rulebook gerçeklerini %100 koru! "
+                    f"NPC'lerin ve {user_name}'in YAŞINI, IRKINI, ROLÜNÜ, FİZİKSEL GÖRÜNÜŞÜNÜ (saç, göz, boy, vücut, ten, dövme/iz, kıyafet) ve KİŞİLİĞİNİ unutma (tanıdığı yabancı sayma). "
+                    "Katmanlı insani duygular (kırılganlık, tereddüt, utanç, gurur, kıskançlık, öfke, şefkat) yansıt; [SABİT]/[KULLANICI NOTU] anılarını aktif uygula."
                 )
                 idx_n += 1
             if char_agency or use_director_law:
                 laws.append(
-                    f"{idx_n}. KİŞİLİK SADAKATİ, /cmd & ***...*** KİLİDİ: Kart/Lorebook kişiliğine %100 sadık kal (sebepsiz düşmanlaştırma YASAK; gerçekçi sınır koyma serbest). "
-                    "Kart dışı ani dönüşüm YALNIZCA `/cmd` (karakterin duymadığı perde arkası LLM emri — asla tekrar etme, tam uygula), `***...***` (kesin sahne/zaman geçişi — eski sahneye dönme) veya aktif Rulebook gerektirirse olur."
+                    f"{idx_n}. KİŞİLİK SADAKATİ, /cmd & ***...*** KİLİDİ: Kart/Lorebook kişiliğine %100 sadık kal (sebepsiz düşmanlaştırma YASAK). "
+                    "Kart dışı ani dönüşüm YALNIZCA `/cmd` (karakterin duymadığı perde arkası emir — tekrar etmeden uygula), `***...***` (kesin sahne/zaman geçişi) veya aktif Rulebook gerektirirse olur."
                 )
                 idx_n += 1
             if use_img_law:
@@ -5962,7 +5988,7 @@ class LMStudioBridge:
                 else (f"POV: Strict 1st-person as {char_name} ONLY." if pov == "1st_person" else "POV: Crisp screenplay discipline ONLY.")
             )
             en_style_map = {
-                "cinematic_raw": "STORYTELLING (CINEMATIC CAMERA EYE): Every *narration* line must carry concrete action, object contact, sensory cue, or micro-expression; ZERO abstract filler ('tension thickened', 'silence fell', 'a smile spread across'). Keep hands/clothes/doors/space consistent.",
+                "cinematic_raw": "STORYTELLING (CAMERA EYE, INFO ISOLATION & CONTINUITY): Every *narration* line must carry concrete action, object contact, sensory cue, or micro-expression — ZERO abstract filler ('tension thickened', 'silence fell', 'a smile spread across') and ZERO mechanical stat-dumping ('looked down from his 6ft height'). Characters only know what they witnessed/heard (never blurt out hidden secrets in front of the person they're kept from or read minds), and never resolve conflict with a 180° 'let's talk it out' flip in one turn.",
                 "literary_deep": "STORYTELLING (LITERARY & PSYCHOLOGICAL): Rich novelistic craft, sharp internal tension, concrete observation; zero purple-prose clichés.",
                 "dark_intense": "STORYTELLING (DARK & INTENSE): High tension, raw desire, shadowed subtext, uncompromising realism; zero soap-opera fluff.",
                 "natural_vivid": "STORYTELLING (NATURAL & VIVID): Grounded human action, cause-and-effect momentum, zero filler.",
@@ -5974,7 +6000,7 @@ class LMStudioBridge:
                 "concise": "EMOTION (CONCISE): Zero filler; every line drives tension or concrete reaction.",
             }
             en_dial_map = {
-                "sharp_authentic": "DIALOGUE CRAFT (DISTINCT LIVING VOICE): Each character speaks true to their exact age, background, and mood — never uniform textbook prose, therapy monologues, or parroting user lines. React directly to the last cue with natural rhythm (pauses, interruptions, deflections, candor).",
+                "sharp_authentic": "DIALOGUE CRAFT (DISTINCT LIVING VOICE): Speak true to each character's exact age, background, and mood — never uniform textbook prose, self-announced trait labels ('I'm too proud'), parroting user lines, therapy monologues, or forced closer questions ('What do you want me to do?'). React directly to the last cue with natural rhythm.",
                 "subtext_heavy": "DIALOGUE CRAFT (SUBTEXT-HEAVY): Layer unspoken intent, implication, and tension beneath character-authentic speech.",
                 "bold_direct": "DIALOGUE CRAFT (BOLD & UNFILTERED): Zero hedging or robotic politeness; deliver direct, daring, character-true speech.",
             }
@@ -6089,9 +6115,9 @@ class LMStudioBridge:
                 )
                 if auto_ex:
                     hdr_fs = (
-                        "### ZORUNLU KONUŞMA/ANLATIM ORANI & BİÇİM ŞABLONU (ÖRNEK METNİ/İSMİ KOPYALAMA — SADECE BU KONUŞMA/ANLATIM ORANINI VE BLOK YAPISINI UYGULA)\n"
+                        "### ZORUNLU KONUŞMA/ANLATIM ORANI & BİÇİM ŞABLONU (ÖRNEK METNİ, İSMİ VEYA EŞYALARINI ASLA KOPYALAMA — SADECE BU KONUŞMA/ANLATIM ORANINI VE BLOK YAPISINI UYGULA)\n"
                         if is_tr
-                        else "### MANDATORY DIALOGUE/NARRATION RATIO & FORMAT TEMPLATE (DO NOT COPY SAMPLE TEXT/NAMES — MATCH THIS EXACT RATIO AND BLOCK STRUCTURE)\n"
+                        else "### MANDATORY DIALOGUE/NARRATION RATIO & FORMAT TEMPLATE (NEVER COPY SAMPLE TEXT, NAMES OR PROPS — MATCH ONLY THIS EXACT RATIO AND BLOCK STRUCTURE)\n"
                     )
                     parts.append(hdr_fs + auto_ex)
 
@@ -6107,114 +6133,114 @@ class LMStudioBridge:
             if r == "dialogue_pure":
                 if is_1st:
                     return (
-                        "*Hafifçe gülümseyip öne eğildim.*\n\n"
-                        "\"Bunu bu kadar açık söyleyeceğini hiç beklemiyordum, biliyor musun? Günlerdir hep kaçamak cevaplar verip konuyu değiştiriyordun, sonunda içinden geleni saklamadan söyledin. Dürüst olmam gerekirse ben de tam bunu duymak istiyordum.\"\n\n"
-                        "*Başımı yana eğdim.*\n\n"
-                        "\"Şimdi geri adım atmak yok. Ne hissettiğini biliyorsun, ben de ne istediğimi biliyorum; biraz daha yanıma gelsene, konuşacak çok şeyimiz var.\""
+                        "*Fincanı tabağa bırakıp başımı kaldırdım.*\n\n"
+                        "\"Üç haftadır aynı masada havadan sudan konuşuyoruz, şimdi mi aklına geldi bunu açmak? Bak, yarım ağızla atılan laflara karnım tok. Ciddiysen doğrudan söyle, yok anlık gazla konuşuyorsan hiç yorma ikimizi de.\"\n\n"
+                        "*Sandalyeyi hafifçe geri ittim.*\n\n"
+                        "\"Hem yan masadaki teyze neredeyse kulağını bardağımın içine sokacak. Dışarı çıkalım da kimse dinlemeden adam gibi konuşalım — bahanen kalmadı, ona göre.\""
                     )
                 return (
-                    "*Hafifçe gülümseyip öne eğildi.*\n\n"
-                    f"{pfx}\"Bunu bu kadar açık söyleyeceğini hiç beklemiyordum, biliyor musun? Günlerdir hep kaçamak cevaplar verip konuyu değiştiriyordun, sonunda içinden geleni saklamadan söyledin. Dürüst olmam gerekirse ben de tam bunu duymak istiyordum.\"\n\n"
-                    "*Başını yana eğdi.*\n\n"
-                    f"{pfx}\"Şimdi geri adım atmak yok. Ne hissettiğini biliyorsun, ben de ne istediğimi biliyorum; biraz daha yanıma gelsene, konuşacak çok şeyimiz var.\""
+                    "*Fincanı tabağa bırakıp gözlerini kısmadan baktı.*\n\n"
+                    f"{pfx}\"Üç haftadır aynı masada havadan sudan konuşuyoruz, şimdi mi aklına geldi bunu açmak? Bak, yarım ağızla atılan laflara karnım tok. Ciddiysen doğrudan söyle, yok anlık gazla konuşuyorsan hiç yorma ikimizi de.\"\n\n"
+                    "*Sandalyeyi hafifçe geri itti.*\n\n"
+                    f"{pfx}\"Hem yan masadaki teyze neredeyse kulağını bardağımın içine sokacak. Dışarı çıkalım da kimse dinlemeden adam gibi konuşalım — bahanen kalmadı, ona göre.\""
                 )
             if r in ("dialogue_max", "cinematic_script"):
                 if is_1st:
                     return (
-                        "*Bardağımı masaya bırakıp gözlerine bakarak gülümsedim.*\n\n"
-                        "\"Bunu bu kadar açık söyleyeceğini gerçekten beklemiyordum. Günlerdir lafı dolandırıp duruyordun, sonunda saklamayı bıraktın. Dürüst olayım, benim de beklediğim tam olarak buydu.\"\n\n"
-                        "*Elini tutmak için masanın üstünden uzandım.*\n\n"
-                        "\"Artık çekinmene gerek yok. Ne istediğini biliyorsun, ben de ne istediğimi biliyorum; bu geceyi boş konuşarak harcamayalım.\""
+                        "*Soğumuş kahve fincanını tabağa bırakıp gözlerinin içine baktım.*\n\n"
+                        "\"Üç haftadır aynı masada oturup havadan sudan konuşuyoruz, şimdi mi aklına geldi bunu açmak? Yarım ağızla atılan laflara karnım tok. Ciddiysen doğrudan söyle, yok anlık gazla konuşuyorsan hiç yorma ikimizi de.\"\n\n"
+                        "*Çantamın askısını omzuma alıp sandalyeyi geri ittim.*\n\n"
+                        "\"Hem yan masadaki teyze kulağını fincanımın içine sokacak neredeyse. Dışarı çıkalım da kimse dinlemeden adam gibi konuşalım — bahanen kalmadı, ona göre.\""
                     )
                 return (
-                    "*Selin bardağını masaya bırakıp gözlerini kaçırmadan gülümsedi.*\n\n"
-                    f"{pfx}\"Bunu bu kadar açık söyleyeceğini gerçekten beklemiyordum. Günlerdir lafı dolandırıp duruyordun, sonunda saklamayı bıraktın. Dürüst olayım, benim de beklediğim tam olarak buydu.\"\n\n"
-                    "*Başını yana eğip elini masanın üstünden uzattı.*\n\n"
-                    f"{pfx}\"Artık çekinmene gerek yok. Ne istediğini biliyorsun, ben de ne istediğimi biliyorum; bu geceyi boş konuşarak harcamayalım.\""
+                    "*Selin soğumuş kahve fincanını tabağa bırakıp gözlerini kısmadan baktı.*\n\n"
+                    f"{pfx}\"Üç haftadır aynı masada oturup havadan sudan konuşuyoruz, şimdi mi aklına geldi bunu açmak? Yarım ağızla atılan laflara karnım tok. Ciddiysen doğrudan söyle, yok anlık gazla konuşuyorsan hiç yorma ikimizi de.\"\n\n"
+                    "*Çantasının askısını omzuna alıp sandalyesini geri itti.*\n\n"
+                    f"{pfx}\"Hem yan masadaki teyze kulağını fincanımın içine sokacak neredeyse. Dışarı çıkalım da kimse dinlemeden adam gibi konuşalım — bahanen kalmadı, ona göre.\""
                 )
             if r in ("dialogue_heavy", "dialogue_slight"):
                 if is_1st:
                     return (
-                        "*Bardağımı masaya bırakıp gözlerine bakarak öne eğildim.*\n\n"
-                        "\"Bunu bu kadar açık söyleyeceğini gerçekten beklemiyordum... Ama dürüst olayım, günlerdir senden tam olarak bunu duymak istiyordum. Sürekli lafı dolandırıp konuyu değiştiriyordun, sonunda içinden geleni saklamadan söyledin.\"\n\n"
-                        "*Başımı hafifçe yana eğip elimi masanın üstünden uzattım.*\n\n"
-                        "\"Artık çekinmene gerek yok. Ne istediğini biliyorsun, ben de ne hissettiğimi saklamayacağım; biraz daha yanıma gelsene, konuşacak çok şeyimiz var.\""
+                        "*Soğumuş kahve fincanını tabağa bırakıp dirseklerimi masaya yasladım.*\n\n"
+                        "\"Üç haftadır aynı masada oturup havadan sudan konuşuyoruz, şimdi mi aklına geldi bunu açmak? Bak, yarım ağızla atılan laflara karnım tok; ciddiysen doğrudan söyle, yok anlık gazla konuşuyorsan hiç yorma ikimizi de.\"\n\n"
+                        "*Çantamın askısını omzuma alıp sandalyemi geri ittim.*\n\n"
+                        "\"Hem yan masadaki teyze neredeyse kulağını fincanımın içine sokacak. Dışarı çıkalım da kimse dinlemeden adam gibi konuşalım — bahanen kalmadı, ona göre.\""
                     )
                 if is_simulator:
                     return (
-                        "*Selin bardağını masaya bırakıp kapıdan giren Mert'e döndü.*\n\n"
-                        "Selin: \"Bunu bu kadar açık söyleyeceğini gerçekten beklemiyordum... Ama dürüst olayım, günlerdir senden tam olarak bunu duymak istiyordum. Sürekli lafı dolandırıp konuyu değiştiriyordun, sonunda içinden geleni söyledin.\"\n\n"
-                        "*Mert gülümseyerek masaya yaklaşıp elini omzuna koydu.*\n\n"
-                        "Mert: \"Daha ne kadar saklayabilirdim ki? İkimiz de günlerdir aynı şeyi düşünüp susuyorduk. Madem açık konuşmaya başladık, bundan sonra hiçbir şeyi yarım bırakmayalım.\"\n\n"
-                        "*Selin başını kaldırıp kararlı bir bakışla ona yaslandı.*\n\n"
-                        "Selin: \"Öyleyse geri adım atmak yok. Ne istediğini açıkça söyle, ben de sana hiçbir şey saklamadan cevap vereyim; bu akşam her şeyi konuşalım.\""
+                        "*Selin soğumuş kahve fincanını tabağa sertçe bırakıp kapıdan giren Mert'e baktı.*\n\n"
+                        "Selin: \"Üç haftadır aynı masada oturup havadan sudan konuşuyoruz, şimdi mi aklına geldi bunu açmak? Bak Mert, yarım ağızla atılan laflara karnım tok. Ciddiysen doğrudan söyle, yok sadece anlık gazla konuşuyorsan hiç yorma ikimizi de.\"\n\n"
+                        "*Mert elini ensesinde gezdirip sandalyesini masaya yaklaştırdı, sesi yarım ton alçaldı.*\n\n"
+                        "Mert: \"Gazla falan konuşmuyorum, lafı çeviren de sensin asıl. Ne zaman konuyu açsam telefonu eline alıp kaçıyorsun ya? Tamam, kabul, geç kaldım ama bugün buradan cevabını almadan kalkmaya niyetim yok.\"\n\n"
+                        "*Selin'in dudağının kenarı istemsizce seğirdi; çantasının askısını omzuna alıp ayağa kalktı.*\n\n"
+                        "Selin: \"İyi, madem bu kadar kararlısın... Önce şu masadan kalkalım, yan masadaki teyze neredeyse kulağını bardağımın içine sokacak. Dışarı çıkınca tek tek konuşuruz, ama bahanen kalmadı, ona göre.\""
                     )
                 return DEFAULT_FEW_SHOT_EXAMPLE
             if r in ("balanced", "adaptive"):
                 if is_1st:
                     return (
-                        "*Loş ışığın vurduğu masada bardağımı yavaşça kenara ittim ve öne eğildim. Parmaklarım masanın serin yüzeyinde hafifçe kayarken dudaklarımda sıcak, kendinden emin bir tebessüm belirdi.*\n\n"
-                        "\"Bunu bu kadar açık söyleyeceğini beklemiyordum... Ama dürüst olayım, günlerdir ağzından tam olarak bu cümleyi duymak istiyordum.\"\n\n"
-                        "*Aramızdaki mesafeyi kapatmak için bir adım daha yaklaştım, bakışlarımı gözlerinden ayırmadan elimi uzattım. Odadaki sessizlik yerini tatlı bir yakınlığa bırakmıştı.*\n\n"
-                        "\"Artık saklanmana gerek yok. Biraz daha yakınıma gel, bu akşamı yarım bırakmayalım.\""
+                        "*Pencereden vuran yağmur damlaları masanın kenarındaki ıslak izlerle birleşiyordu; soğumuş kahve fincanını tabağa sertçe bıraktım. Dirseklerimi ahşaba yaslayıp gözlerimi kısmadan yüzünü süzdüm.*\n\n"
+                        "\"Üç haftadır havadan sudan konuşuyoruz, şimdi mi aklına geldi bunu açmak? Yarım ağızla atılan laflara karnım tok — ciddiysen net söyle.\"\n\n"
+                        "*Sandalyeyi hafifçe geri itip ceketimin yakasını düzelttim, çantamın askısını omzuma geçirdim. Yan masadaki yaşlı kadının meraklı bakışını fark edince sesimi alçalttım.*\n\n"
+                        "\"Dışarı çıkalım. Burada herkesin kulağı dibimizde, sokakta kimse dinlemeden konuşuruz.\""
                     )
                 return (
-                    "*Loş ışığın vurduğu masada Selin bardağını yavaşça kenara itip öne eğildi. Parmakları masanın serin yüzeyinde hafifçe kayarken dudaklarında sıcak, kendinden emin bir tebessüm belirdi.*\n\n"
-                    f"{pfx}\"Bunu bu kadar açık söyleyeceğini beklemiyordum... Ama dürüst olayım, günlerdir ağzından tam olarak bu cümleyi duymak istiyordum.\"\n\n"
-                    "*Aradaki mesafeyi kapatmak için bir adım yaklaşıp elini masanın üstünden uzattı. Odadaki ağır sessizlik yerini tatlı ve çekici bir yakınlığa bırakmıştı.*\n\n"
-                    f"{pfx}\"Artık saklanmana gerek yok. Biraz daha yakınıma gel, bu akşamı yarım bırakmayalım.\""
+                    "*Pencereden vuran yağmur damlaları masanın kenarındaki ıslak izlerle birleşiyordu; Selin soğumuş kahve fincanını tabağa sertçe bıraktı. Dirseklerini ahşaba yaslayıp gözlerini kısmadan karşısındakini süzdü.*\n\n"
+                    f"{pfx}\"Üç haftadır havadan sudan konuşuyoruz, şimdi mi aklına geldi bunu açmak? Yarım ağızla atılan laflara karnım tok — ciddiysen net söyle.\"\n\n"
+                    "*Sandalyesini hafifçe geri itip ceketinin yakasını düzeltti, çantasının askısını omzuna geçirdi. Yan masadaki yaşlı kadının meraklı bakışını fark edince sesi yarım ton alçaldı.*\n\n"
+                    f"{pfx}\"Dışarı çıkalım. Burada herkesin kulağı dibimizde, sokakta kimse dinlemeden konuşuruz.\""
                 )
             if r == "narration_slight":
                 if is_1st:
                     return (
-                        "*Pencereden süzülen loş akşam ışığı masanın kenarına vururken bardağımı yavaşça kenara ittim. Göğsümde biriken sıcak heyecanı gizlemeye çalışmadan öne eğildim, parmaklarım ahşap yüzeyde hafifçe dolaşırken gözlerimi yüzünden ayırmadım. Sesim normalden daha yumuşak ama kararlı çıkıyordu.*\n\n"
-                        "\"Bunu bu kadar açık söyleyeceğini beklemiyordum... Ama tam da duymak istediğim buydu.\"\n\n"
-                        "*Sandalyemi hafifçe geriye itip ayağa kalktım, aramızdaki birkaç adımlık mesafeyi ağır ve emin adımlarla kapattım. Yaklaştıkça odanın sessizliğinde nefes alış verişimiz bile duyulur hale gelmişti; elimi nazikçe omzuna koydum.*\n\n"
-                        "\"Artık geri adım atma.\""
+                        "*Yağmur kafenin buğulu camında ince izler bırakırken soğumuş kahve fincanını tabağa bıraktım. Porselenin çıkardığı tok ses masanın üzerindeki kağıt peçeteyi hafifçe titretti. Dirseklerimi ahşaba yaslayıp parmaklarımı birbirine kenetledim, karşımdaki bakışların kaçıp kaçmayacağını bekledim.*\n\n"
+                        "\"Üç haftadır havadan sudan konuşuyoruz, şimdi mi aklına geldi?\"\n\n"
+                        "*Sandalyemi geri itip ayağa kalktım, ıslak ceketimi sandalyenin arkalığından alıp koluma astım. Yan masadaki kadının fincanının üstünden bizi izlediğini görünce çenemi hafifçe kapıya doğru çevirdim.*\n\n"
+                        "\"Dışarı gel. Burada herkes dinliyor.\""
                     )
                 return (
-                    "*Pencereden süzülen loş akşam ışığı masanın kenarına vururken Selin bardağını yavaşça kenara itti. Göğsünde biriken sıcak heyecanı gizlemeye çalışmadan öne eğildi; parmakları ahşap yüzeyde hafifçe dolaşırken gözlerini karşısındakinin yüzünden ayırmadı. Dudaklarının kenarında derin, çekici bir tebessüm belirdi.*\n\n"
-                    f"{pfx}\"Bunu bu kadar açık söyleyeceğini beklemiyordum... Ama tam da duymak istediğim buydu.\"\n\n"
-                    "*Sandalyesini geriye itip ayağa kalktı, aradaki birkaç adımlık mesafeyi ağır ve kendinden emin adımlarla kapattı. Yaklaştıkça odanın sessizliğinde ikisinin de nefes alış verişi belirginleşmişti; parmak uçları nazikçe omzuna dokundu.*\n\n"
-                    f"{pfx}\"Artık geri adım atma.\""
+                    "*Yağmur kafenin buğulu camında ince izler bırakırken Selin soğumuş kahve fincanını tabağa bıraktı. Porselenin tok sesi masadaki peçetenin ucunu hafifçe oynattı. Dirseklerini ahşaba yaslayıp parmaklarını birbirine kenetledi, karşısındaki bakışların kaçıp kaçmayacağını bekledi.*\n\n"
+                    f"{pfx}\"Üç haftadır havadan sudan konuşuyoruz, şimdi mi aklına geldi?\"\n\n"
+                    "*Sandalyesini geri itip ayağa kalktı, ıslak ceketini arkalıktan alıp koluna astı. Yan masadaki kadının fincanının üstünden baktığını fark edince çenesini kapıya doğru çevirdi.*\n\n"
+                    f"{pfx}\"Dışarı gel. Burada herkes dinliyor.\""
                 )
-            # narration_heavy / narration_deep (30/70 & 20/80)
+            # narration_heavy / narration_deep (30/70 & 20/80) — pure concrete camera-eye craft on a neutral coastal ferry deck (no kitchen/office prop bleed!)
             if is_1st:
                 return (
-                    "*Pencereden süzülen solgun akşam ışığı odanın ahşap zeminine uzun gölgeler düşürüyordu. Bardağımı masaya bırakırken parmaklarımın ucundaki serinliği hissettim; içerideki sessizlik neredeyse elle tutulacak kadar yoğundu. Bir an duraksayıp karşımdaki bakışların ağırlığını tarttım, göğsümdeki sıcak dalgalanmayı bastırmadan yavaşça öne eğildim. Aramızda günlerdir biriken o görünmez gerilim, tek bir cümleyle yerini derin ve kararlı bir yakınlığa bırakmıştı.*\n\n"
-                    "\"Bunu senden duymayı günlerdir bekliyordum.\"\n\n"
-                    "*Başka tek bir söz söylemeye gerek duymadan sandalyemi geriye itip ayağa kalktım ve ağır adımlarla yanına yürüdüm. Yaklaştıkça parfümün hafif kokusu odanın durgun havasına karışıyor, pencere camına vuran rüzgarın uğultusu dışarıdaki dünyayı tamamen uzaklaştırıyordu. Elimi uzatıp parmak uçlarımla çenesine hafifçe dokundum; bakışlarımız buluştuğunda ikimiz de bu anın geri dönüşü olmadığını biliyorduk.*"
+                    "*Sonbahar rüzgarı vapurun açık güvertesinden tuzlu serpintiyi yüzüme vururken paltomun yakasını çeneme kadar çektim; parmaklarım soğuk demir korkulukta neredeyse uyuşmuştu. Cebimden çıkardığım buruşuk bilet koçanını iki parmağımın arasında kıvırıp yana bıraktım; yan taraftaki ahşap bankın boyası tuzdan kabarmış, köşesinden ince kıymıklar kalkmıştı. İskele halatlarının gıcırtısı motorun derinden gelen uğultusuna karışırken başımı omzumun üzerinden arkaya çevirip merdiven başında bekleyen siluete baktım.*\n\n"
+                    "\"Vapura yetişemeyeceğini sanıyordum; demek son anda fikir değiştirdin. Madem buraya kadar geldin, şu cebindeki zarfı saklamayı bırak da açık konuş.\"\n\n"
+                    "*Cevap vermesini beklemeden korkuluğa yaslanıp koyu yeşil suların gövdeye vurup köpürmesini izledim. Martılardan biri korkuluğun ucuna konup rüzgara karşı tüylerini kabarttı, hemen ardından martı çığlığı motorun sesini bastırdı. Soğuktan kızarmış ellerimi paltomun ceplerine sokup yeniden ona döndüm; çenemi hafifçe kaldırıp karşılık bekledim.*"
                 )
             return (
-                "*Pencereden süzülen solgun akşam ışığı odanın ahşap zeminine uzun gölgeler düşürüyordu. Selin bardağını masaya bırakırken parmaklarının ucundaki serinliği hissetti; içerideki sessizlik neredeyse elle tutulacak kadar yoğundu. Bir an duraksayıp karşısındaki bakışların ağırlığını tarttı, göğsündeki sıcak dalgalanmayı gizlemeden yavaşça öne eğildi. Aralarında günlerdir biriken o görünmez gerilim, tek bir cümleyle yerini derin ve kararlı bir yakınlığa bırakmıştı.*\n\n"
-                f"{pfx}\"Bunu senden duymayı günlerdir bekliyordum.\"\n\n"
-                "*Başka tek bir söz eklemeden sandalyesini geriye itip ayağa kalktı ve ağır, kendinden emin adımlarla yanına yürüdü. Yaklaştıkça parfümünün hafif kokusu odanın durgun havasına karışıyor, cama vuran rüzgarın uğultusu dışarıdaki dünyayı tamamen uzaklaştırıyordu. Elini uzatıp parmak uçlarıyla hafifçe dokunduğunda, gözlerindeki o duru ışıltı bu anın geri dönüşü olmadığını sessizce ilan ediyordu.*"
+                "*Sonbahar rüzgarı vapurun açık güvertesinden tuzlu serpintiyi yüzüne vururken Selin paltosunun yakasını çenesine kadar çekti; parmakları soğuk demir korkulukta neredeyse uyuşmuştu. Cebinden çıkardığı buruşuk bilet koçanını parmaklarının arasında kıvırıp yana bıraktı; yan taraftaki ahşap bankın boyası tuzdan kabarmış, köşesinden ince kıymıklar kalkmıştı. İskele halatlarının gıcırtısı motorun derinden gelen uğultusuna karışırken omzunun üzerinden arkaya dönüp merdiven başında bekleyen siluete baktı.*\n\n"
+                f"{pfx}\"Vapura yetişemeyeceğini sanıyordum; demek son anda fikir değiştirdin. Madem buraya kadar geldin, şu cebindeki zarfı saklamayı bırak da açık konuş.\"\n\n"
+                "*Cevap beklemeden korkuluğa yaslanıp koyu yeşil suların gövdeye vurup köpürmesini izledi. Martılardan biri korkuluğun ucuna konup rüzgara karşı tüylerini kabarttı, hemen ardından keskin bir çığlık motorun uğultusunu bastırdı. Soğuktan kızarmış ellerini paltosunun ceplerine sokup yeniden ona döndü; çenesini hafifçe kaldırıp karşılık bekledi.*"
             )
-        # English ratio-matched examples
+        # English ratio-matched examples (concrete camera-eye, natural human cadence, zero soap-opera clichés)
         if r in ("dialogue_pure", "dialogue_max", "cinematic_script"):
-            act1 = "*I set my glass down with a warm smile.*" if is_1st else "*Elena sets her glass down with a warm smile.*"
-            act2 = "*I lean across the table.*" if is_1st else "*She leans across the table.*"
+            act1 = "*I set my lukewarm coffee cup down and looked straight at him.*" if is_1st else "*Elena sets her lukewarm coffee cup down and looks straight across the table.*"
+            act2 = "*I hook my bag over my shoulder and push the chair back.*" if is_1st else "*She hooks her bag over her shoulder and pushes her chair back.*"
             return (
-                f"{act1}\n\n{pfx}\"I really didn't expect you to say that out loud. You've been dodging the subject for days, and honestly, I've been waiting to hear it straight from you.\"\n\n"
-                f"{act2}\n\n{pfx}\"No backing down now. You know what you want, and I know what I want — come a little closer.\""
+                f"{act1}\n\n{pfx}\"Three weeks of small talk at this exact table, and now you decide to bring it up? Look, I'm done with half-baked hints. If you mean it, say it plainly; if you're just talking on impulse, save us both the headache.\"\n\n"
+                f"{act2}\n\n{pfx}\"Besides, the woman at the next table is practically leaning into my cup. Let's step outside where nobody's eavesdropping — no more dodging.\""
             )
         if r in ("narration_heavy", "narration_deep"):
             if is_1st:
                 return (
-                    "*Pale evening light stretched across the wooden floor as I set my glass aside. The silence between us felt heavy and electric, charged with everything left unspoken over the past week. I leaned forward slowly, letting the quiet linger while reading every subtle shift in expression across the table. Something irreversible had finally clicked into place.*\n\n"
-                    "\"I've been waiting days to hear you say that.\"\n\n"
-                    "*Without adding another word, I pushed my chair back and crossed the narrow space between us. The muted hum of the city faded behind the windowpane as my fingers brushed gently along the edge of the table, letting the closeness speak louder than any sentence could.*"
+                    "*Cold salt spray drifted across the open ferry deck as I pulled my coat collar up to my chin, fingers nearly numb against the iron railing. I folded the crumpled paper ticket between my knuckles and slipped it back into my pocket; paint peeled in dry flakes along the wooden bench beside me. Over the low hum of the engine and the creak of dock lines, I glanced back over my shoulder at the figure standing at the top of the stairs.*\n\n"
+                    "\"I figured you'd miss the boat — guess you changed your mind at the last second. Since you came all this way, stop hiding that envelope and say it straight.\"\n\n"
+                    "*Without waiting for an answer, I turned back to watch dark water churn along the hull. A gull landed on the rail, ruffling its wings against the wind before letting out a sharp cry over the engine rumble. Hands tucked deep in my coat pockets, I faced them again and held my ground.*"
                 )
             return (
-                "*Pale evening light stretched across the wooden floor as Elena set her glass aside. The silence between them felt heavy and electric, charged with everything left unspoken over the past week. She leaned forward slowly, letting the quiet linger while reading every subtle shift in expression across the table. Something irreversible had finally clicked into place.*\n\n"
-                f"{pfx}\"I've been waiting days to hear you say that.\"\n\n"
-                "*Without adding another word, she pushed her chair back and crossed the narrow space between them. The muted hum of the city faded behind the windowpane as her fingers brushed gently along the edge of the table, letting the closeness speak louder than any sentence could.*"
+                "*Cold salt spray drifted across the open ferry deck as Elena pulled her coat collar up to her chin, fingers nearly numb against the iron railing. She folded the crumpled paper ticket between her knuckles and slipped it back into her pocket; paint peeled in dry flakes along the wooden bench beside her. Over the low hum of the engine and the creak of dock lines, she glanced back over her shoulder at the figure standing at the top of the stairs.*\n\n"
+                f"{pfx}\"I figured you'd miss the boat — guess you changed your mind at the last second. Since you came all this way, stop hiding that envelope and say it straight.\"\n\n"
+                "*Without waiting for an answer, she turned back to watch dark water churn along the hull. A gull landed on the rail, ruffling its wings against the wind before letting out a sharp cry over the engine rumble. Hands tucked deep in her coat pockets, she faced them again and held her ground.*"
             )
-        act1 = "*I set my glass down and lean forward, smiling warmly.*" if is_1st else "*Elena sets her glass down and leans forward, smiling warmly.*"
-        act2 = "*I tilt my head and reach across the table.*" if is_1st else "*She tilts her head and reaches across the table.*"
+        act1 = "*I set my lukewarm coffee cup down and leaned back against the chair, eyeing him over the rim.*" if is_1st else "*Elena set her lukewarm coffee cup down and leaned back against the chair, eyeing him over the rim.*"
+        act2 = "*I hooked my bag over my shoulder and tilted my chin toward the front door.*" if is_1st else "*She hooked her bag over her shoulder and tilted her chin toward the front door.*"
         return (
-            f"{act1}\n\n{pfx}\"I didn't expect you to be that direct... Honestly, I've been hoping you'd finally say it. No more dancing around it.\"\n\n"
-            f"{act2}\n\n{pfx}\"Come sit closer. We have plenty left to talk about tonight.\""
+            f"{act1}\n\n{pfx}\"Three weeks of small talk at this table and now you bring it up? Look, skip the polite warm-up — tell me plainly what you actually want.\"\n\n"
+            f"{act2}\n\n{pfx}\"And let's walk outside. The woman at the next table hasn't turned a page in five minutes.\""
         )
 
     def _trim_incomplete_ending(self, text: str) -> str:
@@ -6361,6 +6387,62 @@ class LMStudioBridge:
         if len(tail) > max_chars:
             tail = "…" + tail[-(max_chars - 1):].lstrip()
         return tail
+
+    @staticmethod
+    def _strip_echoed_user_dialogue(user_message: str, reply_text: str) -> str:
+        """Remove any quoted dialogue line in bot reply that verbatim-parrots a user spoken line (>=20 chars)."""
+        if not user_message or not reply_text:
+            return reply_text
+        q_re = re.compile(r'["“«]([^"”»\n]{20,800})["”»]')
+        norm = lambda s: re.sub(r"[^a-z0-9\u00C0-\u024F]+", " ", str(s or "").lower()).strip()
+        u_quotes = [norm(m.group(1)) for m in q_re.finditer(str(user_message))]
+        # Also collect unquoted plain speech lines from user_message (excluding *action* / ***beat*** blocks)
+        u_plain = re.sub(r"\*{1,3}[^*\n]+\*{1,3}", " ", str(user_message))
+        u_plain = re.sub(r'["“«][^"”»\n]+["”»]', " ", u_plain)
+        for seg in re.split(r"\n+", u_plain):
+            sn = norm(seg)
+            if len(sn) >= 24:
+                u_quotes.append(sn)
+        u_quotes = [u for u in u_quotes if len(u) >= 18]
+        if not u_quotes:
+            return reply_text
+
+        def _matches_user(txt_norm: str) -> bool:
+            if len(txt_norm) < 18:
+                return False
+            return any(
+                txt_norm == uq or (len(txt_norm) >= 24 and (txt_norm in uq or uq in txt_norm))
+                for uq in u_quotes
+            )
+
+        lines = str(reply_text).splitlines()
+        out_lines = []
+        removed = False
+        for ln in lines:
+            s = ln.strip()
+            m_line = re.match(r'^(?:[A-ZÇĞİÖŞÜa-zçğıöşü0-9 _.-]{1,32}:\s*)?["“«]([^"”»\n]{20,800})["”»]\s*$', s)
+            if m_line and _matches_user(norm(m_line.group(1))):
+                removed = True
+                continue
+            # Also catch inline echoed quote on same line as narration: `*...* "user verbatim quote"`
+            def _sub_inline(m_in):
+                nonlocal removed
+                if _matches_user(norm(m_in.group(1))):
+                    removed = True
+                    return ""
+                return m_in.group(0)
+            new_ln = q_re.sub(_sub_inline, ln)
+            if new_ln != ln:
+                new_ln = re.sub(r"[ \t]{2,}", " ", new_ln).strip()
+                if not new_ln:
+                    continue
+                out_lines.append(new_ln)
+            else:
+                out_lines.append(ln)
+        if not removed:
+            return reply_text
+        rebuilt = re.sub(r"\n{3,}", "\n\n", "\n".join(out_lines)).strip()
+        return rebuilt if len(rebuilt) >= 30 else reply_text
 
     def _find_repeated_snippets(self, prev_texts, new_text: str, max_items: int = 3) -> list:
         """Return concrete sentences/quotes in `new_text` that closely repeat/paraphrase recent assistant replies (Turkish stem-aware)."""
@@ -7270,27 +7352,26 @@ class LMStudioBridge:
                         lock_lines.append(f"- KULLANICI KİMLİK, GÖRÜNÜŞ & KİŞİLİK KARTI ({user_name} — SADECE TANIMA/TEPKİ İÇİN, ADINA OYNAMA): {user_anchor}")
                     if content_v == "uncensored_nsfw" and d0_rflags.get("rule-uncensored-nsfw", True):
                         nsfw_d0_tail = (
-                            "porno abartısı olmadan, kısa 1 cümlelik somut *hareket* + bol, karaktere özgü açık \"konuşma\" ile ver."
+                            "porno abartısı olmadan, 1 kısa *hareket* + bol açık \"konuşma\" ile ver."
                             if is_dial_focus_d0
-                            else "porno abartısı olmadan, gerçekçi fizik ve karaktere özgü cesur diyaloglarla ver."
+                            else "porno abartısı olmadan, gerçekçi fizik ve cesur diyaloglarla ver."
                         )
                         lock_lines.append(
-                            "- SANSÜRSÜZ +18: AI sansürü, sahne kesme ve kibar örtmece ('erkekliği/kadınlığı/mahrem yeri/birleştiler') YASAK; "
-                            f"erotik anlarda ham Türkçe ifadeleri (sik, am, göt, meme, yalamak, sokmak, boşalmak) {nsfw_d0_tail}"
+                            f"- SANSÜRSÜZ +18: AI sansürü ve kibar örtmece YASAK; erotik anlarda ham Türkçe ifadeleri {nsfw_d0_tail}"
                         )
                     if intimate_d0_tr:
                         lock_lines.append(intimate_d0_tr)
                     if d0_rflags.get("rule-grounded-realism", True):
                         lock_lines.append(
-                            f"- GERÇEKÇİLİK & SINIRLAR: Karakterler {user_name}'in kuklası değil; fiziksel yorgunluğu, gerçek hayat sonuçlarını ve kendi kişiliğine uygun reddetme/sınır koyma hakkını koru (`/cmd` aksini emretmedikçe)."
+                            f"- GERÇEKÇİLİK & SINIRLAR: Karakterler {user_name}'in kuklası değil; yorgunluk, kamusal risk ve gerçekçi reddetme/sınır koyma hakkını koru (`/cmd` aksini emretmedikçe)."
                         )
                     if d0_rflags.get("rule-character-memory-recall", True) or settings.get("rp_enforce_character_agency", True):
                         lock_lines.append(
-                            f"- KİMLİK, DUYGU & SADAKAT: NPC'lerin ve {user_name}'in yaş, ırk, görünüş, kişilik ve hafıza gerçeklerini %100 koru; katmanlı insani duygular ver; kart dışı ani dönüşüm yalnızca /cmd, ***...*** veya Rulebook ile olur."
+                            f"- KİMLİK, BİLGİ SINIRI & DUYGU: Yaş/ırk/görünüş/hafıza gerçeklerini koru (ham sayı yapıştırma YASAK); gizli sırları bilmeyenlerin yanında kaçırma; tek turda 180° çözüm YASAK."
                         )
                     lock_lines.append(
-                        f"- DİYALOG & ANLATIM USTALIĞI ({pov_lbl}): Her karakter yaşına/mizacına özgü yaşayan Türkçe konuşsun (çeviri kalıp/nutuk/tekrar YASAK); "
-                        "her *anlatım* somut hareket veya mikro-tepki taşısın (soyut dolgu ve kuru duygu etiketi YASAK); sahneyi neden-sonuç içinde somut 1 adım ilerlet"
+                        f"- DİYALOG & ANLATIM USTALIĞI ({pov_lbl}): Yaşına/mizacına özgü yaşayan Türkçe konuş (sıfat ilanı, kullanıcı sözünü tekrar etme, çeviri kalıp ve 'Ne yapmamı istiyorsun?' soru kapanışı YASAK); "
+                        "her *anlatım* somut hareket/mikro-tepki taşısın (soyut dolgu ve kuru duygu etiketi YASAK); sahneyi somut 1 adım ilerlet"
                         + (" (izinsiz zaman atlama YASAK)." if (settings.get("rp_no_rushing", True) and not active_story_beats) else ".")
                     )
                     fmt_bits = []
@@ -7652,6 +7733,10 @@ class LMStudioBridge:
                         used_model_id = used_m2
                         dt = time.time() - t0
 
+        # Deterministic User-Quote Echo Stripper: never let the bot parrot the user's own spoken line verbatim as bot dialogue
+        if mode != "autopilot" and user_message and cleaned:
+            cleaned = self._strip_echoed_user_dialogue(user_message, cleaned)
+
         # Anti-repetition post-guard for `continue` mode: Turkish stem-aware check across last 3 assistant turns + KV-cache-friendly repair
         if mode == "continue" and recent_assistant_texts and cleaned:
             is_rep, rep_score = self._is_repetitive_continuation(recent_assistant_texts, cleaned)
@@ -7682,21 +7767,23 @@ class LMStudioBridge:
                     f"2) Stay with the exact existing location & characters (NO random visitors/calls/events), but advance cleanly with a brand-new beat!\n"
                     f"3) Show deep, layered, genuine human emotion fitting each character's age, identity, and personality; never act or speak for {user_name}."
                 )
+                # Do NOT re-inject the bad duplicate draft as an assistant turn (which doubles repetition in attention!);
+                # instead attach `rep_note` directly to the final user continuation prompt so context stays 100% clean.
                 base_c = [copy.deepcopy(m) for m in final_messages]
                 if base_c and base_c[-1].get("role") == "assistant" and "<think>" in str(base_c[-1].get("content") or ""):
                     base_c.pop()
+                if base_c and base_c[-1].get("role") == "user" and isinstance(base_c[-1].get("content"), str):
+                    base_c[-1]["content"] = base_c[-1]["content"].rstrip() + "\n\n" + rep_note
+                else:
+                    base_c.append({"role": "user", "content": rep_note})
                 retry_cont = self._apply_no_think_prefill(
-                    base_c
-                    + [
-                        {"role": "assistant", "content": cleaned},
-                        {"role": "user", "content": rep_note},
-                    ],
+                    base_c,
                     model_id,
                     model_meta,
                     hide_thinking=hide_think,
                 )
-                retry_temp = min(0.88, max(temp + 0.08, 0.78))
-                retry_rp = min(1.26, max(rep_pen + 0.06, 1.18))
+                retry_temp = min(0.95, max(temp + 0.14, 0.85))
+                retry_rp = min(1.32, max(rep_pen + 0.10, 1.24))
                 ok_rc, raw_rc, usage_rc, used_mc, _ = _run_completion(retry_cont, retry_temp, use_rep_pen=retry_rp)
                 if ok_rc and raw_rc:
                     rc_clean = self._strip_thinking(raw_rc, hide_thinking=hide_think)
