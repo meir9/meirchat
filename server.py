@@ -31,8 +31,10 @@ import lmstudio_bridge
 from aihorde_bridge import AIHordeBridge
 from cloud_sync import GitHubCloudSync, sanitize_store_for_cloud
 from colab_bridge import ColabLLMBridge
+from custom_openai_bridge import CustomOpenAIBridge
 from groq_bridge import GroqBridge
 from lmstudio_bridge import LMStudioBridge
+from meirchat_v2_engine import CharacterPsychEngine, MemoryV2Engine, WorldStateEngine
 from nvidia_bridge import NvidiaBridge
 from oneai_bridge import OneAIBridge
 from openrouter_bridge import OpenRouterBridge
@@ -2044,13 +2046,44 @@ OPENROUTER_BRIDGE = OpenRouterBridge(lambda: LOCAL_STORE, save_local_store, log_
 NVIDIA_BRIDGE = NvidiaBridge(lambda: LOCAL_STORE, save_local_store, log_fn=LMS_BRIDGE._log)
 ONEAI_BRIDGE = OneAIBridge(lambda: LOCAL_STORE, save_local_store, log_fn=LMS_BRIDGE._log)
 COLAB_BRIDGE = ColabLLMBridge(lambda: LOCAL_STORE, save_local_store, log_fn=LMS_BRIDGE._log)
+CUSTOM_LOCAL_BRIDGE = CustomOpenAIBridge(lambda: LOCAL_STORE, save_local_store, log_fn=LMS_BRIDGE._log)
 LMS_BRIDGE.horde = HORDE_BRIDGE
 LMS_BRIDGE.groq = GROQ_BRIDGE
 LMS_BRIDGE.openrouter = OPENROUTER_BRIDGE
 LMS_BRIDGE.nvidia = NVIDIA_BRIDGE
 LMS_BRIDGE.oneai = ONEAI_BRIDGE
 LMS_BRIDGE.colab = COLAB_BRIDGE
+LMS_BRIDGE.custom_local = CUSTOM_LOCAL_BRIDGE
 CLOUD_SYNC.attach_logger(LMS_BRIDGE._log)
+
+
+def _archive_conv_to_trash(conv_id: str, conv_obj: dict):
+    """Soft-delete snapshot of a conversation (with memories, summary, rulebook, psych & world) into trash (max 20)."""
+    if not conv_id or not isinstance(conv_obj, dict):
+        return
+    trash = LOCAL_STORE.setdefault("trashed_conversations", [])
+    if not isinstance(trash, list):
+        trash = []
+        LOCAL_STORE["trashed_conversations"] = trash
+    ch = find_char(conv_obj.get("character_id"))
+    entry = {
+        "conversation_id": conv_id,
+        "character_id": conv_obj.get("character_id") or "",
+        "character_name": (ch or {}).get("name") or conv_obj.get("label") or "Sohbet",
+        "message_count": len(conv_obj.get("messages") or []),
+        "deleted_at": int(time.time() * 1000),
+        "conversation": copy.deepcopy(conv_obj),
+        "memories": copy.deepcopy((LOCAL_STORE.get("conversation_memories") or {}).get(conv_id) or []),
+        "summary": str((LOCAL_STORE.get("conversation_summaries") or {}).get(conv_id) or ""),
+        "rulebook": copy.deepcopy((LOCAL_STORE.get("conversation_rulebooks") or {}).get(conv_id) or {}),
+        "psych": copy.deepcopy((LOCAL_STORE.get("conversation_psych") or {}).get(conv_id) or {}),
+        "world": copy.deepcopy((LOCAL_STORE.get("conversation_world") or {}).get(conv_id) or {}),
+        "rb_history": copy.deepcopy((LOCAL_STORE.get("conversation_rb_history") or {}).get(conv_id) or []),
+    }
+    trash[:] = [t for t in trash if isinstance(t, dict) and t.get("conversation_id") != conv_id]
+    trash.insert(0, entry)
+    if len(trash) > 20:
+        del trash[20:]
 
 
 MIME_TO_EXT = {
@@ -3040,7 +3073,9 @@ RUNTIME_SHIM = rb"""<meta name="apple-mobile-web-app-capable" content="yes">
 })();
 </script>
 <link rel="stylesheet" href="/meirchat/lmstudio-ui.css?v=34">
-<script defer src="/meirchat/lmstudio-ui.js?v=36"></script>"""
+<link rel="stylesheet" href="/meirchat/meirchat-v2-phone.css?v=1">
+<script defer src="/meirchat/lmstudio-ui.js?v=36"></script>
+<script defer src="/meirchat/meirchat-v2-phone.js?v=1"></script>"""
 
 
 def run_typesense_search(search_req):
@@ -3796,9 +3831,240 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
             self._send_json({"error": "Unknown Colab LLM endpoint"}, 404)
             return True
 
-        # Unified AI Engine Management API (AI Horde · Console Groq · OpenRouter · NVIDIA · One AI · Colab LLM)
+        # Direct Local & Custom OpenAI-Compatible Bridge (LM Studio / Ollama / llama.cpp / Custom API)
+        if p.startswith("/__local_custom_local"):
+            clp = p[len("/__local_custom_local"):] or "/"
+            if clp == "/status":
+                self._send_json(CUSTOM_LOCAL_BRIDGE.get_status(force_refresh=False))
+                return True
+            if clp in ("/models", "/models/refresh"):
+                self._send_json(CUSTOM_LOCAL_BRIDGE.get_status(force_refresh=True))
+                return True
+            if clp == "/settings":
+                if method in ("POST", "PUT", "PATCH"):
+                    body = self._read_json(raw_body)
+                    saved = CUSTOM_LOCAL_BRIDGE.update_settings(body)
+                    act_res = None
+                    if body.get("activate_provider"):
+                        act_res = LMS_BRIDGE.activate_provider("custom_local")
+                    self._send_json({
+                        "ok": True,
+                        "settings": {k: v for k, v in saved.items() if k != "api_key"},
+                        "activation": act_res,
+                        "status": CUSTOM_LOCAL_BRIDGE.get_status(force_refresh=bool(saved.get("base_url"))),
+                    })
+                    return True
+                st_c = CUSTOM_LOCAL_BRIDGE.get_settings()
+                self._send_json({k: v for k, v in st_c.items() if k != "api_key"})
+                return True
+            self._send_json({"error": "Unknown local/custom API endpoint"}, 404)
+            return True
+
+        # Unified AI Engine Management API (AI Horde · Console Groq · OpenRouter · NVIDIA · One AI · Colab LLM · Yerel/Ozel API)
         if p.startswith("/__local_lms"):
             lms_path = p[len("/__local_lms"):] or "/"
+            # --- Meirchat 2.0 State, Psychology, World, Rulebook Undo, Trash & Single-Chat Export ---
+            if lms_path.startswith("/v2/state"):
+                qs_v2 = urllib.parse.parse_qs(parsed.query)
+                req_cid = lms_path[len("/v2/state"):].strip("/") or (qs_v2.get("conv_id") or [""])[0]
+                convs_map = LOCAL_STORE.get("conversations") or {}
+                conv_list = sorted(
+                    [c for c in convs_map.values() if isinstance(c, dict) and c.get("conversation_id")],
+                    key=lambda x: int(x.get("updatedAt") or x.get("createdAt") or 0),
+                    reverse=True,
+                )
+                target_conv = get_conversation_by_id(req_cid) if req_cid else (conv_list[0] if conv_list else None)
+                cid_v2 = target_conv.get("conversation_id") if isinstance(target_conv, dict) else ""
+                ch_v2 = enrich_character(find_char(target_conv.get("character_id"))) if isinstance(target_conv, dict) else None
+                per_v2 = find_persona(target_conv.get("user_persona_id")) if isinstance(target_conv, dict) else None
+                rb_snap_v2 = ((LOCAL_STORE.get("conversation_rulebooks") or {}).get(cid_v2) or {}).get("snapshot") if cid_v2 else None
+                norm_rb_v2, _, _ = resolve_active_rulebook(ch_v2 or {}, per_v2, cid_v2) if (ch_v2 and cid_v2) else (None, None, False)
+                rb_meters_out = []
+                if isinstance(norm_rb_v2, dict) and isinstance(rb_snap_v2, dict):
+                    ms_v2 = rb_snap_v2.get("meters") or {}
+                    for md in (norm_rb_v2.get("meters") or []):
+                        if not isinstance(md, dict):
+                            continue
+                        mid = str(md.get("id") or "")
+                        mv = ms_v2.get(mid) or {}
+                        rb_meters_out.append({
+                            "id": mid,
+                            "label": md.get("label") or md.get("name") or mid,
+                            "type": md.get("type") or "bar",
+                            "unit": md.get("unit") or "",
+                            "min": md.get("min"),
+                            "max": md.get("max"),
+                            "state": mv,
+                        })
+                mems_v2 = list((LOCAL_STORE.get("conversation_memories") or {}).get(cid_v2) or []) if cid_v2 else []
+                for mm in mems_v2:
+                    if isinstance(mm, dict) and not mm.get("category"):
+                        mm["category"] = MemoryV2Engine.classify_category(mm.get("content") or "")
+                self._send_json({
+                    "ok": True,
+                    "conversation_id": cid_v2,
+                    "character_id": (target_conv.get("character_id") if isinstance(target_conv, dict) else ""),
+                    "character_name": (ch_v2 or {}).get("name") or "",
+                    "user_name": (per_v2 or {}).get("name") or "Deniz",
+                    "psych": (LOCAL_STORE.get("conversation_psych") or {}).get(cid_v2) or {"characters": {}},
+                    "world": (LOCAL_STORE.get("conversation_world") or {}).get(cid_v2) or {},
+                    "rulebook_clock": (rb_snap_v2 or {}).get("clock") if isinstance(rb_snap_v2, dict) else None,
+                    "rulebook_meters": rb_meters_out,
+                    "rb_history": list(((LOCAL_STORE.get("conversation_rb_history") or {}).get(cid_v2) or []))[-20:],
+                    "memories": mems_v2[-40:],
+                    "summary": (LOCAL_STORE.get("conversation_summaries") or {}).get(cid_v2) or "",
+                    "telemetry": dict(LMS_BRIDGE._last_telemetry),
+                    "lorebook_trace": list(LMS_BRIDGE._last_lorebook_trace),
+                    "trash_count": len(LOCAL_STORE.get("trashed_conversations") or []),
+                    "conversations": [
+                        {
+                            "conversation_id": c.get("conversation_id"),
+                            "label": c.get("label") or ((find_char(c.get("character_id")) or {}).get("name") or "Sohbet"),
+                            "message_count": len(c.get("messages") or []),
+                            "updatedAt": c.get("updatedAt") or 0,
+                        }
+                        for c in conv_list[:15]
+                    ],
+                })
+                return True
+            if lms_path.startswith("/v2/psych/") and method in ("POST", "PUT", "PATCH"):
+                cid_p = urllib.parse.unquote(lms_path[len("/v2/psych/"):].strip("/"))
+                body = self._read_json(raw_body)
+                npc_nm = str(body.get("name") or "").strip()
+                if not cid_p or not npc_nm:
+                    self._send_json({"ok": False, "error": "conv_id ve karakter adi gerekli."}, 400)
+                    return True
+                ps_map = LOCAL_STORE.setdefault("conversation_psych", {})
+                cur_ps = ps_map.get(cid_p) if isinstance(ps_map.get(cid_p), dict) else {"characters": {}}
+                chars_p = cur_ps.setdefault("characters", {})
+                if body.get("reset"):
+                    chars_p[npc_nm] = CharacterPsychEngine.seed_from_profile(npc_nm, "")
+                else:
+                    ent = chars_p.get(npc_nm) if isinstance(chars_p.get(npc_nm), dict) else CharacterPsychEngine.seed_from_profile(npc_nm, "")
+                    axes = ent.setdefault("axes", {})
+                    for ax, val in (body.get("axes") or {}).items():
+                        if ax in ("trust", "love", "attraction", "loyalty", "jealousy", "anger", "hurt", "longing", "courage", "shyness", "stress", "fatigue"):
+                            try:
+                                axes[ax] = max(0, min(100, int(round(float(val)))))
+                            except Exception:
+                                pass
+                    ent["mood"] = CharacterPsychEngine.summarize_mood(axes)
+                    ent["updated_at"] = int(time.time() * 1000)
+                    chars_p[npc_nm] = ent
+                ps_map[cid_p] = cur_ps
+                save_local_store()
+                self._send_json({"ok": True, "psych": cur_ps})
+                return True
+            if lms_path.startswith("/v2/world/") and method in ("POST", "PUT", "PATCH"):
+                cid_w = urllib.parse.unquote(lms_path[len("/v2/world/"):].strip("/"))
+                body = self._read_json(raw_body)
+                w_map = LOCAL_STORE.setdefault("conversation_world", {})
+                cur_w = w_map.get(cid_w) if isinstance(w_map.get(cid_w), dict) else {}
+                for k_w in ("weather", "location", "season", "time_of_day", "time", "date", "weekday"):
+                    if k_w in body and body[k_w] is not None:
+                        cur_w[k_w] = str(body[k_w]).strip()[:80]
+                cur_w["updated_at"] = int(time.time() * 1000)
+                w_map[cid_w] = cur_w
+                save_local_store()
+                self._send_json({"ok": True, "world": cur_w})
+                return True
+            if lms_path.startswith("/v2/rulebook/undo/") and method == "POST":
+                cid_u = urllib.parse.unquote(lms_path[len("/v2/rulebook/undo/"):].strip("/"))
+                hist_map = LOCAL_STORE.setdefault("conversation_rb_history", {})
+                hist_arr = hist_map.get(cid_u) if isinstance(hist_map.get(cid_u), list) else []
+                if not hist_arr:
+                    self._send_json({"ok": False, "error": "Geri alınacak Rulebook işlemi yok."}, 400)
+                    return True
+                last_tx = hist_arr.pop()
+                prev_snap = last_tx.get("prev_snapshot")
+                if isinstance(prev_snap, dict):
+                    c_set = _ensure_conv_rulebook_dict(cid_u)
+                    c_set["snapshot"] = copy.deepcopy(prev_snap)
+                    conv_u = get_conversation_by_id(cid_u)
+                    if isinstance(conv_u, dict):
+                        for m_b in reversed(conv_u.get("messages") or []):
+                            if isinstance(m_b, dict) and m_b.get("role") == "bot":
+                                m_b["rulebook"] = copy.deepcopy(prev_snap)
+                                break
+                save_local_store()
+                self._send_json({"ok": True, "snapshot": prev_snap, "remaining_history": len(hist_arr)})
+                return True
+            if lms_path == "/trash":
+                if method == "GET":
+                    t_list = [
+                        {k: v for k, v in item.items() if k in ("conversation_id", "character_id", "character_name", "message_count", "deleted_at")}
+                        for item in (LOCAL_STORE.get("trashed_conversations") or [])
+                        if isinstance(item, dict)
+                    ]
+                    self._send_json({"ok": True, "items": t_list})
+                    return True
+                if method == "DELETE":
+                    body = self._read_json(raw_body)
+                    if body.get("all"):
+                        LOCAL_STORE["trashed_conversations"] = []
+                    elif body.get("conversation_id"):
+                        tid = str(body["conversation_id"])
+                        LOCAL_STORE["trashed_conversations"] = [
+                            x for x in (LOCAL_STORE.get("trashed_conversations") or [])
+                            if isinstance(x, dict) and x.get("conversation_id") != tid
+                        ]
+                    save_local_store()
+                    self._send_json({"ok": True})
+                    return True
+            if lms_path == "/trash/restore" and method == "POST":
+                body = self._read_json(raw_body)
+                tid = str(body.get("conversation_id") or "").strip()
+                t_list = LOCAL_STORE.get("trashed_conversations") or []
+                found_t = next((x for x in t_list if isinstance(x, dict) and x.get("conversation_id") == tid), None)
+                if not found_t or not isinstance(found_t.get("conversation"), dict):
+                    self._send_json({"ok": False, "error": "Çöp kutusunda sohbet bulunamadı."}, 404)
+                    return True
+                LOCAL_STORE.setdefault("conversations", {})[tid] = copy.deepcopy(found_t["conversation"])
+                if found_t.get("memories"):
+                    LOCAL_STORE.setdefault("conversation_memories", {})[tid] = copy.deepcopy(found_t["memories"])
+                if found_t.get("summary"):
+                    LOCAL_STORE.setdefault("conversation_summaries", {})[tid] = str(found_t["summary"])
+                if found_t.get("rulebook"):
+                    LOCAL_STORE.setdefault("conversation_rulebooks", {})[tid] = copy.deepcopy(found_t["rulebook"])
+                if found_t.get("psych"):
+                    LOCAL_STORE.setdefault("conversation_psych", {})[tid] = copy.deepcopy(found_t["psych"])
+                if found_t.get("world"):
+                    LOCAL_STORE.setdefault("conversation_world", {})[tid] = copy.deepcopy(found_t["world"])
+                if found_t.get("rb_history"):
+                    LOCAL_STORE.setdefault("conversation_rb_history", {})[tid] = copy.deepcopy(found_t["rb_history"])
+                if found_t.get("character_id"):
+                    LOCAL_STORE.setdefault("latest_conv_by_char", {})[found_t["character_id"]] = tid
+                LOCAL_STORE["trashed_conversations"] = [x for x in t_list if isinstance(x, dict) and x.get("conversation_id") != tid]
+                save_local_store()
+                self._send_json({"ok": True, "conversation_id": tid})
+                return True
+            m_exp_conv = re.match(r"^/conversations/([^/?]+)/export/?$", lms_path)
+            if m_exp_conv and method == "GET":
+                ecid = urllib.parse.unquote(m_exp_conv.group(1))
+                econv = get_conversation_by_id(ecid)
+                if not isinstance(econv, dict):
+                    self._send_json({"ok": False, "error": "Sohbet bulunamadı."}, 404)
+                    return True
+                ech = find_char(econv.get("character_id"))
+                bundle = {
+                    "meirchat_export_version": "2.0",
+                    "exported_at": int(time.time() * 1000),
+                    "conversation": copy.deepcopy(econv),
+                    "character": copy.deepcopy(ech) if isinstance(ech, dict) else None,
+                    "memories": copy.deepcopy((LOCAL_STORE.get("conversation_memories") or {}).get(ecid) or []),
+                    "summary": (LOCAL_STORE.get("conversation_summaries") or {}).get(ecid) or "",
+                    "rulebook": copy.deepcopy((LOCAL_STORE.get("conversation_rulebooks") or {}).get(ecid) or {}),
+                    "psych": copy.deepcopy((LOCAL_STORE.get("conversation_psych") or {}).get(ecid) or {}),
+                    "world": copy.deepcopy((LOCAL_STORE.get("conversation_world") or {}).get(ecid) or {}),
+                }
+                pb = json.dumps(bundle, ensure_ascii=False, indent=2).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Content-Disposition", f'attachment; filename="meirchat-sohbet-{ecid[:12]}.json"')
+                self.send_header("Content-Length", str(len(pb)))
+                self.end_headers()
+                self.wfile.write(pb)
+                return True
             if lms_path == "/provider" and method == "POST":
                 body = self._read_json(raw_body)
                 res = LMS_BRIDGE.activate_provider(body.get("provider") or "openrouter")
@@ -3893,7 +4159,7 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
             if lms_path == "/models/refresh":
                 body = self._read_json(raw_body) if method in ("POST", "PUT", "PATCH") else {}
                 target = str((body or {}).get("target") or "").strip().lower()
-                if target in ("aihorde", "groq", "openrouter", "nvidia", "oneai", "colab"):
+                if target in ("aihorde", "groq", "openrouter", "nvidia", "oneai", "colab", "custom_local"):
                     st_out = LMS_BRIDGE.get_models_and_status(force_refresh=False, refresh_target=target)
                 else:
                     st_out = LMS_BRIDGE.get_models_and_status(force_refresh=True)
@@ -5042,9 +5308,27 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                         _cdt = lmstudio_bridge._parse_clock_dt(current_snap["clock"].get("at") or init_state["clock"].get("at"))
                         current_snap["clock"]["minute_of_day"] = _cdt.hour * 60 + _cdt.minute
 
-            conv_memories = (LOCAL_STORE.get("conversation_memories") or {}).get(conv["conversation_id"]) or []
+            raw_conv_memories = (LOCAL_STORE.get("conversation_memories") or {}).get(conv["conversation_id"]) or []
+            active_msg_ids = {str(m.get("id")) for m in (history_msgs or []) if isinstance(m, dict) and m.get("id")}
+            all_conv_msg_ids = {str(m.get("id")) for m in (conv.get("messages") or []) if isinstance(m, dict) and m.get("id")}
+            # Meirchat 2.0: filter out auto-memories tied to rejected swipe/alternative siblings!
+            conv_memories = MemoryV2Engine.filter_active_branch_memories(
+                raw_conv_memories, active_msg_ids=active_msg_ids, conv_all_msg_ids=all_conv_msg_ids
+            )
             conv_summary = (LOCAL_STORE.get("conversation_summaries") or {}).get(conv["conversation_id"]) or ""
             rb_is_frozen = bool(isinstance(conv_rb_settings, dict) and conv_rb_settings.get("frozen") is True)
+            cur_psych_state = copy.deepcopy((LOCAL_STORE.get("conversation_psych") or {}).get(conv["conversation_id"]) or {})
+            cur_world_state = copy.deepcopy((LOCAL_STORE.get("conversation_world") or {}).get(conv["conversation_id"]) or {})
+            cur_rb_history = copy.deepcopy((LOCAL_STORE.get("conversation_rb_history") or {}).get(conv["conversation_id"]) or [])
+
+            # If regenerating/swiping, restore psych & world snapshots from the parent linear history tail!
+            if chat_mode == "regenerate" and history_msgs:
+                prior_psych = [m.get("psych_snapshot") for m in history_msgs if isinstance(m, dict) and m.get("role") == "bot" and isinstance(m.get("psych_snapshot"), dict)]
+                if prior_psych:
+                    cur_psych_state = copy.deepcopy(prior_psych[-1])
+                prior_world = [m.get("world_snapshot") for m in history_msgs if isinstance(m, dict) and m.get("role") == "bot" and isinstance(m.get("world_snapshot"), dict)]
+                if prior_world:
+                    cur_world_state = copy.deepcopy(prior_world[-1])
 
             gen = LMS_BRIDGE.generate_chat_reply(
                 character=ch,
@@ -5064,6 +5348,9 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 image_key=image_key,
                 sub_character=sub_char,
                 rulebook_frozen=rb_is_frozen,
+                psych_state=cur_psych_state,
+                world_state=cur_world_state,
+                rb_history=cur_rb_history,
             )
 
             if not gen.get("ok"):
@@ -5150,14 +5437,22 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                     c_set = {}
                     conv_rb_store[conv["conversation_id"]] = c_set
                 c_set["snapshot"] = gen["rulebook_snapshot"]
+            if isinstance(gen.get("rb_history"), list) and gen.get("rb_history"):
+                LOCAL_STORE.setdefault("conversation_rb_history", {})[conv["conversation_id"]] = gen["rb_history"]
+            if isinstance(gen.get("psych_state"), dict) and gen["psych_state"].get("characters"):
+                bot_msg["psych_snapshot"] = copy.deepcopy(gen["psych_state"])
+                LOCAL_STORE.setdefault("conversation_psych", {})[conv["conversation_id"]] = gen["psych_state"]
+            if isinstance(gen.get("world_state"), dict) and gen["world_state"].get("time"):
+                bot_msg["world_snapshot"] = copy.deepcopy(gen["world_state"])
+                LOCAL_STORE.setdefault("conversation_world", {})[conv["conversation_id"]] = gen["world_state"]
 
             conv["messages"].append(bot_msg)
             conv["updatedAt"] = now_ms + 1
             if char_id:
                 LOCAL_STORE.setdefault("latest_conv_by_char", {})[char_id] = conv["conversation_id"]
 
-            # Immediately persist any pivotal inline memories emitted by the LLM (<memory_add>)
-            if chat_mode in ("normal", "continue") and gen.get("new_memories"):
+            # Immediately persist any pivotal inline memories emitted by the LLM (<memory_add>) linked to bot_msg["id"]!
+            if chat_mode in ("normal", "continue", "regenerate") and gen.get("new_memories"):
                 convo_mems = _ensure_conv_memories_list(conv["conversation_id"])
                 added_inline = 0
                 for im in gen["new_memories"]:
@@ -5169,10 +5464,17 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                     iowners = [str(o).strip() for o in (im.get("owners") or []) if str(o).strip()]
                     if not iowners:
                         iowners = [x for x in [str((persona or {}).get("name") or "").strip(), str(ch.get("name") or "").strip()] if x]
+                    stale_ids = set(MemoryV2Engine.find_contradicted_auto_memory_ids(itxt, iowners, convo_mems))
+                    if stale_ids:
+                        convo_mems[:] = [cm for cm in convo_mems if cm.get("id") not in stale_ids]
+                    cat_v2 = MemoryV2Engine.classify_category(itxt, im.get("category") or "")
                     convo_mems.append({
                         "id": f"mem-{uuid.uuid4()}",
                         "conversation_id": conv["conversation_id"],
                         "content": itxt,
+                        "category": cat_v2,
+                        "known_by": list(iowners[:5]),
+                        "source_message_id": bot_msg["id"],
                         "is_pinned": False,
                         "memory_type": "auto",
                         "owners": iowners[:5],
@@ -5884,7 +6186,7 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                         kept.append(m_item)
                 conv["messages"] = kept
                 _normalize_conv_messages(conv)
-                # Sync rulebook snapshot back to latest remaining bot message
+                # Sync rulebook, memories, summary, psychology & world state back to remaining timeline!
                 conv_rb_store = LOCAL_STORE.get("conversation_rulebooks")
                 if isinstance(conv_rb_store, dict) and isinstance(conv_rb_store.get(conv_id), dict):
                     rem_snaps = [m.get("rulebook") for m in kept if m.get("role") == "bot" and isinstance(m.get("rulebook"), dict)]
@@ -5892,6 +6194,27 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                         conv_rb_store[conv_id]["snapshot"] = rem_snaps[-1]
                     else:
                         conv_rb_store[conv_id].pop("snapshot", None)
+                # Meirchat 2.0: Rewind auto-memories created by or after the deleted messages!
+                cur_mems_del = (LOCAL_STORE.get("conversation_memories") or {}).get(conv_id)
+                if isinstance(cur_mems_del, list):
+                    LOCAL_STORE["conversation_memories"][conv_id] = MemoryV2Engine.rewind_memories_on_delete(
+                        cur_mems_del, deleted_ids=set(deleted) | ids_to_del, remaining_messages=kept
+                    )
+                if deleted:
+                    # Invalidate rolling summary & meta when history is rewound so future events don't linger in summary
+                    LOCAL_STORE.setdefault("conversation_summaries", {}).pop(conv_id, None)
+                    LOCAL_STORE.setdefault("conversation_memory_meta", {}).pop(conv_id, None)
+                # Rewind Psychology & World snapshots to latest remaining bot message
+                rem_psych = [m.get("psych_snapshot") for m in kept if m.get("role") == "bot" and isinstance(m.get("psych_snapshot"), dict)]
+                if rem_psych:
+                    LOCAL_STORE.setdefault("conversation_psych", {})[conv_id] = copy.deepcopy(rem_psych[-1])
+                elif isinstance(LOCAL_STORE.get("conversation_psych"), dict):
+                    LOCAL_STORE["conversation_psych"].pop(conv_id, None)
+                rem_world = [m.get("world_snapshot") for m in kept if m.get("role") == "bot" and isinstance(m.get("world_snapshot"), dict)]
+                if rem_world:
+                    LOCAL_STORE.setdefault("conversation_world", {})[conv_id] = copy.deepcopy(rem_world[-1])
+                elif isinstance(LOCAL_STORE.get("conversation_world"), dict):
+                    LOCAL_STORE["conversation_world"].pop(conv_id, None)
                 save_local_store()
             self._send_json({"deleted_ids": deleted or list(ids_to_del), "failed_ids": []})
             return True
@@ -5914,18 +6237,21 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 new_cid = cloned["conversation_id"]
                 if body.get("label"):
                     cloned["label"] = body["label"]
-                # Preserve memories, rolling summary & rulebook snapshot in cloned/forked conversation
+                # Meirchat 2.0: Clone ONLY memories/state up to the cloned branch cutoff (NO future memory leak!)
                 src_mems = (LOCAL_STORE.get("conversation_memories") or {}).get(conv_id)
                 if isinstance(src_mems, list) and src_mems:
+                    filtered_mems = MemoryV2Engine.filter_memories_for_clone(src_mems, cloned_msgs or [])
                     dst_mems = _ensure_conv_memories_list(new_cid)
-                    for sm in src_mems:
+                    for sm in filtered_mems:
                         if isinstance(sm, dict):
                             cm = copy.deepcopy(sm)
                             cm["id"] = f"mem-{uuid.uuid4()}"
                             cm["conversation_id"] = new_cid
                             dst_mems.append(cm)
+                # Copy summary ONLY if cloning the full conversation (never carry future summary into a past branch!)
+                is_full_clone = len(cloned_msgs or []) >= len(conv.get("messages") or [])
                 src_sum = (LOCAL_STORE.get("conversation_summaries") or {}).get(conv_id)
-                if isinstance(src_sum, str) and src_sum.strip():
+                if is_full_clone and isinstance(src_sum, str) and src_sum.strip():
                     LOCAL_STORE.setdefault("conversation_summaries", {})[new_cid] = src_sum
                 src_rb = (LOCAL_STORE.get("conversation_rulebooks") or {}).get(conv_id)
                 if isinstance(src_rb, dict) and src_rb:
@@ -5936,13 +6262,27 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                     ]
                     if c_bot_snaps:
                         dst_rb["snapshot"] = copy.deepcopy(c_bot_snaps[-1])
+                    elif not is_full_clone:
+                        dst_rb.pop("snapshot", None)
                     LOCAL_STORE.setdefault("conversation_rulebooks", {})[new_cid] = dst_rb
+                c_psych = [m.get("psych_snapshot") for m in (cloned.get("messages") or []) if isinstance(m, dict) and m.get("role") == "bot" and isinstance(m.get("psych_snapshot"), dict)]
+                if c_psych:
+                    LOCAL_STORE.setdefault("conversation_psych", {})[new_cid] = copy.deepcopy(c_psych[-1])
+                elif is_full_clone and isinstance((LOCAL_STORE.get("conversation_psych") or {}).get(conv_id), dict):
+                    LOCAL_STORE.setdefault("conversation_psych", {})[new_cid] = copy.deepcopy(LOCAL_STORE["conversation_psych"][conv_id])
+                c_world = [m.get("world_snapshot") for m in (cloned.get("messages") or []) if isinstance(m, dict) and m.get("role") == "bot" and isinstance(m.get("world_snapshot"), dict)]
+                if c_world:
+                    LOCAL_STORE.setdefault("conversation_world", {})[new_cid] = copy.deepcopy(c_world[-1])
+                elif is_full_clone and isinstance((LOCAL_STORE.get("conversation_world") or {}).get(conv_id), dict):
+                    LOCAL_STORE.setdefault("conversation_world", {})[new_cid] = copy.deepcopy(LOCAL_STORE["conversation_world"][conv_id])
                 save_local_store()
                 self._send_json({"id": new_cid, "conversation_id": new_cid})
                 return True
             if method == "DELETE":
                 convs_map = LOCAL_STORE.get("conversations") or {}
                 deleted_char_id = conv.get("character_id") if isinstance(conv, dict) else None
+                if isinstance(conv, dict):
+                    _archive_conv_to_trash(conv_id, conv)
                 for k in list(convs_map.keys()):
                     if k == conv_id or (isinstance(convs_map[k], dict) and convs_map[k].get("conversation_id") == conv_id):
                         del convs_map[k]
@@ -5961,8 +6301,11 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 LOCAL_STORE.setdefault("conversation_summaries", {}).pop(conv_id, None)
                 LOCAL_STORE.setdefault("conversation_memory_meta", {}).pop(conv_id, None)
                 LOCAL_STORE.setdefault("conversation_rulebooks", {}).pop(conv_id, None)
+                LOCAL_STORE.setdefault("conversation_psych", {}).pop(conv_id, None)
+                LOCAL_STORE.setdefault("conversation_world", {}).pop(conv_id, None)
+                LOCAL_STORE.setdefault("conversation_rb_history", {}).pop(conv_id, None)
                 save_local_store()
-                self._send_json({"deleted": True})
+                self._send_json({"deleted": True, "trashed": True})
                 return True
             new_label = ""
             if conv is not None:
@@ -5999,13 +6342,18 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                     cobj = convs_map.get(k)
                     cvid = cobj.get("conversation_id") if isinstance(cobj, dict) else k
                     if k in del_ids or cvid in del_ids:
-                        if isinstance(cobj, dict) and cobj.get("character_id"):
-                            affected_chars.add(cobj.get("character_id"))
+                        if isinstance(cobj, dict):
+                            _archive_conv_to_trash(cvid, cobj)
+                            if cobj.get("character_id"):
+                                affected_chars.add(cobj.get("character_id"))
                         del convs_map[k]
                         LOCAL_STORE.setdefault("conversation_memories", {}).pop(cvid, None)
                         LOCAL_STORE.setdefault("conversation_summaries", {}).pop(cvid, None)
                         LOCAL_STORE.setdefault("conversation_memory_meta", {}).pop(cvid, None)
                         LOCAL_STORE.setdefault("conversation_rulebooks", {}).pop(cvid, None)
+                        LOCAL_STORE.setdefault("conversation_psych", {}).pop(cvid, None)
+                        LOCAL_STORE.setdefault("conversation_world", {}).pop(cvid, None)
+                        LOCAL_STORE.setdefault("conversation_rb_history", {}).pop(cvid, None)
                 latest_map = LOCAL_STORE.setdefault("latest_conv_by_char", {})
                 for ac_id in affected_chars:
                     if latest_map.get(ac_id) in del_ids:

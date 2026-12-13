@@ -20,6 +20,8 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+from meirchat_v2_engine import merge_stores_conflict_safe
+
 
 def _normalize_github_repo(raw: str) -> str:
     s = str(raw or "").strip()
@@ -42,7 +44,7 @@ def sanitize_store_for_cloud(store: dict) -> dict:
         out.pop(removed_bucket, None)
     if str(out.get("ai_provider") or "").lower() in ("inferway", "nearai", "uncensored"):
         out["ai_provider"] = "oneai"
-    for key_bucket in ("groq_settings", "openrouter_settings", "aihorde_settings", "nvidia_settings", "oneai_settings", "colab_settings"):
+    for key_bucket in ("groq_settings", "openrouter_settings", "aihorde_settings", "nvidia_settings", "oneai_settings", "colab_settings", "custom_local_settings"):
         if isinstance(out.get(key_bucket), dict):
             out[key_bucket]["api_key"] = ""
     if isinstance(out.get("lmstudio_settings"), dict):
@@ -261,7 +263,7 @@ class GitHubCloudSync:
                                 try:
                                     with open(self.data_file, encoding="utf-8") as lf:
                                         local_old = json.load(lf)
-                                    for kb in ("lmstudio_settings", "groq_settings", "openrouter_settings", "aihorde_settings", "nvidia_settings", "oneai_settings", "colab_settings"):
+                                    for kb in ("lmstudio_settings", "groq_settings", "openrouter_settings", "aihorde_settings", "nvidia_settings", "oneai_settings", "colab_settings", "custom_local_settings"):
                                         old_k = ((local_old.get(kb) or {}).get("api_key") or "").strip()
                                         rem_b = remote_store.setdefault(kb, {})
                                         if old_k and not (rem_b.get("api_key") or "").strip():
@@ -330,17 +332,51 @@ class GitHubCloudSync:
                     self._last_error = err
                     return {"ok": False, "error": err}
 
-                # 1. Push sanitized local_data.json
+                # 1. Push sanitized local_data.json with conflict-safe merge on HTTP 409 (prevents Phone/PC overwrite!)
                 store_obj = self._get_store() if callable(self._get_store) else None
                 if not isinstance(store_obj, dict) and os.path.isfile(self.data_file):
-                    store_obj = json.load(open(self.data_file, encoding="utf-8"))
+                    with open(self.data_file, encoding="utf-8") as lf:
+                        store_obj = json.load(lf)
                 clean_store = sanitize_store_for_cloud(store_obj or {})
-                raw_json = json.dumps(clean_store, ensure_ascii=False, indent=2).encode("utf-8")
-                ok_d, err_d = self._put_file_bytes(
-                    "data_backup/local_data.json",
-                    raw_json,
-                    f"Meirchat auto-backup {time.strftime('%Y-%m-%d %H:%M:%S UTC', time.gmtime())}",
-                )
+                ok_d = False
+                err_d = "Conflict"
+                for attempt in range(2):
+                    raw_json = json.dumps(clean_store, ensure_ascii=False, indent=2).encode("utf-8")
+                    q_path = urllib.parse.quote("data_backup/local_data.json", safe="/")
+                    sha, _ = self._get_file_sha("data_backup/local_data.json")
+                    payload = {
+                        "message": f"Meirchat auto-backup {time.strftime('%Y-%m-%d %H:%M:%S UTC', time.gmtime())}",
+                        "content": base64.b64encode(raw_json).decode("ascii"),
+                        "branch": self.branch,
+                    }
+                    if sha:
+                        payload["sha"] = sha
+                    ok_p, data_p, code_p = self._gh_req(f"/repos/{self.repo}/contents/{q_path}", method="PUT", payload=payload, timeout=30.0)
+                    if ok_p:
+                        ok_d, err_d = True, ""
+                        break
+                    if code_p == 409 and attempt == 0:
+                        # Another device updated the cloud backup concurrently — download & smart-merge before retry!
+                        r_sha, r_meta = self._get_file_sha("data_backup/local_data.json")
+                        rem_raw = None
+                        if isinstance(r_meta, dict) and r_meta.get("content") and r_meta.get("encoding") == "base64":
+                            rem_raw = base64.b64decode(r_meta["content"])
+                        elif r_sha:
+                            ok_b, b_data, _ = self._gh_req(f"/repos/{self.repo}/git/blobs/{r_sha}", timeout=25.0)
+                            if ok_b and isinstance(b_data, dict) and b_data.get("content"):
+                                rem_raw = base64.b64decode(b_data["content"])
+                        if rem_raw:
+                            try:
+                                rem_obj = json.loads(rem_raw.decode("utf-8"))
+                                if isinstance(rem_obj, dict):
+                                    clean_store = sanitize_store_for_cloud(merge_stores_conflict_safe(clean_store, rem_obj))
+                                    self._log("Bulut cakismasi tespit edildi; uzak ve yerel veriler kayipsiz birlestirildi.")
+                            except Exception:
+                                pass
+                        time.sleep(0.35)
+                        continue
+                    err_d = (data_p.get("message") if isinstance(data_p, dict) else str(data_p)) or f"HTTP {code_p}"
+                    break
                 if not ok_d:
                     self._last_error = err_d
                     self._log(f"Veri yedekleme hatasi: {err_d}", "warn")

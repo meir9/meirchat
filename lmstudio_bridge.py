@@ -14,6 +14,15 @@ import urllib.parse
 import urllib.request
 import uuid
 
+from meirchat_v2_engine import (
+    CharacterPsychEngine,
+    MemoryV2Engine,
+    ReplyQualityAuditor,
+    RulebookV2Engine,
+    SemanticLorebookEngine,
+    WorldStateEngine,
+)
+
 CREATE_NO_WINDOW = 0x08000000 if os.name == "nt" else 0
 CREATE_NEW_PROCESS_GROUP = 0x00000200 if os.name == "nt" else 0
 
@@ -420,12 +429,17 @@ class LMStudioBridge:
         self.nvidia = None
         self.oneai = None
         self.colab = None
+        self.custom_local = None
         self.lms_exe = None
-        self._log("Meirchat AI Motoru baslatildi (AI Horde · Console Groq · OpenRouter · NVIDIA · One AI · Colab LLM)")
+        self._last_lorebook_trace = []
+        self._last_telemetry = {}
+        self._log("Meirchat AI Motoru baslatildi (AI Horde · Console Groq · OpenRouter · NVIDIA · One AI · Colab LLM · Yerel/Ozel API)")
 
     def get_active_provider(self) -> str:
         store = self._get_store()
         prov = str(store.get("ai_provider") or "").lower()
+        if prov == "custom_local" and self.custom_local is not None:
+            return "custom_local"
         if prov == "colab" and self.colab is not None:
             return "colab"
         if prov == "oneai" and self.oneai is not None:
@@ -454,7 +468,9 @@ class LMStudioBridge:
     def activate_provider(self, provider: str, auto_start_lms: bool = False) -> dict:
         """Strictly activate ONE provider among ('aihorde', 'groq', 'openrouter', 'nvidia', 'oneai', 'colab') and stop the others."""
         raw = str(provider or "").strip().lower()
-        if raw in ("colab", "colab_llm", "colab-llm", "custom", "tunnel", "kobold", "koboldcpp", "ollama"):
+        if raw in ("custom_local", "local", "lmstudio", "lm_studio", "lm-studio", "ollama", "llamacpp", "llama.cpp", "local_api", "custom_openai"):
+            prov = "custom_local" if self.custom_local is not None else "colab"
+        elif raw in ("colab", "colab_llm", "colab-llm", "custom", "tunnel", "kobold", "koboldcpp"):
             prov = "colab" if self.colab is not None else "nvidia"
         elif raw in ("oneai", "one_ai", "one-ai", "oneaiapikey", "1ai"):
             prov = "oneai" if self.oneai is not None else "openrouter"
@@ -491,10 +507,15 @@ class LMStudioBridge:
             stopped_names.append("One AI")
         if prov != "colab":
             stopped_names.append("Colab LLM")
+        if prov != "custom_local":
+            stopped_names.append("Yerel/Ozel API")
 
         # Warm the newly activated provider's model catalog if empty
         try:
-            if prov == "colab" and self.colab is not None:
+            if prov == "custom_local" and self.custom_local is not None:
+                if (self.custom_local.get_settings().get("base_url") or "").strip():
+                    self.custom_local.fetch_models(force=True)
+            elif prov == "colab" and self.colab is not None:
                 if (self.colab.get_settings().get("base_url") or "").strip():
                     self.colab.fetch_models(force=True)
             elif prov == "oneai" and self.oneai is not None:
@@ -1200,6 +1221,14 @@ class LMStudioBridge:
             except Exception as exc:
                 colab_status = {"connected": False, "error": str(exc), "models": [], "settings": self.colab.get_settings()}
 
+        custom_local_status = None
+        if self.custom_local is not None:
+            try:
+                cl_force = bool(force_refresh or refresh_target == "custom_local")
+                custom_local_status = self.custom_local.get_status(force_refresh=cl_force)
+            except Exception as exc:
+                custom_local_status = {"connected": False, "error": str(exc), "models": [], "settings": self.custom_local.get_settings()}
+
         provider_states = {
             "aihorde": {
                 "active": active_prov == "aihorde",
@@ -1231,6 +1260,11 @@ class LMStudioBridge:
                 "running": active_prov == "colab",
                 "label": "Calisiyor" if active_prov == "colab" else "Durduruldu",
             },
+            "custom_local": {
+                "active": active_prov == "custom_local",
+                "running": active_prov == "custom_local",
+                "label": "Calisiyor" if active_prov == "custom_local" else "Durduruldu",
+            },
         }
 
         return {
@@ -1244,6 +1278,9 @@ class LMStudioBridge:
             "nvidia": nvidia_status,
             "oneai": oneai_status,
             "colab": colab_status,
+            "custom_local": custom_local_status,
+            "telemetry": dict(self._last_telemetry),
+            "lorebook_trace": list(self._last_lorebook_trace),
             "last_error": last_err,
             "logs": logs_copy,
         }
@@ -1278,10 +1315,12 @@ class LMStudioBridge:
             prov = "nvidia"
         elif prov in ("one_ai", "oneaiapikey"):
             prov = "oneai"
-        elif prov in ("colab_llm", "custom", "tunnel", "koboldcpp"):
+        elif prov in ("colab_llm", "tunnel", "koboldcpp"):
             prov = "colab"
+        elif prov in ("local", "lmstudio", "ollama", "llamacpp", "custom_openai"):
+            prov = "custom_local"
         mid = str(model_id or "").strip()
-        if prov not in ("aihorde", "groq", "openrouter", "nvidia", "oneai", "colab") or not mid:
+        if prov not in ("aihorde", "groq", "openrouter", "nvidia", "oneai", "colab", "custom_local") or not mid:
             return {"ok": False, "error": "Gecersiz saglayici veya model ID."}
         store = self._get_store()
         favs = self.get_favorite_models()
@@ -1679,6 +1718,10 @@ class LMStudioBridge:
         user_name: str,
         priority_text: str = "",
         ctx_limit: int = 32768,
+        active_location: str = "",
+        current_hhmm: str = "",
+        scene_npcs: list = None,
+        trace_out: list = None,
     ) -> str:
         if not lorebooks:
             return ""
@@ -1686,6 +1729,7 @@ class LMStudioBridge:
         haystack_ascii = self._tr_ascii_fold(recent_text or "")
         prio_low = self._tr_lower(priority_text or "")
         prio_ascii = self._tr_ascii_fold(priority_text or "")
+        recent_concepts = SemanticLorebookEngine.extract_concepts(f"{priority_text or ''}\n{(recent_text or '')[-1800:]}")
 
         def _term_hits(term: str, h_low: str, h_asc: str) -> bool:
             if not term or not h_low:
@@ -1753,16 +1797,29 @@ class LMStudioBridge:
                 is_const = bool(not kws or ent.get("always_active") or ent.get("constant"))
                 hit_prio = bool(prio_low and any(_term_hits(tm, prio_low, prio_ascii) for tm in match_terms))
                 hit_bg = bool(not is_const and not hit_prio and any(_term_hits(tm, haystack, haystack_ascii) for tm in match_terms))
+                sem_score, sem_reason, sem_blocked = SemanticLorebookEngine.score_semantic_entry(
+                    ent,
+                    recent_concepts=recent_concepts,
+                    active_location=active_location,
+                    current_hhmm=current_hhmm,
+                    scene_npcs=scene_npcs,
+                )
+                if sem_blocked:
+                    continue
+                hit_sem = bool(not is_const and not hit_prio and not hit_bg and sem_score >= 4)
 
-                if not (is_const or hit_prio or hit_bg):
+                if not (is_const or hit_prio or hit_bg or hit_sem):
                     unmatched_entries.append((title, content, match_terms, dedup_key))
                     continue
 
                 seen.add(dedup_key)
                 line = f"- {title}: {content}" if title else f"- {content}"
+                reason_lbl = "always" if is_const else ("priority_kw" if hit_prio else ("recent_kw" if hit_bg else sem_reason))
+                if isinstance(trace_out, list):
+                    trace_out.append({"name": title or content[:32], "reason": reason_lbl})
                 if is_const:
                     tier_const.append((title, line))
-                elif hit_prio:
+                elif hit_prio or (hit_sem and sem_score >= 6):
                     tier_prio.append((title, line))
                 else:
                     tier_bg.append((title, line))
@@ -1780,6 +1837,8 @@ class LMStudioBridge:
                     seen.add(dedup_key)
                     line = f"- {title}: {content}" if title else f"- {content}"
                     tier_hop2.append((title, line))
+                    if isinstance(trace_out, list):
+                        trace_out.append({"name": title or content[:32], "reason": "2-hop_relation"})
                 elif title and title not in unmatched_names:
                     unmatched_names.append(title)
         else:
@@ -4901,23 +4960,35 @@ class LMStudioBridge:
                 scored.append((overlap * 2.0 + recency, idx, m))
             scored.sort(key=lambda x: (x[0], x[1]), reverse=True)
 
-            # Always guarantee ALL pinned memories and ALL user-added manual memories first!
-            chosen = list(pinned) + list(manual_unpinned) + [item[2] for item in scored[:28]]
+            # Guaranteed priority budget: ALL [PINNED] memories fit first (dedicated 3000-char floor!), then manual & scored auto memories!
             mem_lines = []
             used_chars = 0
-            budget = 5600
-            for m in chosen:
-                c = self._replace_vars(str(m.get("content") or "").strip(), char_name, user_name)
-                owners = [str(o).strip() for o in (m.get("owners") or []) if str(o).strip()]
+            pinned_budget = 3000
+            total_budget = 6400
+
+            def _fmt_mem_line(m_obj):
+                c = self._replace_vars(str(m_obj.get("content") or "").strip(), char_name, user_name)
+                owners = [str(o).strip() for o in (m_obj.get("owners") or []) if str(o).strip()]
                 owner_tag = f"[{', '.join(owners[:4])}] " if owners else ""
-                if m.get("is_pinned"):
-                    prefix = "[SABİT] "
-                elif m.get("memory_type") == "user":
-                    prefix = "[KULLANICI NOTU] "
+                ep_tag = f"[{m_obj['_epistemic_tag']}] " if m_obj.get("_epistemic_tag") else ""
+                if m_obj.get("is_pinned"):
+                    prefix = "[PINNED] "
+                elif m_obj.get("memory_type") == "user":
+                    prefix = "[USER NOTE] "
                 else:
-                    prefix = ""
-                line = f"- {prefix}{owner_tag}{c}"
-                if mem_lines and used_chars + len(line) > budget:
+                    cat = str(m_obj.get("_v2_category") or m_obj.get("category") or "").strip().upper()
+                    prefix = f"[{cat}] " if cat and cat != "EVENT" else ""
+                return f"- {prefix}{ep_tag}{owner_tag}{c}"
+
+            for m in pinned:
+                line = _fmt_mem_line(m)
+                if mem_lines and used_chars + len(line) > pinned_budget:
+                    line = line[:260]
+                mem_lines.append(line)
+                used_chars += len(line)
+            for m in (list(manual_unpinned) + [item[2] for item in scored[:28]]):
+                line = _fmt_mem_line(m)
+                if mem_lines and used_chars + len(line) > total_budget:
                     break
                 mem_lines.append(line)
                 used_chars += len(line)
@@ -4970,33 +5041,41 @@ class LMStudioBridge:
             out_sc.sort(key=lambda x: (x[0], x[1]), reverse=True)
             return [item[2] for item in out_sc]
 
-        max_pinned = 4 if compact else 6
+        max_pinned = 6 if compact else 10
         max_manual = 3 if compact else 4
-        max_total = 6 if compact else 12
+        max_total = 8 if compact else 14
         item_cap = 160 if compact else 230
-        char_budget = 800 if compact else 1750
+        pinned_floor = 650 if compact else 1200
+        char_budget = 950 if compact else 2100
 
-        chosen = list(pinned[:max_pinned])
-        if len(chosen) < max_total and manual_unpinned:
-            rem_m = min(max_manual, max_total - len(chosen))
-            chosen.extend(_score_bucket(manual_unpinned)[:rem_m])
-        if len(chosen) < max_total and auto_unpinned:
-            rem_a = max_total - len(chosen)
-            chosen.extend(_score_bucket(auto_unpinned)[:rem_a])
+        chosen_pinned = list(pinned[:max_pinned])
+        chosen_rest = []
+        if len(chosen_pinned) < max_total and manual_unpinned:
+            rem_m = min(max_manual, max_total - len(chosen_pinned))
+            chosen_rest.extend(_score_bucket(manual_unpinned)[:rem_m])
+        if len(chosen_pinned) + len(chosen_rest) < max_total and auto_unpinned:
+            rem_a = max_total - (len(chosen_pinned) + len(chosen_rest))
+            chosen_rest.extend(_score_bucket(auto_unpinned)[:rem_a])
 
         lines = []
         used = 0
-        for m in chosen:
+        for m in chosen_pinned:
             c = self._replace_vars(str(m.get("content") or "").strip(), char_name, user_name)[:item_cap]
             owners = [str(o).strip() for o in (m.get("owners") or []) if str(o).strip()]
             owner_tag = f"[{', '.join(owners[:3])}] " if owners else ""
-            if m.get("is_pinned"):
-                tag = "[PINNED] "
-            elif m.get("memory_type") == "user":
-                tag = "[NOTE] "
-            else:
-                tag = ""
-            ln = f"  * {tag}{owner_tag}{c}"
+            ep_tag = f"[{m['_epistemic_tag']}] " if m.get("_epistemic_tag") else ""
+            ln = f"  * [PINNED] {ep_tag}{owner_tag}{c}"
+            if lines and used + len(ln) > max(pinned_floor, char_budget):
+                break
+            lines.append(ln)
+            used += len(ln)
+        for m in chosen_rest:
+            c = self._replace_vars(str(m.get("content") or "").strip(), char_name, user_name)[:item_cap]
+            owners = [str(o).strip() for o in (m.get("owners") or []) if str(o).strip()]
+            owner_tag = f"[{', '.join(owners[:3])}] " if owners else ""
+            ep_tag = f"[{m['_epistemic_tag']}] " if m.get("_epistemic_tag") else ""
+            tag = "[NOTE] " if m.get("memory_type") == "user" else ""
+            ln = f"  * {tag}{ep_tag}{owner_tag}{c}"
             if lines and used + len(ln) > char_budget:
                 break
             lines.append(ln)
@@ -5114,6 +5193,19 @@ class LMStudioBridge:
     def _complete_utility_llm(self, sys_p: str, usr_p: str, max_tokens: int = 280, temperature: float = 0.25, allow_horde: bool = False, allow_colab: bool = False):
         """Run a lightweight internal completion (memory extraction / summary) STRICTLY on the active provider."""
         active_prov = self.get_active_provider()
+        if active_prov == "custom_local" and self.custom_local is not None:
+            res = self.custom_local.complete_messages(
+                messages=[
+                    {"role": "system", "content": sys_p},
+                    {"role": "user", "content": usr_p},
+                ],
+                max_tokens=max_tokens,
+                temperature=temperature,
+                hide_thinking=True,
+            )
+            if res.get("ok"):
+                return True, res.get("content") or ""
+            return False, ""
         if active_prov == "colab" and self.colab is not None:
             if not allow_colab:
                 # Single-slot Colab GPU (parallelrequests=1): skip background utility LLM calls so we NEVER
@@ -5512,6 +5604,12 @@ class LMStudioBridge:
                         return
                     convo_mems = store.setdefault("conversation_memories", {}).setdefault(conv_id, [])
                     live_meta = store.setdefault("conversation_memory_meta", {}).setdefault(conv_id, {})
+                    # Link background auto-memories to the latest active bot message so Delete/Rewind/Swipe stays 100% consistent!
+                    latest_src_id = ""
+                    for rm in reversed(recent_copy or []):
+                        if isinstance(rm, dict) and rm.get("id"):
+                            latest_src_id = str(rm["id"])
+                            break
                     added = 0
                     now_ms = int(time.time() * 1000)
                     for item in (parsed or [])[:2]:
@@ -5524,10 +5622,18 @@ class LMStudioBridge:
                         raw_owners = item.get("owners") if isinstance(item, dict) and isinstance(item.get("owners"), list) else None
                         item_owners = [str(o).strip() for o in raw_owners if str(o).strip()] if raw_owners else [user_name, char_name]
                         if not self._is_duplicate_memory(txt, convo_mems):
+                            # Supersede directly contradicted stale auto-memories
+                            stale_ids = set(MemoryV2Engine.find_contradicted_auto_memory_ids(txt, item_owners, convo_mems))
+                            if stale_ids:
+                                convo_mems[:] = [cm for cm in convo_mems if cm.get("id") not in stale_ids]
+                            cat_v2 = MemoryV2Engine.classify_category(txt)
                             convo_mems.append({
                                 "id": f"mem-{uuid.uuid4()}",
                                 "conversation_id": conv_id,
                                 "content": txt,
+                                "category": cat_v2,
+                                "known_by": list(item_owners),
+                                "source_message_id": latest_src_id,
                                 "is_pinned": False,
                                 "memory_type": "auto",
                                 "owners": item_owners,
@@ -6735,13 +6841,35 @@ class LMStudioBridge:
         image_key: str = "",
         sub_character: dict = None,
         rulebook_frozen: bool = False,
+        psych_state: dict = None,
+        world_state: dict = None,
+        rb_history: list = None,
     ) -> dict:
         settings = self.get_settings()
         req_m = (inference_model or "").strip()
         active_prov = self.get_active_provider()
 
+        # Local Privacy Mode guard: block external cloud APIs when user locked local-only privacy!
+        if self.custom_local is not None:
+            try:
+                cl_priv = bool(self.custom_local.get_settings().get("local_privacy_mode", False))
+                if cl_priv and active_prov != "custom_local":
+                    return {
+                        "ok": False,
+                        "error": "Yerel Gizlilik Modu açık! Harici bulut API engellendi. Yerel/Özel API sağlayıcısını etkinleştirin veya Gizlilik Modunu kapatın.",
+                    }
+            except Exception:
+                pass
+
         # STRICT MUTUAL EXCLUSION: Only the currently active provider may execute inference.
-        if active_prov == "colab" and self.colab is not None:
+        if active_prov == "custom_local" and self.custom_local is not None:
+            cl_settings = self.custom_local.get_settings()
+            model_id = req_m[len("custom_local::"):] if req_m.startswith("custom_local::") else (cl_settings.get("selected_model") or "")
+            model_meta = {
+                "loaded_context_length": int(cl_settings.get("max_context_length") or 16384),
+                "vision": self.custom_local.is_vision_model(model_id),
+            }
+        elif active_prov == "colab" and self.colab is not None:
             cb_settings = self.colab.get_settings()
             model_id = req_m[len("colab::"):] if req_m.startswith("colab::") else (cb_settings.get("selected_model") or "")
             model_meta = {
@@ -6983,6 +7111,57 @@ class LMStudioBridge:
         if image_key and mode != "autopilot":
             current_img_desc = self.get_or_analyze_chat_image(image_key, language=("tr" if is_tr else "en"))
 
+        # Identify active NPCs in the immediate scene for Code-Level Epistemic Isolation & Semantic Lorebook V2
+        _v2_scene_blob = "\n".join(
+            [str(m.get("content") or "") for m in (history_messages or [])[-4:]]
+            + [str(user_message or ""), str(current_img_desc or "")]
+        )
+        _v2_scene_low = self._tr_lower(_v2_scene_blob)
+        _v2_scene_npcs = []
+        _v2_npc_profiles = {}
+        if not is_simulator and char_name:
+            _v2_scene_npcs.append(char_name)
+            _v2_npc_profiles[char_name] = c_persona[:600]
+        for _lb_item in (lorebooks or []):
+            if not isinstance(_lb_item, dict):
+                continue
+            for _ent_i in (_lb_item.get("entries") or []):
+                if not isinstance(_ent_i, dict):
+                    continue
+                _en = str(_ent_i.get("name") or "").strip()
+                if not _en or self._tr_lower(_en) == self._tr_lower(user_name):
+                    continue
+                _first_w = _en.split()[0]
+                if (self._tr_lower(_en) in _v2_scene_low or (len(_first_w) >= 3 and self._tr_lower(_first_w) in _v2_scene_low)):
+                    if _en not in _v2_scene_npcs:
+                        _v2_scene_npcs.append(_en)
+                    _v2_npc_profiles[_en] = str(_ent_i.get("content") or "")[:500]
+        for _sec_n, _sec_b in self._extract_persona_character_sections(c_persona, user_name=user_name):
+            _sn = str(_sec_n or "").strip()
+            if _sn and self._tr_lower(_sn) != self._tr_lower(user_name):
+                _fw = _sn.split()[0]
+                if (self._tr_lower(_sn) in _v2_scene_low or (len(_fw) >= 3 and self._tr_lower(_fw) in _v2_scene_low)):
+                    if _sn not in _v2_scene_npcs:
+                        _v2_scene_npcs.append(_sn)
+                    _v2_npc_profiles.setdefault(_sn, str(_sec_b or "")[:500])
+
+        # Code-level Epistemic Isolation: withhold secret memories when NO present NPC knows them!
+        _v2_active_memories, _v2_withheld_secrets = MemoryV2Engine.apply_epistemic_isolation(
+            memories=(memories or []),
+            scene_npcs=_v2_scene_npcs,
+            user_name=user_name,
+            char_name=char_name,
+        )
+
+        # Compute current world clock/location for Semantic Lorebook V2 triggers
+        _v2_cur_loc = str((world_state or {}).get("location") or "") if isinstance(world_state, dict) else ""
+        _v2_cur_hhmm = str((world_state or {}).get("time") or "") if isinstance(world_state, dict) else ""
+        if not _v2_cur_hhmm and isinstance(rulebook_snapshot, dict) and isinstance(rulebook_snapshot.get("clock"), dict):
+            _at_s = str(rulebook_snapshot["clock"].get("at") or "")
+            if "T" in _at_s:
+                _v2_cur_hhmm = _at_s.split("T", 1)[1][:5]
+        _v2_lore_trace = []
+
         if settings.get("enable_lorebook", True) and lorebooks:
             sub_lore_text = "\n".join(
                 f"{sc.get('name', '')} {sc.get('persona', '') or sc.get('description', '')}"
@@ -6991,12 +7170,12 @@ class LMStudioBridge:
             )
             mem_prio_text = "\n".join(
                 f"{' '.join(str(o) for o in (m.get('owners') or []) if o)} {str(m.get('content') or '')}"
-                for m in (memories or [])
+                for m in _v2_active_memories
                 if isinstance(m, dict) and (m.get("is_pinned") or m.get("memory_type") == "user")
             )
             mem_all_text = "\n".join(
                 f"{' '.join(str(o) for o in (m.get('owners') or []) if o)} {str(m.get('content') or '')}"
-                for m in (memories or [])[-30:]
+                for m in _v2_active_memories[-30:]
                 if isinstance(m, dict) and str(m.get("content") or "").strip()
             )
             prio_for_lore = "\n".join(
@@ -7021,15 +7200,20 @@ class LMStudioBridge:
                 user_name,
                 priority_text=prio_for_lore,
                 ctx_limit=ctx_limit,
+                active_location=_v2_cur_loc,
+                current_hhmm=_v2_cur_hhmm,
+                scene_npcs=_v2_scene_npcs,
+                trace_out=_v2_lore_trace,
             )
             if lb_block:
                 sys_parts.append(lb_block)
+        self._last_lorebook_trace = list(_v2_lore_trace[:25])
 
         rel_graph_sys = self._build_relationship_graph_anchor(
             character=character,
             sub_character=sub_character,
             lorebooks=(lorebooks if settings.get("enable_lorebook", True) else []),
-            memories=(memories if settings.get("enable_long_term_memory", True) else []),
+            memories=(_v2_active_memories if settings.get("enable_long_term_memory", True) else []),
             persistent_cmds=persistent_director_cmds,
             active_cmds=_preview_cur_cmds,
             persona=persona,
@@ -7048,12 +7232,12 @@ class LMStudioBridge:
                 + rel_graph_sys
             )
 
-        if settings.get("enable_long_term_memory", True) and (memories or rolling_summary):
+        if settings.get("enable_long_term_memory", True) and (_v2_active_memories or rolling_summary):
             recent_for_mem = "\n".join(
                 [str(m.get("content") or "") for m in (history_messages or [])[-10:]]
                 + [str(user_message or ""), current_img_desc]
             )
-            mem_block = self._format_memory_prompt(memories, rolling_summary, recent_for_mem, char_name, user_name)
+            mem_block = self._format_memory_prompt(_v2_active_memories, rolling_summary, recent_for_mem, char_name, user_name)
             if mem_block:
                 sys_parts.append(mem_block)
 
@@ -7329,7 +7513,7 @@ class LMStudioBridge:
             )
             mem_d0_block = (
                 self._build_memory_depth0_anchor(
-                    memories=memories,
+                    memories=_v2_active_memories,
                     rolling_summary=rolling_summary,
                     recent_text=scene_tail,
                     char_name=char_name,
@@ -7435,7 +7619,7 @@ class LMStudioBridge:
             if is_cont_mode:
                 cont_mem_d0 = (
                     self._build_memory_depth0_anchor(
-                        memories=memories,
+                        memories=_v2_active_memories,
                         rolling_summary="",
                         recent_text=scene_tail,
                         char_name=char_name,
@@ -7443,7 +7627,7 @@ class LMStudioBridge:
                         is_tr=False,
                         compact=True,
                     )
-                    if (settings.get("enable_long_term_memory", True) and memories)
+                    if (settings.get("enable_long_term_memory", True) and _v2_active_memories)
                     else ""
                 )
                 cont_lines = [
@@ -7486,6 +7670,12 @@ class LMStudioBridge:
                 lock_lines.append(f"- {self._build_length_directive(user_target_toks, is_tr=is_tr, has_rb_tag=(use_rb and rb_auto_upd), dialogue_ratio=dial_ratio_v)}")
                 if rb_d0_block:
                     lock_lines.append(rb_d0_block)
+                _v2_world_line = WorldStateEngine.format_prompt_line(world_state) if isinstance(world_state, dict) else ""
+                if _v2_world_line and not rb_d0_block:
+                    lock_lines.append(f"- LIVING WORLD STATE (CONSISTENT TIME/WEATHER/LOCATION): {_v2_world_line}")
+                _v2_psych_blk = CharacterPsychEngine.format_prompt_block(psych_state, active_npcs=_v2_scene_npcs) if isinstance(psych_state, dict) else ""
+                if _v2_psych_blk:
+                    lock_lines.append(f"- HIDDEN NPC PSYCHOLOGY & RELATIONSHIP AXES (INTERNAL GUIDE — NEVER PRINT NUMBERS):\n{_v2_psych_blk}")
                 if mem_d0_block:
                     lock_lines.append(mem_d0_block)
                 if persistent_director_cmds:
@@ -7631,6 +7821,22 @@ class LMStudioBridge:
 
         def _run_completion(msg_list, use_temp, use_rep_pen=None):
             eff_rp = rep_pen if use_rep_pen is None else use_rep_pen
+            if active_prov == "custom_local" and self.custom_local is not None:
+                cl_res = self.custom_local.complete_messages(
+                    messages=msg_list,
+                    requested_model=model_id,
+                    max_tokens=max_toks,
+                    temperature=use_temp,
+                    top_p=top_p,
+                    top_k=top_k,
+                    repeat_penalty=eff_rp,
+                    stop_sequences=stop_seqs[:4],
+                    hide_thinking=hide_think,
+                )
+                if not cl_res.get("ok"):
+                    return False, "", {}, cl_res.get("model") or model_id, cl_res.get("error") or "Yerel/Ozel API hatasi"
+                return True, cl_res.get("content") or "", (cl_res.get("usage") or {}), cl_res.get("model") or model_id, ""
+
             if active_prov == "colab" and self.colab is not None:
                 cb_res = self.colab.complete_messages(
                     messages=msg_list,
@@ -7911,7 +8117,9 @@ class LMStudioBridge:
                             )
 
         inline_memories = []
+        inline_psych_deltas = {}
         if mode != "autopilot":
+            cleaned, inline_psych_deltas = CharacterPsychEngine.extract_inline_psych_tag(cleaned)
             cleaned, inline_memories = self._extract_inline_memories(cleaned, char_name=char_name, user_name=user_name)
             if not use_inline_mem:
                 inline_memories = []
@@ -7929,6 +8137,8 @@ class LMStudioBridge:
                     self._log(f"Anlik hafiza cikarim uyarisi: {exc}", "warn")
 
         new_rb_snapshot = None
+        new_rb_history = list(rb_history) if isinstance(rb_history, list) else []
+        rb_clock_delta_min = 0
         if use_rb:
             cleaned, new_rb_snapshot = self._extract_and_apply_rulebook_update(
                 cleaned,
@@ -7941,6 +8151,26 @@ class LMStudioBridge:
                 allow_utility_audit=(mode == "normal"),
                 is_continuation=(mode == "continue"),
             )
+            if isinstance(rulebook_snapshot, dict) and isinstance(new_rb_snapshot, dict):
+                try:
+                    p_at = (rulebook_snapshot.get("clock") or {}).get("at")
+                    n_at = (new_rb_snapshot.get("clock") or {}).get("at")
+                    if p_at and n_at and p_at != n_at:
+                        dt_p = _parse_clock_dt(p_at)
+                        dt_n = _parse_clock_dt(n_at)
+                        rb_clock_delta_min = max(0, int((dt_n - dt_p).total_seconds() // 60))
+                except Exception:
+                    rb_clock_delta_min = 0
+                # Rulebook V2: passive clock-elapsed drift, meter dependencies & transaction history
+                if rb_auto_upd and not rulebook_frozen:
+                    v2_rb_notes = RulebookV2Engine.apply_passive_time_and_dependencies(
+                        rulebook_norm, rulebook_snapshot, new_rb_snapshot, clock_delta_minutes=rb_clock_delta_min
+                    )
+                    if v2_rb_notes:
+                        self._log("[RulebookV2] " + ", ".join(v2_rb_notes))
+                    new_rb_history = RulebookV2Engine.record_transaction(
+                        new_rb_history, rulebook_snapshot, new_rb_snapshot, reason=mode
+                    )
         elif cleaned and "<rulebook_update" in cleaned.lower():
             cleaned, _, _ = self._parse_rulebook_update_json(cleaned)
 
@@ -7957,10 +8187,63 @@ class LMStudioBridge:
         if not cleaned.strip():
             cleaned = "..."
 
+        # Meirchat 2.0: update Dynamic Character Psychology, Living World State & zero-cost Quality Telemetry
+        new_psych_state = None
+        new_world_state = None
+        quality_audit = None
+        if mode != "autopilot":
+            try:
+                new_psych_state = CharacterPsychEngine.update_state_for_turn(
+                    prev_state=(psych_state if isinstance(psych_state, dict) else {}),
+                    active_npcs=_v2_scene_npcs or ([char_name] if char_name and not is_simulator else []),
+                    npc_profiles=_v2_npc_profiles,
+                    user_message=user_message,
+                    bot_reply=cleaned,
+                    inline_updates=inline_psych_deltas,
+                    clock_delta_minutes=rb_clock_delta_min,
+                )
+            except Exception:
+                new_psych_state = psych_state
+            try:
+                new_world_state = WorldStateEngine.sync_world_state(
+                    prev_world=(world_state if isinstance(world_state, dict) else {}),
+                    rulebook_snapshot=(new_rb_snapshot or rulebook_snapshot),
+                    rulebook_norm=rulebook_norm,
+                    user_message=user_message,
+                    bot_reply=cleaned,
+                )
+            except Exception:
+                new_world_state = world_state
+            try:
+                _dr_st = self._measure_dialogue_ratio(cleaned)
+                _dr_tgt = self._DIALOGUE_RATIO_TARGETS.get(settings.get("rp_dialogue_ratio") or "dialogue_heavy")
+                quality_audit = ReplyQualityAuditor.audit(
+                    reply_text=cleaned,
+                    user_name=user_name,
+                    is_tr=is_tr,
+                    dialogue_ratio_measured=_dr_st.get("dialogue_ratio"),
+                    dialogue_ratio_target=_dr_tgt,
+                    is_nsfw=((settings.get("rp_content_mode") or "uncensored_nsfw") == "uncensored_nsfw"),
+                    withheld_secrets=_v2_withheld_secrets,
+                )
+            except Exception:
+                quality_audit = None
+
         ctok = int((usage or {}).get("completion_tokens") or 0)
+        ptok = int((usage or {}).get("prompt_tokens") or 0)
         tps = round(ctok / max(0.01, dt), 1) if ctok > 0 else 0
-        if active_prov == "lmstudio":
-            self._log(f"Yanit uretildi: {used_model_id} | {ctok} tok | {dt:.1f}s" + (f" ({tps} tok/s)" if tps else ""))
+        self._last_telemetry = {
+            "provider": active_prov,
+            "model": used_model_id,
+            "prompt_tokens": ptok,
+            "completion_tokens": ctok,
+            "latency_ms": int(dt * 1000),
+            "tokens_per_sec": tps,
+            "quality": quality_audit or {},
+            "withheld_secrets": len(_v2_withheld_secrets),
+            "lorebook_hits": len(_v2_lore_trace),
+            "ts": int(time.time() * 1000),
+        }
 
         return {
             "ok": True,
@@ -7968,9 +8251,16 @@ class LMStudioBridge:
             "model": used_model_id,
             "provider": active_prov,
             "rulebook_snapshot": new_rb_snapshot,
+            "rb_history": new_rb_history,
+            "psych_state": new_psych_state,
+            "world_state": new_world_state,
+            "quality_audit": quality_audit,
+            "lorebook_trace": list(_v2_lore_trace[:25]),
+            "withheld_secrets_count": len(_v2_withheld_secrets),
             "new_memories": inline_memories,
             "trimmed_messages": trimmed_history,
             "image_description": current_img_desc,
             "usage": usage,
             "latency_ms": int(dt * 1000),
+            "tokens_per_sec": tps,
         }
