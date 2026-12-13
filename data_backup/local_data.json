@@ -11927,7 +11927,7 @@
       "creator_username": "meirchat",
       "status": "approved",
       "moderation_status": "approved",
-      "num_messages": 384,
+      "num_messages": 385,
       "num_messages_24h": 0,
       "rating_score": 1.0,
       "createdAt": 1796862803,
@@ -39428,7 +39428,7 @@
       "mode": "chat",
       "label": "Aile",
       "createdAt": 1797114304191,
-      "updatedAt": 1797126893843,
+      "updatedAt": 1797126936050,
       "messages": [
         {
           "id": "msg-greeting-4aa97cb8-9f0b-4359-9791-964cb04a0c20",
@@ -40306,10 +40306,148 @@
           "role": "bot",
           "content": "*Anita, elindeki çilekli süt bardağını sıkıca kavrayarak salondaki diğer kanepeye doğru yürüdü.*\n\nEric: \"Süt mü? Gerçekten mi... Bu kadar küçük olduğun için seni biraz daha minyon sanmıştım ama bu tavırların pek de öyle demiyor. Bakışlarındaki o alaycı ifade, sanki yetişkin bir kadın gibi hükmetmeye çalışıyor sanki.\"\n\n*Valeria mutfak tezgahının başında meyve tabağı hazırlarken bıçağın tahtaya vuruş sesi duyuluyordu.*\n\nValeria: \"Hadi ama çocuklar, konuyu değiştirelim artık. Anita, tatlım, sen neden böyle dalgın duruyorsun? Bir şeyden mi çekindin yoksa sadece uykusuz musun? Gel yanımıza otur da şu heyecanı dağıtalım biraz.\"\n\n*Eric, kanepede iyice yayılıp arkasına yaslanırken gözlerini genç kızdan ayırmadı.*\n\nEric: \"Belki de sadece ne konuşacağımızı bilemiyordur Valeria. Çok fazla gizem yüklüyorsun üzerine. Küçük hanımın bakışları bana sankı her şeyi çözmüş gibi geliyor; çok derinlerde sakladığı şeyler var gibi hissediyorum.\"\n\n*Valeria, elinde tuttuğu meyve tabağını masaya bırakıp ağır adımlarla salona geri döndü.*\n\nValeria: \"Çok fazla düşünme işte, bazen sadece anın tadını çıkarmak gerekir. Eric, seninle olan sohbetimiz harikaydı ama Anita'yı da ihmal etmeyelim, değil mi?\"",
           "prev_id": "msg-814df4b2-ff92-4c7c-8a7d-c7b35060b220",
-          "is_alternative": false,
-          "is_last_id": true,
+          "is_alternative": true,
+          "is_last_id": false,
           "createdAt": 1797126893843,
           "created_at": "2026-12-13T01:54:53.000Z",
+          "model": "koboldcpp/gemma-4-26B-A4B-it-ultra-uncensored-heretic-Q4_K_M",
+          "rulebook": {
+            "rulebook_id": "63e475fa-2de2-465e-8481-043361bfcddb",
+            "version": 3,
+            "meters": {
+              "story-clock": {
+                "value": 15,
+                "delta": 3
+              },
+              "bank-usd": {
+                "value": 50000.0
+              },
+              "btc-balance": {
+                "value": 37853
+              },
+              "investment-usd": {
+                "value": 42963.0
+              },
+              "story-journal": {
+                "value": 1,
+                "items": [
+                  {
+                    "id": "journal-year-2026",
+                    "count": 1
+                  }
+                ]
+              },
+              "age": {
+                "value": 15
+              },
+              "libido": {
+                "value": 20
+              },
+              "partner_bilgisi": {
+                "value": 0,
+                "text": "Yalnız / Partner Yok"
+              },
+              "alcohol": {
+                "value": 0
+              },
+              "cigarettes": {
+                "value": 20
+              },
+              "vape": {
+                "value": 60000
+              },
+              "nicotine": {
+                "value": 90
+              },
+              "drug-effects": {
+                "value": 0
+              },
+              "appearance": {
+                "value": 0,
+                "text": "Gecelik | düz uçları bakır tonlu kestane kahverengi saç"
+              },
+              "phone": {
+                "value": 0,
+                "text": "iPhone 16 Pro Max"
+              },
+              "cars": {
+                "value": 0,
+                "text": "2026 Siyah BMW XM"
+              },
+              "property": {
+                "value": 0,
+                "text": "Miami/Villa "
+              },
+              "accessories": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "piercings": {
+                "value": 0,
+                "text": "Burnunda altın Septum and Barbell nipples piercings"
+              },
+              "neck-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "chest-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "abdomen-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "back-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "left-arm-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "right-arm-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "location": {
+                "value": 1,
+                "selected": "valeria-restaurant",
+                "_prev_state": {
+                  "value": 1,
+                  "selected": "valeria-restaurant",
+                  "turn_item_id": "valeria-restaurant"
+                },
+                "_user_modified": true
+              }
+            },
+            "clock": {
+              "at": "2026-06-05T22:15",
+              "day": 1,
+              "minute_of_day": 1335,
+              "label": "2026-06-05 · 22:15"
+            },
+            "_turn_index": 5,
+            "_trigger_last_turn": {
+              "bank-usd.bank-usd-nonnegative": 5,
+              "btc-balance.btc-balance-nonnegative": 5,
+              "investment-usd.investment-usd-nonnegative": 5,
+              "cigarettes.cigarettes-nonnegative": 5,
+              "vape.vape-nonnegative": 5
+            }
+          }
+        },
+        {
+          "id": "msg-ab0d9a15-b205-4d69-b65f-4853e7da1515",
+          "conversation_id": "conv-242c7ae1-49a7-48c3-8385-cefd39721b59",
+          "character_id": "0a444ee7-6c4f-4de9-927f-4499066826fd",
+          "role": "bot",
+          "content": "*Anita, elindeki çilekli süt bardağını sıkıca kavrayarak salondaki diğer kanepeye doğru yürüdü; adımları bir yandan çocuksu bir çekingenlik taşıyor, bir yandan da alışık olduğu o zarif kadınsı ritmi koruyordu. Eric'in tam karşısına oturduğunda, gözleri kısa süreliğine mutfakta meyve tabağı hazırlayan Valeria'ya kaydı.*\n\nValeria: \"İşte hazır! Afiyet olsun canım, biraz meyve yemek iyi gelir.\"\n\n*Valeria, elinde renkli meyvelerle dolu tabakla salona döndü ama yüzündeki gergin ifade tamamen silinmemişti. Tabağı sehpanın üzerine bırakırken bakışlarını Anita ile Eric arasında hızlıca gezdirdi, sanki hala ortamdaki o tuhaf elektriği kontrol etmeye çalışıyordu.*\n\nEric: \"Bu küçük hanım gerçekten de çok... farklı biriymiş. Süt içip oturması bile garip bir asalet katıyor kendine.\"\n\n*Eric, kadehini masaya bıraktı ve hafifçe öne eğilerek Anita'nın oturuşunu süzdü. Bakışları kızın üzerinde ağırlaşırken, dudaklarında yine o tahmin edilemez, alaycı gülümseme belirdi. Gözlerini kısmış, sankın Anita’nın ne düşündüğünü çözmeye çalışan bir avcı gibi duruyordu.*\n\nEric: \"Söyle bakalım ufaklık, bu kadar sessizce izleyip ne planlıyorsun? Yokun mu yoksa sadece bizi mi inceliyorsun?\"\n\n*Valeria, yerinden kalkıp bardağını doldurmak için tekrar mutfağa yönelirken parmak uçlarıyla Eric'in omzuna hafifçe dokundu; eli orada takılı kaldı, sanki ona gizli bir mesaj vermeye çalışır gibiydi.*\n\nValeria: \"Bırak çocuk kendi halinde takılsın Eric. Bazen en iyi gözlemciler, hiç konuşmayanlardır.\"",
+          "prev_id": "msg-814df4b2-ff92-4c7c-8a7d-c7b35060b220",
+          "is_alternative": false,
+          "is_last_id": true,
+          "createdAt": 1797126936050,
+          "created_at": "2026-12-13T01:55:36.000Z",
           "model": "koboldcpp/gemma-4-26B-A4B-it-ultra-uncensored-heretic-Q4_K_M",
           "rulebook": {
             "rulebook_id": "63e475fa-2de2-465e-8481-043361bfcddb",
