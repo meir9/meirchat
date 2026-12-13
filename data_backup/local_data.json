@@ -58156,7 +58156,7 @@
     "slow_workers": true,
     "timeout_seconds": 120
   },
-  "ai_provider": "nvidia",
+  "ai_provider": "colab",
   "groq_settings": {
     "api_key": "",
     "base_url": "https://api.groq.com/openai/v1",
@@ -58219,7 +58219,7 @@
     ]
   },
   "colab_settings": {
-    "base_url": "https://constitute-whole-trembl-missions.trycloudflare.com/v1",
+    "base_url": "https://agency-beans-produced-minnesota.trycloudflare.com/v1",
     "api_key": "",
     "selected_model": "koboldcpp/gemma-4-26B-A4B-it-ultra-uncensored-heretic-Q4_K_M",
     "max_context_length": 16384,
