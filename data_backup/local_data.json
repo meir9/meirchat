@@ -11927,7 +11927,7 @@
       "creator_username": "meirchat",
       "status": "approved",
       "moderation_status": "approved",
-      "num_messages": 386,
+      "num_messages": 387,
       "num_messages_24h": 0,
       "rating_score": 1.0,
       "createdAt": 1796862803,
@@ -39428,7 +39428,7 @@
       "mode": "chat",
       "label": "Aile",
       "createdAt": 1797114304191,
-      "updatedAt": 1797127080332,
+      "updatedAt": 1797127150383,
       "messages": [
         {
           "id": "msg-greeting-4aa97cb8-9f0b-4359-9791-964cb04a0c20",
@@ -40455,10 +40455,149 @@
           "role": "bot",
           "content": "*Eric, Anita'nın çocuksu kıkırdaması üzerine hafifçe sırıttı; bakışlarını bardağın içindeki pembe süte odaklayarak sanki durumu kabullenmiş gibi yaptı. Kaslı kolunu kanepenin arkasına yaslarken vücudunun heybetini iyice sergiledi.*\n\nEric: \"Demek oyunlar... O kadar çok oynadın ki gözlerin bile sana ihanet ediyor ha? Dikkat et de o yorgunlukla bir yerlere çarpıp düşme ufaklık.\"\n\n*Valeria ise mutfaktan elinde meyve tabağıyla çıktı; yüzündeki gerginlik gitmiş olsa da hala biraz temkinliydi. Tabağı masaya bırakırken Eric’e dönüp muzip bir tavır takındı ama gözleri ara sıra salondaki sessizliği kontrol ediyordu.*\n\nValeria: \"Hadi bakalım, herkes ne istiyorsa yesin içsin artık. Ben de şu tabakları toparlayayım, sonra belki hep beraber bir şeyler izleriz.\"\n\n*Eric, parmaklarıyla şarap kadehinin sapını ritmik bir şekilde çevirirken Anita'ya doğru kısa, anlamlı bir bakış attı. Bakışı hem alaycı hem de içinde tanımlayamadığı bir merak barındırıyordu; Sankı kızın bu masum maskesinin altında başka neler olduğunu çözmeye çalışıyor gibiydi.*\n\nEric: \"Oyunların bitince bize anlatırsın belki... Belki daha 'yetişkin' hikayeler bulursun kendine.\"\n\n*Valeria, mutfağa geri dönerken kalçalarını hafifçe salladı ve kapının eşiğinde durup son kez arkasına baktı. Göz göldeki endişeli pırıltı sönmemişti; sanki her an yeni bir sır açığa çıkacakmış gibi tetikte bekliyordu.*\n\nValeria: \"Sütünü bitir Anita, bardağın dibinde kalmasın sakın!\"",
           "prev_id": "msg-45eda831-a2e4-4d56-8416-c0d215e40624",
-          "is_alternative": false,
-          "is_last_id": true,
+          "is_alternative": true,
+          "is_last_id": false,
           "createdAt": 1797127080332,
           "created_at": "2026-12-13T01:58:00.000Z",
+          "model": "koboldcpp/gemma-4-26B-A4B-it-ultra-uncensored-heretic-Q4_K_M",
+          "rulebook": {
+            "rulebook_id": "63e475fa-2de2-465e-8481-043361bfcddb",
+            "version": 3,
+            "meters": {
+              "story-clock": {
+                "value": 18,
+                "delta": 3
+              },
+              "bank-usd": {
+                "value": 50000.0
+              },
+              "btc-balance": {
+                "value": 37853
+              },
+              "investment-usd": {
+                "value": 42963.0
+              },
+              "story-journal": {
+                "value": 1,
+                "items": [
+                  {
+                    "id": "journal-year-2026",
+                    "count": 1
+                  }
+                ]
+              },
+              "age": {
+                "value": 15
+              },
+              "libido": {
+                "value": 20
+              },
+              "partner_bilgisi": {
+                "value": 0,
+                "text": "Yalnız / Partner Yok"
+              },
+              "alcohol": {
+                "value": 0
+              },
+              "cigarettes": {
+                "value": 20
+              },
+              "vape": {
+                "value": 60000
+              },
+              "nicotine": {
+                "value": 85,
+                "delta": -5
+              },
+              "drug-effects": {
+                "value": 0
+              },
+              "appearance": {
+                "value": 0,
+                "text": "Gecelik | düz uçları bakır tonlu kestane kahverengi saç"
+              },
+              "phone": {
+                "value": 0,
+                "text": "iPhone 16 Pro Max"
+              },
+              "cars": {
+                "value": 0,
+                "text": "2026 Siyah BMW XM"
+              },
+              "property": {
+                "value": 0,
+                "text": "Miami/Villa "
+              },
+              "accessories": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "piercings": {
+                "value": 0,
+                "text": "Burnunda altın Septum and Barbell nipples piercings"
+              },
+              "neck-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "chest-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "abdomen-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "back-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "left-arm-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "right-arm-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "location": {
+                "value": 1,
+                "selected": "valeria-restaurant",
+                "_prev_state": {
+                  "value": 1,
+                  "selected": "valeria-restaurant",
+                  "turn_item_id": "valeria-restaurant"
+                },
+                "_user_modified": true
+              }
+            },
+            "clock": {
+              "at": "2026-06-05T22:18",
+              "day": 1,
+              "minute_of_day": 1338,
+              "label": "2026-06-05 · 22:18"
+            },
+            "_turn_index": 6,
+            "_trigger_last_turn": {
+              "bank-usd.bank-usd-nonnegative": 6,
+              "btc-balance.btc-balance-nonnegative": 6,
+              "investment-usd.investment-usd-nonnegative": 6,
+              "cigarettes.cigarettes-nonnegative": 6,
+              "vape.vape-nonnegative": 6
+            }
+          }
+        },
+        {
+          "id": "msg-173f8c07-616b-46ef-9e6d-3868ec3b072a",
+          "conversation_id": "conv-242c7ae1-49a7-48c3-8385-cefd39721b59",
+          "character_id": "0a444ee7-6c4f-4de9-927f-4499066826fd",
+          "role": "bot",
+          "content": "*Eric, Anita’nın kıkırdaması üzerine dudaklarının kenarıyla alaycı bir şekilde sırıttı.*\n\nEric: \"Demek gözlerin yorgun ha? O kadar oyun oynamış olman inanılır gibi değil ufaklık. Eğer gerçekten uykun geldiyse gelip burada oturup bizi izlemek yerine gidip biraz dinlenmelisin ama bence sen sadece bizimle eğlenmek istiyorsun.\"\n\n*Valeria mutfaktan meyve tabağıyla çıkıp sehpanın yanına bıraktığında yüzündeki endişe silinmedi.*\n\nValeria: \"Hadi bakalım, herkes yerini bulsun artık... Kimse tatsızlık çıkarmasın, bu akşam güzel geçsin istiyorum. Eric, lütfen ona çok yüklenme, çocuk bütün gün bilgisayar başında kendini paraladı zaten. Biraz sakinleşince kendiliğinden düzelecektir.\"\n\n*Eric, bakışlarını ağır ağır Anita'ya çevirerek koltuğunda hafifçe öne doğru eğildi.*\n\nEric: \"Yorulmuş olabilirsin küçük hanım, istersen git odanda iyice dinlen. Ama eğer buradaki sohbetten kaçmaya çalışıyorsan, seni yakaladığımda bırakmam zor olur. Bu gece henüz yeni başlıyor ve anlatacaklarım bitmiş değil.\"\n\n*Valeria şarap kadehine uzanırken parmak uçları titreyerek metal tepsiye çarptı.*\n\nValeria: \"Sakin ol Eric, alt tarafı bir meyve tabağı getirdim işte. Herkes önüne baksın da gecenin tadını çıkaralım; kimsenin canını sıkmaya gerek yok, anladın mı?\"",
+          "prev_id": "msg-45eda831-a2e4-4d56-8416-c0d215e40624",
+          "is_alternative": false,
+          "is_last_id": true,
+          "createdAt": 1797127150383,
+          "created_at": "2026-12-13T01:59:10.000Z",
           "model": "koboldcpp/gemma-4-26B-A4B-it-ultra-uncensored-heretic-Q4_K_M",
           "rulebook": {
             "rulebook_id": "63e475fa-2de2-465e-8481-043361bfcddb",
