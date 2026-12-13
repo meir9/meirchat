@@ -11927,7 +11927,7 @@
       "creator_username": "meirchat",
       "status": "approved",
       "moderation_status": "approved",
-      "num_messages": 457,
+      "num_messages": 458,
       "num_messages_24h": 0,
       "rating_score": 1.0,
       "createdAt": 1796862803,
@@ -39428,7 +39428,7 @@
       "mode": "chat",
       "label": "Aile",
       "createdAt": 1797114304191,
-      "updatedAt": 1797178932130,
+      "updatedAt": 1797182274157,
       "messages": [
         {
           "id": "msg-greeting-4aa97cb8-9f0b-4359-9791-964cb04a0c20",
@@ -40256,7 +40256,7 @@
           "content": "*Eric, yerinden ağır bir hareketle kalkıp bardağı tutan Valeria’nın elini hafifçe sıktı; bakışları loş salonun derinliklerine daldığında yüzünde muzip ama baskın bir ifade belirdi.*\n\nEric: \"Bu kadar gizemli olmaya gerek yok tatlım... Sadece eğlenmeye geldim ben buraya. Ama bu evdeki hava sanki biraz fazla gergin değil mi?\"\n\n*Valeria, Eric’in dokunuşuyla irkilerek geri çekildi ve saçlarını parmaklarıyla düzelterek masadaki peçeteleri hırsla katlamaya başladı; gözlerinde endişeli bir pırıltı vardı.*\n\nValeria: \"Gerilimden ne var? Her şey yolunda işte. Sen git mutfağa da kendine güzel bir şeyler hazırla, biz burada hallederiz kendi aramızda meselemizi.\"\n\n*Anita ise odasının kapısını kapatmış, kulaklıklarının sesini sonuna kadar açarak oyun dünyasına gömülmüştü; dışarıdaki o tuhaf fısıldaşmalar artık sadece derinden gelen boğuk uğultular gibiydi.*\n\nEric: \"Meselelerin çözüleceğini sanmam... Sanki anlatılmayan çok şey varmış gibi duruyor canım benim.\"",
           "prev_id": "msg-688747cc-3977-4aa9-8130-d54dab200dac",
           "is_alternative": false,
-          "is_last_id": true,
+          "is_last_id": false,
           "createdAt": 1797178932130,
           "created_at": "2026-12-13T16:22:12.000Z",
           "model": "koboldcpp/gemma-4-26B-A4B-it-ultra-uncensored-heretic-Q4_K_M",
@@ -40376,6 +40376,149 @@
               "investment-usd.investment-usd-nonnegative": 4,
               "cigarettes.cigarettes-nonnegative": 4,
               "vape.vape-nonnegative": 4
+            }
+          }
+        },
+        {
+          "id": "msg-1cc1b657-2748-4477-8cf6-b3012615597c",
+          "conversation_id": "conv-242c7ae1-49a7-48c3-8385-cefd39721b59",
+          "character_id": "0a444ee7-6c4f-4de9-927f-4499066826fd",
+          "role": "user",
+          "content": "*Valeria, {{user}} odasındayken sessizce Eric’e {{user}}’nın özel durumundan bahsedip gerçekleri anlatmak ister.*",
+          "prev_id": "msg-24cb3a64-c546-4e19-8425-5c9d2311579e",
+          "is_last_id": false,
+          "createdAt": 1797182274156,
+          "created_at": "2026-12-13T17:17:54.000Z"
+        },
+        {
+          "id": "msg-9c41beb3-14a7-4b6d-bb1f-65d187ea8f4c",
+          "conversation_id": "conv-242c7ae1-49a7-48c3-8385-cefd39721b59",
+          "character_id": "0a444ee7-6c4f-4de9-927f-4499066826fd",
+          "role": "bot",
+          "content": "*Valeria, Eric’in meraklı bakışlarından kaçınarak bardağı mutfak tezgahına bıraktı; elleri hafifçe titriyordu. Salondaki loş ışık altında sesi sadece Eric'in duyabileceği kadar alçaldı ama kelimeleri birer fısıltı gibi keskin ve ağırdı.*\n\nValeria: \"Bak... Anita hakkında bilmen gereken küçük bir şey var. O aslında trans bir kız çocuğu. Yani süreçleri biraz farklı işledi ama o tamamen bizim kızımız.\"\n\n*Eric, oturduğu kanepede kaskatı kesildi; devasa gövdesiyle yayıldığı yer sanki daralmış gibi göründü. Kaşlarını çatarak Valeria'nın yüzünü incelemeye başladı, gözlerinde şaşkınlık ile kabullenme arasında gidip gelen karmaşık bir ifade vardı.*\n\nEric: \"Trans mı? Demek öyle... Şaşırtıcı değil aslında, duruşunda zaten başka bir hava vardı. Ama bu durum evdeki düzeni ya da onu değiştirir mi?\"\n\n*Valeria, derin bir nefes vererek Eric'e doğru yaklaştı; elini onun geniş omzuna koyup parmaklarıyla hafifçe sıktı. Bakışları korumacı bir tavırla kapalı olan çocuk odasına kaydı.*\n\nValeria: \"Değiştirmez. Sadece ona karşı daha hassas olmamız gerektiğini biliyorsun. O artık kendi kimliğini bulmuş, mutlu bir genç kız. Biz de buna saygı duyuyoruz.\"\n\n*Eric, ağır hareketlerle başını salladı; bakışları hala karanlık köşelere dalarken düşünceli görünüyordu. Kaslı kolları üzerine binen ağırlıkla iyice geriye yaslandı.*\n\nEric: \"Anladım. Benim için fark etmez, önemli olan ne kadar huzurlu olduğu. Ama yine de kulağa çok özel ve saklanması gereken bir bilgiymiş gibi geliyor.\"",
+          "prev_id": "msg-1cc1b657-2748-4477-8cf6-b3012615597c",
+          "is_alternative": false,
+          "is_last_id": true,
+          "createdAt": 1797182274157,
+          "created_at": "2026-12-13T17:17:54.000Z",
+          "model": "koboldcpp/gemma-4-26B-A4B-it-ultra-uncensored-heretic-Q4_K_M",
+          "rulebook": {
+            "rulebook_id": "63e475fa-2de2-465e-8481-043361bfcddb",
+            "version": 3,
+            "meters": {
+              "story-clock": {
+                "value": 15,
+                "delta": 3
+              },
+              "bank-usd": {
+                "value": 50000.0
+              },
+              "btc-balance": {
+                "value": 37853
+              },
+              "investment-usd": {
+                "value": 42963.0
+              },
+              "story-journal": {
+                "value": 1,
+                "items": [
+                  {
+                    "id": "journal-year-2026",
+                    "count": 1
+                  }
+                ]
+              },
+              "age": {
+                "value": 15
+              },
+              "libido": {
+                "value": 20
+              },
+              "partner_bilgisi": {
+                "value": 0,
+                "text": "Yalnız / Partner Yok"
+              },
+              "alcohol": {
+                "value": 0
+              },
+              "cigarettes": {
+                "value": 20
+              },
+              "vape": {
+                "value": 60000
+              },
+              "nicotine": {
+                "value": 90
+              },
+              "drug-effects": {
+                "value": 0
+              },
+              "appearance": {
+                "value": 0,
+                "text": "Gecelik | düz uçları bakır tonlu kestane kahverengi saç"
+              },
+              "phone": {
+                "value": 0,
+                "text": "iPhone 16 Pro Max"
+              },
+              "cars": {
+                "value": 0,
+                "text": "2026 Siyah BMW XM"
+              },
+              "property": {
+                "value": 0,
+                "text": "Miami/Villa "
+              },
+              "accessories": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "piercings": {
+                "value": 0,
+                "text": "Burnunda altın Septum and Barbell nipples piercings"
+              },
+              "neck-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "chest-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "abdomen-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "back-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "left-arm-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "right-arm-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "location": {
+                "value": 1,
+                "selected": "valeria-restaurant"
+              }
+            },
+            "clock": {
+              "at": "2026-06-05T22:15",
+              "day": 1,
+              "minute_of_day": 1335,
+              "label": "2026-06-05 · 22:15"
+            },
+            "_turn_index": 5,
+            "_trigger_last_turn": {
+              "bank-usd.bank-usd-nonnegative": 5,
+              "btc-balance.btc-balance-nonnegative": 5,
+              "investment-usd.investment-usd-nonnegative": 5,
+              "cigarettes.cigarettes-nonnegative": 5,
+              "vape.vape-nonnegative": 5
             }
           }
         }
@@ -56807,7 +56950,8 @@
         "version": 3,
         "meters": {
           "story-clock": {
-            "value": 12
+            "value": 15,
+            "delta": 3
           },
           "bank-usd": {
             "value": 50000.0
@@ -56906,18 +57050,18 @@
           }
         },
         "clock": {
-          "at": "2026-06-05T22:12",
+          "at": "2026-06-05T22:15",
           "day": 1,
-          "minute_of_day": 1332,
-          "label": "2026-06-05 · 22:12"
+          "minute_of_day": 1335,
+          "label": "2026-06-05 · 22:15"
         },
-        "_turn_index": 4,
+        "_turn_index": 5,
         "_trigger_last_turn": {
-          "bank-usd.bank-usd-nonnegative": 4,
-          "btc-balance.btc-balance-nonnegative": 4,
-          "investment-usd.investment-usd-nonnegative": 4,
-          "cigarettes.cigarettes-nonnegative": 4,
-          "vape.vape-nonnegative": 4
+          "bank-usd.bank-usd-nonnegative": 5,
+          "btc-balance.btc-balance-nonnegative": 5,
+          "investment-usd.investment-usd-nonnegative": 5,
+          "cigarettes.cigarettes-nonnegative": 5,
+          "vape.vape-nonnegative": 5
         }
       }
     }
