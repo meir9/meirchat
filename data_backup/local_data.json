@@ -11927,7 +11927,7 @@
       "creator_username": "meirchat",
       "status": "approved",
       "moderation_status": "approved",
-      "num_messages": 450,
+      "num_messages": 451,
       "num_messages_24h": 0,
       "rating_score": 1.0,
       "createdAt": 1796862803,
@@ -39428,7 +39428,7 @@
       "mode": "chat",
       "label": "Aile",
       "createdAt": 1797114304191,
-      "updatedAt": 1797172477559,
+      "updatedAt": 1797177789460,
       "messages": [
         {
           "id": "msg-greeting-4aa97cb8-9f0b-4359-9791-964cb04a0c20",
@@ -39713,10 +39713,144 @@
           "role": "bot",
           "content": "*Valeria, kızının iğneleyici sözleri üzerine hafifçe irkildi; elindeki boş kadehi parmaklarıyla masanın üzerinde ritmik bir şekilde tıklatırken bakışlarını kaçırdı. Yüzündeki o hakimiyet dolu ifade yerini kısa süreli bir mahcubiyete bırakmıştı.*\n\nValeria: \"Abartma istersen Anita... Sadece biraz sohbet ediyoruz işte. Hem senin bu saatte ayakta olman daha şaşırtıcı.\"\n\n*Eric, kanepede iyice geriye yaslanarak kolları göğsünde kavuşturdu; devasa cüssesiyle koltuğun yarısını kaplıyordu. Gözlerini kısarak mutfak tezgahına doğru yönelen küçük kıza baktı, dudaklarının kenarında belli belirsiz, alaycı ama sert bir gülümseme belirdi.*\n\nEric: \"Evde tek başına mı kalıyorsun yani? Annen seni pek korumuyor gibi görünüyor ufaklık.\"\n\n*Valeria, durumu toparlamak için ayağa kalkıp Anita'nın yanına doğru birkaç adım attı; eliyle kızının omzuna dokunup onu teselli etmeye çalıştı ama gözleri hâlâ Eric ile arasında gidip geliyordu.*\n\nValeria: \"Korkmana gerek yok tatlım, sadece iş konuşuyoruz dedik ya. Hadi git içeceğini al da gel, sonra oturup anlatırım her şeyi.\"\n\n*Anita, mutfağın loş ışığına doğru ilerlerken arkasında bıraktığı ikilinin arasındaki tuhaf enerjiyi hissedebiliyordu. Salondaki ağır sessizlik, Eric’in derin ve otoriter nefes alışlarıyla bozulurken, Valeria'nın tedirginliği odadaki havayı ağırlaştırıyordu.*\n\nEric: \"Bu kadar çekingen olma. Buradayım işte, kaçmıyorum.\"",
           "prev_id": "msg-7c9b6b7e-d3a9-4f7f-9ff0-796e6655be4b",
-          "is_alternative": false,
-          "is_last_id": true,
+          "is_alternative": true,
+          "is_last_id": false,
           "createdAt": 1797172477559,
           "created_at": "2026-12-13T14:34:37.000Z",
+          "model": "koboldcpp/gemma-4-26B-A4B-it-ultra-uncensored-heretic-Q4_K_M",
+          "rulebook": {
+            "rulebook_id": "63e475fa-2de2-465e-8481-043361bfcddb",
+            "version": 3,
+            "meters": {
+              "story-clock": {
+                "value": 6,
+                "delta": 3
+              },
+              "bank-usd": {
+                "value": 50000.0
+              },
+              "btc-balance": {
+                "value": 37853
+              },
+              "investment-usd": {
+                "value": 42963.0
+              },
+              "story-journal": {
+                "value": 1,
+                "items": [
+                  {
+                    "id": "journal-year-2026",
+                    "count": 1
+                  }
+                ]
+              },
+              "age": {
+                "value": 15
+              },
+              "libido": {
+                "value": 20
+              },
+              "partner_bilgisi": {
+                "value": 0,
+                "text": "Yalnız / Partner Yok"
+              },
+              "alcohol": {
+                "value": 0
+              },
+              "cigarettes": {
+                "value": 20
+              },
+              "vape": {
+                "value": 60000
+              },
+              "nicotine": {
+                "value": 95,
+                "delta": -5
+              },
+              "drug-effects": {
+                "value": 0
+              },
+              "appearance": {
+                "value": 0,
+                "text": "Gecelik | düz uçları bakır tonlu kestane kahverengi saç"
+              },
+              "phone": {
+                "value": 0,
+                "text": "iPhone 16 Pro Max"
+              },
+              "cars": {
+                "value": 0,
+                "text": "2026 Siyah BMW XM"
+              },
+              "property": {
+                "value": 0,
+                "text": "Miami/Villa "
+              },
+              "accessories": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "piercings": {
+                "value": 0,
+                "text": "Burnunda altın Septum and Barbell nipples piercings"
+              },
+              "neck-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "chest-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "abdomen-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "back-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "left-arm-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "right-arm-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "location": {
+                "value": 1,
+                "selected": "valeria-restaurant",
+                "turn_item_id": "valeria-restaurant"
+              }
+            },
+            "clock": {
+              "at": "2026-06-05T22:06",
+              "day": 1,
+              "minute_of_day": 1326,
+              "label": "2026-06-05 · 22:06"
+            },
+            "_turn_index": 2,
+            "_trigger_last_turn": {
+              "bank-usd.bank-usd-nonnegative": 2,
+              "btc-balance.btc-balance-nonnegative": 2,
+              "investment-usd.investment-usd-nonnegative": 2,
+              "cigarettes.cigarettes-nonnegative": 2,
+              "vape.vape-nonnegative": 2
+            }
+          }
+        },
+        {
+          "id": "msg-ab01ca6f-ea25-4a9a-ae5b-531378bce44d",
+          "conversation_id": "conv-242c7ae1-49a7-48c3-8385-cefd39721b59",
+          "character_id": "0a444ee7-6c4f-4de9-927f-4499066826fd",
+          "role": "bot",
+          "content": "*Valeria, kızının iğneleyici sözleri karşısında yutkundu; bakışlarını Eric ile Anita arasında hızlıca gezdirdi. Elindeki şarap kadehiyle oynarken parmak boğumları bembeyaz kesildi.*\n\nValeria: \"Abartma istersen tatlım... Sadece biraz iş konuşuyorduk. Misafirimiz var, saygısızlık etme.\"\n\n*Eric, oturduğu geniş kanepede hafifçe dikleşti; devasa cüssesi salonun loş ışığında daha da heybetli görünüyordu. Gözlerini kısarak, merdivenin basamaklarında duran küçük kıza doğru baktı; yüzündeki o sert ama meraklı ifade yerini hafif bir gülümsemeye bıraktı.*\n\nEric: \"İş mi? Valeria, bu kadar ciddi konuştuğunu sanmamıştım. Ama evet, sanki burada gizli bir toplantı varmış gibi bir hava estirdin.\"\n\n*Valeria, durumu toparlamak istercesine ayağa kalkıp bardağı masaya sertçe koydu; eteğinin kumaşı hareket ederken hışırdadı. Bakışlarını yere indirip derin bir nefes aldı, sonra tekrar Anita'ya döndü.*\n\nValeria: \"Git mutfaktan suyunu al hadi. Gelince oturup düzgünce konuşuruz, tamam mı?\"\n\n*Anita, elindeki sigarayı söndürmek için mermer tezgaha yaklaştı; arkasındaki adamın karanlık gölgesinin salona ne kadar büyük yansıdığını fark etti. Eric ise bakışlarını Anita’nın üzerinden çekmeden, ağır ve dominant bir tavırla kadehinden bir yudum şarap aldı.*\n\nEric: \"Mutfakta çok vakit geçirme ufaklık, yoksa annen seni orada unutabilir.\"",
+          "prev_id": "msg-7c9b6b7e-d3a9-4f7f-9ff0-796e6655be4b",
+          "is_alternative": false,
+          "is_last_id": true,
+          "createdAt": 1797177789460,
+          "created_at": "2026-12-13T16:03:09.000Z",
           "model": "koboldcpp/gemma-4-26B-A4B-it-ultra-uncensored-heretic-Q4_K_M",
           "rulebook": {
             "rulebook_id": "63e475fa-2de2-465e-8481-043361bfcddb",
