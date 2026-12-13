@@ -2057,6 +2057,55 @@ LMS_BRIDGE.custom_local = CUSTOM_LOCAL_BRIDGE
 CLOUD_SYNC.attach_logger(LMS_BRIDGE._log)
 
 
+def find_char(cid):
+    return _find_char_global(cid)
+
+
+def find_persona(pid=None):
+    personas = LOCAL_STORE.get("personas") or []
+    if pid:
+        p_found = next((x for x in personas if x.get("id") == pid), None)
+        if p_found:
+            return enrich_persona(p_found)
+    prof_def_id = LOCAL_USER_PROFILE.get("default_persona_id")
+    if prof_def_id:
+        p_prof = next((x for x in personas if x.get("id") == prof_def_id), None)
+        if p_prof:
+            return enrich_persona(p_prof)
+    def_p = next((x for x in personas if x.get("is_default")), None) or (personas[0] if personas else None)
+    return enrich_persona(def_p) if def_p else None
+
+
+def resolve_active_rulebook(ch_obj, per_obj, conv_id_val, sub_ch_obj=None):
+    conv_rb_store = LOCAL_STORE.get("conversation_rulebooks") or {}
+    rb_atts_map = LOCAL_STORE.get("rulebook_attachments") or {}
+    c_set = conv_rb_store.get(conv_id_val) if conv_id_val else None
+    if isinstance(c_set, dict) and (c_set.get("enabled") is False or c_set.get("disabled") is True):
+        return None, None, c_set
+    per_id_v = per_obj.get("id") if isinstance(per_obj, dict) else None
+    ch_id_v = (ch_obj.get("id") or ch_obj.get("character_id")) if isinstance(ch_obj, dict) else None
+    sub_id_v = (sub_ch_obj.get("id") or sub_ch_obj.get("character_id")) if isinstance(sub_ch_obj, dict) else None
+    rb_id = (
+        (c_set.get("rulebook_id") if isinstance(c_set, dict) else None)
+        or (rb_atts_map.get(f"conversation:{conv_id_val}") if conv_id_val else None)
+        or (rb_atts_map.get(f"persona:{per_id_v}") if per_id_v else None)
+        or (per_obj.get("rulebook_id") if isinstance(per_obj, dict) else None)
+        or (rb_atts_map.get(f"character:{ch_id_v}") if ch_id_v else None)
+        or (ch_obj.get("rulebook_id") if isinstance(ch_obj, dict) else None)
+        or (rb_atts_map.get(f"character:{sub_id_v}") if sub_id_v else None)
+        or (sub_ch_obj.get("rulebook_id") if isinstance(sub_ch_obj, dict) else None)
+    )
+    if not rb_id:
+        return None, None, (c_set if isinstance(c_set, dict) else {})
+    rbs = LOCAL_STORE.get("rulebooks") or []
+    rb_raw = next((r for r in rbs if r.get("id") == rb_id or r.get("rulebook_id") == rb_id), None)
+    if not rb_raw:
+        return None, None, (c_set if isinstance(c_set, dict) else {})
+    norm_rb = normalize_rulebook(rb_raw)
+    hud = build_rulebook_hud(norm_rb)
+    return norm_rb, hud, (c_set if isinstance(c_set, dict) else {})
+
+
 def _archive_conv_to_trash(conv_id: str, conv_obj: dict):
     """Soft-delete snapshot of a conversation (with memories, summary, rulebook, psych & world) into trash (max 20)."""
     if not conv_id or not isinstance(conv_obj, dict):
@@ -5108,53 +5157,6 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
             lbs[found_idx] = norm_lb
             self._send_json(norm_lb)
             return True
-
-        # Helper to look up character by ID in both built-in and custom_characters
-        def find_char(cid):
-            return _find_char_global(cid)
-
-        def find_persona(pid=None):
-            personas = LOCAL_STORE.get("personas") or []
-            if pid:
-                p_found = next((x for x in personas if x.get("id") == pid), None)
-                if p_found:
-                    return enrich_persona(p_found)
-            prof_def_id = LOCAL_USER_PROFILE.get("default_persona_id")
-            if prof_def_id:
-                p_prof = next((x for x in personas if x.get("id") == prof_def_id), None)
-                if p_prof:
-                    return enrich_persona(p_prof)
-            def_p = next((x for x in personas if x.get("is_default")), None) or (personas[0] if personas else None)
-            return enrich_persona(def_p) if def_p else None
-
-        def resolve_active_rulebook(ch_obj, per_obj, conv_id_val, sub_ch_obj=None):
-            conv_rb_store = LOCAL_STORE.get("conversation_rulebooks") or {}
-            rb_atts_map = LOCAL_STORE.get("rulebook_attachments") or {}
-            c_set = conv_rb_store.get(conv_id_val) if conv_id_val else None
-            if isinstance(c_set, dict) and (c_set.get("enabled") is False or c_set.get("disabled") is True):
-                return None, None, c_set
-            per_id_v = per_obj.get("id") if isinstance(per_obj, dict) else None
-            ch_id_v = (ch_obj.get("id") or ch_obj.get("character_id")) if isinstance(ch_obj, dict) else None
-            sub_id_v = (sub_ch_obj.get("id") or sub_ch_obj.get("character_id")) if isinstance(sub_ch_obj, dict) else None
-            rb_id = (
-                (c_set.get("rulebook_id") if isinstance(c_set, dict) else None)
-                or (rb_atts_map.get(f"conversation:{conv_id_val}") if conv_id_val else None)
-                or (rb_atts_map.get(f"persona:{per_id_v}") if per_id_v else None)
-                or (per_obj.get("rulebook_id") if isinstance(per_obj, dict) else None)
-                or (rb_atts_map.get(f"character:{ch_id_v}") if ch_id_v else None)
-                or (ch_obj.get("rulebook_id") if isinstance(ch_obj, dict) else None)
-                or (rb_atts_map.get(f"character:{sub_id_v}") if sub_id_v else None)
-                or (sub_ch_obj.get("rulebook_id") if isinstance(sub_ch_obj, dict) else None)
-            )
-            if not rb_id:
-                return None, None, (c_set if isinstance(c_set, dict) else {})
-            rbs = LOCAL_STORE.get("rulebooks") or []
-            rb_raw = next((r for r in rbs if r.get("id") == rb_id or r.get("rulebook_id") == rb_id), None)
-            if not rb_raw:
-                return None, None, (c_set if isinstance(c_set, dict) else {})
-            norm_rb = normalize_rulebook(rb_raw)
-            hud = build_rulebook_hud(norm_rb)
-            return norm_rb, hud, (c_set if isinstance(c_set, dict) else {})
 
         # Main Chat Generation Endpoint (POST /v2/chat: AI Horde · Console Groq · OpenRouter)
         if re.match(r"^/(?:v[123]/)?chat/?$", api_path) and method == "POST":
