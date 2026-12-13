@@ -3320,9 +3320,11 @@ def get_or_create_conversation(char_id, conv_id=None):
         conv_id = f"conv-{char_id}"
         now_ms = int(time.time() * 1000)
         now_iso = time.strftime("%Y-%m-%dT%H:%M:%S.000Z", time.gmtime())
+        def_pid = LOCAL_USER_PROFILE.get("default_persona_id") or ""
         convs[char_id] = {
             "conversation_id": conv_id,
             "character_id": char_id,
+            "user_persona_id": def_pid,
             "mode": "chat",
             "createdAt": now_ms,
             "updatedAt": now_ms,
@@ -4448,7 +4450,11 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                     if otype and oid:
                         rb_atts[f"{otype}:{oid}"] = rb_id
                         if otype == "conversation":
-                            c_rb = LOCAL_STORE.setdefault("conversation_rulebooks", {}).setdefault(oid, {})
+                            _crb_map = LOCAL_STORE.setdefault("conversation_rulebooks", {})
+                            c_rb = _crb_map.get(oid)
+                            if not isinstance(c_rb, dict):
+                                c_rb = {}
+                                _crb_map[oid] = c_rb
                             if c_rb.get("rulebook_id") != rb_id:
                                 c_rb.pop("snapshot", None)
                             c_rb["rulebook_id"] = rb_id
@@ -4818,7 +4824,13 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
             body = self._read_json(raw_body)
             char_id = body.get("character_id") or ""
             conv_id_req = body.get("conversation_id") or ""
-            user_persona_id = body.get("user_persona_id") or ""
+            user_persona_id = (
+                body.get("user_persona_id")
+                or body.get("userPersonaId")
+                or body.get("persona_id")
+                or body.get("personaId")
+                or ""
+            )
             user_text = body.get("message") or ""
             autopilot = bool(body.get("autopilot", False))
             continue_chat = bool(body.get("continue_chat", False))
@@ -5062,7 +5074,10 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
             if gen.get("rulebook_snapshot"):
                 bot_msg["rulebook"] = gen["rulebook_snapshot"]
                 conv_rb_store = LOCAL_STORE.setdefault("conversation_rulebooks", {})
-                c_set = conv_rb_store.setdefault(conv["conversation_id"], {})
+                c_set = conv_rb_store.get(conv["conversation_id"])
+                if not isinstance(c_set, dict):
+                    c_set = {}
+                    conv_rb_store[conv["conversation_id"]] = c_set
                 c_set["snapshot"] = gen["rulebook_snapshot"]
 
             conv["messages"].append(bot_msg)
@@ -5212,14 +5227,22 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
             ch = enrich_character(find_char(char_id))
             if method == "POST":
                 body = self._read_json(raw_body)
+                req_pid_nc = (
+                    body.get("user_persona_id")
+                    or body.get("userPersonaId")
+                    or body.get("persona_id")
+                    or body.get("personaId")
+                )
                 conv = create_new_conversation(
                     char_id,
-                    user_persona_id=body.get("user_persona_id"),
+                    user_persona_id=req_pid_nc,
                     mode=body.get("mode") or "chat",
                     custom_messages=body.get("messages"),
                 )
                 conv["started_new"] = True
-                persona_nc = find_persona(conv.get("user_persona_id") or body.get("user_persona_id"))
+                persona_nc = find_persona(conv.get("user_persona_id") or req_pid_nc)
+                if not conv.get("user_persona_id") and isinstance(persona_nc, dict) and persona_nc.get("id"):
+                    conv["user_persona_id"] = persona_nc["id"]
                 norm_rb_nc, rb_hud_nc, _ = resolve_active_rulebook(ch, persona_nc, conv["conversation_id"])
                 if norm_rb_nc and rb_hud_nc and conv.get("messages"):
                     first_m = conv["messages"][0]
@@ -5230,6 +5253,8 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                     "id": conv["conversation_id"],
                     "conversation_id": conv["conversation_id"],
                     "character_id": char_id,
+                    "user_persona_id": conv.get("user_persona_id") or "",
+                    "userPersona": persona_nc,
                     "character": ch,
                     "messages": conv["messages"],
                 }
@@ -5849,13 +5874,23 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 body = self._read_json(raw_body)
                 if sub_op == "mode" and body.get("mode"):
                     conv["mode"] = body["mode"]
-                if "user_persona_id" in body and body.get("user_persona_id") is not None:
-                    conv["user_persona_id"] = str(body["user_persona_id"])
+                for _pk in ("user_persona_id", "userPersonaId", "persona_id", "personaId"):
+                    if _pk in body and body.get(_pk) is not None:
+                        conv["user_persona_id"] = str(body[_pk])
+                        break
                 if "label" in body and body.get("label") is not None:
                     new_label = str(body["label"]).strip()
                     conv["label"] = new_label
                 save_local_store()
-            self._send_json({"ok": True, "id": conv_id, "label": new_label, "result": {"label": new_label}})
+            upd_per = find_persona(conv.get("user_persona_id")) if isinstance(conv, dict) else None
+            self._send_json({
+                "ok": True,
+                "id": conv_id,
+                "label": new_label,
+                "user_persona_id": (conv.get("user_persona_id") if isinstance(conv, dict) else ""),
+                "userPersona": upd_per,
+                "result": {"label": new_label},
+            })
             return True
 
         # Conversations list & bulk delete (SpicyChat expects a plain array from GET /v2/conversations)
