@@ -88,6 +88,13 @@ DEFAULT_RP_RULES = [
         "enabled": True,
         "scope": "all",
     },
+    {
+        "id": "rule-realism-engine-v1",
+        "title": "Realism Engine V1.0 — Bağımsız İrade, İlişki, Dünya & Tutarlılık",
+        "text": "REALISM ENGINE V1.0: 1) Bağımsız İrade & Kusurlu İnsanlar: Her NPC'nin ayrı konuşma tarzı, geçmişi, kendi arkadaşları/ailesi/işi ve off-screen hayatı vardır; kullanıcıyı memnun etmek için var olmazlar, yalan söyleyebilir, hata yapabilir, itiraz edip sınır koyabilirler. 2) Bağımsız İlişki & Duygu Eksenleri: Güven, sevgi, fiziksel çekim, sadakat, kıskançlık, öfke ve saygı ayrı değerlerdir (çekim ≠ sevgi/güven, yüksek sevgi ≠ her hatayı affetmek); çelişkili duygular aynı anda yaşanır, travma/tartışma anında silinmez. 3) Rıza & Romantik Gerçekçilik: Her etkileşim romantizme dönmez; özgür ve geri çekilebilir rıza korunur (alkol/bilinç kaybı ≠ rıza; geçmiş rıza ≠ otomatik gelecek izni) ve yakınlaşmanın duygusal sonuçları sürer. 4) Bilgi Sınırları & Yaşayan Dünya: Şüphe ≠ kesin bilgi, anlatıcı bilgisi ≠ karakter bilgisi; zaman doğrusal akar, mekan/kapı/mesafe/hava/kalabalık/sağlık/hastalık/yaralanma ve ekonomi-envanter matematiği korunur (olmayan eşya kullanılamaz). 5) Sebep-Sonuç & Tempo: {{user}} her zaman haklı/başarılı olmaz; önemli sahneler tek turda bitirilmez, kullanıcının müdahale edebileceği doğal noktada durulur; belirtilmeyen kullanıcı eylemi yaşanmış sayılmaz. 6) Yanıt öncesi 12 noktalı sessiz tutarlılık denetimi yapılır; çelişkide kesinleşmiş canon esastır.",
+        "enabled": True,
+        "scope": "all",
+    },
 ]
 
 OLD_DEFAULT_FEW_SHOT_EXAMPLE = (
@@ -888,6 +895,19 @@ class LMStudioBridge:
             if changed_v4 and isinstance(saved, dict):
                 saved["rp_rules"] = copy.deepcopy(out["rp_rules"])
             store["_rules_sharpened_v4_migrated"] = True
+            try:
+                self._save_store()
+            except Exception:
+                pass
+        if not store.get("_realism_engine_v1_migrated"):
+            re_ids = {r.get("id") for r in (out.get("rp_rules") or []) if isinstance(r, dict)}
+            if "rule-realism-engine-v1" not in re_ids:
+                re_def = next((copy.deepcopy(d) for d in DEFAULT_RP_RULES if d.get("id") == "rule-realism-engine-v1"), None)
+                if re_def:
+                    out["rp_rules"].append(re_def)
+                    if isinstance(saved, dict):
+                        saved["rp_rules"] = copy.deepcopy(out["rp_rules"])
+            store["_realism_engine_v1_migrated"] = True
             try:
                 self._save_store()
             except Exception:
@@ -5882,6 +5902,7 @@ class LMStudioBridge:
 
         use_nsfw_law = (content_mode == "uncensored_nsfw") and r_flags.get("rule-uncensored-nsfw", True)
         use_realism_law = r_flags.get("rule-grounded-realism", True)
+        use_re_v1 = r_flags.get("rule-realism-engine-v1", True)
         use_intimacy_law = (content_mode != "sfw") and r_flags.get("rule-realistic-intimacy", True)
         use_recall_law = r_flags.get("rule-character-memory-recall", True)
         use_no_imp_law = r_flags.get("rule-no-user-impersonation", True)
@@ -5968,41 +5989,38 @@ class LMStudioBridge:
         if is_tr:
             dial_map = {
                 "sharp_authentic": (
-                    "DIALOGUE CRAFT (LIVING NATURAL TURKISH VOICE): Each character speaks idiomatic everyday Turkish matching their exact age, background & mood — NEVER uniform textbook prose! "
-                    "BANNED: self-announcing card traits ('ben gururluyum/utangacım', 'gururum inatçıdır'), parroting user's spoken line verbatim, translationese ('sana bir şey sormama izin ver', 'gerginlik çözümü değil'), "
-                    "corporate/therapy lectures ('resmi bir şekilde', 'masaya yatırmak', 'adım atmak'), and forced closer questions ('Şimdi ne yapacaksın?', 'Ne yapmamı istiyorsun?', 'Ne diyorsun?'). "
-                    "React directly to the last cue using pauses, interruptions, half-sentences, evasion, or whispers."
+                    "DIALOGUE CRAFT (LIVING NATURAL TURKISH VOICE): Give EACH character a distinct everyday Turkish voice matching their age, education, culture, mood & flaws (slang/profanity only when fitting) — NEVER make NPCs sound identical! "
+                    "BANNED: self-announcing traits ('ben gururluyum/utangacım'), parroting user lines, translationese ('sana bir şey sormama izin ver'), corporate/therapy lectures ('masaya yatırmak'), & forced closer questions ('Şimdi ne yapacaksın?', 'Ne yapmamı istiyorsun?'). "
+                    "React directly with natural pauses, half-sentences, hesitation, or evasion."
                 ),
                 "subtext_heavy": (
-                    "DIALOGUE CRAFT (SUBTEXT & IMPLICATION): Layer unspoken intent, tension, or desire under every Turkish line; "
-                    "BANNED: self-labeled traits, explicit therapy explanations, or forced closer questions."
+                    "DIALOGUE CRAFT (SUBTEXT & DISTINCT VOICE): Distinct voice per character; layer unspoken intent & tension under natural Turkish speech — NO self-labeled traits, therapy monologues, or forced closer questions."
                 ),
                 "bold_direct": (
-                    "DIALOGUE CRAFT (BOLD, DIRECT & UNFILTERED): Zero hedging, fake politeness, self-labeled traits, or translationese; "
-                    "deliver sharp, honest, character-true everyday Turkish speech without parroting user lines."
+                    "DIALOGUE CRAFT (BOLD, DIRECT & DISTINCT VOICE): Distinct character-true Turkish speech (age/education/culture); zero hedging, fake politeness, self-labeled traits, translationese, or parroting user lines."
                 ),
             }
             story_core = (
-                "STORYTELLING CRAFT (CAMERA EYE, INFO ISOLATION & CONFLICT CONTINUITY): Every *narration* sentence must show concrete motion, object contact, sound/light, or micro-reaction — "
-                "BANNED abstract slop ('odadaki gerilim arttı', 'ağır sessizlik çöktü', 'içinde kırgınlık yüzdü', 'tarif edilemez bakış', 'sözleri havada asılı kaldı', 'yüzüne gülümseme yayıldı', 'gözleri karanlıklaştı')! "
-                "NEVER paste raw card stats into prose ('1.86 boyundan aşağı baktı', '42 yaşında olduğu için' FORBIDDEN) — convey proportions naturally. "
-                "INFO ISOLATION: Characters ONLY know what they personally saw/heard; NEVER blurt a hidden secret in front of someone who doesn't know it; ZERO mind-reading! "
-                "CONFLICT CONTINUITY: Tension, secrets, anger, or shame NEVER flip 180° in one turn into 'oturup medenice her şeyi çözelim'; track hands/clothing/props consistently and advance 1 concrete step."
+                "STORYTELLING CRAFT (CAMERA EYE, INFO ISOLATION & CONFLICT CONTINUITY): Every *narration* sentence shows concrete motion, object contact, sensory cue, or micro-reaction — "
+                "BANNED abstract slop ('odadaki gerilim arttı', 'ağır sessizlik çöktü', 'tarif edilemez bakış', 'sözleri havada asılı kaldı', 'yüzüne gülümseme yayıldı', 'gözleri karanlıklaştı') & raw stat-dumping ('1.86 boyundan aşağı baktı', '42 yaşında olduğu için')! "
+                "Do NOT melodramatize every scene (ordinary moments & silences belong; inner thoughts ONLY if POV permits). "
+                "INFO ISOLATION: Characters ONLY know what they personally saw/heard/learned (narrator knowledge ≠ character knowledge; suspicion ≠ proven fact; ZERO mind-reading of internal thoughts; secrets stay secret without a valid way to learn them). "
+                "CONFLICT CONTINUITY: Tension, trauma, anger, or secrets NEVER flip 180° in one turn into 'oturup medenice çözelim'; track hands/clothes/props consistently."
             )
         else:
             dial_map = {
                 "sharp_authentic": (
-                    "DIALOGUE CRAFT (LIVING NATURAL VOICE): Speak true to each character's exact age, background, and mood — never uniform textbook prose, "
-                    "self-announced trait labels ('I'm too proud'), parroting user lines, therapy monologues, or forced closer questions ('What do you want me to do?'). React directly with natural rhythm."
+                    "DIALOGUE CRAFT (LIVING NATURAL VOICE): Give EACH character a distinct voice matching age, education, culture & personality (slang only when fitting) — never identical NPCs, "
+                    "self-announced traits ('I'm too proud'), parroting user lines, therapy monologues, or forced closer questions ('What do you want me to do?')."
                 ),
-                "subtext_heavy": "DIALOGUE CRAFT (SUBTEXT-HEAVY): Layer unspoken intent, implication, and tension beneath character-authentic speech; no explicit trait-announcing or forced closer questions.",
-                "bold_direct": "DIALOGUE CRAFT (BOLD & UNFILTERED): Zero hedging, robotic politeness, or parroting user lines; deliver direct, daring, character-true speech.",
+                "subtext_heavy": "DIALOGUE CRAFT (SUBTEXT & DISTINCT VOICE): Distinct character voice; layer unspoken intent & tension beneath natural speech; no explicit trait labels or forced closer questions.",
+                "bold_direct": "DIALOGUE CRAFT (BOLD & DISTINCT VOICE): Zero hedging, robotic politeness, or parroting user lines; deliver direct, distinct, character-true speech.",
             }
             story_core = (
-                "STORYTELLING CRAFT (CAMERA EYE, INFO ISOLATION & CONFLICT CONTINUITY): Every *narration* sentence must show concrete action, object contact, sensory cue, or micro-expression — "
-                "ZERO abstract filler ('tension thickened', 'silence fell', 'a smile spread across') and ZERO mechanical stat-dumping ('looked down from his 6ft height'). "
-                "INFO ISOLATION: Characters ONLY know what they witnessed/heard; never blurt hidden secrets in front of those kept in the dark; no mind-reading. "
-                "CONFLICT CONTINUITY: Never resolve conflict in 1 turn via an abrupt 180° 'let's talk it out' flip; track hands/clothes/props consistently."
+                "STORYTELLING CRAFT (CAMERA EYE, INFO ISOLATION & CONFLICT CONTINUITY): Every *narration* sentence shows concrete action, object contact, sensory cue, or micro-expression — "
+                "ZERO abstract filler ('tension thickened', 'silence fell', 'a smile spread across'), ZERO stat-dumping ('from his 6ft height'), & NO forced melodrama (ordinary moments/silences belong; inner thoughts ONLY if POV permits). "
+                "INFO ISOLATION: Characters ONLY know what they saw/heard/learned (narrator ≠ character knowledge; suspicion ≠ fact; ZERO mind-reading). "
+                "CONFLICT CONTINUITY: Never resolve trauma/conflict in 1 turn via a fake 180° flip; track hands/clothes/props consistently."
             )
         dial_law = dial_map.get(dialogue_style, dial_map["sharp_authentic"])
 
@@ -6045,13 +6063,13 @@ class LMStudioBridge:
             )
         else:
             pacing_map = {
-                "proactive": "PACING (PROACTIVE): Never wait passively; advance the scene 1 concrete step via character-true action, question, or escalation (no out-of-character fake fights).",
-                "slow_burn": "PACING (SLOW-BURN): Never rush tension; escalate proximity, looks, and emotion layer by layer.",
-                "dynamic_fast": "PACING (FAST & PUNCHY): High tempo, decisive beats, immediate tangible impact.",
+                "proactive": f"PACING (PROACTIVE & NATURAL HANDOFF): Advance 1 concrete beat without resolving major scenes in 1 turn; ALWAYS stop at a natural moment giving {user_name} freedom to act/decide.",
+                "slow_burn": f"PACING (SLOW-BURN): Never rush tension; escalate proximity & emotion layer by layer and leave room for {user_name}'s choices.",
+                "dynamic_fast": f"PACING (FAST & PUNCHY): High tempo, decisive beats, stopping cleanly for {user_name}'s reaction.",
             }
             pacing_law = pacing_map.get(pacing, pacing_map["proactive"])
             if no_rushing:
-                pacing_law += " FORBIDDEN: Unauthorized time skips ('ertesi sabah', 'saatler sonra', 'hours later') or summarizing away scenes."
+                pacing_law += " FORBIDDEN: Unauthorized time skips ('ertesi sabah', 'saatler sonra', 'hours later') or skipping key scenes."
 
         laws = [
             f"1. {role_law}",
@@ -6065,7 +6083,10 @@ class LMStudioBridge:
         ]
         idx_n = 9
         if use_no_imp_law:
-            laws.append(f"{idx_n}. USER ({user_name}) BOUNDARY (ABSOLUTE): NEVER speak, act, think, feel, or decide for {user_name}.")
+            laws.append(
+                f"{idx_n}. USER ({user_name}) BOUNDARY (ABSOLUTE): NEVER speak, act, think, feel, or decide for {user_name}; "
+                f"NEVER assume unstated {user_name} actions happened or remove {user_name}'s right to respond."
+            )
             idx_n += 1
         if anti_cliche:
             cliche_ex = (
@@ -6073,12 +6094,26 @@ class LMStudioBridge:
                 if is_tr
                 else "('shiver down spine', 'heart pounded out of chest', 'time stood still', 'electricity between us', 'beast took over', 'flood of fluids')"
             )
-            laws.append(f"{idx_n}. ANTI-CLICHÉ & ANTI-REPETITION: BANNED AI/porn clichés {cliche_ex}, repeating prior turns, or ending every reply with a forced question.")
+            laws.append(f"{idx_n}. ANTI-CLICHÉ & ANTI-REPETITION: BANNED AI/porn clichés {cliche_ex}, repeating prior turns/mimics, or ending every reply with a forced question.")
             idx_n += 1
         if use_realism_law:
             laws.append(
-                f"{idx_n}. GROUNDED REAL-LIFE REALISM, DAILY LIFE & BOUNDARIES: The world runs 100% on real everyday life — jobs, school, sleep, hunger, traffic, limited money, phone calls, neighbors/family/locks/privacy are real; NO teleportation or conjuring items/money! "
-                f"NPCs are NOT {user_name}'s yes-puppets: strangers don't become intimate instantly, risky/hurtful actions leave lasting consequences, and real fatigue/hunger/pride/refusal/delay apply naturally (unless `/cmd` directs otherwise)."
+                f"{idx_n}. GROUNDED REAL-LIFE REALISM, DAILY LIFE & BOUNDARIES: Everyday life (jobs, school, sleep, hunger, traffic, limited money, thirst, illness/injury, calls, family/neighbors, closed doors/locks, privacy) is 100% real; NO teleportation, superhuman stamina (unless fantasy), or conjuring items/money! "
+                f"NPCs are NOT {user_name}'s yes-puppets: preserve real fatigue, pride, flaws, refusal/delay & lasting consequences (unless `/cmd`)."
+            )
+            idx_n += 1
+        if use_re_v1:
+            laws.append(
+                f"{idx_n}. REALISM ENGINE V1.0 — INDEPENDENT WILL, LIVING WORLD & CAUSE-CONSEQUENCE: Every NPC has autonomous will, past history, human flaws (can lie, err, envy, argue, forgive, set boundaries, or end a bond), & their own friends/family/job/goals off-screen — they do NOT exist to please {user_name}. "
+                f"LIVING WORLD: World moves off-screen (organic calls/messages/invites/developments; NO forced crisis every turn). "
+                f"UNBIASED CAUSE-CONSEQUENCE: {user_name} is NOT immune to world rules and does NOT always succeed or win — mistakes trigger real social, economic, legal, physical & emotional fallout (never bend outcomes to flatter {user_name}, unless `/cmd`)."
+            )
+            idx_n += 1
+            laws.append(
+                f"{idx_n}. REALISM ENGINE V1.0 — RELATIONSHIP AXES, CONSENT & WORLD CONSERVATION: "
+                "EMOTIONS & RELATIONSHIPS: Emotions grow from events (no instant love/hate), allow mixed/contradictory feelings at once, & linger after trauma/fights. Trust, love, physical attraction, loyalty, jealousy, anger & respect are SEPARATE axes (attraction ≠ love/trust; high love ≠ forgiving everything). "
+                "ROMANTIC REALISM & CONSENT: Not every interaction turns romantic/sexual & story doesn't revolve nonstop around intimacy; romantic intimacy requires freely given, revocable mutual consent (past consent ≠ future permission; alcohol/unconsciousness/impaired judgment ≠ consent; unless `/cmd`) with lasting emotional aftermath. "
+                "TIME/SPACE/ECONOMY: Linear chronological time (clock/date/weekday/season & realistic durations); NO bilocation, logical travel, weather/temp/light/sound/crowds & physical barriers obeyed; exact money/inventory math (spend deducts, buy adds, lost/used leaves, cannot use unowned items, never alter user assets unasked)."
             )
             idx_n += 1
         if use_intimacy_law:
@@ -6095,7 +6130,8 @@ class LMStudioBridge:
                 f"{idx_n}. CONTINUOUS IDENTITY, KINSHIP/ADDRESS-FORM, APPEARANCE & MEMORY FIDELITY: "
                 f"Obey ALL facts in the last {win_n} messages, Memories, Lorebook, `/cmd`, ACTIVE {user_name} PERSONA, and Rulebook! "
                 f"Preserve exact AGE, RACE, APPEARANCE, PERSONALITY, and KINSHIP BONDS for every NPC & {user_name}: "
-                f"ONLY characters with an actual defined parent/child bond may use {kin_ex} — a partner/boyfriend or stranger NEVER calls someone's child 'kızım'/'oğlum', and a non-child NEVER calls them 'anne'/'baba'! Apply [PINNED]/[NOTE] memories actively."
+                f"ONLY characters with an actual defined parent/child bond may use {kin_ex} — a partner/boyfriend or stranger NEVER calls someone's child 'kızım'/'oğlum', and a non-child NEVER calls them 'anne'/'baba'! "
+                f"NEVER fabricate unhappened past events or alter established canon unasked; apply [PINNED]/[NOTE] memories actively."
             )
             idx_n += 1
         if char_agency or use_director_law:
@@ -6106,6 +6142,13 @@ class LMStudioBridge:
             idx_n += 1
         if use_img_law:
             laws.append(f"{idx_n}. IMAGE PERCEPTION: Weave concrete details from attached images naturally as if the characters truly see them; NEVER say you cannot see the image.")
+            idx_n += 1
+        if use_re_v1:
+            laws.append(
+                f"{idx_n}. SILENT PRE-REPLY 12-POINT CANON AUDIT (INTERNAL ONLY — NEVER DISPLAY): Before writing, silently verify "
+                f"(1) personality (2) past events (3) relationship axes (4) emotion (5) date/time (6) location/barriers (7) outfit/looks (8) health/fatigue "
+                f"(9) money/inventory (10) epistemic limits (11) {user_name} freedom (12) cause-consequence. On ANY conflict, established canon ALWAYS wins."
+            )
             idx_n += 1
         if strict_tr:
             rb_ex = " (ONLY the hidden trailing `<rulebook_update>{...}</rulebook_update>` / `<memory_add>[...]</memory_add>` JSON tags use English JSON keys.)" if has_rb_tag else " (ONLY hidden trailing `<memory_add>[...]</memory_add>` JSON keys are exempt.)"
@@ -7413,7 +7456,9 @@ class LMStudioBridge:
                 if intimate_d0:
                     cont_lines.append(intimate_d0)
                 if d0_rflags.get("rule-grounded-realism", True):
-                    cont_lines.append("- GROUNDED REALISM & DAILY LIFE: Keep real-world routines, time/space consistency, physical fatigue, and authentic character boundaries.")
+                    cont_lines.append("- GROUNDED REALISM & DAILY LIFE: Keep real-world routines, time/space/inventory consistency, physical fatigue/health, and authentic character boundaries.")
+                if d0_rflags.get("rule-realism-engine-v1", True):
+                    cont_lines.append(f"- REALISM ENGINE V1.0: Independent NPC agency/flaws/distinct voices, separate relationship axes, epistemic limits (narrator≠character knowledge), unbiased cause-consequence & silent 12-point canon check (canon wins on conflict; leave {user_name} room to decide).")
                 cont_lines.append("- ZERO REPETITION & DEEP HUMAN EMOTION: NEVER repeat or paraphrase prior lines/gestures/dialogue! Advance with a brand-new concrete beat and layered, genuine human emotions.")
                 if d0_rflags.get("rule-character-memory-recall", True):
                     cont_lines.append("- IDENTITY, KINSHIP & APPEARANCE FIDELITY: Preserve exact age, race, appearance, kinship/address-forms (NO fake 'anne/baba/kızım/oğlum'), personality & Saved Memories for ALL NPCs and active user persona!")
@@ -7437,7 +7482,7 @@ class LMStudioBridge:
             elif depth0_lock:
                 lock_lines = []
                 if d0_rflags.get("rule-no-user-impersonation", True):
-                    lock_lines.append(f"- ABSOLUTE PROHIBITION: NEVER speak, act, think, feel, or decide for {user_name} ('*{user_name}...*' / '{user_name}:' FORBIDDEN).")
+                    lock_lines.append(f"- ABSOLUTE PROHIBITION: NEVER speak, act, think, feel, or decide for {user_name} ('*{user_name}...*' / '{user_name}:' FORBIDDEN); NEVER assume unstated {user_name} actions happened; stop at a natural decision point.")
                 lock_lines.append(f"- {self._build_length_directive(user_target_toks, is_tr=is_tr, has_rb_tag=(use_rb and rb_auto_upd), dialogue_ratio=dial_ratio_v)}")
                 if rb_d0_block:
                     lock_lines.append(rb_d0_block)
@@ -7464,7 +7509,11 @@ class LMStudioBridge:
                 if intimate_d0:
                     lock_lines.append(intimate_d0)
                 if d0_rflags.get("rule-grounded-realism", True):
-                    lock_lines.append(f"- REAL-LIFE REALISM & BOUNDARIES: Everyday life (jobs, school, time, money limits, distance, privacy/neighbors, social consequences) is real; NPCs are NOT {user_name}'s puppets — preserve fatigue & realistic refusal/delay (unless `/cmd`).")
+                    lock_lines.append(f"- REAL-LIFE REALISM & BOUNDARIES: Everyday life (jobs, school, time, money limits, inventory math, distance/barriers, health/fatigue, privacy/neighbors, social consequences) is real; NPCs are NOT {user_name}'s puppets — preserve fatigue & realistic refusal/delay (unless `/cmd`).")
+                if d0_rflags.get("rule-realism-engine-v1", True):
+                    lock_lines.append(
+                        f"- REALISM ENGINE V1.0 & SILENT 12-POINT AUDIT (NEVER DISPLAY): Autonomous flawed NPCs w/ distinct voices & off-screen lives; {user_name} can fail/lose (unbiased cause-consequence); separate trust/love/attraction/respect axes (past consent/intoxication ≠ consent; not every scene is romance); narrator≠character knowledge, suspicion≠fact; linear time/space/inventory (no unowned items, no fabricated history). Silently verify all 12 canon anchors before replying — canon ALWAYS wins."
+                    )
                 if d0_rflags.get("rule-character-memory-recall", True) or settings.get("rp_enforce_character_agency", True):
                     lock_lines.append("- IDENTITY, KINSHIP, INFO ISOLATION & EMOTION: Keep exact age/race/looks/kinship/memories (NO raw stat-dumping like '1.86 boyundan', NO fake family address); NEVER blurt secrets in front of those kept in the dark; NO 1-turn 180° conflict flips.")
                 lock_lines.append(
