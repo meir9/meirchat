@@ -11927,7 +11927,7 @@
       "creator_username": "meirchat",
       "status": "approved",
       "moderation_status": "approved",
-      "num_messages": 455,
+      "num_messages": 456,
       "num_messages_24h": 0,
       "rating_score": 1.0,
       "createdAt": 1796862803,
@@ -39428,7 +39428,7 @@
       "mode": "chat",
       "label": "Aile",
       "createdAt": 1797114304191,
-      "updatedAt": 1797178231119,
+      "updatedAt": 1797178806852,
       "messages": [
         {
           "id": "msg-greeting-4aa97cb8-9f0b-4359-9791-964cb04a0c20",
@@ -40122,8 +40122,8 @@
           "role": "bot",
           "content": "*Valeria, Eric’in imalı sözleri karşısında yutkunurken parmaklarını şarap kadehinin sapına iyice doladı; bakışları bir anlığına Anita'nın süt bardağındaki pembe sıvıya kaydı.*\n\nValeria: \"Sırlar mı? Sadece biraz... ailevi alışkanlıklarımız diyebiliriz işte.\"\n\n*Eric, kanepede hafifçe gerindiğinde geniş omuzlarının gölgesi salonun loş ışığını daha da derinleştirdi; gözlerini kısarak Valeria'yı süzmeye devam etti.*\n\nEric: \"İyi, nasıl istersen. Ama bu evde sanki her köşede anlatılmamış bir hikaye var gibi hissediyorum.\"\n\n*Anita, mutfak kapısının eşiğinde durup çilekli sütünden küçük bir yudum alırken, salondaki ağır havayı ve annesinin tedirginliğini sessizce tartıyordu. Sigarasından çektiği son dumanı yere doğru üfleyip boş bardağa baktı.*\n\nValeria: \"Hikayeler zamanla ortaya çıkar tatlım. Şimdi sen git de oyununa dön, biz de burada kendi halimizde takılalım.\"\n\n*Valeria, yerinden kalkıp masadaki peçeteleri düzeltirken üzerindeki kumaş eteğin hışırtısı odada yankılandı; dikkati dağılsın diye konuşmaya çalışsa da göz ucuyla hala koridoru kontrol ediyordu.*\n\nEric: \"Annen haklı ufaklık, ama dikkat et; fazla merak bazen insanı beklemediği sonuçlarla karşılaştırır.\"\n\n*Eric, ayağa kalkıp cüssesiyle karanlığa doğru adım attığında, Anita’nın üzerinde bıraktığı baskıcı bakışlar hâlâ silinmemişti. Salonda sadece şarap kadehlerinin birbirine çarpma sesi ve dışarıdaki rüzgarın uğultusu kaldı.*\n\nValeria: \"Hadi Eric, artık konuyu kapatıp biraz dinlenelim mi? Çok yorulmuşsun belli ki.\"\n\n*Valeria, elini Eric'in güçlü koluna koyup onu hafifçe kendine doğru çekerken, sankın her şeyi örtbas etmek istercesine gülümsemeye çalıştı.*\n\nEric: \"Belki... Ama şu gizemli hava beni tamamen bırakmayacak gibi duruyor.\"",
           "prev_id": "msg-d1416a1f-1097-4553-a720-01b6d8078ab5",
-          "is_alternative": false,
-          "is_last_id": true,
+          "is_alternative": true,
+          "is_last_id": false,
           "createdAt": 1797178231119,
           "created_at": "2026-12-13T16:10:31.000Z",
           "model": "koboldcpp/gemma-4-26B-A4B-it-ultra-uncensored-heretic-Q4_K_M",
@@ -40231,6 +40231,139 @@
                 "value": 1,
                 "selected": "miami",
                 "turn_item_id": "miami"
+              }
+            },
+            "clock": {
+              "at": "2026-06-05T22:12",
+              "day": 1,
+              "minute_of_day": 1332,
+              "label": "2026-06-05 · 22:12"
+            },
+            "_turn_index": 4,
+            "_trigger_last_turn": {
+              "bank-usd.bank-usd-nonnegative": 4,
+              "btc-balance.btc-balance-nonnegative": 4,
+              "investment-usd.investment-usd-nonnegative": 4,
+              "cigarettes.cigarettes-nonnegative": 4,
+              "vape.vape-nonnegative": 4
+            }
+          }
+        },
+        {
+          "id": "msg-688747cc-3977-4aa9-8130-d54dab200dac",
+          "conversation_id": "conv-242c7ae1-49a7-48c3-8385-cefd39721b59",
+          "character_id": "0a444ee7-6c4f-4de9-927f-4499066826fd",
+          "role": "bot",
+          "content": "*Valeria, Eric’in delici bakışları altında hafifçe yutkunurken boş kadehi masaya bıraktı.*\n\nValeria: \"Sırlar mı? Yok canım, ne sırrı varmış da konuşuyoruz öyle işte... Sadece biraz ailevi alışkanlıklarımız diyebiliriz buna. Sen de her şeyi çok ciddiye alıyorsun, sadece akşamın tadını çıkarmaya çalışıyoruz.\"\n\n*Eric, devasa gövdesiyle kanepede geriye yaslanıp derin bir nefes aldı.*\n\nEric: \"Ailevi alışkanlıklar ha? Bu evde pek normal görünmüyor ama neyse. Neyse ki senin bu alışkanlıkların oldukça ilgi çekici duruyor Valeria; sanki burada herkesin sakladığı gizli bir şeyler var gibi hissediyorum ben.\"\n\n*Valeria, konuyu dağıtmak amacıyla yerinden kalkıp bardağı mutfağa doğru taşımak istedi.*\n\nValeria: \"Hadi ama, çok fazla üzerine gitme misafirimizin, hemen şüphelenmeye başladın yine. O da kendi dünyasında takılıyor zaten, rahat bırakalım onu lütfen. Hem sen neden hala buradasın, anlatacağımız daha çok şey vardı?\"\n\n*Eric, karanlık köşedeki loş ışıkta sertleşen ifadesini bozmadan sırıttı.*\n\nEric: \"Müdahale etmiyorum aslında, sadece merak ediyorum diyelim. Bu evde işler sandığımdan daha karmaşık görünüyor sanki. Sanki herkesin kendine göre küçük oyunları, kimseye söylemediği tuhaf tarafları var gibi...\"\n\n*Anita ise odasının kapısını kapatmış, gaming PC başındaki koltuğuna geri dönmüştü.*",
+          "prev_id": "msg-d1416a1f-1097-4553-a720-01b6d8078ab5",
+          "is_alternative": false,
+          "is_last_id": true,
+          "createdAt": 1797178806852,
+          "created_at": "2026-12-13T16:20:06.000Z",
+          "model": "koboldcpp/gemma-4-26B-A4B-it-ultra-uncensored-heretic-Q4_K_M",
+          "rulebook": {
+            "rulebook_id": "63e475fa-2de2-465e-8481-043361bfcddb",
+            "version": 3,
+            "meters": {
+              "story-clock": {
+                "value": 12,
+                "delta": 3
+              },
+              "bank-usd": {
+                "value": 50000.0
+              },
+              "btc-balance": {
+                "value": 37853
+              },
+              "investment-usd": {
+                "value": 42963.0
+              },
+              "story-journal": {
+                "value": 1,
+                "items": [
+                  {
+                    "id": "journal-year-2026",
+                    "count": 1
+                  }
+                ]
+              },
+              "age": {
+                "value": 15
+              },
+              "libido": {
+                "value": 20
+              },
+              "partner_bilgisi": {
+                "value": 0,
+                "text": "Yalnız / Partner Yok"
+              },
+              "alcohol": {
+                "value": 0
+              },
+              "cigarettes": {
+                "value": 20
+              },
+              "vape": {
+                "value": 60000
+              },
+              "nicotine": {
+                "value": 90,
+                "delta": -5
+              },
+              "drug-effects": {
+                "value": 0
+              },
+              "appearance": {
+                "value": 0,
+                "text": "Gecelik | düz uçları bakır tonlu kestane kahverengi saç"
+              },
+              "phone": {
+                "value": 0,
+                "text": "iPhone 16 Pro Max"
+              },
+              "cars": {
+                "value": 0,
+                "text": "2026 Siyah BMW XM"
+              },
+              "property": {
+                "value": 0,
+                "text": "Miami/Villa "
+              },
+              "accessories": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "piercings": {
+                "value": 0,
+                "text": "Burnunda altın Septum and Barbell nipples piercings"
+              },
+              "neck-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "chest-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "abdomen-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "back-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "left-arm-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "right-arm-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "location": {
+                "value": 1,
+                "selected": "valeria-restaurant"
               }
             },
             "clock": {
@@ -56774,8 +56907,7 @@
           },
           "location": {
             "value": 1,
-            "selected": "miami",
-            "turn_item_id": "miami"
+            "selected": "valeria-restaurant"
           }
         },
         "clock": {
