@@ -11927,7 +11927,7 @@
       "creator_username": "meirchat",
       "status": "approved",
       "moderation_status": "approved",
-      "num_messages": 389,
+      "num_messages": 390,
       "num_messages_24h": 0,
       "rating_score": 1.0,
       "createdAt": 1796862803,
@@ -39428,7 +39428,7 @@
       "mode": "chat",
       "label": "Aile",
       "createdAt": 1797114304191,
-      "updatedAt": 1797127352378,
+      "updatedAt": 1797127405899,
       "messages": [
         {
           "id": "msg-greeting-4aa97cb8-9f0b-4359-9791-964cb04a0c20",
@@ -40605,10 +40605,148 @@
           "role": "bot",
           "content": "*Salondaki şakalaşmalar, villanın ağır kapısından gelen sert çalma sesiyle bıçak gibi kesildi.*\n\nValeria: \"Bu saatte kim olabilir ki? Bir şey mi unuttuk yoksa birisi bizi mi ziyaret ediyor acaba? Eric, senin beklediğin biri falan var mıydı?\"\n\n*Eric, oturduğu geniş kanepede hafifçe doğrularak kaşlarını çattı.*\n\nEric: \"Hayır tatlım, kimseyi beklemiyordum. Belki de sadece rüzgardır ya da komşulardan biridir. Ama bu kadar geç vakitte gelmeleri biraz garip oldu.\"\n\n*Kapı yavaşça aralandığında içeriye Eric’e benzeyen ama daha ince yapılı genç bir çocuk girdi.*\n\nTom: \"Selam! Baba, seni buralarda bulacağımı hiç tahmin etmemiştim... Annem Valentina nerede, onu aramaya geldim işte. Bir şeyler mi çeviriyorsunuz siz burada?\"\n\n*Valeria, yerinden kalkıp kapıya doğru birkaç adım attı; yüzündeki şaşkınlık hali belirginleşmişti.*\n\nValeria: \"Ah Tom, ne kadar da sürpriz bir gelişme böyle! Annen şu an evde değil canım, işleri vardı biliyorsun. Sen neden bu saatte tek başına dışarıdasın?\"\n\n*Eric, oğluna karşı hem korumacı hem de durumu toparlamaya çalışan bir tavır takındı.*\n\nEric: \"Tom? Ne işin var senin bu saatte Miami'de? Annen evde değil, gidip bakman gerekiyordu diye hatırlıyorum bana. Burası çok geç bir saat için fazla hareketli sanki.\"",
           "prev_id": "msg-e94d4701-a094-4830-b838-185f737c5b47",
-          "is_alternative": false,
-          "is_last_id": true,
+          "is_alternative": true,
+          "is_last_id": false,
           "createdAt": 1797127352378,
           "created_at": "2026-12-13T02:02:32.000Z",
+          "model": "koboldcpp/gemma-4-26B-A4B-it-ultra-uncensored-heretic-Q4_K_M",
+          "rulebook": {
+            "rulebook_id": "63e475fa-2de2-465e-8481-043361bfcddb",
+            "version": 3,
+            "meters": {
+              "story-clock": {
+                "value": 21,
+                "delta": 3
+              },
+              "bank-usd": {
+                "value": 50000.0
+              },
+              "btc-balance": {
+                "value": 37853
+              },
+              "investment-usd": {
+                "value": 42963.0
+              },
+              "story-journal": {
+                "value": 1,
+                "items": [
+                  {
+                    "id": "journal-year-2026",
+                    "count": 1
+                  }
+                ]
+              },
+              "age": {
+                "value": 15
+              },
+              "libido": {
+                "value": 20
+              },
+              "partner_bilgisi": {
+                "value": 0,
+                "text": "Yalnız / Partner Yok"
+              },
+              "alcohol": {
+                "value": 0
+              },
+              "cigarettes": {
+                "value": 20
+              },
+              "vape": {
+                "value": 60000
+              },
+              "nicotine": {
+                "value": 85
+              },
+              "drug-effects": {
+                "value": 0
+              },
+              "appearance": {
+                "value": 0,
+                "text": "Gecelik | düz uçları bakır tonlu kestane kahverengi saç"
+              },
+              "phone": {
+                "value": 0,
+                "text": "iPhone 16 Pro Max"
+              },
+              "cars": {
+                "value": 0,
+                "text": "2026 Siyah BMW XM"
+              },
+              "property": {
+                "value": 0,
+                "text": "Miami/Villa "
+              },
+              "accessories": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "piercings": {
+                "value": 0,
+                "text": "Burnunda altın Septum and Barbell nipples piercings"
+              },
+              "neck-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "chest-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "abdomen-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "back-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "left-arm-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "right-arm-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "location": {
+                "value": 1,
+                "selected": "valeria-restaurant",
+                "_prev_state": {
+                  "value": 1,
+                  "selected": "valeria-restaurant",
+                  "turn_item_id": "valeria-restaurant"
+                },
+                "_user_modified": true
+              }
+            },
+            "clock": {
+              "at": "2026-06-05T22:21",
+              "day": 1,
+              "minute_of_day": 1341,
+              "label": "2026-06-05 · 22:21"
+            },
+            "_turn_index": 7,
+            "_trigger_last_turn": {
+              "bank-usd.bank-usd-nonnegative": 7,
+              "btc-balance.btc-balance-nonnegative": 7,
+              "investment-usd.investment-usd-nonnegative": 7,
+              "cigarettes.cigarettes-nonnegative": 7,
+              "vape.vape-nonnegative": 7
+            }
+          }
+        },
+        {
+          "id": "msg-9952f48c-07e9-4917-aa54-4aaf43c0fb51",
+          "conversation_id": "conv-242c7ae1-49a7-48c3-8385-cefd39721b59",
+          "character_id": "0a444ee7-6c4f-4de9-927f-4499066826fd",
+          "role": "bot",
+          "content": "*Salondaki şakalaşmalar, villanın ağır kapısından gelen sert çalma sesiyle bıçak gibi kesildi.*\n\nValeria: \"Bu saatte kim olabilir ki? Birini mi bekliyorduk Eric? Sanki birinin gelmesi gerekiyormuş gibi hissettim birden... Çok garip bir ses bu.\"\n\n*Eric, devasa cüssesiyle yerinden kalkıp kapıya doğru tok adımlarla yöneldi.*\n\nEric: \"Kim olduğunu merak ediyorum doğrusu, böyle geç vakitte kimse bizi rahatsız etmek istemez. Belki de sadece yanlış bir evdir burası, ne dersin Tom?\"\n\n*Kapıyı açtığında karşısında duran genç silueti görünce Eric kısa süreliğine duraksadı.*\n\nTom: \"Selam millet! Babamın buralarda olduğunu biliyordum, öyle geliverdim işte. Plan yapmamıza gerek yoktu herhalde, sanki çok önemli bir toplantı yapıyor gibisiniz burada!\"\n\n*Valeria, ellerini önlüğuna silerken yavaşça Eric'in yanına yaklaşıp hafifçe gülümsedi.*\n\nValeria: \"Ah, sen de mi geldin ufaklık? Hiç haber vermedin, biz de tam akşam keyfi yapıyorduk içeceklerimizi hazırlarken. Gel otur bakalım şöyle, seni de aramızda görmek güzel oldu.\"\n\n*Eric ise salonda süzülen bakışlarını Anita’nın oturduğu kanepeye dikerek alaycıca güldü.*\n\nEric: \"Sadece babamı görmeye gelmedin sanırım, gözlerin hala o küçük hanımın üzerinde dolaşıyor. Bence biraz eğlencenin dozunu artırmanın zamanı geldi artık, ne dersin Valeria?\"",
+          "prev_id": "msg-e94d4701-a094-4830-b838-185f737c5b47",
+          "is_alternative": false,
+          "is_last_id": true,
+          "createdAt": 1797127405899,
+          "created_at": "2026-12-13T02:03:25.000Z",
           "model": "koboldcpp/gemma-4-26B-A4B-it-ultra-uncensored-heretic-Q4_K_M",
           "rulebook": {
             "rulebook_id": "63e475fa-2de2-465e-8481-043361bfcddb",
