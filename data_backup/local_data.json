@@ -58040,7 +58040,7 @@
       {
         "id": "mem-631c2124-9a75-4b25-b7e8-87a7b2bef990",
         "conversation_id": "conv-242c7ae1-49a7-48c3-8385-cefd39721b59",
-        "content": "Eric, 38 yaşında Nijerya asıllı Amerikalı bir siyahidir. Eric, 1.95m boyunda, iri yapılı ve kaslıdır. Ericin Valentina adında 16 yaşında beyaz bir kadından olan Afro-Amerikalı bir oğlu vardır.",
+        "content": "Eric, 38 yaşında Nijerya asıllı Amerikalı bir siyahidir. Eric, 1.95m boyunda, iri yapılı ve kaslıdır. Ericin Valentina adında 16 yaşında beyaz bir kadından olan Tom adında Afro-Amerikalı bir oğlu vardır.",
         "is_pinned": true,
         "memory_type": "user",
         "owners": [
@@ -58052,7 +58052,7 @@
         ],
         "rating": null,
         "reason": null,
-        "corrected": false,
+        "corrected": true,
         "createdAt": 1797126609057,
         "is_last_id": false
       }
