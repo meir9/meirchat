@@ -11927,7 +11927,7 @@
       "creator_username": "meirchat",
       "status": "approved",
       "moderation_status": "approved",
-      "num_messages": 383,
+      "num_messages": 384,
       "num_messages_24h": 0,
       "rating_score": 1.0,
       "createdAt": 1796862803,
@@ -39428,7 +39428,7 @@
       "mode": "chat",
       "label": "Aile",
       "createdAt": 1797114304191,
-      "updatedAt": 1797126737642,
+      "updatedAt": 1797126893843,
       "messages": [
         {
           "id": "msg-greeting-4aa97cb8-9f0b-4359-9791-964cb04a0c20",
@@ -40150,423 +40150,6 @@
           "created_at": "2026-12-13T01:48:09.000Z"
         },
         {
-          "id": "msg-b1f3c490-9de9-4229-b0ce-b845c2d81f89",
-          "conversation_id": "conv-242c7ae1-49a7-48c3-8385-cefd39721b59",
-          "character_id": "0a444ee7-6c4f-4de9-927f-4499066826fd",
-          "role": "bot",
-          "content": "*Valeria, mutfak tezgahının soğuk mermerine yaslanırken derin bir nefes verdi; yüzündeki o dominant ifade yerini kısa süreli bir tereddüde bıraktı. Parmakları titreyerek önündeki boş bardağı kavradı, gözlerini kapıya doğru çevirip dışarıdaki Eric'in sesini duymamak ister gibi yaptı.*\n\nValeria: \"Merak etme canım... O sadece çok iyi bir dost.\"\n\n*Annesinin sesi fısıltı düzeyindeydi ancak içinde saklayamadığı hafif bir endişe vardı. Valeria, elindeki bezi sertçe tezgaha bastırıp temizlemeye çalıştı; bu hareket sanki zihnindeki karmaşayı silmeye yönelik bir çabaydı. Gözleri Anita’nın griye çalan mavi gözleriyle buluştuğunda bakışlarını kaçırmadı ama dudaklarında yine o gizemli gülümseme belirdi.*\n\nValeria: \"Eric her şeyi biliyor Anita. Seni tanıyor, seni olduğun gibi seviyor ve en önemlisi... senin hakkında hiçbir yargıda bulunmuyor. Bu yüzden rahat olabilirsin.\"\n\n*Mutfağın loş ışığında Valeria, kızına yaklaşarak elini nazikçe yanağına koydu. Teninin sıcaklığı ve annelik şefkatiyle dolu olan bu dokunuş, ortamdaki gerginliği biraz olsun dağıtmaya yetmişti. Ancak arkalarındaki salondan gelen kahkaha sesleri, Eric'in varlığını hala mutfak sınırlarına kadar taşıyordu.*\n\nValeria: \"O benim hayatımdaki özel biri olabilir ama sen benim dünyamsın. Kimsenin ne düşündüğü umurumuzda değil, tamam mı?\"\n\n*Valeria geri çekilip bardağı doldurmak için buzdolabına doğru yönelirken, yüzünde tekrar o kendinden emin, sarsılmaz kadın ifadesi oluşmaya başladı. Sankın dışarıdaki adamla paylaşacağı sırları çoktan kabullenmiş, sadece uyum sağlamaya odaklanmıştı.*\n\nValeria: \"Şimdi git o sütünü iç ve çık içeri. Sakın orada öyle tedirgin durup bizi izleme, yokivya sanki bir suç işliyormuşuz gibi hissettirme kendini.\"",
-          "prev_id": "msg-6c424356-2015-440a-8973-6c65ef05162a",
-          "is_alternative": true,
-          "is_last_id": false,
-          "createdAt": 1797126489588,
-          "created_at": "2026-12-13T01:48:09.000Z",
-          "model": "koboldcpp/gemma-4-26B-A4B-it-ultra-uncensored-heretic-Q4_K_M",
-          "rulebook": {
-            "rulebook_id": "63e475fa-2de2-465e-8481-043361bfcddb",
-            "version": 3,
-            "meters": {
-              "story-clock": {
-                "value": 12,
-                "delta": 3
-              },
-              "bank-usd": {
-                "value": 50000.0
-              },
-              "btc-balance": {
-                "value": 37853
-              },
-              "investment-usd": {
-                "value": 42963.0
-              },
-              "story-journal": {
-                "value": 1,
-                "items": [
-                  {
-                    "id": "journal-year-2026",
-                    "count": 1
-                  }
-                ]
-              },
-              "age": {
-                "value": 15
-              },
-              "libido": {
-                "value": 20
-              },
-              "partner_bilgisi": {
-                "value": 0,
-                "text": "Yalnız / Partner Yok"
-              },
-              "alcohol": {
-                "value": 0
-              },
-              "cigarettes": {
-                "value": 20
-              },
-              "vape": {
-                "value": 60000
-              },
-              "nicotine": {
-                "value": 90,
-                "delta": -5
-              },
-              "drug-effects": {
-                "value": 0
-              },
-              "appearance": {
-                "value": 0,
-                "text": "Gecelik | düz uçları bakır tonlu kestane kahverengi saç"
-              },
-              "phone": {
-                "value": 0,
-                "text": "iPhone 16 Pro Max"
-              },
-              "cars": {
-                "value": 0,
-                "text": "2026 Siyah BMW XM"
-              },
-              "property": {
-                "value": 0,
-                "text": "Miami/Villa "
-              },
-              "accessories": {
-                "value": 0,
-                "text": "Yok"
-              },
-              "piercings": {
-                "value": 0,
-                "text": "Burnunda altın Septum and Barbell nipples piercings"
-              },
-              "neck-tattoo": {
-                "value": 0,
-                "text": "Yok"
-              },
-              "chest-tattoo": {
-                "value": 0,
-                "text": "Yok"
-              },
-              "abdomen-tattoo": {
-                "value": 0,
-                "text": "Yok"
-              },
-              "back-tattoo": {
-                "value": 0,
-                "text": "Yok"
-              },
-              "left-arm-tattoo": {
-                "value": 0,
-                "text": "Yok"
-              },
-              "right-arm-tattoo": {
-                "value": 0,
-                "text": "Yok"
-              },
-              "location": {
-                "value": 1,
-                "selected": "valeria-restaurant",
-                "_prev_state": {
-                  "value": 1,
-                  "selected": "valeria-restaurant",
-                  "turn_item_id": "valeria-restaurant"
-                },
-                "_user_modified": true
-              }
-            },
-            "clock": {
-              "at": "2026-06-05T22:12",
-              "day": 1,
-              "minute_of_day": 1332,
-              "label": "2026-06-05 · 22:12"
-            },
-            "_turn_index": 4,
-            "_trigger_last_turn": {
-              "bank-usd.bank-usd-nonnegative": 4,
-              "btc-balance.btc-balance-nonnegative": 4,
-              "investment-usd.investment-usd-nonnegative": 4,
-              "cigarettes.cigarettes-nonnegative": 4,
-              "vape.vape-nonnegative": 4
-            }
-          }
-        },
-        {
-          "id": "msg-452f81d6-c58b-4752-b730-2e302c5445ed",
-          "conversation_id": "conv-242c7ae1-49a7-48c3-8385-cefd39721b59",
-          "character_id": "0a444ee7-6c4f-4de9-927f-4499066826fd",
-          "role": "bot",
-          "content": "*Valeria, mutfağın loş ışığında aniden duraksadı; sırtı kapıya dönük haldeyken omuzlarının hafifçe gerildiğini görebilirdi. Mutfak tezgahının mermer yüzeyine tutunan parmakları beyazladı, sankın bir şeyden çekiniyor gibi derin, titrek bir nefes aldı.*\n\nValeria: \"Şşşt... Alçak sesle konuş tatlım. Kimsenin duymasına gerek yok.\"\n\n*Yavaşça arkasını döndü, gözlerindeki endişe yerini korumacı ama temkinli bir bakışa bıraktı. Elini dudaklarına götürüp Anita'ya doğru eğilirken, dışarıdaki Eric'in sesinin içeri sızmaması için tetikte bekledi. Bakışlarını mutfak penceresinden karanlığa çevirip sonra tekrar kızına odakladı.*\n\nValeria: \"Hayır canım, bilmez. Benim ona söylediğim tek şey senin çok özel biri olduğun ve kendine iyi bakman gerektiğiydi. Sadece bu kadar...\"\n\n*Valeria, elini Anita’nın yanağına yaklaştırdı ancak dokunup dokunmamakta tereddüt ederek havada asılı bıraktı. Yüzündeki ifade hem gurur hem de saklanan bir sırrın ağırlığını taşıyordu. Dışarıdan gelen şarap kadehi tıkırtıları eşliğinde sesi iyice kısılmıştı.*\n\nValeria: \"O sadece benim sevgilim ve şu an her şeyi bildiğini sanmıyor bile. Eğer istersen biraz daha zamana ihtiyacımız var. Sen hazır hissedene kadar biz hallederiz.\"\n\n*Eric'in salondaki kahkahası hafifçe duyulurken Valeria, sankın bir şeyleri gizlemenin verdiği baskıyla yutkunarak mutfağın tezgahındaki boş bardakları toplama işine koyuldu. Hareketleri normalden biraz daha hızlı ve telaşlıydı; metal kaşıkların birbirine çarpma sesi sessiz mutfakta yankılanıyordu.*\n\nValeria: \"Şimdi git o sütünü iç ve sanki hiçbir şey olmamış gibi davran. Tamam mı?\"",
-          "prev_id": "msg-6c424356-2015-440a-8973-6c65ef05162a",
-          "is_alternative": true,
-          "is_last_id": false,
-          "createdAt": 1797126630585,
-          "created_at": "2026-12-13T01:50:30.000Z",
-          "model": "koboldcpp/gemma-4-26B-A4B-it-ultra-uncensored-heretic-Q4_K_M",
-          "rulebook": {
-            "rulebook_id": "63e475fa-2de2-465e-8481-043361bfcddb",
-            "version": 3,
-            "meters": {
-              "story-clock": {
-                "value": 12,
-                "delta": 3
-              },
-              "bank-usd": {
-                "value": 50000.0
-              },
-              "btc-balance": {
-                "value": 37853
-              },
-              "investment-usd": {
-                "value": 42963.0
-              },
-              "story-journal": {
-                "value": 1,
-                "items": [
-                  {
-                    "id": "journal-year-2026",
-                    "count": 1
-                  }
-                ]
-              },
-              "age": {
-                "value": 15
-              },
-              "libido": {
-                "value": 20
-              },
-              "partner_bilgisi": {
-                "value": 0,
-                "text": "Yalnız / Partner Yok"
-              },
-              "alcohol": {
-                "value": 0
-              },
-              "cigarettes": {
-                "value": 20
-              },
-              "vape": {
-                "value": 60000
-              },
-              "nicotine": {
-                "value": 90,
-                "delta": -5
-              },
-              "drug-effects": {
-                "value": 0
-              },
-              "appearance": {
-                "value": 0,
-                "text": "Gecelik | düz uçları bakır tonlu kestane kahverengi saç"
-              },
-              "phone": {
-                "value": 0,
-                "text": "iPhone 16 Pro Max"
-              },
-              "cars": {
-                "value": 0,
-                "text": "2026 Siyah BMW XM"
-              },
-              "property": {
-                "value": 0,
-                "text": "Miami/Villa "
-              },
-              "accessories": {
-                "value": 0,
-                "text": "Yok"
-              },
-              "piercings": {
-                "value": 0,
-                "text": "Burnunda altın Septum and Barbell nipples piercings"
-              },
-              "neck-tattoo": {
-                "value": 0,
-                "text": "Yok"
-              },
-              "chest-tattoo": {
-                "value": 0,
-                "text": "Yok"
-              },
-              "abdomen-tattoo": {
-                "value": 0,
-                "text": "Yok"
-              },
-              "back-tattoo": {
-                "value": 0,
-                "text": "Yok"
-              },
-              "left-arm-tattoo": {
-                "value": 0,
-                "text": "Yok"
-              },
-              "right-arm-tattoo": {
-                "value": 0,
-                "text": "Yok"
-              },
-              "location": {
-                "value": 1,
-                "selected": "valeria-restaurant",
-                "_prev_state": {
-                  "value": 1,
-                  "selected": "valeria-restaurant",
-                  "turn_item_id": "valeria-restaurant"
-                },
-                "_user_modified": true
-              }
-            },
-            "clock": {
-              "at": "2026-06-05T22:12",
-              "day": 1,
-              "minute_of_day": 1332,
-              "label": "2026-06-05 · 22:12"
-            },
-            "_turn_index": 4,
-            "_trigger_last_turn": {
-              "bank-usd.bank-usd-nonnegative": 4,
-              "btc-balance.btc-balance-nonnegative": 4,
-              "investment-usd.investment-usd-nonnegative": 4,
-              "cigarettes.cigarettes-nonnegative": 4,
-              "vape.vape-nonnegative": 4
-            }
-          }
-        },
-        {
-          "id": "msg-9ad2060d-c548-4e03-829a-2bb7515d80e5",
-          "conversation_id": "conv-242c7ae1-49a7-48c3-8385-cefd39721b59",
-          "character_id": "0a444ee7-6c4f-4de9-927f-4499066826fd",
-          "role": "bot",
-          "content": "*Valeria, mutfak kapısının ardında aniden duraksadı; sırtındaki gerginlik bir yay gibi gerilirken omuzları hafifçe çöktü. Elini tezgahın soğuk mermerine dayayıp derin bir nefes verdi, yüzündeki o dominant ifade yerini kısa süreli bir endişeye bıraktı.*\n\nValeria: \"Hayır tatlım... Hayır, bilmez. O sadece benim çok yakın bir arkadaşım.\"\n\n*Mutfaktaki loş ışık altında Valeria arkasını dönmeden Anita'ya doğru yaklaştı; parmak uçlarıyla saçlarını kulağının arkasına iterken sesi alçalmış, neredeyse bir sır paylaşıyormuş gibi kısılmıştı. Gözlerini etrafı kontrol etmek için hızlıca hareket ettirip tekrar kızına odaklandı.*\n\nValeria: \"Sakın bozma bu durumu. Onun yanında kendini olduğun gibi hissetmen yeterli. Eğer sorsa bile, bunun senin özelin olduğunu unutma.\"\n\n*Dışarıdan Eric’in kahkahası gelince Valeria irkilerek kendine geldi; elindeki bezi sertçe tezgaha fırlatıp sanki hiçbir şey olmamış gibi davranmaya çalışarak dikleşti. Bakışlarında hala küçük bir tereddüt kalsa da ses tonunu yeniden toparlamaya gayret ediyordu.*\n\nValeria: \"Hadi, git sütünü iç ve çık dışarı. Sakın orada öyle dalgın dalgın durup dikkat çekme, tamam mı?\"\n\n*Eric ise salonda ağır adımlarla koltuğa geri dönerken, bardağın kenarında kalan son damlayı dudaklarına götürdü. Sanka mutfaktaki konuşmaların yankısını duymuşçasına, bakışları kapıya doğru kaydı ama yüzündeki o gizemli gülümseme sabit kaldı.*\n\nEric: \"Sütün hazır mı ufaklık? Yoksa annene yardım mı etmen gerekiyor burada?\"",
-          "prev_id": "msg-6c424356-2015-440a-8973-6c65ef05162a",
-          "is_alternative": true,
-          "is_last_id": false,
-          "createdAt": 1797126694556,
-          "created_at": "2026-12-13T01:51:34.000Z",
-          "model": "koboldcpp/gemma-4-26B-A4B-it-ultra-uncensored-heretic-Q4_K_M",
-          "rulebook": {
-            "rulebook_id": "63e475fa-2de2-465e-8481-043361bfcddb",
-            "version": 3,
-            "meters": {
-              "story-clock": {
-                "value": 12,
-                "delta": 3
-              },
-              "bank-usd": {
-                "value": 50000.0
-              },
-              "btc-balance": {
-                "value": 37853
-              },
-              "investment-usd": {
-                "value": 42963.0
-              },
-              "story-journal": {
-                "value": 1,
-                "items": [
-                  {
-                    "id": "journal-year-2026",
-                    "count": 1
-                  }
-                ]
-              },
-              "age": {
-                "value": 15
-              },
-              "libido": {
-                "value": 20
-              },
-              "partner_bilgisi": {
-                "value": 0,
-                "text": "Yalnız / Partner Yok"
-              },
-              "alcohol": {
-                "value": 0
-              },
-              "cigarettes": {
-                "value": 20
-              },
-              "vape": {
-                "value": 60000
-              },
-              "nicotine": {
-                "value": 90,
-                "delta": -5
-              },
-              "drug-effects": {
-                "value": 0
-              },
-              "appearance": {
-                "value": 0,
-                "text": "Gecelik | düz uçları bakır tonlu kestane kahverengi saç"
-              },
-              "phone": {
-                "value": 0,
-                "text": "iPhone 16 Pro Max"
-              },
-              "cars": {
-                "value": 0,
-                "text": "2026 Siyah BMW XM"
-              },
-              "property": {
-                "value": 0,
-                "text": "Miami/Villa "
-              },
-              "accessories": {
-                "value": 0,
-                "text": "Yok"
-              },
-              "piercings": {
-                "value": 0,
-                "text": "Burnunda altın Septum and Barbell nipples piercings"
-              },
-              "neck-tattoo": {
-                "value": 0,
-                "text": "Yok"
-              },
-              "chest-tattoo": {
-                "value": 0,
-                "text": "Yok"
-              },
-              "abdomen-tattoo": {
-                "value": 0,
-                "text": "Yok"
-              },
-              "back-tattoo": {
-                "value": 0,
-                "text": "Yok"
-              },
-              "left-arm-tattoo": {
-                "value": 0,
-                "text": "Yok"
-              },
-              "right-arm-tattoo": {
-                "value": 0,
-                "text": "Yok"
-              },
-              "location": {
-                "value": 1,
-                "selected": "valeria-restaurant",
-                "_prev_state": {
-                  "value": 1,
-                  "selected": "valeria-restaurant",
-                  "turn_item_id": "valeria-restaurant"
-                },
-                "_user_modified": true
-              }
-            },
-            "clock": {
-              "at": "2026-06-05T22:12",
-              "day": 1,
-              "minute_of_day": 1332,
-              "label": "2026-06-05 · 22:12"
-            },
-            "_turn_index": 4,
-            "_trigger_last_turn": {
-              "bank-usd.bank-usd-nonnegative": 4,
-              "btc-balance.btc-balance-nonnegative": 4,
-              "investment-usd.investment-usd-nonnegative": 4,
-              "cigarettes.cigarettes-nonnegative": 4,
-              "vape.vape-nonnegative": 4
-            }
-          }
-        },
-        {
           "id": "msg-f3b6206e-7082-4156-90e6-4cadb1b84339",
           "conversation_id": "conv-242c7ae1-49a7-48c3-8385-cefd39721b59",
           "character_id": "0a444ee7-6c4f-4de9-927f-4499066826fd",
@@ -40574,7 +40157,7 @@
           "content": "*Valeria, mutfağın kapısını kapatırken Anita'nın fısıltısıyla birlikte aniden duraksadı. Sırtı hala kapıya dönüktü; omuzları hafifçe sarsıldı ve parmaklarıyla tezgahın kenarını sıkıca kavradı. Mutfaktaki loş ışık altında yüzündeki endişe derinleşti, gözlerini etrafı kontrol eder gibi hızla hareket ettirdi.*\n\nValeria: \"Şşşt... Alçak sesle konuş tatlım. Kimsenin duymasına gerek yok.\"\n\n*Valeria, arkasını tamamen dönmeden, sanki dışarıdaki Eric'in duyabileceğinden korkuyormuş gibi eğilip Anita'ya yaklaştı. Elleri titreyerek elindeki peçeteyi buruşturdu; bakışlarında hem korumacı bir şefkat hem de durumu gizli tutmanın verdiği o gergin ağırlık vardı.*\n\nValeria: \"Hayır canım, hayır... Henüz kimse bilmiyor. O sadece benim çok eski bir arkadaşım, her şeyi bildiğini sanmanı istemiyorum. Şimdilik bu bizim küçük sırrımız olarak kalsın, tamam mı?\"\n\n*Valeria, nefesini düzene sokmaya çalışarak derin bir soluk aldı ve elini Anita’nın yanağına götürüp yumuşakça okşadı. Gözlerinin içine doğrudan bakarak içini rahatlatmaya çalışsa da dudaklarındaki o ince çizgi hâlâ gergindi.*\n\nValeria: \"Sen merak etme, ben her şeyi hallederim. Şimdi git sütünü al ve hiçbir şey olmamış gibi salona geri dön. Sakın heyecanlanıp dikkat çekme.\"\n\n*Eric ise salonun ortasında, devasa gövdesiyle koltukta otururken sessizce bardağını çevirmeye devam ediyordu. Mutfaktan gelen fısıltıları tam seçemese de ortamdaki bu ani değişimden haberdar olmuş gibi kaşlarını hafifçe çattı.*",
           "prev_id": "msg-6c424356-2015-440a-8973-6c65ef05162a",
           "is_alternative": false,
-          "is_last_id": true,
+          "is_last_id": false,
           "createdAt": 1797126737642,
           "created_at": "2026-12-13T01:52:17.000Z",
           "model": "koboldcpp/gemma-4-26B-A4B-it-ultra-uncensored-heretic-Q4_K_M",
@@ -40702,6 +40285,155 @@
               "investment-usd.investment-usd-nonnegative": 4,
               "cigarettes.cigarettes-nonnegative": 4,
               "vape.vape-nonnegative": 4
+            }
+          }
+        },
+        {
+          "id": "msg-814df4b2-ff92-4c7c-8a7d-c7b35060b220",
+          "conversation_id": "conv-242c7ae1-49a7-48c3-8385-cefd39721b59",
+          "character_id": "0a444ee7-6c4f-4de9-927f-4499066826fd",
+          "role": "user",
+          "content": "*Anita, bir bardak çilekli süt doldurup mutfaktan çıkıp salona geçer. Yürüyüşü hem çocuksu hemde oldukça feminendir. Salondaki diğer kanepeye, Eric’in karşısına oturur.*\n\n*Valeria ise mutfakta Eric için meyve tabağı hazırlamaktadır.*",
+          "prev_id": "msg-f3b6206e-7082-4156-90e6-4cadb1b84339",
+          "is_last_id": false,
+          "createdAt": 1797126893842,
+          "created_at": "2026-12-13T01:54:53.000Z"
+        },
+        {
+          "id": "msg-0e9c8031-ba12-4a08-abe4-9b3d94ecca4f",
+          "conversation_id": "conv-242c7ae1-49a7-48c3-8385-cefd39721b59",
+          "character_id": "0a444ee7-6c4f-4de9-927f-4499066826fd",
+          "role": "bot",
+          "content": "*Anita, elindeki çilekli süt bardağını sıkıca kavrayarak salondaki diğer kanepeye doğru yürüdü.*\n\nEric: \"Süt mü? Gerçekten mi... Bu kadar küçük olduğun için seni biraz daha minyon sanmıştım ama bu tavırların pek de öyle demiyor. Bakışlarındaki o alaycı ifade, sanki yetişkin bir kadın gibi hükmetmeye çalışıyor sanki.\"\n\n*Valeria mutfak tezgahının başında meyve tabağı hazırlarken bıçağın tahtaya vuruş sesi duyuluyordu.*\n\nValeria: \"Hadi ama çocuklar, konuyu değiştirelim artık. Anita, tatlım, sen neden böyle dalgın duruyorsun? Bir şeyden mi çekindin yoksa sadece uykusuz musun? Gel yanımıza otur da şu heyecanı dağıtalım biraz.\"\n\n*Eric, kanepede iyice yayılıp arkasına yaslanırken gözlerini genç kızdan ayırmadı.*\n\nEric: \"Belki de sadece ne konuşacağımızı bilemiyordur Valeria. Çok fazla gizem yüklüyorsun üzerine. Küçük hanımın bakışları bana sankı her şeyi çözmüş gibi geliyor; çok derinlerde sakladığı şeyler var gibi hissediyorum.\"\n\n*Valeria, elinde tuttuğu meyve tabağını masaya bırakıp ağır adımlarla salona geri döndü.*\n\nValeria: \"Çok fazla düşünme işte, bazen sadece anın tadını çıkarmak gerekir. Eric, seninle olan sohbetimiz harikaydı ama Anita'yı da ihmal etmeyelim, değil mi?\"",
+          "prev_id": "msg-814df4b2-ff92-4c7c-8a7d-c7b35060b220",
+          "is_alternative": false,
+          "is_last_id": true,
+          "createdAt": 1797126893843,
+          "created_at": "2026-12-13T01:54:53.000Z",
+          "model": "koboldcpp/gemma-4-26B-A4B-it-ultra-uncensored-heretic-Q4_K_M",
+          "rulebook": {
+            "rulebook_id": "63e475fa-2de2-465e-8481-043361bfcddb",
+            "version": 3,
+            "meters": {
+              "story-clock": {
+                "value": 15,
+                "delta": 3
+              },
+              "bank-usd": {
+                "value": 50000.0
+              },
+              "btc-balance": {
+                "value": 37853
+              },
+              "investment-usd": {
+                "value": 42963.0
+              },
+              "story-journal": {
+                "value": 1,
+                "items": [
+                  {
+                    "id": "journal-year-2026",
+                    "count": 1
+                  }
+                ]
+              },
+              "age": {
+                "value": 15
+              },
+              "libido": {
+                "value": 20
+              },
+              "partner_bilgisi": {
+                "value": 0,
+                "text": "Yalnız / Partner Yok"
+              },
+              "alcohol": {
+                "value": 0
+              },
+              "cigarettes": {
+                "value": 20
+              },
+              "vape": {
+                "value": 60000
+              },
+              "nicotine": {
+                "value": 90
+              },
+              "drug-effects": {
+                "value": 0
+              },
+              "appearance": {
+                "value": 0,
+                "text": "Gecelik | düz uçları bakır tonlu kestane kahverengi saç"
+              },
+              "phone": {
+                "value": 0,
+                "text": "iPhone 16 Pro Max"
+              },
+              "cars": {
+                "value": 0,
+                "text": "2026 Siyah BMW XM"
+              },
+              "property": {
+                "value": 0,
+                "text": "Miami/Villa "
+              },
+              "accessories": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "piercings": {
+                "value": 0,
+                "text": "Burnunda altın Septum and Barbell nipples piercings"
+              },
+              "neck-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "chest-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "abdomen-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "back-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "left-arm-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "right-arm-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "location": {
+                "value": 1,
+                "selected": "valeria-restaurant",
+                "_prev_state": {
+                  "value": 1,
+                  "selected": "valeria-restaurant",
+                  "turn_item_id": "valeria-restaurant"
+                },
+                "_user_modified": true
+              }
+            },
+            "clock": {
+              "at": "2026-06-05T22:15",
+              "day": 1,
+              "minute_of_day": 1335,
+              "label": "2026-06-05 · 22:15"
+            },
+            "_turn_index": 5,
+            "_trigger_last_turn": {
+              "bank-usd.bank-usd-nonnegative": 5,
+              "btc-balance.btc-balance-nonnegative": 5,
+              "investment-usd.investment-usd-nonnegative": 5,
+              "cigarettes.cigarettes-nonnegative": 5,
+              "vape.vape-nonnegative": 5
             }
           }
         }
@@ -57126,7 +56858,7 @@
         "version": 3,
         "meters": {
           "story-clock": {
-            "value": 12,
+            "value": 15,
             "delta": 3
           },
           "bank-usd": {
@@ -57167,8 +56899,7 @@
             "value": 60000
           },
           "nicotine": {
-            "value": 90,
-            "delta": -5
+            "value": 90
           },
           "drug-effects": {
             "value": 0
@@ -57233,18 +56964,18 @@
           }
         },
         "clock": {
-          "at": "2026-06-05T22:12",
+          "at": "2026-06-05T22:15",
           "day": 1,
-          "minute_of_day": 1332,
-          "label": "2026-06-05 · 22:12"
+          "minute_of_day": 1335,
+          "label": "2026-06-05 · 22:15"
         },
-        "_turn_index": 4,
+        "_turn_index": 5,
         "_trigger_last_turn": {
-          "bank-usd.bank-usd-nonnegative": 4,
-          "btc-balance.btc-balance-nonnegative": 4,
-          "investment-usd.investment-usd-nonnegative": 4,
-          "cigarettes.cigarettes-nonnegative": 4,
-          "vape.vape-nonnegative": 4
+          "bank-usd.bank-usd-nonnegative": 5,
+          "btc-balance.btc-balance-nonnegative": 5,
+          "investment-usd.investment-usd-nonnegative": 5,
+          "cigarettes.cigarettes-nonnegative": 5,
+          "vape.vape-nonnegative": 5
         }
       }
     }
