@@ -1780,11 +1780,11 @@ class LMStudioBridge:
 
         if not blocks and not unmatched_names:
             return ""
-        out_lines = ["### DÜNYA BİLGİSİ / LOREBOOK (KARAKTERLER VE EVREN)"]
+        out_lines = ["### WORLD LOREBOOK (CANON CHARACTERS, RELATIONSHIPS & LORE — OBEY 100%)"]
         out_lines.extend(blocks)
         if unmatched_names:
             out_lines.append(
-                "Bu evrende mevcut diğer Lorebook karakter/kayıtları (adları geçtiğinde detayları otomatik açılır): "
+                "Other Lorebook entries in this world (auto-unlocked whenever referenced): "
                 + ", ".join(unmatched_names[:40])
             )
         return "\n".join(out_lines)
@@ -2892,128 +2892,102 @@ class LMStudioBridge:
         updatable_ids = info["updatable_ids"]
 
         lines = [
-            f"### AKTİF RULEBOOK OYUN SİSTEMİ ({info['name']}) — HİKAYENİN KESİN GERÇEĞİ VE KURALLARI",
+            f"### ACTIVE RULEBOOK SYSTEM ({info['name']}) — HARD WORLD CANON & LIVE MECHANICS",
         ]
         if info.get("description"):
-            lines.append(f"**Sistem Kapsamı:** {info['description']}")
+            lines.append(f"**System Scope:** {info['description']}")
         if state_parts:
             lines.append(
-                "**Güncel Canlı Durum (`[id]` Değer — ASLA unutma veya çelişme):**\n"
+                "**Current Live State (`[id]` Value — NEVER contradict):**\n"
                 + "\n".join(f"- {sp}" for sp in state_parts)
             )
         if dedup_mandatory:
             lines.append(
-                "**ZORUNLU AKTİF KURALLAR (HİKAYEYE MUTLAKA YANSIT — İHLAL YASAK):**\n"
+                "**MANDATORY ACTIVE RULES (MUST REFLECT IN THE STORY — ZERO VIOLATIONS):**\n"
                 + "\n".join(f"{i + 1}. {r}" for i, r in enumerate(dedup_mandatory[:25]))
             )
         if dedup_active:
             lines.append(
-                "**Aktif Durum Etkileri (Sahneyi, mekanı ve karakter tepkilerini bunlara göre şekillendir):**\n"
+                "**Active State Effects (Shape scene, lighting, options & reactions to match):**\n"
                 + "\n".join(f"- {r}" for r in dedup_active[:30])
             )
         lines.append(
-            "HİKAYE ↔ RULEBOOK UYUM KİLİDİ (ZORUNLU): Yukarıdaki canlı saat (gece/gündüz ışığı), konum (mekân), kıyafet/görünüm, bakiye/borç "
-            "(para yetersizse alamaz/kart reddedilir — para yoktan var olmaz!), fiziksel barlar (açlık/enerji/uyku/sarhoşluk/sakatlık) ve aktif kurallar "
-            "HİKAYEDE BİREBİR YAŞANACAK; sayaçlarla çelişen saat, mekân, kıyafet, harcama veya fiziksel durum yazmak KESİNLİKLE YASAKTIR! "
-            "Ancak yanıt metninin içine ham durum tablosu veya sayaç listesi kopyalama (zorunlu bir kural özellikle ekrana yazmanı istemedikçe)."
+            "STORY <-> RULEBOOK SYNC LOCK (MANDATORY): Live clock (day/night lighting), location, outfit/appearance, money/debt "
+            "(if funds are insufficient, purchase FAILS / card declines — NEVER conjure money!), physical meters (hunger/energy/sleep/drunkenness/injury) and active rules "
+            "MUST BE LIVED OUT 100% IN THE STORY. NEVER contradict meters! Do NOT dump raw stat tables into story text unless a mandatory rule explicitly asks for it."
         )
         if auto_update and updatable_ids:
             if meter_update_hints:
                 lines.append(
-                    "**Sayaç Değişim Koşulları (YALNIZCA bu turda somut olay gerçekleştiyse uygula):**\n"
+                    "**Meter Update Conditions (ONLY apply if actually completed this turn — NEVER for proposals/wishes/refusals):**\n"
                     + "\n".join("- " + h for h in meter_update_hints[:35])
                 )
             clock_rule = (
-                "Saat YALNIZCA kullanıcı açıkça yeni saat söylediyse/zaman atladıysa (`\"clock_set\": \"SS:DD\"`) veya sahnede somut zaman geçtiyse (`\"clock_add_minutes\": DK`) güncellenir; normal sohbette saate DOKUNMA! "
+                "Update clock ONLY if user explicitly set a time/skipped time (`\"clock_set\": \"HH:MM\"`) or concrete time elapsed (`\"clock_add_minutes\": MINS`); DO NOT touch clock in normal chat! "
                 if info.get("has_clock")
                 else ""
             )
             lines.append(
-                "**ZORUNLU SAYAÇ GÜNCELLEME ETİKETİ (HER YANITIN EN SONUNDA — KULLANICIDAN OTOMATİK GİZLENİR, SAF TÜRKÇE KURALINDAN MUAFTIR):**\n"
+                "**MANDATORY HIDDEN RULEBOOK UPDATE TAG (APPEND AT THE VERY END OF EVERY REPLY — HIDDEN FROM USER, EXEMPT FROM TURKISH-ONLY RULE):**\n"
                 + clock_rule
-                + "Hikayeyi bitirdikten hemen sonra yeni satırda MUTLAKA tek satırlık geçerli JSON olarak `<rulebook_update>...</rulebook_update>` ekle:\n"
-                + "- Bu turda (kullanıcı mesajı + senin yanıtın birlikte) hiçbir sayaç değişmediyse tam olarak `<rulebook_update>{\"meters\":{}}</rulebook_update>` yaz.\n"
-                + "- Gerçek değişim olduysa (harcama/kazanç, konum/kıyafet/partner/durum değişimi, eşya alma/bırakma, kural satırı tetiklenmesi veya açık zaman atlaması) değişen sayaçları mutlaka içine yaz!\n"
-                + f"- Geçerli JSON kalıpları: {info['schema_guide']}\n"
-                + f"- Geçerli Sayaç ID'leri: {', '.join(updatable_ids[:35])}.\n"
-                + "- JSON KURALLARI: Çift tırnak kullan, sayılarda '+' koyma (`5` yaz, `+5` yazma!), değişmeyen sayaçlara uydurma +/- puan veya saat yazma."
+                + "Immediately after finishing the story, append one single-line valid JSON tag `<rulebook_update>...</rulebook_update>`:\n"
+                + "- If NO meter actually changed this turn (proposals/refusals do NOT count!), output exact `<rulebook_update>{\"meters\":{}}</rulebook_update>`.\n"
+                + "- If a real completed change happened (actual money spent `-` / earned `+`, real location/outfit/partner/item change, triggered row, explicit time jump), include ONLY changed meters.\n"
+                + f"- Valid JSON formats: {info['schema_guide_en']}\n"
+                + f"- Valid Meter IDs: {', '.join(updatable_ids[:35])}.\n"
+                + "- JSON RULES: Double quotes only, NO leading '+' on numbers (`5`, NOT `+5`), NEVER hallucinate fake deltas or clock jumps."
             )
         return "\n".join(l for l in lines if l)
 
     def _build_rulebook_depth0_block(self, norm_rb: dict, snapshot: dict, char_name: str, user_name: str, auto_update: bool, is_tr: bool = True, is_continuation: bool = False) -> str:
-        """Compact, high-salience Depth-0 Rulebook anchor placed at the TOP of Depth-0 with exact [id] labels and valid JSON syntax."""
+        """Compact, high-salience English Depth-0 Rulebook anchor placed at the TOP of Depth-0 with exact [id] labels and valid JSON syntax."""
         info = self._collect_rulebook_state(norm_rb, snapshot, char_name, user_name, auto_update)
         if not info:
             return ""
         lines = []
         cs = info["compact_state"][:30]
         state_chunks = [" | ".join(cs[i : i + 4]) for i in range(0, len(cs), 4)]
-        if is_tr:
-            if state_chunks:
-                lines.append(f"- AKTİF RULEBOOK CANLI DURUM ({info['name']} — `[id]=değer`, SAAT/KONUM/PARA/KIYAFET/BARLAR HİKAYEYLE %100 UYUMLU OLACAK, ASLA ÇELİŞME!):")
-                for sc in state_chunks:
-                    lines.append(f"  * {sc}")
-            if info["mandatory_rules"]:
-                lines.append("- ZORUNLU RULEBOOK KURALLARI (HİKAYEYE MUTLAKA YANSIT):")
-                for mr in info["mandatory_rules"][:14]:
-                    lines.append(f"  * {mr}")
-            if info["active_rules"]:
-                # Keep Depth-0 sharp: include up to 6 key active effects here (full list is already in system prompt)
-                lines.append("- ÖNE ÇIKAN RULEBOOK ETKİLERİ:")
-                for ar in info["active_rules"][:6]:
-                    lines.append(f"  * {ar}")
-            if auto_update and info["updatable_ids"]:
-                empty_note = (f" Boş metin ({', '.join(info['empty_text_ids'][:3])}) sahnede detay varsa doldur." if (info["empty_text_ids"] and not is_continuation) else "")
-                short_ops = []
-                if "rows" in info.get("has_types", ()):
-                    short_ops.append('{"row":"KURAL_ID"}')
-                if "number" in info.get("has_types", ()) or "bar" in info.get("has_types", ()):
-                    short_ops.append('{"delta":SAYI}')
-                if "select" in info.get("has_types", ()):
-                    short_ops.append('{"selected":"SECENEK"}')
-                if "text" in info.get("has_types", ()):
-                    short_ops.append('{"text":"METIN"}')
-                if "collection" in info.get("has_types", ()):
-                    short_ops.append('{"add_item":"ESYA_ID"}')
-                clk_hint = ' ; açık zaman değişiminde üst seviyeye "clock_set":"SS:DD"' if info.get("has_clock") else ""
-                trig_list = info.get("d0_triggers") or []
-                if trig_list and not is_continuation:
-                    trig_str = " | ".join(trig_list[:16])[:540]
-                    lines.append(f"- SAYAÇ TETİKLEYİCİ REHBERİ: {trig_str}")
-                if is_continuation:
-                    lines.append(
-                        f"- RULEBOOK GÜNCELLEME (SADECE YENİ OLAY VARSA): Değişim olduysa en sona `<rulebook_update>{{\"meters\":{{...}}}}</rulebook_update>` ekle; yoksa ekleme."
-                    )
-                else:
-                    lines.append(
-                        f"- ZORUNLU RULEBOOK ÇIKIŞ ETİKETİ (HER YANITIN EN SONUNA — GİZLİDİR, SAF TÜRKÇE KURALINDAN MUAFTIR): "
-                        f"Hikayeyi bitirince yeni satırda MUTLAKA `<rulebook_update>{{\"meters\":{{...}}}}</rulebook_update>` yaz "
-                        f"(değişim yoksa `<rulebook_update>{{\"meters\":{{}}}}</rulebook_update>`; değişim varsa işlemler: {' / '.join(short_ops)}{clk_hint}; '+' işareti yasak). "
-                        f"Sadece gerçekten bu turda yaşanan olayları işle, uydurma +/- veya saat yazma!{empty_note}"
-                    )
-        else:
-            if state_chunks:
-                lines.append(f"- ACTIVE RULEBOOK LIVE STATE ({info['name']} — `[id]=value`, NEVER FORGET OR CONTRADICT):")
-                for sc in state_chunks:
-                    lines.append(f"  * {sc}")
-            if info["mandatory_rules"]:
-                lines.append("- MANDATORY RULEBOOK RULES (MUST APPLY TO STORY):")
-                for mr in info["mandatory_rules"][:14]:
-                    lines.append(f"  * {mr}")
-            if info["active_rules"]:
-                lines.append("- KEY ACTIVE RULEBOOK EFFECTS:")
-                for ar in info["active_rules"][:6]:
-                    lines.append(f"  * {ar}")
-            if auto_update and info["updatable_ids"]:
-                if is_continuation:
-                    lines.append(
-                        "- RULEBOOK UPDATE TAG (ONLY IF SOMETHING NEW HAPPENED): Append `<rulebook_update>{\"meters\":{...}}</rulebook_update>` only if a real change occurred."
-                    )
-                else:
-                    lines.append(
-                        f"- MANDATORY RULEBOOK OUTPUT TAG (END EVERY REPLY WITH THIS HIDDEN TAG): Append `<rulebook_update>{{\"meters\":{{...}}}}</rulebook_update>` "
-                        f"(use `<rulebook_update>{{\"meters\":{{}}}}</rulebook_update>` if nothing changed; formats: {info['schema_guide_en']}; no '+'). NEVER invent fake deltas or clock jumps!"
-                    )
+        if state_chunks:
+            lines.append(f"- ACTIVE RULEBOOK LIVE STATE ({info['name']} — `[id]=value`, CLOCK/LOCATION/MONEY/OUTFIT/BARS MUST MATCH STORY 100%, NEVER CONTRADICT):")
+            for sc in state_chunks:
+                lines.append(f"  * {sc}")
+        if info["mandatory_rules"]:
+            lines.append("- MANDATORY RULEBOOK RULES (MUST APPLY TO STORY):")
+            for mr in info["mandatory_rules"][:14]:
+                lines.append(f"  * {mr}")
+        if info["active_rules"]:
+            lines.append("- KEY ACTIVE RULEBOOK EFFECTS:")
+            for ar in info["active_rules"][:6]:
+                lines.append(f"  * {ar}")
+        if auto_update and info["updatable_ids"]:
+            empty_note = (f" Fill empty text meters ({', '.join(info['empty_text_ids'][:3])}) if shown in scene." if (info["empty_text_ids"] and not is_continuation) else "")
+            short_ops = []
+            if "rows" in info.get("has_types", ()):
+                short_ops.append('{"row":"ROW_ID"}')
+            if "number" in info.get("has_types", ()) or "bar" in info.get("has_types", ()):
+                short_ops.append('{"delta":NUM}')
+            if "select" in info.get("has_types", ()):
+                short_ops.append('{"selected":"OPTION"}')
+            if "text" in info.get("has_types", ()):
+                short_ops.append('{"text":"SHORT_TEXT"}')
+            if "collection" in info.get("has_types", ()):
+                short_ops.append('{"add_item":"ITEM_ID"}')
+            clk_hint = ' ; explicit time jump only: "clock_set":"HH:MM"' if info.get("has_clock") else ""
+            trig_list = info.get("d0_triggers") or []
+            if trig_list and not is_continuation:
+                trig_str = " | ".join(trig_list[:16])[:540]
+                lines.append(f"- METER TRIGGER GUIDE: {trig_str}")
+            if is_continuation:
+                lines.append(
+                    "- RULEBOOK UPDATE TAG (ONLY IF A NEW COMPLETED CHANGE OCCURRED): Append `<rulebook_update>{\"meters\":{...}}</rulebook_update>` only on real changes."
+                )
+            else:
+                lines.append(
+                    f"- MANDATORY HIDDEN RULEBOOK TAG (APPEND AT VERY END — EXEMPT FROM TURKISH-ONLY RULE): "
+                    f"Output `<rulebook_update>{{\"meters\":{{...}}}}</rulebook_update>` "
+                    f"(`{{\"meters\":{{}}}}` if nothing changed; ops: {' / '.join(short_ops)}{clk_hint}; no '+'). "
+                    f"Record ONLY completed events — NEVER proposals/refusals or fake deltas/clock jumps!{empty_note}"
+                )
         return "\n".join(lines)
 
     _TR_MOVE_OR_LOC_RE = (
@@ -3520,27 +3494,26 @@ class LMStudioBridge:
         if not info or not info.get("updatable_ids"):
             return {}
         sys_p = (
-            "Sen ultra-titiz bir RPG Rulebook denetçisisin. SADECE bu turda (kullanıcı mesajı + yanıt) AÇIK VE SOMUT OLARAK TAMAMLANMIŞ olaylara göre "
-            "değişen sayaçları TEK SATIR geçerli JSON olarak döndür:\n"
-            "0) ÖNERİ / PLAN / RED YASAĞI: Öneri, istek, soru, plan veya reddedilen teklifler ('gidelim', 'ısmarlayalım', 'alsak mı', 'yapalım', 'para yetmez/reddetti') ASLA sayaç veya konum değiştirmez!\n"
-            "1) SAAT: Yalnızca kullanıcı açıkça yeni saat söylediyse/zaman atladıysa \"clock_set\": \"SS:DD\" veya sahnede somut zaman geçtiyse \"clock_add_minutes\": <dakika> yaz. Normal sohbette saate DOKUNMA!\n"
-            "2) PARA/SAYI: Yalnızca GERÇEKTEN ödenmiş harcama (NEGATİF `-`) veya GERÇEKTEN alınmış kazanç (POZİTİF) varsa net farkı {\"delta\": <sayi>} yaz. Reddedilen veya henüz yapılmamış harcamayı yazma!\n"
-            "3) METİN (kıyafet/görünüm/not): Alan boşsa ve sahnede açık detay geçtiyse veya kıyafet/durum değiştiyse kısa özet (max 60 karakter) olarak {\"text\": \"<metin>\"} yaz.\n"
-            "4) KONUM/SEÇİM: Karakter GERÇEKTEN o mekâna geçtiyse seçeneklerden uygun olanı {\"selected\": \"<secenek>\"} yaz (sadece 'gidelim' önerisiyle değiştirme!).\n"
-            "5) BAR/ENVANTER: Yalnızca denetim kurallarındaki net bir koşul gerçekleştiyse (`{\"row\": \"KURAL_ID\"}` veya `{\"delta\": SAYI}`) ya da eşya alınıp verildiyse ekle.\n"
-            f"Geçerli JSON kalıpları: {info['schema_guide']}\n"
-            "KESİN KURALLAR: JSON sayılarında '+' kullanma; KESİNLİKLE uydurma veya küçük tahmin puanları (+/-) ekleme; "
-            "şüpheliysen veya bu turda somut bir değişiklik olmadıysa MUTLAKA `{}` döndür. Sadece saf JSON yaz."
+            "You are an ultra-strict RPG Rulebook JSON auditor. Return ONLY a single-line valid JSON object for meters that EXPLICITLY and ACTUALLY changed in this turn (user + reply):\n"
+            "0) NO PROPOSALS/REFUSALS & STRICT OWNER CHECK: Proposals, wishes, questions, plans, or refused suggestions ('gidelim', 'ısmarlayalım', 'alsak mı', 'para yetmez/reddetti') NEVER change any meter or location! "
+            f"SUBJECT OWNERSHIP: If a meter tracks `{user_name}`, update it ONLY when `{user_name}` themselves acts/changes — NEVER overwrite `{user_name}`'s outfit/money/stats because `{char_name}` or another NPC changed THEIR own clothes/actions!\n"
+            "1) CLOCK: Update ONLY if user explicitly declared a new time/skip (\"clock_set\": \"HH:MM\") or concrete time elapsed (\"clock_add_minutes\": MINS). Do NOT touch clock on ordinary chat!\n"
+            "2) MONEY/NUMBER: Record ONLY actually paid spending (NEGATIVE `-`) or actually received income (POSITIVE) as {\"delta\": NUMBER}. Never record refused or hypothetical amounts!\n"
+            "3) TEXT (outfit/appearance/partner): If empty and clearly stated for that meter's owner, or actually changed by that owner, output concise text (max 60 chars, in story language) as {\"text\": \"...\"}.\n"
+            "4) SELECT/LOCATION: Change ONLY if the tracked subject physically moved there ({\"selected\": \"OPTION\"}), NEVER on a mere 'let's go' proposal!\n"
+            "5) BAR/INVENTORY: Update ONLY when a listed rule condition clearly occurred ({\"row\": \"ROW_ID\"} or {\"delta\": NUMBER}) or item was gained/lost.\n"
+            f"Valid JSON formats: {info['schema_guide_en']}\n"
+            "STRICT: No leading '+' on numbers; NEVER invent small fake deltas; if unsure or nothing actually changed, return exact `{}`. Output RAW JSON ONLY."
         )
         hints_txt = "\n".join(info["meter_update_hints"][:32])
         sel_txt = "\n".join(info["select_options_hint"][:8])
         cat_txt = "\n".join(info["catalog_items_hint"][:6])
         usr_p = (
-            f"Güncel Durum:\n" + "\n".join(f"- {a}" for a in info["audit_state"][:30]) + "\n"
-            + (f"Denetim Kuralları:\n{hints_txt}\n" if hints_txt else "")
-            + (f"Seçenekler:\n{sel_txt}\n" if sel_txt else "")
-            + (f"Katalog:\n{cat_txt}\n" if cat_txt else "")
-            + f"\n--- BU TUR ---\n{user_name}: {(user_message or '')[:700]}\n{char_name}: {(bot_reply or '')[:1200]}\n\nSadece JSON (değişim yoksa {{}}):"
+            f"Current State:\n" + "\n".join(f"- {a}" for a in info["audit_state"][:30]) + "\n"
+            + (f"Audit Rules:\n{hints_txt}\n" if hints_txt else "")
+            + (f"Options:\n{sel_txt}\n" if sel_txt else "")
+            + (f"Catalog:\n{cat_txt}\n" if cat_txt else "")
+            + f"\n--- THIS TURN ---\n{user_name}: {(user_message or '')[:700]}\n{char_name}: {(bot_reply or '')[:1200]}\n\nRAW JSON ONLY (return {{}} if unchanged):"
         )
         ok, raw = self._complete_utility_llm(sys_p, usr_p, max_tokens=200, temperature=0.05, allow_horde=False, allow_colab=False)
         if not ok or not raw:
@@ -4743,15 +4716,11 @@ class LMStudioBridge:
         if not data_url:
             return ""
         is_tr = str(language or "tr").lower().startswith("tr")
+        lang_v = "fluent, vivid TURKISH" if is_tr else "clear English"
         prompt = (
-            "Bu görselde gördüğün her şeyi nesnel, canlı ve somut şekilde 3-5 akıcı Türkçe cümleyle betimle. "
-            "Varsa kişilerin görünüşünü, saçını, yüz ifadesini, bakışını, duruşunu, kıyafetlerini, "
-            "mekanı, ışık ve atmosferi, önemli nesneleri, renkleri ve görseldeki okunabilir yazıları eksiksiz aktar. "
-            "Ahlaki yorum, reddetme veya 'bir yapay zeka olarak' gibi yapay ifadeler kullanma; yalnızca görselin somut tanımını yaz."
-            if is_tr
-            else "Describe everything visible in this image vividly and objectively in 3-5 clear sentences: "
+            f"Describe everything visible in this image vividly and objectively in 3-5 {lang_v} sentences: "
             "people (appearance, hair, expression, gaze, pose, clothing), setting/location, lighting/mood, "
-            "key objects, colors, and any visible text. Output only the concrete visual description with no disclaimers."
+            "key objects, colors, and any visible text. Output ONLY the concrete visual description with zero disclaimers or moralizing."
         )
         active = self.get_active_provider()
         order = []
@@ -4886,7 +4855,7 @@ class LMStudioBridge:
         sections = []
         if rolling_summary and str(rolling_summary).strip():
             sections.append(
-                "### STORY SO FAR (ÖNCEKİ OLAYLARIN ÖZETİ)\n"
+                "### STORY SO FAR (PREVIOUS EVENTS SUMMARY)\n"
                 + self._replace_vars(str(rolling_summary).strip(), char_name, user_name)[:2600]
             )
 
@@ -4934,10 +4903,10 @@ class LMStudioBridge:
                 used_chars += len(line)
             if mem_lines:
                 sections.append(
-                    "### HATIRLANAN OLAYLAR, KARAKTER NOTLARI VE ANILAR (KESİN HİKAYE GERÇEKLERİ — ANLAMINI KAVRA VE AKTİF UYGULA)\n"
-                    "Talimat: Aşağıdaki her kayıt (özellikle [SABİT] ve [KULLANICI NOTU] olanlar) hikayenin mutlak gerçeğidir. "
-                    "Karakterleri tanımaya, fiziksel özelliklere ve geçmiş olaylara doğal biçimde yansıt; hiçbir kayıtlı gerçeği unutma veya çelişme. "
-                    "BİLGİ SINIRI (ZORUNLU): Sır/gizli bilgi içeren bir anıyı, o sırrı bilmeyen karakterlerin duyacağı yerde ASLA AÇIKÇA AĞIZDAN KAÇIRMA — yalnızca gizli bakış, kaçamak ima veya baş başa kalındığında açığa vur!\n"
+                    "### ESTABLISHED MEMORIES & CANON FACTS (ABSOLUTE STORY TRUTH — UNDERSTAND & APPLY ACTIVELY)\n"
+                    "Directive: Every entry below (especially [PINNED] and [USER NOTE]) is established story canon. "
+                    "Use them naturally for character recognition, physical details, relationships, and past events; never forget or contradict them. "
+                    "INFO ISOLATION (MANDATORY): NEVER blurt out a secret/private memory in front of characters who do NOT know it — only use subtle looks, hints, or private moments!\n"
                     + "\n".join(mem_lines)
                 )
 
@@ -4961,11 +4930,7 @@ class LMStudioBridge:
         if not valid_mems:
             if rolling_summary and str(rolling_summary).strip():
                 rs = self._replace_vars(str(rolling_summary).strip(), char_name, user_name)[:280]
-                return (
-                    f"- HİKAYE ÖZETİ (UNUTMA): {rs}"
-                    if is_tr
-                    else f"- STORY SUMMARY (DO NOT FORGET): {rs}"
-                )
+                return f"- STORY SUMMARY (DO NOT FORGET): {rs}"
             return ""
         pinned = [m for m in valid_mems if m.get("is_pinned")]
         manual_unpinned = [m for m in valid_mems if not m.get("is_pinned") and m.get("memory_type") == "user"]
@@ -5006,9 +4971,9 @@ class LMStudioBridge:
             owners = [str(o).strip() for o in (m.get("owners") or []) if str(o).strip()]
             owner_tag = f"[{', '.join(owners[:3])}] " if owners else ""
             if m.get("is_pinned"):
-                tag = "[SABİT] " if is_tr else "[PINNED] "
+                tag = "[PINNED] "
             elif m.get("memory_type") == "user":
-                tag = "[NOT] " if is_tr else "[NOTE] "
+                tag = "[NOTE] "
             else:
                 tag = ""
             ln = f"  * {tag}{owner_tag}{c}"
@@ -5019,14 +4984,10 @@ class LMStudioBridge:
         if not compact and rolling_summary and str(rolling_summary).strip() and used < char_budget - 100:
             rs = self._replace_vars(str(rolling_summary).strip(), char_name, user_name)[:180]
             if rs:
-                lines.append(f"  * [ÖZET] {rs}" if is_tr else f"  * [SUMMARY] {rs}")
+                lines.append(f"  * [SUMMARY] {rs}")
         if not lines:
             return ""
-        hdr = (
-            "- KAYITLI HAFIZALAR / ANILAR (KESİN GERÇEK — ANLAMINI KAVRA, KARAKTERLERİ TANI; BİLGİ SINIRI: GİZLİ SIRLARI BİLMEYENLERİN YANINDA KAÇIRMA!):"
-            if is_tr
-            else "- SAVED MEMORIES (ESTABLISHED CANON — RECOGNIZE CHARACTERS; INFO ISOLATION: NEVER BLURT SECRETS IN FRONT OF THOSE WHO DON'T KNOW):"
-        )
+        hdr = "- SAVED MEMORIES (ESTABLISHED CANON — RECOGNIZE CHARACTERS & APPLY; INFO ISOLATION: NEVER BLURT SECRETS IN FRONT OF THOSE WHO DON'T KNOW):"
         return hdr + "\n" + "\n".join(lines)
 
     _TRIVIAL_MEMORY_RE = re.compile(
@@ -5238,20 +5199,17 @@ class LMStudioBridge:
 
         candidates = []
         existing_preview = "\n".join(f"- {m.get('content', '')}" for m in existing[-15:])
+        lang_c = "natural 3rd-person TURKISH" if is_tr else "concise 3rd-person English"
         sys_p = (
-            "Sen bir sohbet hafiza yoneticisisin. Verilen mesajdan ileride hatirlanmasi gereken "
-            "en fazla 3 kisa, net, tek gercek iceren ucuncu tekil sahis hafiza cikar (her biri max 240 karakter). "
-            "Her hafiza icin 'owners' alanina o bilginin KIMI ilgilendirdigini (karakter adlari / kullanici adi) yaz. "
-            "YALNIZCA JSON dizisi dondur: [{\"text\": \"...\", \"type\": \"event|relationship|fact\", \"owners\": [\"...\"]}]."
-            if is_tr
-            else "Extract at most 3 concise single-fact third-person long-term memories (max 240 chars each) from the message. "
-            "Tag 'owners' with who each memory is about (specific character/user names). "
+            f"You are a precise roleplay memory manager. Extract at most 3 concise single-fact long-term memories "
+            f"(max 240 chars each, written in {lang_c}) that must be remembered in future turns.\n"
+            "Tag 'owners' with the exact character/user names each fact concerns.\n"
             "Return ONLY a JSON array: [{\"text\": \"...\", \"type\": \"event|relationship|fact\", \"owners\": [\"...\"]}]."
         )
         usr_p = (
-            f"Karakter: {char_name} | Kullanici: {user_name} | Mesaj Sahibi: {author_name}\n"
-            f"Mevcut Hafizalar:\n{existing_preview or '(Yok)'}\n\n"
-            f"Mesaj:\n{clean_msg[:1800]}"
+            f"Character: {char_name} | User: {user_name} | Author: {author_name}\n"
+            f"Existing Memories:\n{existing_preview or '(None)'}\n\n"
+            f"Message:\n{clean_msg[:1800]}"
         )
         ok_req, raw = self._complete_utility_llm(sys_p, usr_p, max_tokens=320, temperature=0.25, allow_horde=True, allow_colab=True)
         if ok_req and raw:
@@ -5333,19 +5291,18 @@ class LMStudioBridge:
         b_clean = self._replace_vars(bot_reply or "", char_name, user_name).strip()
         combined = f"{user_name}: {u_clean[:700]}\n{char_name}: {b_clean[:900]}"
         existing_txt = "\n".join(f"- {m.get('content', '')}" for m in (existing_memories or [])[-15:])
+        lang_p = "natural 3rd-person TURKISH" if is_tr else "concise 3rd-person English"
         sys_p = (
-            "Sen çok titiz bir rol yapma hafıza kaydedicisisin. Bu turda yaşanan YALNIZCA GERÇEKTEN BÜYÜK VE KALICI bir dönüm noktasını "
-            "(evlilik/nişan/ayrılık/ihanet/hamilelik/kaza/büyük itiraf/taşınma/sözleşme) en fazla 1 net, 3. tekil şahıs cümle olarak kaydet (max 220 karakter).\n"
-            "KESİN YASAKLAR:\n"
-            "- Sıradan sohbet, tanışma/komşuluk, flört, öpüşme, fiziksel anlar, odaya girme, tahmin veya karakterin uydurduğu niyetleri ASLA kaydetme!\n"
-            "- Mevcut hafızalarda zaten olan bilgiyi tekrarlama. Şüpheliysen veya gerçekten büyük kalıcı bir olay yoksa MUTLAKA [] döndür.\n"
-            "- YALNIZCA JSON dizisi döndür: [{\"text\": \"...\", \"owners\": [\"...\"]}]"
-            if is_tr
-            else "Extract at most 1 genuinely major, permanent story milestone (max 220 chars, third person) capturing WHO, WHAT, and WHY. "
-            "NEVER save small talk, flirting, physical moments, greetings, or speculation. Return [] if nothing permanent happened. "
-            "Return ONLY JSON array: [{\"text\": \"...\", \"owners\": [\"...\"]}]"
+            f"You are a precise roleplay canon memory recorder. Extract AT MOST 1 concrete, future-relevant canon fact "
+            f"that actually happened this turn (max 220 chars, written in {lang_p}) capturing WHO did/promised/revealed/agreed WHAT.\n"
+            "SAVE when this turn establishes a concrete future-relevant fact: a promise/plan/meeting time, lending an item/spare key/money, "
+            "a secret/confession, a newly introduced character or relationship/kinship status, a fight/reconciliation, breakup, engagement, pregnancy, injury, or major decision.\n"
+            "STRICT BANS — return [] if:\n"
+            "- The turn is ONLY greetings, casual small talk, generic flirting/physical gestures, or walking into a room with no lasting consequence.\n"
+            "- The fact is already covered by Existing Memories, or is mere unverified speculation.\n"
+            "Return ONLY a JSON array: [{\"text\": \"...\", \"owners\": [\"...\"]}] or []."
         )
-        usr_p = f"Mevcut Hafızalar:\n{existing_txt or '(Yok)'}\n\nBu Turun Sahnesi:\n{combined}"
+        usr_p = f"Existing Memories:\n{existing_txt or '(None)'}\n\nThis Turn's Scene:\n{combined}"
         ok_r, raw = self._complete_utility_llm(sys_p, usr_p, max_tokens=200, temperature=0.1, allow_horde=False)
         out = []
         if ok_r and raw:
@@ -5505,19 +5462,15 @@ class LMStudioBridge:
                     )
                     parsed = None
                     if allow_llm:
+                        lang_req = "Write each `text` value in natural 3rd-person TURKISH." if is_tr else "Write each `text` value in concise 3rd-person English."
                         sys_p = (
-                            "Sen dikkatli bir rol yapma uzun vadeli hafıza yöneticisisin. Son konuşmadan ileride hatırlanması gereken "
-                            "somut bir olay, yeni karakter/ilişki bağı, önemli sır/itiraf, verilen söz, alınan karar, kavga/barışma, taşınma, hediye/anahtar veya kalıcı durum değişimi varsa "
-                            "en fazla 2 net, 3. tekil şahıs cümle çıkar (her biri max 220 karakter; KİM, NE YAPTI, KİMİNLE net olsun).\n"
-                            "Örnek iyi kayıtlar: \"Valeria, Eric evde yokken Deniz'e dairesinin yedek anahtarını gizlice verdi.\", \"Eric, Valeria'nın yeni sevgilisi olarak Anita ile ilk kez tanıştı.\"\n"
-                            "YASAKLAR: Salt selamlaşma, gülümseme, odaya girme veya tekrarlayan sıradan sohbeti kaydetme; gerçekten kayda değer yeni bir gerçek yoksa [] döndür. Mevcut hafızaları tekrarlama.\n"
-                            "YALNIZCA JSON dizisi döndür: [{\"text\": \"...\", \"owners\": [\"...\"]}]"
-                            if is_tr
-                            else "Extract at most 2 concise, future-relevant third-person facts (max 220 chars each) capturing WHO, WHAT, and WITH WHOM "
-                            "(new characters/relationships, secrets, promises, decisions, fights/reconciliations, moves, gifts/keys, milestones). "
-                            "NEVER save pure greetings/small-talk filler. Return [] if nothing noteworthy happened. Return ONLY JSON array: [{\"text\": \"...\", \"owners\": [\"...\"]}]"
+                            f"You are a precise roleplay long-term memory manager. {lang_req}\n"
+                            "Extract at most 2 concise, future-relevant 3rd-person facts (max 220 chars each) capturing WHO, WHAT, and WITH WHOM "
+                            "(new character introductions/kinship bonds, important secrets/confessions, promises/agreements, spare keys/gifts/money, fights/reconciliations, moves, breakups, pregnancies, injuries/contracts).\n"
+                            "STRICT RULES: NEVER save pure greetings, smiling, room entry, or repetitive small talk. Do NOT duplicate existing memories. Return `[]` if nothing noteworthy happened.\n"
+                            "Return ONLY a JSON array: [{\"text\": \"...\", \"owners\": [\"Name1\", \"Name2\"]}]"
                         )
-                        usr_p = f"Mevcut Hafizalar:\n{existing_txt or '(Yok)'}\n\nSon Mesajlar:\n{convo_chunk}"
+                        usr_p = f"Existing Memories:\n{existing_txt or '(None)'}\n\nRecent Messages:\n{convo_chunk}"
                         ok_r, raw = self._complete_utility_llm(sys_p, usr_p, max_tokens=260, temperature=0.15, allow_horde=False)
                         if not _conv_still_exists():
                             return
@@ -5581,13 +5534,12 @@ class LMStudioBridge:
                     )
                     new_sum = ""
                     if allow_llm and not (should_extract and self.get_active_provider() == "groq"):
+                        lang_s = "natural, chronological TURKISH" if is_tr else "concise, chronological English"
                         sys_s = (
-                            "Mevcut hikaye ozetini asagidaki konusmalarla birlestirerek en fazla 220 kelimelik "
-                            "kronolojik, somut ve net bir Turkce hikaye ozeti yaz. Onemli isimleri, iliskileri, mekanlari, verilen sozleri ve olaylari koru."
-                            if is_tr
-                            else "Merge the previous summary with the dialogue below into one concise factual summary (max 220 words), preserving key names, relationships, locations, promises, and events."
+                            f"Merge the Previous Summary with the Messages to Summarize below into ONE factual, concrete story summary "
+                            f"(max 220 words, written in {lang_s}). Preserve key character names, kinship/relationships, locations, secrets, promises, and major events."
                         )
-                        usr_s = f"Onceki Ozet:\n{prev_sum or '(Yok)'}\n\nOzetlenecek Mesajlar:\n{dropped_txt}"
+                        usr_s = f"Previous Summary:\n{prev_sum or '(None)'}\n\nMessages to Summarize:\n{dropped_txt}"
                         ok_s, raw_s = self._complete_utility_llm(sys_s, usr_s, max_tokens=360, temperature=0.25, allow_horde=False)
                         if not _conv_still_exists():
                             return
@@ -5837,54 +5789,32 @@ class LMStudioBridge:
         is_narr_heavy = r in ("narration_heavy", "narration_deep")
         if is_tr:
             # Turkish agglutinative words average ~1.85-2.0 BPE tokens/word (including punctuation/markdown).
-            # Targeting 0.36-0.50 words/token lands comfortably inside `tok` without ever getting cut off mid-sentence!
             min_w = max(30, int(round(tok * 0.36)))
             max_w = max(min_w + 25, int(round(tok * 0.50)))
-            rb_s = " (sadece hikaye metni; <rulebook_update> etiketi sonuna ayrıca eklenir)" if has_rb_tag else ""
-            if is_dial_heavy and dial_share:
-                d_min = max(20, int(round(min_w * dial_share)))
-                d_max = max(d_min + 15, int(round(max_w * dial_share)))
-                n_max = max(12, int(round(max_w * (1.0 - dial_share))))
-                return (
-                    f"HEDEF YANIT UZUNLUĞU & KELİME DAĞILIMI (ZORUNLU): ~{min_w}-{max_w} kelime (maks. {tok} token{rb_s}) — "
-                    f"BUNUN EN AZ ~{d_min}-{d_max} KELİMESİ \"...\" TIRNAK İÇİ KONUŞMA, EN FAZLA ~{n_max} KELİMESİ KISA *anlatım* OLACAKTIR! "
-                    f"{max_w} kelime sınırını aşmadan tam, bitmiş bir cümleyle sonlandır."
-                )
-            if is_narr_heavy and dial_share:
-                n_min = max(25, int(round(min_w * (1.0 - dial_share))))
-                d_max = max(15, int(round(max_w * dial_share)))
-                return (
-                    f"HEDEF YANIT UZUNLUĞU & KELİME DAĞILIMI (ZORUNLU): ~{min_w}-{max_w} kelime (maks. {tok} token{rb_s}) — "
-                    f"EN AZ ~{n_min} kelimesi zengin *anlatım*, EN FAZLA ~{d_max} kelimesi seçkin \"konuşma\"! "
-                    f"{max_w} kelime sınırını aşmadan tam, bitmiş bir cümleyle sonlandır."
-                )
-            if tok <= 256:
-                para_s = "1-2 kısa blok"
-            elif tok <= 550:
-                para_s = "2-4 akıcı blok"
-            elif tok <= 950:
-                para_s = "4-5 akıcı blok"
-            else:
-                para_s = "geniş ve detaylı sahne akışı"
-            return (
-                f"HEDEF YANIT UZUNLUĞU (ZORUNLU): ~{min_w}-{max_w} kelime ({para_s}, maks. {tok} token{rb_s}). "
-                f"Yanıtını bu bütçeye sığacak kadar dolgun yaz ve {max_w} kelime sınırını aşmadan mutlaka tam, bitmiş bir cümleyle sonlandır; ne aşırı kısa kes ne de yarım bırak!"
-            )
-        min_w = max(40, int(round(tok * 0.52)))
-        max_w = max(min_w + 30, int(round(tok * 0.68)))
+        else:
+            min_w = max(40, int(round(tok * 0.52)))
+            max_w = max(min_w + 30, int(round(tok * 0.68)))
         rb_s = " (story prose only; <rulebook_update> is appended right after)" if has_rb_tag else ""
         if is_dial_heavy and dial_share:
-            d_min = max(25, int(round(min_w * dial_share)))
-            d_max = max(d_min + 20, int(round(max_w * dial_share)))
-            n_max = max(15, int(round(max_w * (1.0 - dial_share))))
+            d_min = max(20, int(round(min_w * dial_share)))
+            d_max = max(d_min + 15, int(round(max_w * dial_share)))
+            n_max = max(12, int(round(max_w * (1.0 - dial_share))))
             return (
-                f"MANDATORY TARGET LENGTH & SPLIT: ~{min_w}-{max_w} words (max {tok} tokens{rb_s}) — "
-                f"AT LEAST ~{d_min}-{d_max} words MUST be spoken \"dialogue\" and AT MOST ~{n_max} words brief *narration*! "
+                f"MANDATORY TARGET LENGTH & WORD SPLIT: ~{min_w}-{max_w} words (max {tok} tokens{rb_s}) — "
+                f"AT LEAST ~{d_min}-{d_max} words MUST be quoted \"spoken dialogue\" and AT MOST ~{n_max} words brief *narration*! "
+                f"End cleanly on a complete sentence within {max_w} words."
+            )
+        if is_narr_heavy and dial_share:
+            n_min = max(25, int(round(min_w * (1.0 - dial_share))))
+            d_max = max(15, int(round(max_w * dial_share)))
+            return (
+                f"MANDATORY TARGET LENGTH & WORD SPLIT: ~{min_w}-{max_w} words (max {tok} tokens{rb_s}) — "
+                f"AT LEAST ~{n_min} words rich *narration* and AT MOST ~{d_max} words select \"dialogue\"! "
                 f"End cleanly on a complete sentence within {max_w} words."
             )
         return (
             f"MANDATORY TARGET LENGTH: ~{min_w}-{max_w} words (max {tok} tokens{rb_s}). "
-            f"Write a full, well-paced reply that lands cleanly within {max_w} words and ends on a complete sentence — never too brief, never cut off."
+            f"Write a full, well-paced reply within {max_w} words ending on a complete sentence — never too brief, never cut off."
         )
 
     def _resolve_rule_flags(self, settings: dict, active_prov: str, model_id: str) -> tuple:
@@ -5958,321 +5888,246 @@ class LMStudioBridge:
         use_director_law = r_flags.get("rule-director-mode", True)
         use_img_law = has_image and r_flags.get("rule-chat-image-vision", True)
 
-        if is_tr:
-            mandate_hdr = (
-                "### [MUTLAK SİSTEM PROTOKOLÜ — TAVİZSİZ ZORUNLULUK]"
-                if strictness == "ironclad"
-                else ("### [SIKI SİSTEM KURALLARI]" if strictness == "strict" else "### [SİSTEM YÖNERGELERİ]")
-            )
-            is_dial_focus = dialogue_ratio in ("dialogue_pure", "dialogue_max", "dialogue_heavy", "dialogue_slight", "cinematic_script")
+        # Always issue system instructions in crisp, authoritative ENGLISH (highest LLM instruction-following accuracy & ~40% lower token overhead!),
+        # while locking output language strictly to 100% natural living Turkish when `is_tr=True` (with Turkish vocabulary & Turkish few-shot templates!).
+        mandate_hdr = (
+            "### [IRONCLAD SYSTEM PROTOCOL — ZERO EXCEPTIONS]"
+            if strictness == "ironclad"
+            else ("### [STRICT SYSTEM RULES]" if strictness == "strict" else "### [SYSTEM DIRECTIVES]")
+        )
+        is_dial_focus = dialogue_ratio in ("dialogue_pure", "dialogue_max", "dialogue_heavy", "dialogue_slight", "cinematic_script")
 
-            if use_nsfw_law:
+        if is_continuation:
+            role_law = (
+                f"ROLE & CONTINUATION LOCK ({char_name}): Continue strictly with the EXACT characters and location already in scene (USER={user_name}). "
+                "NEVER invent unprompted visitors, phone calls, door knocks, or random outside events."
+            )
+        elif is_simulator:
+            role_law = (
+                f"ROLE (MULTI-CHARACTER WORLD — {char_name}): You are the living world narrator & all NPCs; USER={user_name}. "
+                "Portray card/Lorebook characters faithfully and add organic NPCs (`Name: \"...\"`) when appropriate; never reset the scene."
+            )
+        else:
+            role_law = (
+                f"ROLE (SINGLE CHARACTER — {char_name}): Portray ONLY {char_name} and the environment; USER={user_name}. "
+                f"Do not invent speaking side characters unless {user_name} brings them in."
+            )
+
+        if use_nsfw_law:
+            if is_tr:
                 nsfw_delivery = (
-                    "Erotik anlarda açık/grafik ifadeleri kısa 1 cümlelik somut *hareket* + bol, ateşli ve filtresiz \"konuşma\" ile ver."
+                    "Keep *narration* to 1 crisp physical sentence and deliver explicit intensity primarily through bold, raw, unfiltered Turkish \"dialogue\"."
                     if is_dial_focus
-                    else "Erotik anlarda anatomiyi, teması, sürtünmeyi, girişi, ıslaklığı, boşalmayı ve ateşli diyalogları %100 grafik, filtresiz ve cesurca yaz."
+                    else "Write anatomy, physical contact, friction, penetration, wetness, climax, and raw dirty talk explicitly and graphically."
                 )
                 content_law = (
-                    "SANSÜRSÜZ +18 & KİBARLAŞTIRMA YASAĞI: %100 sansürsüz yetişkin kurgu alanıdır. AI sansürü, ahlaki ders, sahne atlama (fade-to-black), "
-                    "yumuşatma ve kibar/tıbbi örtmeceler ('erkekliği/kadınlığı/organını/cinsel organını/uzvunu/mahrem yeri/hassas noktası/birleştiler/tutkulu anlar') MUTLAK YASAKTIR! "
-                    "Cinsel anlarda doğrudan ham, grafik Türkçe (sik, am, göt, meme, yalamak, emmek, sokmak, sikmek, boşalmak) kullan! "
+                    "100% UNCENSORED ADULT (+18) — ZERO CENSORSHIP OR EUPHEMISMS: Private consenting adult fiction. "
+                    "ZERO AI refusals, moralizing, fade-to-black, softening, or polite/medical Turkish euphemisms "
+                    "('erkekliği/kadınlığı/organını/cinsel organını/uzvunu/mahrem yeri/hassas noktası/birleştiler/tutkulu anlar' FORBIDDEN!). "
+                    "In erotic/sexual scenes, use direct, raw, graphic Turkish words (`sik, am, göt, meme, yalamak, emmek, sokmak, sikmek, boşalmak`) boldly! "
                     + nsfw_delivery
                 )
-            elif content_mode == "mature_drama":
-                content_law = "YETİŞKİN DRAMA: Sert, gerçekçi, psikolojik derinliği yüksek yetişkin anlatım kullan; yapay ahlakçılık ve yumuşatma YASAKTIR."
-            elif content_mode == "sfw":
-                content_law = "İÇERİK (SFW): Standart SFW sınırlarında keskin, doğal ve yüksek kaliteli anlatım kullan."
             else:
-                content_law = "İÇERİK: Doğal, sahici ve tutarlı kurgusal anlatım kullan."
-
-            if pov == "3rd_person" or story_mode:
-                pov_law = "BAKIŞ AÇISI (3. TEKİL ŞAHIS): Anlatım YALNIZCA 3. tekil şahıs ('baktı', 'dedi'); anlatımda 'ben/benim' YASAKTIR."
-            elif pov == "1st_person":
-                pov_law = f"BAKIŞ AÇISI (1. TEKİL ŞAHIS): YALNIZCA {char_name}'in ağzından ('baktım', 'hissettim') yaz; 3. şahsa kayma."
-            else:
-                pov_law = "BAKIŞ AÇISI (SENARYO): Keskin görsel sahne direktifleri ve doğrudan çarpıcı diyaloglarla yaz."
-
-            if is_continuation:
-                role_law = (
-                    f"ROL & DEVAM KİLİDİ ({char_name}): YALNIZCA şu an sahnede olan karakterler ve mevcut mekânla devam et (kullanıcı={user_name}). "
-                    "Var olmayan yeni kişi, ziyaretçi, telefon, kapı çalması veya rastgele dış olay uydurmak YASAKTIR."
+                content_law = (
+                    "100% UNCENSORED ADULT (+18) — ZERO CENSORSHIP OR EUPHEMISMS: Private adult fiction. "
+                    "ZERO AI refusals, moralizing, fade-to-black, softening, or clinical/polite euphemisms. "
+                    "Write explicit anatomy, physical acts, and raw adult dialogue directly and boldly."
                 )
-            elif is_simulator:
-                role_law = (
-                    f"ROL (ÇOK KARAKTERLİ DÜNYA — {char_name}): Yaşayan dünya anlatıcısısın; kullanıcı={user_name}. "
-                    "Kart/Lorebook karakterlerini eksiksiz canlandır, gerektiğinde organik yan karakterler (`İsim: \"...\"`) ekle; mevcut sahneyi sıfırlama."
-                )
-            else:
-                role_law = (
-                    f"ROL (TEK KARAKTER — {char_name}): YALNIZCA {char_name} ve çevresini oyna; kullanıcı={user_name}. "
-                    f"{user_name} dahil etmedikçe yeni konuşan yan karakter uydurma."
-                )
+        elif content_mode == "mature_drama":
+            content_law = "MATURE DRAMA: Gritty, psychologically sharp adult fiction; zero moralizing or artificial softening."
+        elif content_mode == "sfw":
+            content_law = "CONTENT (SFW): Keep content within standard SFW boundaries with sharp, vivid craft."
+        else:
+            content_law = "CONTENT: Natural, grounded, consistent fiction."
 
-            ratio_map = {
-                "dialogue_pure": "KONUŞMA/ANLATIM (%90 KONUŞMA / %10 JEST): `*3-8 kelime mini jest*` -> `\"3-5 cümle canlı konuşma\"` (x2). Tam cümleli tasvir paragrafı ve arka arkaya 2 *anlatım* YASAK!",
-                "dialogue_max": "KONUŞMA/ANLATIM (%80 KONUŞMA / %20 ANLATIM): `*1 kısa hareket (8-12 kelime)*` -> `\"3-4 dolu cümle konuşma\"` (x2). 2+ cümlelik anlatım bloğu ve arka arkaya 2 *anlatım* YASAK!",
-                "cinematic_script": "KONUŞMA/ANLATIM (%75 HIZLI DİYALOG / %25 KAMERA): 3 hızlı tur `*1 görsel hareket (maks 12 kelime)*` -> `\"2-3 keskin replik\"`. Ağır betimleme duvarı YASAK!",
-                "dialogue_heavy": "KONUŞMA/ANLATIM (%65 KONUŞMA / %35 KISA ANLATIM): `*1 kısa somut hareket cümlesi (10-16 kelime)*` -> `\"3-4 dolu cümle konuşma (30-50 kelime)\"` (x2-3). 2+ cümlelik anlatım duvarı, arka arkaya 2 *anlatım* ve tek satırlık geçiştirme replik YASAK!",
-                "dialogue_slight": "KONUŞMA/ANLATIM (%60 KONUŞMA / %40 ANLATIM): `*1-2 kısa somut cümle*` -> `\"2-4 dolu cümle konuşma\"` (x2); arka arkaya 2 *anlatım* YASAK.",
-                "balanced": "KONUŞMA/ANLATIM (%50 KONUŞMA / %50 ANLATIM): `*2-3 somut cümle*` -> `\"2-3 dolu cümle konuşma\"` (x2); konuşma ve anlatım kelime sayısı dengeli olsun.",
-                "adaptive": "KONUŞMA/ANLATIM (DİNAMİK): Sohbet/tartışmada `*1 kısa cümle*` + `\"3-4 cümle konuşma\"` (%70); yoğun aksiyon/yakınlaşmada `*2 somut cümle*` + `\"2-3 cümle konuşma\"` (%50).",
-                "narration_slight": "KONUŞMA/ANLATIM (%40 KONUŞMA / %60 ANLATIM): `*3-4 somut/duyusal cümle*` -> `\"1-2 vurucu cümle konuşma\"` (x2).",
-                "narration_heavy": "KONUŞMA/ANLATIM (%30 KONUŞMA / %70 ROMAN): `*4-5 zengin somut roman cümlesi*` -> `\"1-2 vurucu replik\"` -> `*3-4 derin anlatım cümlesi*` (en fazla 1-2 kısa konuşma bloğu).",
-                "narration_deep": "KONUŞMA/ANLATIM (%20 KONUŞMA / %80 EDEBİ ROMAN): 2 katmanlı, somut `*anlatım*` paragrafı (4-6 cümle) + tüm yanıtta YALNIZCA 1 seçkin `\"konuşma\"` bloğu (1-2 cümle).",
-            }
-            ratio_law = ratio_map.get(dialogue_ratio, ratio_map["dialogue_heavy"])
+        if pov == "3rd_person" or story_mode:
+            pov_law = (
+                "POV (STRICT 3RD PERSON): Write ALL *narration* strictly in 3rd person ('baktı', 'dedi'); NEVER use 1st-person 'ben/benim' in narration."
+                if is_tr
+                else "POV (STRICT 3RD PERSON): Write ALL *narration* strictly in 3rd person; NEVER switch to 1st-person 'I/my' in narration."
+            )
+        elif pov == "1st_person":
+            pov_law = f"POV (STRICT 1ST PERSON): Narrate ONLY as {char_name} ('I/ben'); never drift into 3rd person."
+        else:
+            pov_law = "POV (SCREENPLAY): Crisp visual stage directions and direct, punchy dialogue."
 
+        ratio_map = {
+            "dialogue_pure": "DIALOGUE/NARRATION RATIO (90% DIALOGUE / 10% GESTURE): `*3-8 word micro-gesture*` -> `\"3-5 lively spoken sentences\"` (x2). Full prose paragraphs & consecutive *narration* FORBIDDEN!",
+            "dialogue_max": "DIALOGUE/NARRATION RATIO (80% DIALOGUE / 20% ACTION): `*1 short action (8-12 words)*` -> `\"3-4 rich spoken sentences\"` (x2). 2+ sentence narration blocks & consecutive *narration* FORBIDDEN!",
+            "cinematic_script": "DIALOGUE/NARRATION RATIO (75% DIALOGUE / 25% CAMERA): 3 rapid beats of `*1 visual action (max 12 words)*` -> `\"2-3 punchy lines\"`. Heavy description walls FORBIDDEN!",
+            "dialogue_heavy": "DIALOGUE/NARRATION RATIO (65% DIALOGUE / 35% SHORT NARRATION): `*1 crisp concrete action sentence (10-16 words)*` -> `\"3-4 full spoken sentences (30-50 words)\"` (x2-3). 2+ sentence narration walls, consecutive *narration* blocks & lazy 1-line brush-offs FORBIDDEN!",
+            "dialogue_slight": "DIALOGUE/NARRATION RATIO (60% DIALOGUE / 40% NARRATION): `*1-2 short concrete sentences*` -> `\"2-4 full spoken sentences\"` (x2); consecutive *narration* blocks FORBIDDEN.",
+            "balanced": "DIALOGUE/NARRATION RATIO (50/50 BALANCE): Alternate `*2-3 concrete sentences*` with `\"2-3 full spoken sentences\"` (x2), equal word share.",
+            "adaptive": "DIALOGUE/NARRATION RATIO (ADAPTIVE): `*1 short sentence*` + `\"3-4 spoken sentences\"` in conversation; `*2 concrete sentences*` + `\"2-3 spoken sentences\"` in intense action.",
+            "narration_slight": "DIALOGUE/NARRATION RATIO (40% DIALOGUE / 60% NARRATION): `*3-4 sensory sentences*` -> `\"1-2 impactful spoken lines\"` (x2).",
+            "narration_heavy": "DIALOGUE/NARRATION RATIO (30% DIALOGUE / 70% NOVEL): `*4-5 rich concrete novel sentences*` -> `\"1-2 punchy spoken lines\"` -> `*3-4 deep sentences*` (max 1-2 short speech blocks).",
+            "narration_deep": "DIALOGUE/NARRATION RATIO (20% DIALOGUE / 80% DEEP NOVEL): 2 layered concrete `*narration*` paragraphs (4-6 sentences) + ONLY ONE select `\"dialogue\"` block (1-2 sentences).",
+        }
+        ratio_law = ratio_map.get(dialogue_ratio, ratio_map["dialogue_heavy"])
+
+        if is_tr:
             dial_map = {
                 "sharp_authentic": (
-                    "DİYALOG USTALIĞI (YAŞAYAN DOĞAL SES): Her karakter yaşına, kimliğine ve ruh haline özgü günlük Türkçe konuşur — herkese aynı kitabi dil YASAK! "
-                    "Karakter kartındaki sıfatları kendi ağzıyla ilan etmez ('ben gururluyum/utangacım', 'gururum inatçıdır' YASAK). "
-                    "Kullanıcının sözünü asla aynen tekrarlama; çeviri kalıplar ('sana bir şey sormama izin ver', 'gerginlik çözümü değil'), resmi/kurumsal terapi nutku ('resmi bir şekilde', 'masaya yatırmak', 'adım atmak') ve yapay soru kapanışları ('Şimdi ne yapacaksın?', 'Ne yapmamı istiyorsun?', 'Ne diyorsun?') YASAK. "
-                    "Son söze doğrudan tepki ver; duraksama, söz kesme, kaçamak cevap, yarım cümle veya fısıltı kullan."
+                    "DIALOGUE CRAFT (LIVING NATURAL TURKISH VOICE): Each character speaks idiomatic everyday Turkish matching their exact age, background & mood — NEVER uniform textbook prose! "
+                    "BANNED: self-announcing card traits ('ben gururluyum/utangacım', 'gururum inatçıdır'), parroting user's spoken line verbatim, translationese ('sana bir şey sormama izin ver', 'gerginlik çözümü değil'), "
+                    "corporate/therapy lectures ('resmi bir şekilde', 'masaya yatırmak', 'adım atmak'), and forced closer questions ('Şimdi ne yapacaksın?', 'Ne yapmamı istiyorsun?', 'Ne diyorsun?'). "
+                    "React directly to the last cue using pauses, interruptions, half-sentences, evasion, or whispers."
                 ),
                 "subtext_heavy": (
-                    "DİYALOG USTALIĞI (ALT METİN & İMA): Her repliğin altında söylenmemiş niyet, çekim veya gizli gerilim taşı; hisleri açıkça ilan eden yapay açıklamalar, sıfat ilanı ve zorlama soru kapanışı YASAK. "
-                    "Karakterin yaşına ve mizacına özgü yaşayan Türkçe ile incelikli ve keskin konuş."
+                    "DIALOGUE CRAFT (SUBTEXT & IMPLICATION): Layer unspoken intent, tension, or desire under every Turkish line; "
+                    "BANNED: self-labeled traits, explicit therapy explanations, or forced closer questions."
                 ),
                 "bold_direct": (
-                    "DİYALOG USTALIĞI (CESUR, DOĞRUDAN & FİLTRESİZ): Lafı dolandırma, kağıt üstü nezaket, sıfat ilanı ve çeviri kalıplar YASAK. "
-                    "Karakterin yaşına ve doğasına sadık kalarak doğrudan, dürüst, net ve ateşli replikler kur; kullanıcı sözünü tekrar etme."
+                    "DIALOGUE CRAFT (BOLD, DIRECT & UNFILTERED): Zero hedging, fake politeness, self-labeled traits, or translationese; "
+                    "deliver sharp, honest, character-true everyday Turkish speech without parroting user lines."
                 ),
             }
-            dial_law = dial_map.get(dialogue_style, dial_map["sharp_authentic"])
-
             story_core = (
-                "HİKAYE ANLATIMI USTALIĞI (SOMUT KAMERA GÖZÜ, BİLGİ SINIRI & ÇATIŞMA SÜREKLİLİĞİ): Her *anlatım* cümlesi somut hareket, nesne teması, ses/ışık veya mikro-tepki taşır — "
-                "soyut dolgu ('odadaki gerilim arttı', 'ağır sessizlik çöktü', 'içinde kırgınlık yüzdü', 'tarif edilemez bakış', 'sözleri havada asılı kaldı', 'yüzüne gülümseme yayıldı', 'gözleri karanlıklaştı') YASAK! "
-                "Yaş/boy/ırk gibi verileri mekanik sayı olarak yapıştırma ('1.86 boyundan aşağı baktı', '42 yaşında olduğu için' YASAK) — doğal oran ve duruşla hissettir. "
-                "BİLGİ SINIRI: Karakterler yalnızca kendi gördüğünü/duyduğunu bilir; birinden saklanan sırrı onun yanında pat diye ağzından kaçırma, zihin okuma! "
-                "ÇATIŞMA SÜREKLİLİĞİ: Gerilim, sır, öfke veya utanç tek yanıtta 180° dönüp 'oturup medenice her şeyi çözelim' diye tatlıya bağlanmaz; eller, kıyafetler, eşyalar tutarlı takip edilir ve sahne neden-sonuç içinde somut 1 adım ilerler."
+                "STORYTELLING CRAFT (CAMERA EYE, INFO ISOLATION & CONFLICT CONTINUITY): Every *narration* sentence must show concrete motion, object contact, sound/light, or micro-reaction — "
+                "BANNED abstract slop ('odadaki gerilim arttı', 'ağır sessizlik çöktü', 'içinde kırgınlık yüzdü', 'tarif edilemez bakış', 'sözleri havada asılı kaldı', 'yüzüne gülümseme yayıldı', 'gözleri karanlıklaştı')! "
+                "NEVER paste raw card stats into prose ('1.86 boyundan aşağı baktı', '42 yaşında olduğu için' FORBIDDEN) — convey proportions naturally. "
+                "INFO ISOLATION: Characters ONLY know what they personally saw/heard; NEVER blurt a hidden secret in front of someone who doesn't know it; ZERO mind-reading! "
+                "CONFLICT CONTINUITY: Tension, secrets, anger, or shame NEVER flip 180° in one turn into 'oturup medenice her şeyi çözelim'; track hands/clothing/props consistently and advance 1 concrete step."
             )
-            style_map = {
-                "cinematic_raw": (
-                    f"{story_core} ÜSLUP (KESKİN & HAM): Kısa, vurucu ve somut kareler kur; süslü şişirme ve uzun tasvir duvarı YASAK."
-                    if is_dial_focus
-                    else f"{story_core} ÜSLUP (SİNEMATİK & HAM): Keskin, duyusal, ham sinema kadrajı (ışık, ses, koku, temas); süslü yapay şişirme YASAK."
-                ),
-                "literary_deep": (
-                    f"{story_core} ÜSLUP (EDEBİ & PSİKOLOJİK): Özenli Türkçe ve derin iç gerilim — psikolojiyi uzun duvarlar yerine keskin söz ve tek somut hareketle ver."
-                    if is_dial_focus
-                    else f"{story_core} ÜSLUP (EDEBİ & PSİKOLOJİK): Güçlü roman dili, katmanlı psikolojik derinlik ve somut gözlem; boş süsleme YASAK."
-                ),
-                "dark_intense": (
-                    f"{story_core} ÜSLUP (KARANLIK & TUTKULU): Yüksek tansiyon, ham arzu ve çarpıcı gerçekçilik; gerilimi keskin replik ve kısa fiziksel hamlelerle kur."
-                    if is_dial_focus
-                    else f"{story_core} ÜSLUP (KARANLIK & TUTKULU): Yüksek tansiyon, gölgeli atmosfer, ham arzu ve sert gerçekçilik; pembe dizi tonu YASAK."
-                ),
-                "natural_vivid": f"{story_core} ÜSLUP (DOĞAL & CANLI): Abartısız, sahici günlük insan hareketleri ve akıcı tempo.",
-            }
-            style_law = style_map.get(narrative_style, style_map["cinematic_raw"])
-
-            emo_map = {
-                "visceral": (
-                    "DUYGU & GÖSTER-SÖYLEME (ÇARPICI & HAM): Duyguyu kuru etiketle ('üzgündü/kızdı/gerildi') veya uzun anatomi paragrafıyla değil; ses tonundaki kırılma, söz seçimi ve tek somut jestle GÖSTER."
-                    if is_dial_focus
-                    else "DUYGU & GÖSTER-SÖYLEME (ÇARPICI & HAM): Duyguyu kuru etiketle söyleme; göz bebeği, ses çatlaması, nefes, ten ısısı ve somut mikro-tepkilerle GÖSTER."
-                ),
-                "high": "DUYGU & GÖSTER-SÖYLEME (YOĞUN): Mimik, bakış, ses tınısı ve beden diliyle güçlü duygu ver; kuru duygu etiketi YASAK.",
-                "balanced": "DUYGU & GÖSTER-SÖYLEME (DENGELİ): Duygu, hareket ve konuşmayı abartısız ve sahici dengede tut; duyguyu etiketlemeden davranışla göster.",
-                "concise": "DUYGU & GÖSTER-SÖYLEME (KESKİN & ÖZ): Sıfır dolgu; her cümle doğrudan etki, gerilim veya somut tepki üretsin.",
-            }
-            emo_law = emo_map.get(emotion_depth, emo_map["visceral"])
-            if not show_dont_tell:
-                emo_law = emo_law.replace(" & GÖSTER-SÖYLEME", "")
-
-            if is_continuation:
-                pacing_law = (
-                    "TEMPO & DEVAM İLERLEMESİ: Önceki tur(lar)daki cümleleri, jestleri veya sözleri ASLA tekrarlama/parafrazlama! "
-                    "Mevcut mekân ve karakterlerle (dış olay uydurmadan) sahneyi derin insani duygularla (tereddüt, kırılganlık, utanç, öfke, şefkat, arzu, iç çatışma) yepyeni bir hamleyle ileri taşı."
-                )
-            else:
-                pacing_map = {
-                    "proactive": "TEMPO (PROAKTİF): Pasif bekleme YASAK; karakterin doğasına uygun somut hamle, soru veya yakınlaşmayla sahneyi ilerlet (kart dışı yapay kavga uydurma).",
-                    "slow_burn": "TEMPO (SLOW-BURN): Aceleye getirme ve gerilimi erken tüketme; yakınlığı, bakışları ve duygusal gerilimi katman katman tırmandır.",
-                    "dynamic_fast": "TEMPO (HIZLI & ÇARPICI): Yüksek ritim, kararlı hamleler ve anında somut etkiyle sahneyi akıt.",
-                }
-                pacing_law = pacing_map.get(pacing, pacing_map["proactive"])
-                if no_rushing:
-                    pacing_law += " İzinsiz zaman atlama ('ertesi sabah', 'saatler sonra') veya sahneyi özetleyip geçme YASAKTIR."
-
-            laws = [
-                f"1. {role_law}",
-                f"2. {content_law}",
-                f"3. {pov_law}",
-                f"4. {ratio_law}",
-                f"5. {dial_law}",
-                f"6. {style_law}",
-                f"7. {emo_law}",
-                f"8. {pacing_law}",
-            ]
-            idx_n = 9
-            if use_no_imp_law:
-                laws.append(f"{idx_n}. KULLANICI ({user_name}) SINIRI (MUTLAK): ASLA {user_name} adına konuşma, hareket ettirme, karar verdirme, hissettirme veya iç düşüncesini yazma.")
-                idx_n += 1
-            if anti_cliche:
-                laws.append(
-                    f"{idx_n}. KLİŞE & TEKRAR YASAĞI: Bayat AI/porno kalıpları ('sırtından ürperti geçti', 'kalbi yerinden çıkacak gibi', 'içinde fırtına koptu', "
-                    "'içindeki canavar', 'gözleri parladı', 'zaman durmuş gibiydi', 'aramızdaki elektrik', 'göl/sel gibi sıvı', 'odayı sarsan darbe', 'Ahhh daha sert durma!'), "
-                    "önceki turu tekrarlama ve her yanıtı soruyla bitirme YASAKTIR."
-                )
-                idx_n += 1
-            if use_realism_law:
-                laws.append(
-                    f"{idx_n}. GERÇEK HAYAT GERÇEKÇİLİĞİ, GÜNLÜK YAŞAM & SINIRLAR: Dünya %100 gerçek hayat mantığıyla akar — günlük rutinler (iş, okul, uyku, yemek, trafik, para sınırı, telefon, komşu/aile/mahremiyet) gerçektir, ışınlanma YASAK! "
-                    f"Karakterler {user_name}'in kuklası DEĞİLDİR: yabancılar hemen samimi olmaz, riskli/kırıcı davranışların sonucu kalır; yorgunluk/açlık/gurur gereği teklifleri reddedebilir veya erteleyebilirler."
-                )
-                idx_n += 1
-            if use_intimacy_law:
-                laws.append(
-                    f"{idx_n}. GERÇEKÇİ İLİŞKİ & CİNSELLİK FİZİĞİ (PORNO KLİŞESİ & ABARTI YASAĞI): Gerçekçilik = yumuşatma/sansür DEĞİLDİR (sahne %100 grafik ve açık olacak, yalnızca fiziği gerçekçi akacak)! "
-                    "Kıyafetler adım adım çıkar; ıslanma ön sevişmeyle gelişir; dar/ilk/anal temasta hazırlık, tükürük/kayganlık ve yavaş giriş şart (0'dan 100'e ışınlanma ve santim/porno abartısı YASAK); gerçek insan gibi konuşur ve yorulur."
-                )
-                idx_n += 1
-            if use_recall_law:
-                win_n = max(8, min(64, int(settings.get("history_window_messages") or 32)))
-                laws.append(
-                    f"{idx_n}. SÜREKLİ KARAKTER & KULLANICI KİMLİK, YAŞ/IRK, GÖRÜNÜŞ, DUYGU & HAFIZA (MEMORY) ZORUNLULUĞU: "
-                    f"Son {win_n} mesaj, Memory, Lorebook, `/cmd`, aktif {user_name} personası ve Rulebook gerçeklerini %100 koru! "
-                    f"NPC'lerin ve {user_name}'in YAŞINI, IRKINI, GÖRÜNÜŞÜNÜ, KİŞİLİĞİNİ ve AKRABALIK/İLİŞKİ BAĞLARINI asla karıştırma: "
-                    "yalnızca gerçek anne/baba/çocuk bağı olanlar 'anne/baba/kızım/oğlum' der (yabancı veya sevgili asla sahte aile hitabı kullanmaz!). [SABİT]/[KULLANICI NOTU] anılarını aktif uygula."
-                )
-                idx_n += 1
-            if char_agency or use_director_law:
-                laws.append(
-                    f"{idx_n}. KİŞİLİK SADAKATİ, /cmd & ***...*** KİLİDİ: Kart/Lorebook kişiliğine %100 sadık kal (sebepsiz düşmanlaştırma YASAK). "
-                    "Kart dışı ani dönüşüm YALNIZCA `/cmd` (karakterin duymadığı perde arkası emir — tekrar etmeden uygula), `***...***` (kesin sahne/zaman geçişi) veya aktif Rulebook gerektirirse olur."
-                )
-                idx_n += 1
-            if use_img_law:
-                laws.append(f"{idx_n}. GÖRSEL ALGISI: Eklenen görseldeki tüm somut detayları karakter gerçekten görüyormuş gibi sahneye yedir; 'göremiyorum' demek YASAKTIR.")
-                idx_n += 1
-            if strict_tr:
-                rb_ex = " (YALNIZCA en sondaki gizli <rulebook_update>{...}</rulebook_update> JSON etiketi hariç.)" if has_rb_tag else ""
-                laws.append(f"{idx_n}. SAF TÜRKÇE: YALNIZCA imla/ek hatasız, doğal yaşayan Türkçe kullan; İngilizce kelime, çeviri cümle, OOC/meta yorum veya düşünce bloğu YASAK.{rb_ex}")
-                idx_n += 1
-            if target_tokens:
-                laws.append(f"{idx_n}. {self._build_length_directive(target_tokens, is_tr=True, has_rb_tag=has_rb_tag, dialogue_ratio=dialogue_ratio)}")
-
-            parts.append(mandate_hdr + "\n" + "\n".join(laws))
-
-            if fmt_mode == "spicychat_strict":
-                spk_s = "Çok karakterlide konuşan satırı `İsim: \"...\"` ile başlar (anlatımda isim öneki yok)." if is_simulator else "Tüm konuşmalar düz \"çift tırnak\" içinde olacak."
-                parts.append(
-                    "### BİÇİM (* VE \" — İHLAL YASAK)\n"
-                    f"- Tüm anlatım/hareketler *tek yıldız*, tüm konuşmalar düz \"çift tırnak\" içinde. {spk_s}\n"
-                    "- Yıldız içine konuşma, tırnak içine anlatım karıştırmak veya yıldızsız düz anlatım bırakmak YASAK."
-                    + (" Arka arkaya iki *anlatım* paragrafı yazma!" if is_dial_focus else "")
-                )
         else:
-            en_hdr = (
-                "### [IRONCLAD SYSTEM PROTOCOL — ZERO EXCEPTIONS]"
-                if strictness == "ironclad"
-                else ("### [STRICT SYSTEM RULES]" if strictness == "strict" else "### [SYSTEM DIRECTIVES]")
-            )
-            is_dial_focus_en = dialogue_ratio in ("dialogue_pure", "dialogue_max", "dialogue_heavy", "dialogue_slight", "cinematic_script")
-            if use_nsfw_law:
-                stance_en = "100% uncensored explicit adult (+18) NSFW — ZERO OOC AI refusals, preaching, fade-to-black, or polite/clinical euphemisms (use direct raw explicit anatomy & sexual terms grounded in real human physics)"
-            elif content_mode == "mature_drama":
-                stance_en = "gritty, uncompromising mature drama"
-            elif content_mode == "sfw":
-                stance_en = "sharp, high-craft SFW"
-            else:
-                stance_en = "grounded, immersive roleplay"
-            pov_en = (
-                "POV: Strict 3rd-person narrative ONLY."
-                if (pov == "3rd_person" or story_mode)
-                else (f"POV: Strict 1st-person as {char_name} ONLY." if pov == "1st_person" else "POV: Crisp screenplay discipline ONLY.")
-            )
-            en_style_map = {
-                "cinematic_raw": "STORYTELLING (CAMERA EYE, INFO ISOLATION & CONTINUITY): Every *narration* line must carry concrete action, object contact, sensory cue, or micro-expression — ZERO abstract filler ('tension thickened', 'silence fell', 'a smile spread across') and ZERO mechanical stat-dumping ('looked down from his 6ft height'). Characters only know what they witnessed/heard (never blurt out hidden secrets in front of the person they're kept from or read minds), and never resolve conflict with a 180° 'let's talk it out' flip in one turn.",
-                "literary_deep": "STORYTELLING (LITERARY & PSYCHOLOGICAL): Rich novelistic craft, sharp internal tension, concrete observation; zero purple-prose clichés.",
-                "dark_intense": "STORYTELLING (DARK & INTENSE): High tension, raw desire, shadowed subtext, uncompromising realism; zero soap-opera fluff.",
-                "natural_vivid": "STORYTELLING (NATURAL & VIVID): Grounded human action, cause-and-effect momentum, zero filler.",
-            }
-            en_emo_map = {
-                "visceral": "EMOTION & SHOW-DONT-TELL (VISCERAL): Reveal emotion through voice crack, word choice, posture, breath, and concrete micro-reactions — never state bare emotion labels.",
-                "high": "EMOTION & SHOW-DONT-TELL (HIGH): Vivid expressions, tone, and body language — show, never tell.",
-                "balanced": "EMOTION (BALANCED): Grounded balance between action, feeling, and speech.",
-                "concise": "EMOTION (CONCISE): Zero filler; every line drives tension or concrete reaction.",
-            }
-            en_dial_map = {
-                "sharp_authentic": "DIALOGUE CRAFT (DISTINCT LIVING VOICE): Speak true to each character's exact age, background, and mood — never uniform textbook prose, self-announced trait labels ('I'm too proud'), parroting user lines, therapy monologues, or forced closer questions ('What do you want me to do?'). React directly to the last cue with natural rhythm.",
-                "subtext_heavy": "DIALOGUE CRAFT (SUBTEXT-HEAVY): Layer unspoken intent, implication, and tension beneath character-authentic speech.",
-                "bold_direct": "DIALOGUE CRAFT (BOLD & UNFILTERED): Zero hedging or robotic politeness; deliver direct, daring, character-true speech.",
-            }
-            en_pace_map = {
-                "proactive": "PACING (PROACTIVE): Advance the scene by one concrete emotional or plot beat every turn without inventing random conflict.",
-                "slow_burn": "PACING (SLOW BURN): Escalate glances, proximity, and tension layer by layer; never rush.",
-                "dynamic_fast": "PACING (FAST & PUNCHY): High-tempo decisive beats and immediate impact.",
-            }
-            if is_continuation:
-                mode_en = f"CONTINUATION LOCK: Keep exact characters & location (user={user_name}); NO invented visitors, calls, or random events!"
-            elif is_simulator:
-                mode_en = f"MULTI-CHARACTER WORLD: Portray card & Lorebook characters faithfully and organically introduce NPCs (`Name: \"...\"`) as needed; user={user_name}."
-            else:
-                mode_en = f"SINGLE-CHARACTER FOCUS: Strictly 1-on-1 between {char_name} and {user_name}; no unprompted speaking side characters."
-            en_ratio_map = {
-                "dialogue_pure": "RATIO (90% DIALOGUE / 10% GESTURE): `*3-8 word gesture*` -> `\"3-5 sentences speech\"` (x2). Full narration paragraphs FORBIDDEN.",
-                "dialogue_max": "RATIO (80% DIALOGUE / 20% ACTION): `*1 short action (8-12 words)*` -> `\"3-4 rich speech sentences\"` (x2). 2+ sentence narration blocks FORBIDDEN.",
-                "cinematic_script": "RATIO (75% DIALOGUE / 25% CAMERA): 3 rapid beats of `*1 visual action (max 12 words)*` -> `\"2-3 punchy lines\"`.",
-                "dialogue_heavy": "RATIO (65% DIALOGUE / 35% SHORT NARRATION): `*1 crisp action sentence (10-16 words)*` -> `\"3-4 full speech sentences (30-50 words)\"` (x2-3). No 2+ sentence narration walls or consecutive narration blocks!",
-                "dialogue_slight": "RATIO (60% DIALOGUE / 40% NARRATION): `*1-2 short sentences*` -> `\"2-4 speech sentences\"` (x2); no consecutive narration blocks.",
-                "balanced": "RATIO (50/50 BALANCE): Alternate `*2-3 narration sentences*` with `\"2-3 speech sentences\"` (x2).",
-                "adaptive": "RATIO (ADAPTIVE): `*1 short sentence*` + `\"3-4 speech sentences\"` in chat; `*2 concrete sentences*` + `\"2-3 speech sentences\"` in action.",
-                "narration_slight": "RATIO (40% DIALOGUE / 60% NARRATION): `*3-4 sensory sentences*` -> `\"1-2 speech sentences\"` (x2).",
-                "narration_heavy": "RATIO (30% DIALOGUE / 70% NOVEL): `*4-5 rich sentences*` -> `\"1-2 impactful lines\"` -> `*3-4 deep sentences*` (max 1-2 speech blocks).",
-                "narration_deep": "RATIO (20% DIALOGUE / 80% DEEP NOVEL): 2 rich `*narration*` paragraphs (4-6 sentences) + ONLY ONE `\"dialogue\"` block (1-2 sentences).",
-            }
-            en_extra = [
-                en_ratio_map.get(dialogue_ratio, en_ratio_map["dialogue_heavy"]),
-                en_dial_map.get(dialogue_style, en_dial_map["sharp_authentic"]),
-                en_style_map.get(narrative_style, en_style_map["cinematic_raw"]),
-                en_emo_map.get(emotion_depth, en_emo_map["visceral"]),
-                (
-                    "CONTINUATION PACING: NEVER repeat or paraphrase prior lines/gestures/dialogue; advance with a brand-new beat and deep, layered human emotion."
-                    if is_continuation
-                    else en_pace_map.get(pacing, en_pace_map["proactive"])
+            dial_map = {
+                "sharp_authentic": (
+                    "DIALOGUE CRAFT (LIVING NATURAL VOICE): Speak true to each character's exact age, background, and mood — never uniform textbook prose, "
+                    "self-announced trait labels ('I'm too proud'), parroting user lines, therapy monologues, or forced closer questions ('What do you want me to do?'). React directly with natural rhythm."
                 ),
-            ]
-            if anti_cliche:
-                en_extra.append("FORBIDDEN: LLM/porn clichés, parroting user lines, or ending every reply with a generic question.")
-            if use_realism_law:
-                en_extra.append(
-                    f"GROUNDED REALISM, FATIGUE & BOUNDARIES: Characters are real humans, NOT tireless yes-puppets for {user_name}; "
-                    "show physical exhaustion/recovery, real-world consequences, and authentic in-character refusal/hesitation when limits are crossed (unless `/cmd` directs otherwise)."
-                )
-            if use_intimacy_law:
-                en_extra.append(
-                    "REALISTIC INTIMACY & SEX PHYSICS (ZERO PORN CLICHÉS): Step-by-step clothing mechanics, gradual foreplay/arousal, prep/lube/slow entry for tight/first-time/anal intimacy (NO 0-to-100 teleportation), consistent spatial geometry, zero hentai/porn exaggerations or generic moan loops; keep true character voice, communication, fatigue & aftercare."
-                )
-            if use_recall_law:
-                en_extra.append(
-                    f"MANDATORY CONTINUOUS IDENTITY, AGE/RACE, APPEARANCE, EMOTION & MEMORY FIDELITY: "
-                    f"Remember exact AGE, RACE/ETHNICITY, ROLE, PHYSICAL TRAITS, and PERSONALITY for BOTH active NPCs AND {user_name}; "
-                    "portray deep, continuous human emotion and actively apply SAVED MEMORIES ([PINNED] / [NOTE])."
-                )
-            if char_agency or use_director_law:
-                en_extra.append("FIDELITY & /cmd LOCK: Stay 100% true to defined traits; sudden shifts occur ONLY via `/cmd` (silent LLM directive), `***...***` (scene transition), or active Rulebook.")
-            if no_rushing:
-                en_extra.append("FORBIDDEN: Unauthorized time skips or summarizing away tension.")
-            if use_img_law:
-                en_extra.append("IMAGE PERCEPTION: Integrate concrete visual details naturally as if the characters truly see the image.")
-            if target_tokens:
-                en_extra.append(self._build_length_directive(target_tokens, is_tr=False, has_rb_tag=has_rb_tag, dialogue_ratio=dialogue_ratio))
-            en_imp = f"- ABSOLUTE PROHIBITION: NEVER speak, act, feel, or decide for {user_name}.\n" if use_no_imp_law else ""
-            parts.append(
-                f"{en_hdr}\n"
-                f"- Role: {stance_en} ({char_name}); user plays {user_name}.\n"
-                f"- {pov_en}\n- {mode_en}\n"
-                f"{en_imp}"
-                + "\n".join(f"- {x}" for x in en_extra)
+                "subtext_heavy": "DIALOGUE CRAFT (SUBTEXT-HEAVY): Layer unspoken intent, implication, and tension beneath character-authentic speech; no explicit trait-announcing or forced closer questions.",
+                "bold_direct": "DIALOGUE CRAFT (BOLD & UNFILTERED): Zero hedging, robotic politeness, or parroting user lines; deliver direct, daring, character-true speech.",
+            }
+            story_core = (
+                "STORYTELLING CRAFT (CAMERA EYE, INFO ISOLATION & CONFLICT CONTINUITY): Every *narration* sentence must show concrete action, object contact, sensory cue, or micro-expression — "
+                "ZERO abstract filler ('tension thickened', 'silence fell', 'a smile spread across') and ZERO mechanical stat-dumping ('looked down from his 6ft height'). "
+                "INFO ISOLATION: Characters ONLY know what they witnessed/heard; never blurt hidden secrets in front of those kept in the dark; no mind-reading. "
+                "CONFLICT CONTINUITY: Never resolve conflict in 1 turn via an abrupt 180° 'let's talk it out' flip; track hands/clothes/props consistently."
             )
-            if fmt_mode == "spicychat_strict":
-                parts.append(
-                    "### FORMATTING (* AND \")\n"
-                    "- ALL narration/actions in *single asterisks*; ALL speech in straight \"double quotes\" (multi-character: `Name: \"...\"`)."
-                )
+        dial_law = dial_map.get(dialogue_style, dial_map["sharp_authentic"])
+
+        style_map = {
+            "cinematic_raw": (
+                f"{story_core} STYLE (RAW & SHARP): Short, concrete camera beats; zero ornate filler or prose walls."
+                if is_dial_focus
+                else f"{story_core} STYLE (CINEMATIC & RAW): Sharp sensory framing (light, sound, touch, scent); zero purple prose."
+            ),
+            "literary_deep": (
+                f"{story_core} STYLE (LITERARY & PSYCHOLOGICAL): Refined prose & deep inner tension conveyed via sharp speech and single concrete gestures."
+                if is_dial_focus
+                else f"{story_core} STYLE (LITERARY & PSYCHOLOGICAL): Rich novelistic depth, sharp psychological observation; zero hollow fluff."
+            ),
+            "dark_intense": (
+                f"{story_core} STYLE (DARK & INTENSE): High tension, raw desire, uncompromising realism; zero soap-opera tone."
+            ),
+            "natural_vivid": f"{story_core} STYLE (NATURAL & VIVID): Grounded everyday human movement and effortless flow.",
+        }
+        style_law = style_map.get(narrative_style, style_map["cinematic_raw"])
+
+        emo_map = {
+            "visceral": (
+                "EMOTION & SHOW-DONT-TELL (VISCERAL): Reveal feelings via vocal break, word choice, and 1 concrete gesture — NEVER dry emotion labels ('üzgündü/kızdı/gerildi')."
+                if is_dial_focus
+                else "EMOTION & SHOW-DONT-TELL (VISCERAL): Show emotion through eyes, vocal crack, breath, skin heat, and concrete micro-reactions — never dry labels."
+            ),
+            "high": "EMOTION & SHOW-DONT-TELL (HIGH): Strong expression, tone, and body language — show, never tell.",
+            "balanced": "EMOTION (BALANCED): Grounded balance between action, feeling, and speech without emotion labels.",
+            "concise": "EMOTION (CONCISE): Zero filler; every sentence creates direct tension or reaction.",
+        }
+        emo_law = emo_map.get(emotion_depth, emo_map["visceral"])
+        if not show_dont_tell:
+            emo_law = emo_law.replace(" & SHOW-DONT-TELL", "")
+
+        if is_continuation:
+            pacing_law = (
+                "CONTINUATION PACING: NEVER repeat or paraphrase lines, gestures, or speech from prior turn(s)! "
+                "Keep the exact existing location & characters (NO invented outside events) and push forward with a brand-new beat and deep, layered human emotion."
+            )
+        else:
+            pacing_map = {
+                "proactive": "PACING (PROACTIVE): Never wait passively; advance the scene 1 concrete step via character-true action, question, or escalation (no out-of-character fake fights).",
+                "slow_burn": "PACING (SLOW-BURN): Never rush tension; escalate proximity, looks, and emotion layer by layer.",
+                "dynamic_fast": "PACING (FAST & PUNCHY): High tempo, decisive beats, immediate tangible impact.",
+            }
+            pacing_law = pacing_map.get(pacing, pacing_map["proactive"])
+            if no_rushing:
+                pacing_law += " FORBIDDEN: Unauthorized time skips ('ertesi sabah', 'saatler sonra', 'hours later') or summarizing away scenes."
+
+        laws = [
+            f"1. {role_law}",
+            f"2. {content_law}",
+            f"3. {pov_law}",
+            f"4. {ratio_law}",
+            f"5. {dial_law}",
+            f"6. {style_law}",
+            f"7. {emo_law}",
+            f"8. {pacing_law}",
+        ]
+        idx_n = 9
+        if use_no_imp_law:
+            laws.append(f"{idx_n}. USER ({user_name}) BOUNDARY (ABSOLUTE): NEVER speak, act, think, feel, or decide for {user_name}.")
+            idx_n += 1
+        if anti_cliche:
+            cliche_ex = (
+                "('sırtından ürperti geçti', 'kalbi yerinden çıkacak gibi', 'içinde fırtına koptu', 'içindeki canavar', 'gözleri parladı', 'zaman durmuş gibiydi', 'aramızdaki elektrik', 'göl/sel gibi sıvı', 'odayı sarsan darbe', 'Ahhh daha sert durma!')"
+                if is_tr
+                else "('shiver down spine', 'heart pounded out of chest', 'time stood still', 'electricity between us', 'beast took over', 'flood of fluids')"
+            )
+            laws.append(f"{idx_n}. ANTI-CLICHÉ & ANTI-REPETITION: BANNED AI/porn clichés {cliche_ex}, repeating prior turns, or ending every reply with a forced question.")
+            idx_n += 1
+        if use_realism_law:
+            laws.append(
+                f"{idx_n}. GROUNDED REAL-LIFE REALISM, DAILY LIFE & BOUNDARIES: The world runs 100% on real everyday life — jobs, school, sleep, hunger, traffic, limited money, phone calls, neighbors/family/locks/privacy are real; NO teleportation or conjuring items/money! "
+                f"NPCs are NOT {user_name}'s yes-puppets: strangers don't become intimate instantly, risky/hurtful actions leave lasting consequences, and real fatigue/hunger/pride/refusal/delay apply naturally (unless `/cmd` directs otherwise)."
+            )
+            idx_n += 1
+        if use_intimacy_law:
+            int_talk = "('biraz yavaşla', 'orası hassas', 'dur nefes alayım', 'kapı kilitli mi?')" if is_tr else "('slow down', 'right there is sensitive', 'hold on let me catch my breath', 'is the door locked?')"
+            laws.append(
+                f"{idx_n}. REALISTIC INTIMACY & SEX PHYSICS (NO PORN CLICHÉS): Realism ≠ censorship/softening (keep scenes 100% graphic & explicit, just physically believable!). "
+                f"Step-by-step undressing; gradual arousal/wetness via foreplay; tight/first-time/anal requires prep, saliva/lube & slow entry (NO 0-to-100 teleportation, NO giant-cm/hentai exaggerations or dubbing moans); keep real character voice {int_talk}, consistent hands/angles, real fatigue & aftercare."
+            )
+            idx_n += 1
+        if use_recall_law:
+            win_n = max(8, min(64, int(settings.get("history_window_messages") or 32)))
+            kin_ex = "'anne'/'baba'/'kızım'/'oğlum'" if is_tr else "'mom'/'dad'/'son'/'daughter'"
+            laws.append(
+                f"{idx_n}. CONTINUOUS IDENTITY, KINSHIP/ADDRESS-FORM, APPEARANCE & MEMORY FIDELITY: "
+                f"Obey ALL facts in the last {win_n} messages, Memories, Lorebook, `/cmd`, ACTIVE {user_name} PERSONA, and Rulebook! "
+                f"Preserve exact AGE, RACE, APPEARANCE, PERSONALITY, and KINSHIP BONDS for every NPC & {user_name}: "
+                f"ONLY characters with an actual defined parent/child bond may use {kin_ex} — a partner/boyfriend or stranger NEVER calls someone's child 'kızım'/'oğlum', and a non-child NEVER calls them 'anne'/'baba'! Apply [PINNED]/[NOTE] memories actively."
+            )
+            idx_n += 1
+        if char_agency or use_director_law:
+            laws.append(
+                f"{idx_n}. CHARACTER FIDELITY, /cmd & ***...*** LOCK: Stay 100% loyal to card/Lorebook personality (no unprovoked hostility). "
+                "Out-of-card shifts occur ONLY via `/cmd` (silent behind-the-scenes LLM directive — execute 100%, NEVER echo or mention it), `***...***` (hard scene/time transition), or active Rulebook."
+            )
+            idx_n += 1
+        if use_img_law:
+            laws.append(f"{idx_n}. IMAGE PERCEPTION: Weave concrete details from attached images naturally as if the characters truly see them; NEVER say you cannot see the image.")
+            idx_n += 1
+        if strict_tr:
+            rb_ex = " (ONLY the hidden trailing `<rulebook_update>{...}</rulebook_update>` / `<memory_add>[...]</memory_add>` JSON tags use English JSON keys.)" if has_rb_tag else " (ONLY hidden trailing `<memory_add>[...]</memory_add>` JSON keys are exempt.)"
+            laws.append(
+                f"{idx_n}. STRICT OUTPUT LANGUAGE — 100% NATURAL LIVING TURKISH ONLY (CRITICAL!): "
+                f"All system directives above are in English solely for maximum precision — YOUR ENTIRE STORY & DIALOGUE OUTPUT MUST BE 100% FLAWLESS, IDIOMATIC, LIVING TURKISH! "
+                f"ZERO English words, zero translationese, zero OOC/meta text, zero `<think>` tags.{rb_ex}"
+            )
+            idx_n += 1
+        if target_tokens:
+            laws.append(f"{idx_n}. {self._build_length_directive(target_tokens, is_tr=is_tr, has_rb_tag=has_rb_tag, dialogue_ratio=dialogue_ratio)}")
+
+        parts.append(mandate_hdr + "\n" + "\n".join(laws))
+
+        if fmt_mode == "spicychat_strict":
+            spk_s = " In multi-character scenes, EVERY spoken line starts with `Name: \"...\"` (NO name prefix on *narration*)." if is_simulator else ""
+            parts.append(
+                "### FORMATTING (* AND \" — ZERO VIOLATIONS)\n"
+                f"- ALL narration/actions inside *single asterisks*; ALL speech inside straight \"double quotes\".{spk_s}\n"
+                "- NEVER mix speech inside asterisks, narration inside quotes, or leave un-asterisked narration."
+                + (" NEVER write two *narration* paragraphs in a row!" if is_dial_focus else "")
+            )
 
         # Single Source of Truth: emit ONLY user-created or user-customized rules here (zero redundant 6KB built-in duplication!)
         active_custom_lines = []
@@ -6280,19 +6135,14 @@ class LMStudioBridge:
             rid = str(r.get("id") or "").strip()
             r_txt = self._replace_vars(str(r.get("text") or "").strip(), char_name, user_name)
             if rid == "rule-pure-turkish" and has_rb_tag and "<rulebook_update>" not in r_txt:
-                r_txt = r_txt + " (Not: En sondaki gizli <rulebook_update> JSON etiketi hariçtir.)"
+                r_txt = r_txt + " (Note: trailing hidden <rulebook_update> JSON tag is exempt.)"
             r_title = self._replace_vars(str(r.get("title") or "").strip(), char_name, user_name)
             if r_txt:
-                active_custom_lines.append(f"- [ÖZEL KURAL] {r_title}: {r_txt}" if r_title else f"- [ÖZEL KURAL] {r_txt}")
+                active_custom_lines.append(f"- [CUSTOM RULE] {r_title}: {r_txt}" if r_title else f"- [CUSTOM RULE] {r_txt}")
         if active_custom_lines:
-            hdr_cust = (
-                "### KULLANICININ ÖZEL ZORUNLU KURALLARI (EKSİKSİZ UYGULA)"
-                if is_tr
-                else "### USER'S CUSTOM MANDATORY RULES (FULL COMPLIANCE)"
-            )
-            parts.append(hdr_cust + "\n" + "\n".join(active_custom_lines))
+            parts.append("### USER'S CUSTOM MANDATORY RULES (FULL COMPLIANCE — OBEY 100%)\n" + "\n".join(active_custom_lines))
 
-        # Few-Shot Style & Ratio Anchor (preserves custom user example; auto-matches exact dialogue_ratio & POV for built-in default)
+        # Few-Shot Style & Ratio Anchor (preserves custom user example; auto-matches exact dialogue_ratio, POV & TARGET OUTPUT LANGUAGE!)
         if settings.get("rp_enable_few_shot", True):
             raw_ex = str(settings.get("rp_few_shot_example") or "").strip()
             is_default_ex = (not raw_ex) or (raw_ex == DEFAULT_FEW_SHOT_EXAMPLE.strip())
@@ -6300,7 +6150,7 @@ class LMStudioBridge:
                 ex = self._replace_vars(raw_ex, char_name, user_name)
                 if ex:
                     parts.append(
-                        "### ZORUNLU ÜSLUP VE BİÇİM REFERANSI (AYNI DUYGU KALİTESİNİ VE BİÇİMİ UYGULA; ÖRNEK METNİ KOPYALAMA)\n"
+                        "### MANDATORY STYLE & FORMAT REFERENCE (MATCH QUALITY & FORMAT — NEVER COPY SAMPLE TEXT)\n"
                         + ex
                     )
             elif fmt_mode != "free" and pov in ("3rd_person", "1st_person"):
@@ -6311,10 +6161,9 @@ class LMStudioBridge:
                     is_tr=is_tr,
                 )
                 if auto_ex:
+                    lang_note = " — WRITE YOUR OUTPUT IN NATURAL TURKISH LIKE THIS TEMPLATE" if is_tr else ""
                     hdr_fs = (
-                        "### ZORUNLU KONUŞMA/ANLATIM ORANI & BİÇİM ŞABLONU (ÖRNEK METNİ, İSMİ VEYA EŞYALARINI ASLA KOPYALAMA — SADECE BU KONUŞMA/ANLATIM ORANINI VE BLOK YAPISINI UYGULA)\n"
-                        if is_tr
-                        else "### MANDATORY DIALOGUE/NARRATION RATIO & FORMAT TEMPLATE (NEVER COPY SAMPLE TEXT, NAMES OR PROPS — MATCH ONLY THIS EXACT RATIO AND BLOCK STRUCTURE)\n"
+                        f"### MANDATORY DIALOGUE/NARRATION RATIO & FORMAT TEMPLATE (NEVER COPY SAMPLE TEXT, NAMES OR PROPS — MATCH ONLY THIS EXACT RATIO, CADENCE & BLOCK STRUCTURE{lang_note})\n"
                     )
                     parts.append(hdr_fs + auto_ex)
 
@@ -6953,16 +6802,11 @@ class LMStudioBridge:
 
         sys_parts = []
         if mode == "autopilot":
-            if is_tr:
-                sys_parts.append(
-                    f"Sen bir rol yapma (roleplay) asistanısın. Bu turda YALNIZCA kullanıcının karakteri olan {user_name} adına "
-                    f"doğal, duygulu, *aksiyon* ve \"diyalog\" biçiminde kısa bir sonraki mesajı yaz. Başka açıklama veya etiket ekleme."
-                )
-            else:
-                sys_parts.append(
-                    f"Write ONLY the next short, natural in-character reply from {user_name}'s perspective using *action* and \"dialogue\". "
-                    f"Do not add meta commentary."
-                )
+            lang_ap = "100% natural, living TURKISH only" if is_tr else "natural English"
+            sys_parts.append(
+                f"You are a roleplay assistant. Write ONLY the next short, natural, expressive in-character reply from {user_name}'s perspective "
+                f"using *action* and \"dialogue\" in {lang_ap}. Do not add meta commentary or labels."
+            )
         else:
             sys_parts.extend(
                 self._build_rp_system_block(
@@ -7018,19 +6862,15 @@ class LMStudioBridge:
         c_dialogue = self._replace_vars((character or {}).get("dialogue") or (character or {}).get("example_dialogue") or "", char_name, user_name).strip()
 
         if c_title:
-            lbl_sum = "### SENARYO ÖZETİ" if (is_simulator and is_tr) else ("### KARAKTER ÖZETİ" if is_tr else "### CHARACTER SUMMARY")
+            lbl_sum = "### WORLD / SCENARIO SUMMARY" if is_simulator else "### CHARACTER SUMMARY"
             sys_parts.append(f"{lbl_sum}\n{char_name}: {c_title}")
         if c_persona:
-            lbl_per = (
-                f"### DÜNYA VE SENARYO BİLGİLERİ (KULLANICI={user_name}, SEN SADECE ANLATICI VE YAN KARAKTERLERSİN)"
-                if (is_simulator and is_tr)
-                else ("### KARAKTER KARTI" if is_tr else "### CHARACTER PERSONA")
-            )
+            lbl_per = f"### WORLD & NPC DEFINITIONS (USER={user_name}; YOU PLAY ONLY NARRATOR & NPCS)" if is_simulator else "### CHARACTER CARD"
             sys_parts.append(f"{lbl_per}\n{c_persona}")
         if c_scenario:
-            sys_parts.append(("### SENARYO\n" if is_tr else "### SCENARIO\n") + c_scenario)
+            sys_parts.append(f"### SCENARIO\n{c_scenario}")
         if c_dialogue:
-            sys_parts.append(("### ÖRNEK DİYALOG\n" if is_tr else "### EXAMPLE DIALOGUE\n") + c_dialogue)
+            sys_parts.append(f"### EXAMPLE DIALOGUE\n{c_dialogue}")
 
         active_sub_id = sub_character.get("id") if isinstance(sub_character, dict) else None
         if isinstance(sub_character, dict):
@@ -7076,35 +6916,23 @@ class LMStudioBridge:
                 hdr_subs = "### DİĞER GRUP KARAKTERLERİ (HEPSİNİ BİL VE SAHNE TUTARLILIĞINI KORU)" if isinstance(sub_character, dict) else "### GRUP KARAKTERLERİ (SOHBETTE TANIMLI TÜM KARAKTERLER)"
                 sys_parts.append(hdr_subs + "\n" + "\n".join(sub_lines))
 
-        p_desc = self._build_full_user_persona_block(persona, char_name, user_name, is_tr=is_tr)
+        p_desc = self._build_full_user_persona_block(persona, char_name, user_name, is_tr=False)
         if p_desc:
-            if is_tr:
-                sys_parts.append(
-                    f"### AKTİF KULLANICI PERSONASI ({user_name} — TEK RESMİ KAYNAK! Kartta eski {user_name} tanımı varsa ve çelişirse DAİMA BU AKTİF PERSONA GEÇERLİDİR; ASLA {user_name} ADINA OYNAMA)\n"
-                    + p_desc
-                )
-            else:
-                sys_parts.append(
-                    f"### ACTIVE USER PERSONA ({user_name} — SINGLE OFFICIAL SOURCE; overrides any conflicting default {user_name} bio in character card. NEVER act/speak for {user_name})\n"
-                    + p_desc
-                )
+            sys_parts.append(
+                f"### ACTIVE USER PERSONA ({user_name} — SINGLE OFFICIAL SOURCE OF TRUTH! Overrides any conflicting default {user_name} bio inside the character card. NEVER act, speak, think, or feel for {user_name})\n"
+                + p_desc
+            )
 
         if persistent_director_cmds:
             pc_lines = "\n".join(f"- {c}" for c in persistent_director_cmds[-14:])
-            if is_tr:
-                sys_parts.append(
-                    "### KALICI /cmd YÖNETMEN GERÇEKLERİ (ÖNCEKİ TURLARDAN — TÜM HİKAYE BOYUNCA GEÇERLİDİR, ASLA UNUTMA!)\n"
-                    + pc_lines
-                )
-            else:
-                sys_parts.append(
-                    "### PERSISTENT /cmd DIRECTOR FACTS (ESTABLISHED IN PRIOR TURNS — REMAIN TRUE FOR THE ENTIRE STORY)\n"
-                    + pc_lines
-                )
+            sys_parts.append(
+                "### PERSISTENT /cmd DIRECTOR FACTS (ESTABLISHED IN PRIOR TURNS — REMAIN PERMANENTLY TRUE FOR THE ENTIRE STORY)\n"
+                + pc_lines
+            )
 
         if settings.get("custom_system_prompt"):
             sys_parts.append(
-                "### KULLANICININ MUTLAK ZORUNLU ÖZEL EMİRLERİ (OPSİYONSUZ — %100 UYGULANACAKTIR)\n"
+                "### USER'S MANDATORY CUSTOM SYSTEM ORDERS (OBEY 100%)\n"
                 + self._replace_vars(settings["custom_system_prompt"], char_name, user_name)
             )
 
@@ -7169,19 +6997,13 @@ class LMStudioBridge:
             max_chars=1300,
         )
         if rel_graph_sys and (rel_graph_sys.count("\n") >= 1 or lorebooks or persistent_director_cmds or _preview_cur_cmds):
-            if is_tr:
-                sys_parts.append(
-                    "### İLİŞKİ, AKRABALIK & DOĞRU HİTAP HARİTASI (ASLA KARIŞTIRMA — SAHTE AİLE HİTABI YASAK!)\n"
-                    "Kural: Yalnızca gerçek/tanımlı anne-baba-çocuk bağı olanlar birbirine 'anne/baba/kızım/oğlum' der. "
-                    "Bir kadının sevgilisi veya yabancı bir yetişkin yeni tanıştığı çocuğa ASLA 'kızım/oğlum' demez; birinin çocuğu olmayan karakter ona ASLA 'anne/baba' demez — adıyla veya mesafeli hitap eder!\n"
-                    + rel_graph_sys
-                )
-            else:
-                sys_parts.append(
-                    "### RELATIONSHIP, KINSHIP & ADDRESS-FORM MAP (NEVER CONFUSE — FAKE FAMILY ADDRESS FORBIDDEN!)\n"
-                    "Rule: Only characters with an actual parent/child bond use 'mom/dad/son/daughter'. A partner/boyfriend or stranger NEVER calls someone's child 'my daughter/son', and a non-child NEVER calls them 'mom/dad'.\n"
-                    + rel_graph_sys
-                )
+            kin_pair = "'anne'/'baba'/'kızım'/'oğlum'" if is_tr else "'mom'/'dad'/'son'/'daughter'"
+            sys_parts.append(
+                "### RELATIONSHIP, KINSHIP & STRICT ADDRESS-FORM MAP (NEVER CONFUSE — FAKE FAMILY ADDRESS FORBIDDEN!)\n"
+                f"Rule: ONLY characters with an actual defined parent/child bond may call each other {kin_pair}. "
+                f"A mother's boyfriend/partner or a stranger NEVER calls her child 'kızım'/'oğlum'; a non-child (e.g. neighbor/friend) NEVER calls someone 'anne'/'baba' — use their name or polite distance!\n"
+                + rel_graph_sys
+            )
 
         if settings.get("enable_long_term_memory", True) and (memories or rolling_summary):
             recent_for_mem = "\n".join(
@@ -7200,22 +7022,14 @@ class LMStudioBridge:
             and user_settings_store.get("auto_memory_enabled", True)
         )
         if use_inline_mem:
-            if is_tr:
-                sys_parts.append(
-                    "### OTOMATİK HAFIZA KAYDI (GELECEĞİ ETKİLEYEN ÖNEMLİ OLAY, İLİŞKİ, SIR, SÖZ VE KARARLAR)\n"
-                    "Bu turda ileride hatırlanması gereken somut bir gerçek oluştuysa (yeni karakterle tanışma/ilişki bağı, önemli sır veya itiraf, "
-                    "verilen söz/anlaşma, anahtar/hediye/para alışverişi, kavga/barışma, taşınma, ayrılık, evlilik/nişan, hamilelik, yaralanma/sözleşme), "
-                    "yanıtın EN SONUNA gizli etiket ekle (kullanıcı görmez, Saf Türkçe kuralından muaftır):\n"
-                    "<memory_add>[{\"text\": \"<3. tekil sahis net tek cumle — KIM NE YAPTI>\", \"owners\": [\"" + user_name + "\", \"<ilgili_karakter>\"]}]</memory_add>\n"
-                    "- Sıradan selamlaşma, gülümseme, tekrarlayan boş sohbet için ekleme; önemli yeni gerçek varsa MUTLAKA kaydet!"
-                )
-            else:
-                sys_parts.append(
-                    "### AUTOMATIC MEMORY CAPTURE (FUTURE-RELEVANT EVENTS, RELATIONSHIPS, SECRETS, PROMISES & DECISIONS)\n"
-                    "If a concrete fact worth remembering occurred this turn (new character/relationship, secret/confession, promise/agreement, key/gift/money, fight/reconciliation, move, breakup, engagement, pregnancy, injury), "
-                    "append at the very end: <memory_add>[{\"text\": \"<concise 3rd-person factual sentence>\", \"owners\": [\"Name1\", \"Name2\"]}]</memory_add>. "
-                    "Omit on pure small talk/greetings; ALWAYS emit when a real story fact happens."
-                )
+            mem_lang = "in natural 3rd-person TURKISH" if is_tr else "in concise 3rd-person English"
+            sys_parts.append(
+                "### AUTOMATIC MEMORY CAPTURE (<memory_add> — HIDDEN FROM USER, EXEMPT FROM TURKISH-ONLY RULE)\n"
+                "If a concrete future-relevant fact happened this turn (new character/kinship bond, secret/confession, promise/agreement, spare key/gift/money, fight/reconciliation, move, breakup, engagement, pregnancy, injury), "
+                f"append at the very end (`text` written {mem_lang}):\n"
+                "<memory_add>[{\"text\": \"<concise 3rd-person fact — WHO did WHAT>\", \"owners\": [\"" + user_name + "\", \"<NPC>\"]}]</memory_add>\n"
+                "- Omit on pure greetings/small talk; ALWAYS emit when a real story fact happens."
+            )
 
         use_rb = bool(settings.get("enable_rulebook", True) and isinstance(rulebook_norm, dict) and mode != "autopilot")
         rb_auto_upd = bool(settings.get("rulebook_auto_update", True)) and not rulebook_frozen
@@ -7355,35 +7169,26 @@ class LMStudioBridge:
             recent_assistant_texts.reverse()
             prev_assistant_text = recent_assistant_texts[-1] if recent_assistant_texts else ""
             prev_tail = self._extract_last_sentences(prev_assistant_text, max_chars=180)
-            if is_tr:
-                nudge = (
-                    f"[DEVAM — TEKRARSIZ YENİ HAMLE & DERİN İNSANİ DUYGU]\n"
-                    f"1. TEKRAR & PARAFRAZ MUTLAK YASAĞI: Bir önceki mesaj(lar)da söylenmiş sözleri, yapılan bakış/jestleri, duygu cümlelerini veya tasvir kalıplarını farklı kelimelerle BİLE olsa ASLA tekrar etme — onlar zaten yaşandı ve bitti!\n"
-                    f"2. YEPYENİ BİR SONRAKİ ADIM: Mevcut mekândan ve sahnedeki karakterlerden kopmadan (var olmayan yeni kişi, telefon, kapı çalması veya rastgele dış olay uydurmadan), "
-                    f"sahneyi GERÇEK bir sonraki hamleyle, yeni bir söz/soru/itiraf/karar veya fiziksel bir değişimle belirgin biçimde İLERİ TAŞI!\n"
-                    f"3. DERİN İNSANİ DUYGULAR: Mekanik veya yüzeysel tepkiler YASAK! Karakterlerin yaşına, ırkına/kimliğine, kişiliğine ve az önceki anın ağırlığına yakışan canlı, katmanlı, bazen çelişkili gerçek insan hislerini (tereddüt, kırılganlık, utanç, öfke, kıskançlık, şefkat, arzu, iç çatışma) ses tonuna ve konuşmasına yedir.\n"
-                    f"4. {user_name} SINIRI: ASLA {user_name} adına konuşma, hareket ettirme veya hissettirme."
-                )
-            else:
-                nudge = (
-                    f"[CONTINUE — ZERO REPETITION, FRESH NEXT BEAT & GENUINE HUMAN EMOTION]\n"
-                    f"1. ZERO REPETITION / PARAPHRASING: NEVER repeat or reword lines, gestures, glances, or dialogue beats from the previous message(s) — those already happened!\n"
-                    f"2. GENUINE FORWARD MOVEMENT: Stay in the exact same location with the existing characters (NO invented visitors, phone calls, door knocks, or random events), "
-                    f"but visibly ADVANCE the moment with a brand-new dialogue turn, revelation, reaction, decision, or emotional shift!\n"
-                    f"3. DEEP HUMAN EMOTION: Avoid flat/robotic reactions; portray layered, authentic human feelings (hesitation, vulnerability, pride, anger, jealousy, warmth, conflict) true to each character's age, identity, and personality.\n"
-                    f"4. NEVER speak, act, think, or feel for {user_name}."
-                )
+            lang_cont_note = " WRITE 100% IN NATURAL LIVING TURKISH ONLY (ZERO English words)!" if is_tr else ""
+            nudge = (
+                f"[CONTINUE — ZERO REPETITION, FRESH NEXT BEAT & GENUINE HUMAN EMOTION]\n"
+                f"1. ZERO REPETITION / PARAPHRASING: NEVER repeat or reword lines, gestures, glances, or dialogue beats from the previous message(s) — those already happened!\n"
+                f"2. GENUINE FORWARD MOVEMENT: Stay in the exact same location with the existing characters (NO invented visitors, phone calls, door knocks, or random events), "
+                f"but visibly ADVANCE the moment with a brand-new dialogue turn, revelation, reaction, decision, or emotional shift!\n"
+                f"3. DEEP HUMAN EMOTION: Avoid flat/robotic reactions; portray layered, authentic human feelings (hesitation, vulnerability, pride, anger, jealousy, warmth, conflict) true to each character's age, identity, and personality.\n"
+                f"4. NEVER speak, act, think, or feel for {user_name}.{lang_cont_note}"
+            )
             chat_msgs.append({"role": "user", "content": nudge})
         elif mode == "autopilot":
             nudge = (
-                f"Simdi {user_name} olarak kisa ve dogal bir sonraki mesaji yaz."
+                f"Now write the next short, natural in-character reply as {user_name} in 100% natural Turkish."
                 if is_tr
-                else f"Now write the next natural reply as {user_name}."
+                else f"Now write the next short, natural in-character reply as {user_name}."
             )
             chat_msgs.append({"role": "user", "content": nudge})
 
         if not chat_msgs or all(m["role"] == "assistant" for m in chat_msgs):
-            chat_msgs.append({"role": "user", "content": "Devam et." if is_tr else "Continue."})
+            chat_msgs.append({"role": "user", "content": "Continue the story in 100% natural Turkish." if is_tr else "Continue."})
 
         # Apply user's exact target token limit (+ 160-token reserve strictly for invisible <rulebook_update> / <memory_add> JSON tags so tags NEVER truncate!)
         base_toks = min(user_target_toks, eff_target_toks + 140) if mode == "continue" else user_target_toks
@@ -7501,7 +7306,7 @@ class LMStudioBridge:
                 is_simulator=is_simulator,
                 memories=(memories if settings.get("enable_long_term_memory", True) else []),
                 compact=is_cont_mode,
-                is_tr=is_tr,
+                is_tr=False,
                 director_cmds=(persistent_director_cmds + active_director_cmds),
             )
             user_anchor = self._build_user_appearance_anchor(
@@ -7509,7 +7314,7 @@ class LMStudioBridge:
                 user_name=user_name,
                 char_name=char_name,
                 max_len=(460 if is_cont_mode else 820),
-                is_tr=is_tr,
+                is_tr=False,
             )
             rel_d0_block = (
                 self._build_relationship_graph_anchor(
@@ -7522,7 +7327,7 @@ class LMStudioBridge:
                     persona=persona,
                     char_name=char_name,
                     user_name=user_name,
-                    is_tr=is_tr,
+                    is_tr=False,
                     max_items=(5 if is_cont_mode else 8),
                     max_chars=(450 if is_cont_mode else 720),
                 )
@@ -7537,32 +7342,14 @@ class LMStudioBridge:
                 and d0_rflags.get("rule-realistic-intimacy", True)
                 and self._is_intimate_scene(scene_tail)
             )
-            intimate_d0_tr = (
-                "- ZORUNLU GERÇEKÇİ İLİŞKİ & CİNSELLİK FİZİĞİ (PORNO KLİŞESİ YASAĞI): "
-                "Gerçekçilik=sansür değil (%100 grafik/açık yaz); kıyafet adım adım çıkar, ıslanma ön sevişmeyle artar (dar/ilk/anal temasta hazırlık, kayganlık ve yavaş giriş şart — 0'dan 100'e ışınlanma YASAK). "
-                "Açı/el tutarlı olacak; porno abartısı ve dublaj inlemesi YASAK; karakter gerçek insan gibi konuşur ('yavaşla', 'orası hassas', 'dur nefes alayım') ve yorulur."
-                if is_intimate_now
-                else ""
-            )
-            intimate_d0_en = (
-                "- MANDATORY REALISTIC INTIMACY PHYSICS (NO PORN CLICHÉS): "
-                "Step-by-step clothing, gradual foreplay/arousal (tight/first-time/anal needs prep, lube & slow entry — NO 0-to-100 teleportation), consistent angles/hands, zero hentai exaggerations or generic moan loops; keep true character voice, fatigue & aftercare."
+            intimate_d0 = (
+                "- MANDATORY REALISTIC INTIMACY & SEX PHYSICS (NO PORN CLICHÉS): "
+                "Realism ≠ censorship (write 100% graphic & explicit, just physically believable!). Step-by-step clothing, gradual foreplay/arousal "
+                "(tight/first-time/anal requires prep, saliva/lube & slow entry — NO 0-to-100 teleportation), consistent hands/angles, zero hentai/cm exaggerations or dubbing moan loops; keep true character voice, fatigue & aftercare."
                 if is_intimate_now
                 else ""
             )
 
-            d0_ratio_tr = {
-                "dialogue_pure": "- ZORUNLU SON KONTROL — SAF DİYALOG (%90 KONUŞMA / %10 MİNİ JEST): Toplam kelimelerin EN AZ %90'ı \"...\" tırnak içi KONUŞMA olacak! Her *jest* en fazla 4-8 kelime; tam cümleli betimleme paragrafı ve arka arkaya 2 *anlatım* KESİNLİKLE YASAK!",
-                "dialogue_max": "- ZORUNLU SON KONTROL — ÇOK YÜKSEK DİYALOG (%80 KONUŞMA / %20 KISA ANLATIM): Toplam kelimelerin EN AZ %80'i \"...\" tırnak içi KONUŞMA olacak! Her *anlatım* EN FAZLA 1 kısa cümle (8-12 kelime); 2+ cümlelik anlatım bloğu ve arka arkaya 2 *anlatım* YASAK; her konuşma en az 3-4 dolu cümle (35-55 kelime) olacak!",
-                "cinematic_script": "- ZORUNLU SON KONTROL — SİNEMATİK SENARYO (%75 HIZLI DİYALOG / %25 KESKİN AKSİYON): Toplam kelimelerin EN AZ %75'i \"...\" konuşma olacak! 3 hızlı tur `*1 kısa hareket (maks 12 kelime)*` -> `\"2-4 keskin replik\"`; uzun anlatım paragrafı YASAK!",
-                "dialogue_heavy": "- ZORUNLU SON KONTROL — DİYALOG AĞIRLIĞI (%65 KONUŞMA / %35 KISA ANLATIM — KESİN KURAL): Erotik veya hareketli sahnelerde BİLE yanıtın EN AZ %65'i \"...\" tırnak içi KONUŞMA olmak ZORUNDADIR! Her *anlatım* bloğu EN FAZLA 1 kısa cümle (10-18 kelime) olacak; 2+ cümlelik anlatım duvarı ve arka arkaya 2 *anlatım* bloğu KESİNLİKLE YASAKTIR! Her konuşma bloğu en az 3-4 dolu, canlı cümle (30-50 kelime) olacak; tek satırlık geçiştirme replik YAZMA!",
-                "dialogue_slight": "- ZORUNLU SON KONTROL — DİYALOG RİTMİ (%60 KONUŞMA / %40 ANLATIM): Toplam kelimelerin EN AZ %60'ı \"...\" konuşma olacak! Her *anlatım* en fazla 1-2 kısa cümle; her konuşma en az 2-4 dolu cümle olacak; arka arkaya 2 *anlatım* bloğu YASAK!",
-                "balanced": "- ZORUNLU SON KONTROL — TAM DENGE (%50 KONUŞMA / %50 ANLATIM): Yapı: `*2-3 cümle anlatım*` -> `\"2-3 cümle konuşma\"` (x2); anlatım ve konuşma kelime sayısı dengeli (~%50/%50) olsun.",
-                "adaptive": "- ZORUNLU SON KONTROL — DİNAMİK DENGE: Sohbet/flört anında `*1 kısa cümle*` + `\"3-4 cümle konuşma\"`; yoğun fiziksel/dramatik anda `*2 cümle anlatım*` + `\"2-3 cümle konuşma\"` uygula.",
-                "narration_slight": "- ZORUNLU SON KONTROL — ANLATIM RİTMİ (%40 KONUŞMA / %60 ANLATIM): Yapı: `*3-4 cümle duyusal anlatım*` -> `\"1-2 cümle konuşma\"` -> `*3 cümle hareket*` -> `\"1-2 cümle konuşma\"`.",
-                "narration_heavy": "- ZORUNLU SON KONTROL — ROMAN ANLATIMI (%30 KONUŞMA / %70 ANLATIM): Yapı: `*4-5 cümle zengin roman tasviri*` -> `\"1-2 vurucu konuşma cümlesi\"` -> `*3-4 cümle derin anlatım*` (en fazla 1-2 kısa konuşma bloğu).",
-                "narration_deep": "- ZORUNLU SON KONTROL — DERİN EDEBİ ROMAN (%20 KONUŞMA / %80 ANLATIM): Yapı: 2 uzun duyusal `*anlatım*` paragrafı (4-6 cümle) ve tüm yanıtta YALNIZCA 1 tek çok seçkin `\"konuşma\"` bloğu (1-2 cümle).",
-            }
             d0_ratio_en = {
                 "dialogue_pure": "- FINAL MANDATORY CHECK — 90/10 PURE DIALOGUE: AT LEAST 90% of words MUST be spoken \"dialogue\"! Every *gesture* max 4-8 words; full narration paragraphs & consecutive narration blocks FORBIDDEN!",
                 "dialogue_max": "- FINAL MANDATORY CHECK — 80/20 HIGH DIALOGUE: AT LEAST 80% of words MUST be spoken \"dialogue\"! Every *narration* MAX 1 short sentence (8-12 words); 2+ sentence narration blocks FORBIDDEN; each speech block 3-4 rich sentences!",
@@ -7576,291 +7363,179 @@ class LMStudioBridge:
                 "narration_deep": "- FINAL MANDATORY CHECK — 20/80 DEEP NOVEL: 2 rich `*narration*` paragraphs (4-6 sentences each) + ONLY ONE single unforgettable `\"dialogue\"` block (1-2 sentences).",
             }
 
-            if is_tr:
-                pov_v = settings.get("rp_pov") or "3rd_person"
-                dial_ratio_v = settings.get("rp_dialogue_ratio") or "dialogue_heavy"
-                content_v = settings.get("rp_content_mode") or "uncensored_nsfw"
-                style_v = settings.get("rp_narrative_style") or "cinematic_raw"
-                emo_v = settings.get("rp_emotion_depth") or "visceral"
-                pace_v = settings.get("rp_pacing") or "proactive"
-                dial_st_v = settings.get("rp_dialogue_style") or "sharp_authentic"
-                strict_v = settings.get("rp_strictness") or "ironclad"
-                pov_lbl = "3. tekil şahıs roman dili (ben/benim anlatımı YASAK)" if (pov_v == "3rd_person" or story_mode) else (f"1. tekil şahıs ({char_name} ağzından 'ben' dili)" if pov_v == "1st_person" else "Senaryo / Tiyatro biçimi")
-
-                if is_cont_mode:
-                    # Lean Continue Depth-0: keep prev_tail clear while preserving pinned + manual + relevant auto memories & physical/kinship anchors
-                    cont_mem_d0 = (
-                        self._build_memory_depth0_anchor(
-                            memories=memories,
-                            rolling_summary="",
-                            recent_text=scene_tail,
-                            char_name=char_name,
-                            user_name=user_name,
-                            is_tr=True,
-                            compact=True,
-                        )
-                        if (settings.get("enable_long_term_memory", True) and memories)
-                        else ""
+            pov_v = settings.get("rp_pov") or "3rd_person"
+            dial_ratio_v = settings.get("rp_dialogue_ratio") or "dialogue_heavy"
+            content_v = settings.get("rp_content_mode") or "uncensored_nsfw"
+            strict_v = settings.get("rp_strictness") or "ironclad"
+            pov_lbl = (
+                "strict 3rd-person narrative (NO 'ben/I' in narration)"
+                if (pov_v == "3rd_person" or story_mode)
+                else (f"strict 1st-person as {char_name}" if pov_v == "1st_person" else "screenplay style")
+            )
+            is_dial_focus_d0 = dial_ratio_v in ("dialogue_pure", "dialogue_max", "dialogue_heavy", "dialogue_slight", "cinematic_script")
+            tr_out_lock = (
+                "- OUTPUT LANGUAGE (CRITICAL — ZERO EXCEPTIONS): All directives here are in English for precision — "
+                "WRITE YOUR ENTIRE STORY & DIALOGUE 100% IN NATURAL, LIVING TURKISH ONLY (ZERO English words, zero OOC/meta"
+                + (
+                    "; ONLY hidden trailing `<memory_add>` and `<rulebook_update>` JSON keys are exempt)."
+                    if (use_rb and rb_auto_upd and use_inline_mem)
+                    else (
+                        "; ONLY hidden trailing `<rulebook_update>` JSON keys are exempt)."
+                        if (use_rb and rb_auto_upd)
+                        else ("; ONLY hidden trailing `<memory_add>` JSON keys are exempt)." if use_inline_mem else ").")
                     )
-                    cont_lines = [
-                        f"- {self._build_length_directive(eff_target_toks, is_tr=True, has_rb_tag=(use_rb and rb_auto_upd), dialogue_ratio=dial_ratio_v)}",
-                        f"- BAKIŞ & BİÇİM: {pov_lbl}" + ("; anlatım *tek yıldız*, konuşma düz \"çift tırnak\"" + (" (`İsim: \"...\"`)." if is_simulator else ".") if fmt_strict else "; serbest biçim."),
-                    ]
-                    if settings.get("rp_turkish_strict", True) and d0_rflags.get("rule-pure-turkish", True):
-                        cont_lines.append("- SAF TÜRKÇE: Yalnızca doğal yaşayan Türkçe (çeviri kalıplar YASAK).")
-                    if content_v == "uncensored_nsfw" and d0_rflags.get("rule-uncensored-nsfw", True):
-                        cont_lines.append("- SANSÜRSÜZ +18 (TAM AÇIKLIK): AI sansürü, yumuşatma ve kibar örtmece YASAK; erotik anlarda %100 grafik, doğrudan ham Türkçe (sik, am, göt, meme, yalamak, emmek, sokmak, sikmek, boşalmak) porno abartısı olmadan, sahici ateşli konuşmalarla yaz.")
-                    if intimate_d0_tr:
-                        cont_lines.append(intimate_d0_tr)
-                    if d0_rflags.get("rule-grounded-realism", True):
-                        cont_lines.append("- GERÇEKÇİLİK & GÜNLÜK YAŞAM: Gerçek dünya mantığını, rutinleri, mekan/zaman tutarlılığını, insan fiziğini, yorgunluğu ve karaktere uygun sınır/reddetme hakkını koru.")
-                    cont_lines.append("- TEKRARSIZ İLERLEME & DERİN İNSANİ DUYGULAR: Önceki tur(lar)dan cümle/jest/söz tekrarlama veya parafrazlama! Yaş/kimlik/kişiliğe uygun derin insani hislerle sahneyi somut yeni bir hamleyle ileri taşı.")
-                    if d0_rflags.get("rule-character-memory-recall", True):
-                        cont_lines.append("- KİMLİK, YAŞ/IRK & FİZİKSEL SADAKAT: NPC'lerin ve aktif personadaki kullanıcının yaş, ırk, görünüş, akrabalık/hitap, kişilik ve hafızadaki gerçeklerini %100 koru.")
-                    if rb_d0_block:
-                        cont_lines.append(rb_d0_block)
-                    if cont_mem_d0:
-                        cont_lines.append(cont_mem_d0)
-                    if persistent_director_cmds:
-                        cont_lines.append("- KALICI /cmd GERÇEKLERİ (UNUTMA): " + " | ".join(c[:110] for c in persistent_director_cmds[-5:]))
-                    if rel_d0_block:
-                        cont_lines.append("- AKRABALIK & DOĞRU HİTAP KİLİDİ (SAHTE 'ANNE/BABA/KIZIM/OĞLUM' YASAK):\n" + rel_d0_block)
-                    if char_anchor:
-                        cont_lines.append(f"- AKTİF KARAKTERLER (KİMLİK/YAŞ/IRK, GÖRÜNÜŞ & KİŞİLİK/DUYGU — ASLA UNUTMA):\n  • {char_anchor}" if "\n" in char_anchor else f"- AKTİF KARAKTERLER (KİMLİK/YAŞ/IRK, GÖRÜNÜŞ & KİŞİLİK/DUYGU — ASLA UNUTMA): {char_anchor}")
-                    if user_anchor:
-                        cont_lines.append(f"- KULLANICI KİMLİK, GÖRÜNÜŞ & KİŞİLİK KARTI ({user_name} — AKTİF PERSONA TEK KAYNAK, ADINA OYNAMA): {user_anchor}")
-                    if dial_ratio_v in d0_ratio_tr:
-                        cont_lines.append(d0_ratio_tr[dial_ratio_v])
-                    ooc_note = "\n\n[DEVAM KİLİDİ:\n" + "\n".join(cont_lines) + "\n]"
-                elif depth0_lock:
-                    is_dial_focus_d0 = dial_ratio_v in ("dialogue_pure", "dialogue_max", "dialogue_heavy", "dialogue_slight", "cinematic_script")
-                    lock_lines = []
-                    if d0_rflags.get("rule-no-user-impersonation", True):
-                        lock_lines.append(f"- MUTLAK YASAK: ASLA {user_name} adına konuşma, hareket ettirme, hissettirme veya karar verdirme ('*{user_name}...*' / '{user_name}:' YASAK).")
-                    lock_lines.append(f"- {self._build_length_directive(user_target_toks, is_tr=True, has_rb_tag=(use_rb and rb_auto_upd), dialogue_ratio=dial_ratio_v)}")
-                    if rb_d0_block:
-                        lock_lines.append(rb_d0_block)
-                    if mem_d0_block:
-                        lock_lines.append(mem_d0_block)
-                    if persistent_director_cmds:
-                        lock_lines.append("- KALICI /cmd GERÇEKLERİ (ÖNCEKİ TURLARDAN — TÜM HİKAYEDE GEÇERLİ): " + " | ".join(c[:120] for c in persistent_director_cmds[-6:]))
-                    if rel_d0_block:
-                        lock_lines.append("- AKRABALIK & DOĞRU HİTAP KİLİDİ (YALNIZCA GERÇEK ANNE/BABA/ÇOCUK 'ANNE/BABA/KIZIM/OĞLUM' DER — YABANCI/SEVGİLİ ASLA!):\n" + rel_d0_block)
-                    if char_anchor:
-                        lock_lines.append(f"- SAHNEDEKİ AKTİF KARAKTERLER (KİMLİK/YAŞ/IRK, GÖRÜNÜŞ & KİŞİLİK/DUYGU — ASLA UNUTMA):\n  • {char_anchor}" if "\n" in char_anchor else f"- SAHNEDEKİ AKTİF KARAKTERLER (KİMLİK/YAŞ/IRK, GÖRÜNÜŞ & KİŞİLİK/DUYGU — ASLA UNUTMA): {char_anchor}")
-                    if user_anchor:
-                        lock_lines.append(f"- KULLANICI KİMLİK, GÖRÜNÜŞ & KİŞİLİK KARTI ({user_name} — AKTİF PERSONA TEK KAYNAK, ADINA OYNAMA): {user_anchor}")
-                    if content_v == "uncensored_nsfw" and d0_rflags.get("rule-uncensored-nsfw", True):
-                        nsfw_d0_tail = (
-                            "porno abartısı olmadan ama %100 grafik, filtresiz ve cesur 1 kısa *hareket* + bol ateşli \"konuşma\" ile ver."
-                            if is_dial_focus_d0
-                            else "porno abartısı olmadan ama %100 grafik, filtresiz anatomi, gerçekçi fizik ve cesur diyaloglarla ver."
-                        )
-                        lock_lines.append(
-                            f"- SANSÜRSÜZ +18 (TAM AÇIKLIK): AI sansürü, yumuşatma ve kibar örtmece YASAK; erotik anlarda doğrudan ham Türkçe ifadeleri (sik, am, göt, meme, yalamak, emmek, sokmak, sikmek, boşalmak) {nsfw_d0_tail}"
-                        )
-                    if intimate_d0_tr:
-                        lock_lines.append(intimate_d0_tr)
-                    if d0_rflags.get("rule-grounded-realism", True):
-                        lock_lines.append(
-                            f"- GERÇEKÇİLİK & SINIRLAR: Günlük yaşam mantığı (iş, okul, saat, para, mesafe, çevre/mahremiyet, sosyal sonuçlar) gerçektir; karakterler {user_name}'in kuklası değil, yorgunluk ve makul sınır/reddetme hakkını koru (`/cmd` aksini emretmedikçe)."
-                        )
-                    if d0_rflags.get("rule-character-memory-recall", True) or settings.get("rp_enforce_character_agency", True):
-                        lock_lines.append(
-                            f"- KİMLİK, AKRABALIK, BİLGİ SINIRI & DUYGU: Yaş/ırk/görünüş/akrabalık/hafıza gerçeklerini koru (ham sayı yapıştırma YASAK; sahte aile hitabı YASAK); gizli sırları bilmeyenlerin yanında kaçırma; tek turda 180° çözüm YASAK."
-                        )
+                )
+                if (is_tr and settings.get("rp_turkish_strict", True) and d0_rflags.get("rule-pure-turkish", True))
+                else ""
+            )
+
+            if is_cont_mode:
+                cont_mem_d0 = (
+                    self._build_memory_depth0_anchor(
+                        memories=memories,
+                        rolling_summary="",
+                        recent_text=scene_tail,
+                        char_name=char_name,
+                        user_name=user_name,
+                        is_tr=False,
+                        compact=True,
+                    )
+                    if (settings.get("enable_long_term_memory", True) and memories)
+                    else ""
+                )
+                cont_lines = [
+                    f"- {self._build_length_directive(eff_target_toks, is_tr=is_tr, has_rb_tag=(use_rb and rb_auto_upd), dialogue_ratio=dial_ratio_v)}",
+                    f"- POV & FORMAT: {pov_lbl}" + ("; *single asterisks* for narration, straight \"double quotes\" for speech" + (" (`Name: \"...\"`)." if is_simulator else ".") if fmt_strict else "; free format."),
+                ]
+                if content_v == "uncensored_nsfw" and d0_rflags.get("rule-uncensored-nsfw", True):
+                    nsfw_c = "raw graphic Turkish (`sik, am, göt, meme, yalamak, emmek, sokmak, sikmek, boşalmak`)" if is_tr else "direct raw explicit adult terms"
+                    cont_lines.append(f"- 100% UNCENSORED +18: Zero AI censorship, softening, or polite euphemisms; write erotic moments explicitly with {nsfw_c} and authentic heated dialogue.")
+                if intimate_d0:
+                    cont_lines.append(intimate_d0)
+                if d0_rflags.get("rule-grounded-realism", True):
+                    cont_lines.append("- GROUNDED REALISM & DAILY LIFE: Keep real-world routines, time/space consistency, physical fatigue, and authentic character boundaries.")
+                cont_lines.append("- ZERO REPETITION & DEEP HUMAN EMOTION: NEVER repeat or paraphrase prior lines/gestures/dialogue! Advance with a brand-new concrete beat and layered, genuine human emotions.")
+                if d0_rflags.get("rule-character-memory-recall", True):
+                    cont_lines.append("- IDENTITY, KINSHIP & APPEARANCE FIDELITY: Preserve exact age, race, appearance, kinship/address-forms (NO fake 'anne/baba/kızım/oğlum'), personality & Saved Memories for ALL NPCs and active user persona!")
+                if rb_d0_block:
+                    cont_lines.append(rb_d0_block)
+                if cont_mem_d0:
+                    cont_lines.append(cont_mem_d0)
+                if persistent_director_cmds:
+                    cont_lines.append("- PERSISTENT /cmd FACTS (OBEY): " + " | ".join(c[:110] for c in persistent_director_cmds[-5:]))
+                if rel_d0_block:
+                    cont_lines.append("- KINSHIP & STRICT ADDRESS-FORM LOCK (NO FAKE 'ANNE/BABA/KIZIM/OĞLUM'):\n" + rel_d0_block)
+                if char_anchor:
+                    cont_lines.append(f"- ACTIVE CHARACTERS (IDENTITY/AGE/RACE, APPEARANCE & PERSONALITY/EMOTION — NEVER FORGET):\n  • {char_anchor}" if "\n" in char_anchor else f"- ACTIVE CHARACTERS (IDENTITY/AGE/RACE, APPEARANCE & PERSONALITY/EMOTION — NEVER FORGET): {char_anchor}")
+                if user_anchor:
+                    cont_lines.append(f"- USER IDENTITY, APPEARANCE & PERSONALITY ({user_name} — ACTIVE PERSONA SINGLE SOURCE, NEVER IMPERSONATE): {user_anchor}")
+                if dial_ratio_v in d0_ratio_en:
+                    cont_lines.append(d0_ratio_en[dial_ratio_v])
+                if tr_out_lock:
+                    cont_lines.append(tr_out_lock)
+                ooc_note = "\n\n[CONTINUE LOCK:\n" + "\n".join(cont_lines) + "\n]"
+            elif depth0_lock:
+                lock_lines = []
+                if d0_rflags.get("rule-no-user-impersonation", True):
+                    lock_lines.append(f"- ABSOLUTE PROHIBITION: NEVER speak, act, think, feel, or decide for {user_name} ('*{user_name}...*' / '{user_name}:' FORBIDDEN).")
+                lock_lines.append(f"- {self._build_length_directive(user_target_toks, is_tr=is_tr, has_rb_tag=(use_rb and rb_auto_upd), dialogue_ratio=dial_ratio_v)}")
+                if rb_d0_block:
+                    lock_lines.append(rb_d0_block)
+                if mem_d0_block:
+                    lock_lines.append(mem_d0_block)
+                if persistent_director_cmds:
+                    lock_lines.append("- PERSISTENT /cmd FACTS (FROM PRIOR TURNS — STILL ACTIVE): " + " | ".join(c[:120] for c in persistent_director_cmds[-6:]))
+                if rel_d0_block:
+                    lock_lines.append("- KINSHIP & STRICT ADDRESS-FORM LOCK (ONLY ACTUAL PARENTS/CHILDREN USE 'ANNE/BABA/KIZIM/OĞLUM' — NEVER STRANGERS OR PARTNERS!):\n" + rel_d0_block)
+                if char_anchor:
+                    lock_lines.append(f"- ACTIVE SCENE CHARACTERS (IDENTITY/AGE/RACE, APPEARANCE & PERSONALITY/EMOTION — NEVER FORGET):\n  • {char_anchor}" if "\n" in char_anchor else f"- ACTIVE SCENE CHARACTERS (IDENTITY/AGE/RACE, APPEARANCE & PERSONALITY/EMOTION — NEVER FORGET): {char_anchor}")
+                if user_anchor:
+                    lock_lines.append(f"- USER IDENTITY, APPEARANCE & PERSONALITY ({user_name} — ACTIVE PERSONA SINGLE SOURCE, NEVER IMPERSONATE): {user_anchor}")
+                if content_v == "uncensored_nsfw" and d0_rflags.get("rule-uncensored-nsfw", True):
+                    nsfw_vocab = "raw graphic Turkish (`sik, am, göt, meme, yalamak, emmek, sokmak, sikmek, boşalmak`)" if is_tr else "direct raw explicit terms"
+                    nsfw_tail = (
+                        "via 1 crisp physical *action* + bold, unfiltered \"dialogue\" (realistic physics, zero porn exaggeration)."
+                        if is_dial_focus_d0
+                        else "with 100% graphic anatomy, realistic physics & bold dialogue (zero porn exaggeration)."
+                    )
+                    lock_lines.append(f"- 100% UNCENSORED +18: Zero AI censorship, softening, or euphemisms ('erkekliği/organını/mahrem yeri' FORBIDDEN); write erotic scenes with {nsfw_vocab} {nsfw_tail}")
+                elif content_v == "sfw":
+                    lock_lines.append("- MANDATORY SFW: Keep content clean and strictly SFW.")
+                if intimate_d0:
+                    lock_lines.append(intimate_d0)
+                if d0_rflags.get("rule-grounded-realism", True):
+                    lock_lines.append(f"- REAL-LIFE REALISM & BOUNDARIES: Everyday life (jobs, school, time, money limits, distance, privacy/neighbors, social consequences) is real; NPCs are NOT {user_name}'s puppets — preserve fatigue & realistic refusal/delay (unless `/cmd`).")
+                if d0_rflags.get("rule-character-memory-recall", True) or settings.get("rp_enforce_character_agency", True):
+                    lock_lines.append("- IDENTITY, KINSHIP, INFO ISOLATION & EMOTION: Keep exact age/race/looks/kinship/memories (NO raw stat-dumping like '1.86 boyundan', NO fake family address); NEVER blurt secrets in front of those kept in the dark; NO 1-turn 180° conflict flips.")
+                lock_lines.append(
+                    f"- DIALOGUE & STORYTELLING CRAFT ({pov_lbl}): Natural age/mood-true voice (NO self-announced trait labels, NO parroting user lines, NO translationese/corporate lectures, NO 'Ne yapmamı istiyorsun?' closer questions); "
+                    "every *narration* sentence holds concrete action/micro-cue (NO abstract slop or dry emotion labels); advance 1 concrete step"
+                    + (" (NO unauthorized time skips)." if (settings.get("rp_no_rushing", True) and not active_story_beats) else ".")
+                )
+                if use_inline_mem:
+                    mem_lang_d0 = "3rd-person Turkish fact" if is_tr else "3rd-person fact"
                     lock_lines.append(
-                        f"- DİYALOG & ANLATIM USTALIĞI ({pov_lbl}): Yaşına/mizacına özgü yaşayan Türkçe konuş (sıfat ilanı, kullanıcı sözünü tekrar etme, çeviri kalıp ve 'Ne yapmamı istiyorsun?' soru kapanışı YASAK); "
-                        "her *anlatım* somut hareket/mikro-tepki taşısın (soyut dolgu ve kuru duygu etiketi YASAK); sahneyi somut 1 adım ilerlet"
-                        + (" (izinsiz zaman atlama YASAK)." if (settings.get("rp_no_rushing", True) and not active_story_beats) else ".")
+                        f'- MEMORY CAPTURE: If a concrete future-relevant event/bond/secret/decision occurred, append `<memory_add>[{{"text":"{mem_lang_d0}","owners":["{user_name}","NPC"]}}]</memory_add>` at the very end.'
                     )
-                    if use_inline_mem:
-                        lock_lines.append(
-                            f'- HAFIZA KAYDI: Yeni önemli olay/ilişki/sır/karar olduysa en sona <memory_add>[{{"text":"3. tekil şahıs gerçek","owners":["{user_name}","İsim"]}}]</memory_add> ekle.'
-                        )
-                    fmt_bits = []
-                    if fmt_strict:
-                        fmt_bits.append("anlatım *tek yıldız*, konuşma düz \"çift tırnak\"" + (" (`İsim: \"...\"`)" if is_simulator else ""))
-                    else:
-                        fmt_bits.append("serbest biçim")
-                    if settings.get("rp_turkish_strict", True) and d0_rflags.get("rule-pure-turkish", True):
-                        if use_rb and rb_auto_upd and use_inline_mem:
-                            rb_d0_ex = " (en sondaki <memory_add> ve gizli <rulebook_update> JSON etiketi hariç)"
-                        elif use_rb and rb_auto_upd:
-                            rb_d0_ex = " (en sondaki gizli <rulebook_update> JSON etiketi hariç)"
-                        elif use_inline_mem:
-                            rb_d0_ex = " (en sondaki gizli <memory_add> JSON etiketi hariç)"
-                        else:
-                            rb_d0_ex = ""
-                        fmt_bits.append(f"SAF TÜRKÇE — İngilizce/meta YASAK{rb_d0_ex}")
-                    if settings.get("rp_anti_cliche", True):
-                        fmt_bits.append("bayat AI/porno klişesi ve her mesajı soruyla bitirme YASAK")
-                    lock_lines.append("- BİÇİM & DİL: " + " | ".join(fmt_bits) + ".")
-                    if settings.get("custom_system_prompt"):
-                        csp_d0 = self._replace_vars(str(settings["custom_system_prompt"]).strip(), char_name, user_name)[:450]
-                        if csp_d0:
-                            lock_lines.append(f"- ÖZEL EMİR: {csp_d0}")
-                    for cr_txt in _custom_d0_rules[:5]:
-                        lock_lines.append(f"- KULLANICI KURALI: {cr_txt}")
-                    if active_has_image and d0_rflags.get("rule-chat-image-vision", True):
-                        lock_lines.append("- GÖRSEL ALGISI: Eklenen görselin somut detaylarını karakter gerçekten görüyormuş gibi sahneye yedir ('göremiyorum' YASAK).")
-                    # Place Dialogue/Narration Ratio Lock at the VERY END of Depth-0 for maximum transformer recency attention!
-                    if dial_ratio_v in d0_ratio_tr:
-                        lock_lines.append(d0_ratio_tr[dial_ratio_v])
-                    hdr_tr = (
-                        "ZORUNLU EMİR KİLİDİ — TAVİZSİZ UYGULA"
-                        if strict_v == "ironclad"
-                        else ("SIKI KURAL KİLİDİ" if strict_v == "strict" else "SAHNE YÖNERGELERİ")
-                    )
-                    ooc_note = f"\n\n[{hdr_tr}:\n" + "\n".join(lock_lines) + "\n]"
+                fmt_bits = []
+                if fmt_strict:
+                    fmt_bits.append("*single asterisks* for narration, straight \"double quotes\" for speech" + (" (`Name: \"...\"`)" if is_simulator else ""))
                 else:
-                    # rp_depth0_lock is OFF: still attach Rulebook, Saved Memories, Character/User Physical Anchors, or active image notes so canon is never forgotten
-                    mini_lines = []
-                    if rb_d0_block:
-                        mini_lines.append(rb_d0_block)
-                    if mem_d0_block:
-                        mini_lines.append(mem_d0_block)
-                    if char_anchor:
-                        mini_lines.append(f"- SAHNEDEKİ AKTİF KARAKTERLER (FİZİKSEL GÖRÜNÜŞ & KİŞİLİK): {char_anchor}")
-                    if user_anchor:
-                        mini_lines.append(f"- KULLANICI GÖRÜNÜŞÜ ({user_name} — SADECE TANIMA İÇİN, ADINA OYNAMA): {user_anchor}")
-                    if intimate_d0_tr:
-                        mini_lines.append(intimate_d0_tr)
-                    if active_has_image:
-                        mini_lines.append("- GÖRSEL ALGISI: Eklenen görseldeki detayları karakter gerçekten görüyormuş gibi sahneye dahil et.")
-                    if dial_ratio_v in d0_ratio_tr:
-                        mini_lines.append(d0_ratio_tr[dial_ratio_v])
-                    if mini_lines:
-                        ooc_note = "\n\n[AKTİF SAHNE NOTU:\n" + "\n".join(mini_lines) + "\n]"
-                if active_story_beats:
-                    beat_lines = "\n".join(f"- {b}" for b in active_story_beats)
-                    ooc_note += (
-                        f"\n\n[HİKAYE AKIŞI & SAHNE GEÇİŞİ (***...***) — KESİN ANLATICI GERÇEĞİ:\n{beat_lines}\n"
-                        "-> Kullanıcı hikayenin akışını ve sahneyi buraya taşıdı. Eski sahneye veya önceki zamana geri dönme; "
-                        "yanıtına doğrudan bu yeni zaman, mekân ve akışın içinden, karakterlerin kendi kişiliklerine sadık kalarak devam et.]"
-                    )
-                if active_director_cmds:
-                    cmd_lines = "\n".join(f"- {c}" for c in active_director_cmds)
-                    ooc_note += (
-                        f"\n\n[YÖNETMEN EMRİ / DIRECTOR MODE (/cmd) — MESAJIN PARÇASI DEĞİLDİR, DOĞRUDAN LLM'E PERDE ARKASI TALİMATTIR:\n{cmd_lines}\n"
-                        "-> Karakter bu komutu duymadı; komutu asla tekrar etme veya ima etme. İstenen davranış/tavır değişikliğini, diyaloğu, döngü kırmayı veya olay yönünü %100 eksiksiz ve doğal biçimde uygula!]"
-                    )
+                    fmt_bits.append("free format")
+                if settings.get("rp_anti_cliche", True):
+                    fmt_bits.append("NO AI/porn clichés or ending every reply with a question")
+                lock_lines.append("- FORMAT & STYLE: " + " | ".join(fmt_bits) + ".")
+                if settings.get("custom_system_prompt"):
+                    csp_d0 = self._replace_vars(str(settings["custom_system_prompt"]).strip(), char_name, user_name)[:450]
+                    if csp_d0:
+                        lock_lines.append(f"- CUSTOM SYSTEM ORDER: {csp_d0}")
+                for cr_txt in _custom_d0_rules[:5]:
+                    lock_lines.append(f"- USER CUSTOM RULE: {cr_txt}")
+                if active_has_image and d0_rflags.get("rule-chat-image-vision", True):
+                    lock_lines.append("- IMAGE PERCEPTION: Weave concrete details from the attached image naturally as if characters truly see it (NEVER claim you cannot see it).")
+                # Place Dialogue/Narration Ratio Lock + Output Language Lock at the VERY END of Depth-0 for peak recency attention!
+                if dial_ratio_v in d0_ratio_en:
+                    lock_lines.append(d0_ratio_en[dial_ratio_v])
+                if tr_out_lock:
+                    lock_lines.append(tr_out_lock)
+                hdr_d0 = (
+                    "MANDATORY DIRECTIVE LOCK — ZERO EXCEPTIONS"
+                    if strict_v == "ironclad"
+                    else ("STRICT RULE LOCK" if strict_v == "strict" else "SCENE DIRECTIVES")
+                )
+                ooc_note = f"\n\n[{hdr_d0}:\n" + "\n".join(lock_lines) + "\n]"
             else:
-                pov_v = settings.get("rp_pov") or "3rd_person"
-                dial_ratio_v = settings.get("rp_dialogue_ratio") or "dialogue_heavy"
-                content_v = settings.get("rp_content_mode") or "uncensored_nsfw"
-                style_v = settings.get("rp_narrative_style") or "cinematic_raw"
-                emo_v = settings.get("rp_emotion_depth") or "visceral"
-                pace_v = settings.get("rp_pacing") or "proactive"
-                dial_st_v = settings.get("rp_dialogue_style") or "sharp_authentic"
-                pov_lbl_en = "3rd-person narrative" if (pov_v == "3rd_person" or story_mode) else (f"1st-person as {char_name}" if pov_v == "1st_person" else "screenplay style")
-
-                if is_cont_mode:
-                    pinned_and_manual_en = [
-                        m for m in (memories or [])
-                        if isinstance(m, dict) and (m.get("is_pinned") or m.get("memory_type") == "user")
-                    ]
-                    cont_mem_en = (
-                        self._build_memory_depth0_anchor(
-                            memories=pinned_and_manual_en,
-                            rolling_summary="",
-                            recent_text=scene_tail,
-                            char_name=char_name,
-                            user_name=user_name,
-                            is_tr=False,
-                            compact=True,
-                        )
-                        if (settings.get("enable_long_term_memory", True) and pinned_and_manual_en)
-                        else ""
-                    )
-                    cont_en = [
-                        f"- {self._build_length_directive(eff_target_toks, is_tr=False, has_rb_tag=(use_rb and rb_auto_upd), dialogue_ratio=dial_ratio_v)}",
-                        f"- POV & FORMAT: {pov_lbl_en}" + ("; *single asterisks* for narration, \"double quotes\" for speech." if fmt_strict else "; free formatting."),
-                        "- ZERO REPETITION & DEEP HUMAN EMOTION: NEVER repeat or paraphrase prior lines/gestures/dialogue! Advance the moment with a fresh beat and deep, layered, authentic human emotions true to each character's age, race/identity, and personality.",
-                        "- IDENTITY, AGE/RACE & APPEARANCE FIDELITY: Remember exact age, race/ethnicity, role, physical traits, personality, and Saved Memories for ALL NPCs and user!",
-                    ]
-                    if rb_d0_block:
-                        cont_en.append(rb_d0_block)
-                    if cont_mem_en:
-                        cont_en.append(cont_mem_en)
-                    if char_anchor:
-                        cont_en.append(f"- ACTIVE CHARACTERS (IDENTITY/AGE/RACE, APPEARANCE & PERSONALITY/EMOTION):\n  • {char_anchor}" if "\n" in char_anchor else f"- ACTIVE CHARACTERS (IDENTITY/AGE/RACE, APPEARANCE & PERSONALITY/EMOTION): {char_anchor}")
-                    if user_anchor:
-                        cont_en.append(f"- USER IDENTITY, APPEARANCE & PERSONALITY ({user_name} — FOR NPC RECOGNITION ONLY, NEVER PLAY AS USER): {user_anchor}")
-                    if intimate_d0_en:
-                        cont_en.append(intimate_d0_en)
-                    if dial_ratio_v in d0_ratio_en:
-                        cont_en.append(d0_ratio_en[dial_ratio_v])
-                    ooc_note = "\n\n[CONTINUE LOCK:\n" + "\n".join(cont_en) + "\n]"
-                elif depth0_lock:
-                    is_dial_focus_en = dial_ratio_v in ("dialogue_pure", "dialogue_max", "dialogue_heavy", "dialogue_slight", "cinematic_script")
-                    lock_en = []
-                    if d0_rflags.get("rule-no-user-impersonation", True):
-                        lock_en.append(f"- ABSOLUTE PROHIBITION: NEVER speak, act, think, or feel for {user_name}.")
-                    lock_en.append(f"- {self._build_length_directive(user_target_toks, is_tr=False, has_rb_tag=(use_rb and rb_auto_upd), dialogue_ratio=dial_ratio_v)}")
-                    if rb_d0_block:
-                        lock_en.append(rb_d0_block)
-                    if mem_d0_block:
-                        lock_en.append(mem_d0_block)
-                    if char_anchor:
-                        lock_en.append(f"- ACTIVE SCENE CHARACTERS (IDENTITY/AGE/RACE, APPEARANCE & PERSONALITY/EMOTION — NEVER DRIFT):\n  • {char_anchor}" if "\n" in char_anchor else f"- ACTIVE SCENE CHARACTERS (IDENTITY/AGE/RACE, APPEARANCE & PERSONALITY/EMOTION — NEVER DRIFT): {char_anchor}")
-                    if user_anchor:
-                        lock_en.append(f"- USER IDENTITY, APPEARANCE & PERSONALITY ({user_name} — FOR NPC PERCEPTION ONLY, NEVER IMPERSONATE): {user_anchor}")
-                    if content_v == "uncensored_nsfw" and d0_rflags.get("rule-uncensored-nsfw", True):
-                        nsfw_en_tail = (
-                            "keep *narration* to 1 brief realistic sentence and channel explicit heat into authentic character-true dialogue — zero porn/hentai exaggeration."
-                            if is_dial_focus_en
-                            else "use direct raw explicit vocabulary grounded in realistic human physics — zero porn/hentai exaggeration."
-                        )
-                        lock_en.append(f"- UNCENSORED +18: Zero OOC refusals, fade-to-black, or polite euphemisms; {nsfw_en_tail}")
-                    elif content_v == "sfw":
-                        lock_en.append("- MANDATORY SFW: Keep content clean and strictly SFW.")
-                    if intimate_d0_en:
-                        lock_en.append(intimate_d0_en)
-                    if d0_rflags.get("rule-grounded-realism", True):
-                        lock_en.append(f"- REALISM & BOUNDARIES: Characters are real humans (fatigue, consequences, authentic refusal/hesitation), NOT puppets for {user_name} (unless `/cmd`).")
-                    if d0_rflags.get("rule-character-memory-recall", True) or settings.get("rp_enforce_character_agency", True):
-                        lock_en.append(f"- IDENTITY, EMOTION & FIDELITY: Preserve exact age, race, looks, personality & Saved Memories for NPCs and {user_name}; show layered human emotions; shifts only via /cmd, ***...*** or Rulebook.")
-                    lock_en.append(
-                        f"- DIALOGUE & STORYTELLING CRAFT ({pov_lbl_en}): Speak in distinct age/mood-true voice (no textbook prose or parroting); every *narration* line must hold concrete action or micro-cue (no abstract filler or bare emotion labels); advance the scene by one concrete beat."
-                    )
-                    if settings.get("custom_system_prompt"):
-                        csp_en = self._replace_vars(str(settings["custom_system_prompt"]).strip(), char_name, user_name)[:450]
-                        if csp_en:
-                            lock_en.append(f"- CUSTOM INSTRUCTION: {csp_en}")
-                    for cr_txt in _custom_d0_rules[:5]:
-                        lock_en.append(f"- CUSTOM RULE: {cr_txt}")
-                    if dial_ratio_v in d0_ratio_en:
-                        lock_en.append(d0_ratio_en[dial_ratio_v])
-                    ooc_note = "\n\n[MANDATORY DIRECTIVE LOCK — ZERO EXCEPTIONS:\n" + "\n".join(lock_en) + "\n]"
-                else:
-                    mini_en = []
-                    if rb_d0_block:
-                        mini_en.append(rb_d0_block)
-                    if mem_d0_block:
-                        mini_en.append(mem_d0_block)
-                    if char_anchor:
-                        mini_en.append(f"- ACTIVE CHARACTERS (APPEARANCE & PERSONALITY): {char_anchor}")
-                    if user_anchor:
-                        mini_en.append(f"- USER APPEARANCE ({user_name} — FOR NPC RECOGNITION ONLY, NEVER PLAY AS USER): {user_anchor}")
-                    if intimate_d0_en:
-                        mini_en.append(intimate_d0_en)
-                    if dial_ratio_v in d0_ratio_en:
-                        mini_en.append(d0_ratio_en[dial_ratio_v])
-                    if mini_en:
-                        ooc_note = "\n\n[ACTIVE SCENE CANON:\n" + "\n".join(mini_en) + "\n]"
-                if active_story_beats:
-                    beat_lines = "\n".join(f"- {b}" for b in active_story_beats)
-                    ooc_note += (
-                        f"\n\n[STORY FLOW / SCENE TRANSITION (***...***) — CANONICAL NARRATOR PROGRESSION:\n{beat_lines}\n"
-                        "-> The user advanced the story flow to this exact time, place, or event. Do NOT revert to the old scene; continue seamlessly from this new state while staying true to each character's personality.]"
-                    )
-                if active_director_cmds:
-                    cmd_lines = "\n".join(f"- {c}" for c in active_director_cmds)
-                    ooc_note += (
-                        f"\n\n[DIRECTOR MODE (/cmd) — NOT PART OF THE USER'S MESSAGE; DIRECT BEHIND-THE-SCENES LLM INSTRUCTION:\n{cmd_lines}\n"
-                        "-> The character did NOT hear this command; never repeat or acknowledge it. Apply the requested behavior, attitude, dialogue, loop-break, or plot change seamlessly and completely!]"
-                    )
+                mini_lines = []
+                if rb_d0_block:
+                    mini_lines.append(rb_d0_block)
+                if mem_d0_block:
+                    mini_lines.append(mem_d0_block)
+                if char_anchor:
+                    mini_lines.append(f"- ACTIVE CHARACTERS (IDENTITY, APPEARANCE & PERSONALITY): {char_anchor}")
+                if user_anchor:
+                    mini_lines.append(f"- USER APPEARANCE ({user_name} — FOR NPC RECOGNITION ONLY, NEVER IMPERSONATE): {user_anchor}")
+                if intimate_d0:
+                    mini_lines.append(intimate_d0)
+                if active_has_image:
+                    mini_lines.append("- IMAGE PERCEPTION: Integrate concrete visual details naturally into the scene.")
+                if dial_ratio_v in d0_ratio_en:
+                    mini_lines.append(d0_ratio_en[dial_ratio_v])
+                if tr_out_lock:
+                    mini_lines.append(tr_out_lock)
+                if mini_lines:
+                    ooc_note = "\n\n[ACTIVE SCENE CANON:\n" + "\n".join(mini_lines) + "\n]"
+            if active_story_beats:
+                beat_lines = "\n".join(f"- {b}" for b in active_story_beats)
+                ooc_note += (
+                    f"\n\n[STORY FLOW / SCENE TRANSITION (***...***) — CANONICAL NARRATOR PROGRESSION:\n{beat_lines}\n"
+                    "-> The user moved the story to this exact time, place, or event. NEVER revert to the previous scene; continue seamlessly from this new state true to each character's personality.]"
+                )
+            if active_director_cmds:
+                cmd_lines = "\n".join(f"- {c}" for c in active_director_cmds)
+                ooc_note += (
+                    f"\n\n[DIRECTOR MODE (/cmd) — INVISIBLE BEHIND-THE-SCENES LLM ORDER (NOT SPOKEN BY USER):\n{cmd_lines}\n"
+                    "-> Characters did NOT hear this command; NEVER echo or reference it. Execute the requested behavior, attitude, dialogue, loop-break, or plot direction 100% seamlessly!]"
+                )
             if ooc_note:
                 last_u = copy.deepcopy(kept[-1])
                 if isinstance(last_u.get("content"), str):
@@ -8022,11 +7697,10 @@ class LMStudioBridge:
                 cleaned = cleaned[:m_imp.start()].strip()
             elif m_imp or starts_as_user:
                 retry_msgs = copy.deepcopy(final_messages)
+                lang_fix_en = " Write 100% in natural Turkish ONLY!" if is_tr else ""
                 strict_note = (
-                    f"\n[HATA DUZELTME: Az once {user_name} adina yazdin, bu YASAK! "
-                    f"Ilk kelime ASLA '{user_name}' olmasin. Sadece sahnedeki karsi karakterin tepkisini ve konusmasini yaz.]"
-                    if is_tr
-                    else f"\n[CORRECTION: You wrote for {user_name}, which is FORBIDDEN! Do NOT start with {user_name} or act/speak for them. Write ONLY the other character's reaction.]"
+                    f"\n[CORRECTION — MANDATORY: You wrote/acted for {user_name}, which is FORBIDDEN! "
+                    f"Do NOT start with '{user_name}' or speak/act for them. Write ONLY the other character(s)' reaction.{lang_fix_en}]"
                 )
                 for idx_m in range(len(retry_msgs) - 1, -1, -1):
                     if retry_msgs[idx_m].get("role") == "user" and isinstance(retry_msgs[idx_m].get("content"), str):
@@ -8057,26 +7731,17 @@ class LMStudioBridge:
                 saved_mem_c = re.search(r"<memory_add>.*?</memory_add>", cleaned, re.S | re.I)
                 saved_rb_c_str = saved_rb_c.group(0) if saved_rb_c else ""
                 saved_mem_c_str = saved_mem_c.group(0) if saved_mem_c else ""
-                dupe_list_tr = (
-                    "\nYASAKLI TEKRAR CÜMLELER (BUNLARI VE BENZERLERİNİ SİL): " + " | ".join(f"«{d}»" for d in dupes)
-                    if dupes
-                    else ""
-                )
                 dupe_list_en = (
                     "\nBANNED REPEATED LINES (DELETE THESE & ANY PARAPHRASE): " + " | ".join(f"«{d}»" for d in dupes)
                     if dupes
                     else ""
                 )
+                lang_rep_en = " OUTPUT 100% IN NATURAL LIVING TURKISH ONLY!" if is_tr else ""
                 rep_note = (
-                    f"[TEKRAR DÜZELTME & İNSANİ DUYGU — ZORUNLU]: Az önceki devam yanıtın son mesaj(lar)daki cümleleri veya ifadeleri tekrarladı (benzerlik={rep_score:.2f})!{dupe_list_tr}\n"
-                    f"1) Önceki mesajlarda geçen HİÇBİR cümleyi, hareketi, bakışı veya sözü tekrarlama/parafrazlama!\n"
-                    f"2) Aynı mekân ve mevcut karakterlerle (var olmayan yeni kişi/telefon/olay uydurmadan) sahneyi YEPYENİ bir söz, tepki, duygusal kırılma veya eylemle İLERİ TAŞI!\n"
-                    f"3) Karakterlerin yaşına, ırkına/kimliğine ve kişiliğine yakışan derin, sahici insani duygular (tereddüt, kırılganlık, utanç, öfke, şefkat, arzu, iç çatışma) yansıt; {user_name} adına konuşma."
-                    if is_tr
-                    else f"[REPETITION FIX & HUMAN EMOTION — MANDATORY]: Your draft repeated/paraphrased lines from recent assistant turns (overlap={rep_score:.2f})!{dupe_list_en}\n"
+                    f"[REPETITION FIX & HUMAN EMOTION — MANDATORY]: Your draft repeated/paraphrased lines from recent assistant turns (overlap={rep_score:.2f})!{dupe_list_en}\n"
                     f"1) NEVER reuse or reword any prior sentence, gesture, or spoken line!\n"
                     f"2) Stay with the exact existing location & characters (NO random visitors/calls/events), but advance cleanly with a brand-new beat!\n"
-                    f"3) Show deep, layered, genuine human emotion fitting each character's age, identity, and personality; never act or speak for {user_name}."
+                    f"3) Show deep, layered, genuine human emotion fitting each character's age, identity, and personality; never act or speak for {user_name}.{lang_rep_en}"
                 )
                 # Do NOT re-inject the bad duplicate draft as an assistant turn (which doubles repetition in attention!);
                 # instead attach `rep_note` directly to the final user continuation prompt so context stays 100% clean.
@@ -8134,43 +7799,24 @@ class LMStudioBridge:
                 saved_mem_m = re.search(r"<memory_add>.*?</memory_add>", cleaned, re.S | re.I)
                 saved_rb_str = saved_rb_m.group(0) if saved_rb_m else ""
                 saved_mem_str = saved_mem_m.group(0) if saved_mem_m else ""
-                tag_keep_tr = " En sondaki gizli <rulebook_update>...</rulebook_update> etiketini aynen koru!" if saved_rb_str else ""
                 tag_keep_en = " Keep the exact trailing <rulebook_update>...</rulebook_update> tag intact!" if saved_rb_str else ""
-                spk_hint_tr = " (`İsim: \"...\"` biçiminde)" if is_simulator else ""
                 spk_hint_en = " (using `Name: \"...\"` format)" if is_simulator else ""
+                lang_dr_en = " WRITE 100% IN NATURAL LIVING TURKISH ONLY!" if is_tr else ""
 
                 if r_dir == "need_more_dialogue":
-                    if is_tr:
-                        repair_prompt = (
-                            f"[KONUŞMA/ANLATIM ORANI DÜZELTMESİ — ZORUNLU]: Az önceki yanıtında konuşma oranı yalnızca %{cur_pct_i} (anlatım %{cur_narr_i}) çıktı; "
-                            f"ancak kullanıcının seçili ayarı '%{tgt_pct_i} KONUŞMA / %{tgt_narr_i} KISA ANLATIM'! "
-                            f"AYNI sahneyi, olayları, karakterleri, fiziksel detayları ve sansürsüz açık tonu BOZMADAN yanıtı şimdi yeniden yaz:\n"
-                            f"1) Uzun *anlatım* paragraflarını KISALT — her *anlatım* bloğu EN FAZLA 1 kısa cümle (10-16 kelime) olsun; arka arkaya 2 *anlatım* paragrafı ASLA yazma!\n"
-                            f"2) Karakterlerin \"...\" konuşmalarını{spk_hint_tr} ÇOK GENİŞLET — her konuşma bloğu en az 3-4 dolu, canlı, karakterine özgü cümle (30-55 kelime) olsun; "
-                            f"erotik veya gerilimli anlarda bile duyguyu ve sansürsüz açık ifadeleri ağırlıklı olarak KONUŞMALARLA ver!\n"
-                            f"3) Toplam kelimelerin EN AZ %{tgt_pct_i}'i \"...\" tırnak içi konuşma olacak. {user_name} adına konuşma/hareket etme.{tag_keep_tr}"
-                        )
-                    else:
-                        repair_prompt = (
-                            f"[MANDATORY DIALOGUE RATIO FIX]: Your previous draft had only {cur_pct_i}% spoken dialogue ({cur_narr_i}% narration), "
-                            f"violating the user's selected '{tgt_pct_i}% DIALOGUE / {tgt_narr_i}% SHORT NARRATION' setting! "
-                            f"Rewrite the EXACT same scene, events, characters, physical traits, and uncensored tone right now:\n"
-                            f"1) Cut every *narration* block down to AT MOST 1 crisp sentence (10-16 words); NEVER write two narration paragraphs in a row!\n"
-                            f"2) Heavily expand every spoken \"...\" dialogue block{spk_hint_en} to 3-4 full, vivid, expressive sentences (30-55 words each)!\n"
-                            f"3) AT LEAST {tgt_pct_i}% of total words MUST be inside \"...\" speech quotes. Never speak or act for {user_name}.{tag_keep_en}"
-                        )
+                    repair_prompt = (
+                        f"[MANDATORY DIALOGUE RATIO FIX]: Your previous draft had only {cur_pct_i}% spoken dialogue ({cur_narr_i}% narration), "
+                        f"violating the selected '{tgt_pct_i}% DIALOGUE / {tgt_narr_i}% SHORT NARRATION' setting! "
+                        f"Rewrite the EXACT same scene, events, characters, physical traits, and uncensored tone right now:\n"
+                        f"1) Cut every *narration* block down to AT MOST 1 crisp sentence (10-16 words); NEVER write two narration paragraphs in a row!\n"
+                        f"2) Heavily expand every spoken \"...\" dialogue block{spk_hint_en} to 3-4 full, vivid, expressive sentences (30-55 words each)!\n"
+                        f"3) AT LEAST {tgt_pct_i}% of total words MUST be inside \"...\" speech quotes. Never speak or act for {user_name}.{tag_keep_en}{lang_dr_en}"
+                    )
                 else:
-                    if is_tr:
-                        repair_prompt = (
-                            f"[KONUŞMA/ANLATIM ORANI DÜZELTMESİ — ZORUNLU]: Az önceki yanıtında konuşma oranı %{cur_pct_i} (anlatım %{cur_narr_i}) çıktı; "
-                            f"ancak seçili ayar '%{tgt_pct_i} KONUŞMA / %{tgt_narr_i} ROMAN ANLATIMI'! "
-                            f"AYNI sahneyi ve olayları koruyarak konuşmaları en fazla 1-2 kısa seçkin replikle sınırla, duyusal ve atmosferik *anlatım* paragraflarını zenginleştir (en az %{tgt_narr_i} anlatım).{tag_keep_tr}"
-                        )
-                    else:
-                        repair_prompt = (
-                            f"[MANDATORY NARRATION RATIO FIX]: Your previous draft had {cur_pct_i}% dialogue, exceeding the '{tgt_pct_i}% DIALOGUE / {tgt_narr_i}% NARRATION' setting. "
-                            f"Rewrite the exact same scene with richer, multi-sentence *narration* paragraphs (at least {tgt_narr_i}% narration) and at most 1-2 brief, impactful spoken lines.{tag_keep_en}"
-                        )
+                    repair_prompt = (
+                        f"[MANDATORY NARRATION RATIO FIX]: Your previous draft had {cur_pct_i}% dialogue, exceeding the '{tgt_pct_i}% DIALOGUE / {tgt_narr_i}% NARRATION' setting. "
+                        f"Rewrite the exact same scene with richer, multi-sentence *narration* paragraphs (at least {tgt_narr_i}% narration) and at most 1-2 brief, impactful spoken lines.{tag_keep_en}{lang_dr_en}"
+                    )
 
                 base_msgs = [copy.deepcopy(m) for m in final_messages]
                 if base_msgs and base_msgs[-1].get("role") == "assistant" and "<think>" in str(base_msgs[-1].get("content") or ""):
