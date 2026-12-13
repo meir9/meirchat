@@ -41078,11 +41078,12 @@
           "conversation_id": "conv-242c7ae1-49a7-48c3-8385-cefd39721b59",
           "character_id": "0a444ee7-6c4f-4de9-927f-4499066826fd",
           "role": "user",
-          "content": "*Tom, merakla babasına bakar. \"İlginç konular\" derken neyden bahsettiğini anlamaz.*\n\n/cmd {{user}} ve Tom tanışmamaktadır.",
+          "content": "*Tom, merakla babasına bakar. \"İlginç konular\" derken neyden bahsettiğini anlamaz.*\n\n/cmd {{user}} ve Tom tanışmamaktadır. Tom, Valeria ile de 2. kez karşılaşmaktadır.",
           "prev_id": "msg-58444252-9152-44fe-a915-b1838d54424c",
           "is_last_id": false,
           "createdAt": 1797183895067,
-          "created_at": "2026-12-13T17:44:55.000Z"
+          "created_at": "2026-12-13T17:44:55.000Z",
+          "updatedAt": 1797184112357
         },
         {
           "id": "msg-6728b097-c19f-44dc-b10b-f66b12554045",
