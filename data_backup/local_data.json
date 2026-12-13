@@ -11927,7 +11927,7 @@
       "creator_username": "meirchat",
       "status": "approved",
       "moderation_status": "approved",
-      "num_messages": 460,
+      "num_messages": 461,
       "num_messages_24h": 0,
       "rating_score": 1.0,
       "createdAt": 1796862803,
@@ -39428,7 +39428,7 @@
       "mode": "chat",
       "label": "Aile",
       "createdAt": 1797114304191,
-      "updatedAt": 1797182415830,
+      "updatedAt": 1797182498419,
       "messages": [
         {
           "id": "msg-greeting-4aa97cb8-9f0b-4359-9791-964cb04a0c20",
@@ -40531,7 +40531,7 @@
           "content": "*Eric, Valeria'nın fısıltılarıyla birlikte derin bir düşünceye daldı; iri parmaklarıyla şarap kadehinin sapını sıkarken bakışları salonun loşluğunda donup kaldı. Yüzündeki o sert ve otoriter ifade yerini hafif bir saygıya bırakırken, sanki bu gerçeği sindirmeye çalışıyordu.*\n\nEric: \"Yani... Bu hiç de yabancı gelmiyor bana. Önemli olan ne hissettiği, değil mi? Eğer kendisi böyle mutluysa geri kalan detaylar sadece etiketlerden ibaret.\"\n\n*Valeria, adamın onaylayan tavrıyla rahatlayarak nefesini dışarı verdi; elini Eric’in kaslı koluna daha güvenle yasladı. Gözlerindeki endişeli pırıltı yavaşça sönmeye başlamıştı ama hâlâ tetikteydi.*\n\nValeria: \"Kesinlikle öyle. Onu olduğu gibi seviyoruz, her şey onun huzuru için. Sen de buna saygı duyarsan yeterli olur bize.\"\n\n*Eric, oturduğu kanepede ağır hareketlerle doğrularak ayağa kalktı; devasa cüssesiyle odadaki havayı baskılıyordu. Bakışlarını koridor tarafındaki karanlığa çevirdiğinde, Anita'nın kapalı kapısının ardındaki sessizliği düşündü.*\n\nEric: \"Saygım sonsuzdur. Sadece biraz fazla gizem var bu evde diye düşündüm, hepsi bu.\"",
           "prev_id": "msg-9bd6b616-380b-47a8-ab45-564476c2c362",
           "is_alternative": false,
-          "is_last_id": true,
+          "is_last_id": false,
           "createdAt": 1797182415830,
           "created_at": "2026-12-13T17:20:15.000Z",
           "model": "koboldcpp/gemma-4-26B-A4B-it-ultra-uncensored-heretic-Q4_K_M",
@@ -40637,6 +40637,137 @@
                 "value": 1,
                 "selected": "valeria-restaurant",
                 "turn_item_id": "valeria-restaurant"
+              }
+            },
+            "clock": {
+              "at": "2026-06-05T22:15",
+              "day": 1,
+              "minute_of_day": 1335,
+              "label": "2026-06-05 · 22:15"
+            },
+            "_turn_index": 5,
+            "_trigger_last_turn": {
+              "bank-usd.bank-usd-nonnegative": 5,
+              "btc-balance.btc-balance-nonnegative": 5,
+              "investment-usd.investment-usd-nonnegative": 5,
+              "cigarettes.cigarettes-nonnegative": 5,
+              "vape.vape-nonnegative": 5
+            }
+          }
+        },
+        {
+          "id": "msg-06904673-ffa7-432c-bd84-2382070dc331",
+          "conversation_id": "conv-242c7ae1-49a7-48c3-8385-cefd39721b59",
+          "character_id": "0a444ee7-6c4f-4de9-927f-4499066826fd",
+          "role": "bot",
+          "content": "*Eric, Valeria’nın omzuna bıraktığı elini yavaşça indirdi ve boş kadehi masaya bırakırken derin bir iç çekti; yüzündeki o sert ifade yerini düşünceli bir durgunluğa bıraktı.*\n\nEric: \"Yani her şey planlandığı gibi gidiyor demek... Bu kadar doğal dururken insanın şüphelenmemesi imkansız zaten.\"\n\n*Valeria, Eric’e hafifçe sokulup başını onun geniş göğsüne yasladı; parmaklarıyla adamın kolunu okşarken gözlerini kapatıp bu anın huzuruna teslim olmaya çalıştı. Ancak zihninde hala koridorun karanlığındaki kızının tepkileri yankılanıyordu.*\n\nValeria: \"Plan dediğin sadece hayatta kalmaktı sevgilim. Onu en mutlu olduğu haliyle görmek benim tek önceliğim oluyor.\"\n\n*Salondaki loş ışık sönmeye yüz tutmuşken, mutfaktan gelen çilekli süt bardağının tabağa konma sesi sessizliği böldü. Eric ise bakışlarını tamamen kapıya çevirerek sanki içerideki gizli dünyayı keşfetmek istercesine gülümsedi.*\n\nEric: \"O zaman bu evdeki 'gizemler' biraz daha artacak demektir. Ben buna bayılırım.\"",
+          "prev_id": "msg-2e611aad-c983-4833-a03a-ff6f7bd62e94",
+          "is_alternative": false,
+          "is_last_id": true,
+          "createdAt": 1797182498419,
+          "created_at": "2026-12-13T17:21:38.000Z",
+          "model": "koboldcpp/gemma-4-26B-A4B-it-ultra-uncensored-heretic-Q4_K_M",
+          "rulebook": {
+            "rulebook_id": "63e475fa-2de2-465e-8481-043361bfcddb",
+            "version": 3,
+            "meters": {
+              "story-clock": {
+                "value": 15
+              },
+              "bank-usd": {
+                "value": 50000.0
+              },
+              "btc-balance": {
+                "value": 37853
+              },
+              "investment-usd": {
+                "value": 42963.0
+              },
+              "story-journal": {
+                "value": 1,
+                "items": [
+                  {
+                    "id": "journal-year-2026",
+                    "count": 1
+                  }
+                ]
+              },
+              "age": {
+                "value": 15
+              },
+              "libido": {
+                "value": 20
+              },
+              "partner_bilgisi": {
+                "value": 0,
+                "text": "Yalnız / Partner Yok"
+              },
+              "alcohol": {
+                "value": 0
+              },
+              "cigarettes": {
+                "value": 20
+              },
+              "vape": {
+                "value": 60000
+              },
+              "nicotine": {
+                "value": 90
+              },
+              "drug-effects": {
+                "value": 0
+              },
+              "appearance": {
+                "value": 0,
+                "text": "Gecelik | düz uçları bakır tonlu kestane kahverengi saç"
+              },
+              "phone": {
+                "value": 0,
+                "text": "iPhone 16 Pro Max"
+              },
+              "cars": {
+                "value": 0,
+                "text": "2026 Siyah BMW XM"
+              },
+              "property": {
+                "value": 0,
+                "text": "Miami/Villa "
+              },
+              "accessories": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "piercings": {
+                "value": 0,
+                "text": "Burnunda altın Septum and Barbell nipples piercings"
+              },
+              "neck-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "chest-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "abdomen-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "back-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "left-arm-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "right-arm-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "location": {
+                "value": 1,
+                "selected": "valeria-restaurant"
               }
             },
             "clock": {
@@ -57178,8 +57309,7 @@
           },
           "location": {
             "value": 1,
-            "selected": "valeria-restaurant",
-            "turn_item_id": "valeria-restaurant"
+            "selected": "valeria-restaurant"
           }
         },
         "clock": {
