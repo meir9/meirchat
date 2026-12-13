@@ -11927,7 +11927,7 @@
       "creator_username": "meirchat",
       "status": "approved",
       "moderation_status": "approved",
-      "num_messages": 387,
+      "num_messages": 388,
       "num_messages_24h": 0,
       "rating_score": 1.0,
       "createdAt": 1796862803,
@@ -39428,7 +39428,7 @@
       "mode": "chat",
       "label": "Aile",
       "createdAt": 1797114304191,
-      "updatedAt": 1797127150383,
+      "updatedAt": 1797127237845,
       "messages": [
         {
           "id": "msg-greeting-4aa97cb8-9f0b-4359-9791-964cb04a0c20",
@@ -40594,10 +40594,149 @@
           "role": "bot",
           "content": "*Eric, Anita’nın kıkırdaması üzerine dudaklarının kenarıyla alaycı bir şekilde sırıttı.*\n\nEric: \"Demek gözlerin yorgun ha? O kadar oyun oynamış olman inanılır gibi değil ufaklık. Eğer gerçekten uykun geldiyse gelip burada oturup bizi izlemek yerine gidip biraz dinlenmelisin ama bence sen sadece bizimle eğlenmek istiyorsun.\"\n\n*Valeria mutfaktan meyve tabağıyla çıkıp sehpanın yanına bıraktığında yüzündeki endişe silinmedi.*\n\nValeria: \"Hadi bakalım, herkes yerini bulsun artık... Kimse tatsızlık çıkarmasın, bu akşam güzel geçsin istiyorum. Eric, lütfen ona çok yüklenme, çocuk bütün gün bilgisayar başında kendini paraladı zaten. Biraz sakinleşince kendiliğinden düzelecektir.\"\n\n*Eric, bakışlarını ağır ağır Anita'ya çevirerek koltuğunda hafifçe öne doğru eğildi.*\n\nEric: \"Yorulmuş olabilirsin küçük hanım, istersen git odanda iyice dinlen. Ama eğer buradaki sohbetten kaçmaya çalışıyorsan, seni yakaladığımda bırakmam zor olur. Bu gece henüz yeni başlıyor ve anlatacaklarım bitmiş değil.\"\n\n*Valeria şarap kadehine uzanırken parmak uçları titreyerek metal tepsiye çarptı.*\n\nValeria: \"Sakin ol Eric, alt tarafı bir meyve tabağı getirdim işte. Herkes önüne baksın da gecenin tadını çıkaralım; kimsenin canını sıkmaya gerek yok, anladın mı?\"",
           "prev_id": "msg-45eda831-a2e4-4d56-8416-c0d215e40624",
-          "is_alternative": false,
-          "is_last_id": true,
+          "is_alternative": true,
+          "is_last_id": false,
           "createdAt": 1797127150383,
           "created_at": "2026-12-13T01:59:10.000Z",
+          "model": "koboldcpp/gemma-4-26B-A4B-it-ultra-uncensored-heretic-Q4_K_M",
+          "rulebook": {
+            "rulebook_id": "63e475fa-2de2-465e-8481-043361bfcddb",
+            "version": 3,
+            "meters": {
+              "story-clock": {
+                "value": 18,
+                "delta": 3
+              },
+              "bank-usd": {
+                "value": 50000.0
+              },
+              "btc-balance": {
+                "value": 37853
+              },
+              "investment-usd": {
+                "value": 42963.0
+              },
+              "story-journal": {
+                "value": 1,
+                "items": [
+                  {
+                    "id": "journal-year-2026",
+                    "count": 1
+                  }
+                ]
+              },
+              "age": {
+                "value": 15
+              },
+              "libido": {
+                "value": 20
+              },
+              "partner_bilgisi": {
+                "value": 0,
+                "text": "Yalnız / Partner Yok"
+              },
+              "alcohol": {
+                "value": 0
+              },
+              "cigarettes": {
+                "value": 20
+              },
+              "vape": {
+                "value": 60000
+              },
+              "nicotine": {
+                "value": 85,
+                "delta": -5
+              },
+              "drug-effects": {
+                "value": 0
+              },
+              "appearance": {
+                "value": 0,
+                "text": "Gecelik | düz uçları bakır tonlu kestane kahverengi saç"
+              },
+              "phone": {
+                "value": 0,
+                "text": "iPhone 16 Pro Max"
+              },
+              "cars": {
+                "value": 0,
+                "text": "2026 Siyah BMW XM"
+              },
+              "property": {
+                "value": 0,
+                "text": "Miami/Villa "
+              },
+              "accessories": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "piercings": {
+                "value": 0,
+                "text": "Burnunda altın Septum and Barbell nipples piercings"
+              },
+              "neck-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "chest-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "abdomen-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "back-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "left-arm-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "right-arm-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "location": {
+                "value": 1,
+                "selected": "valeria-restaurant",
+                "_prev_state": {
+                  "value": 1,
+                  "selected": "valeria-restaurant",
+                  "turn_item_id": "valeria-restaurant"
+                },
+                "_user_modified": true
+              }
+            },
+            "clock": {
+              "at": "2026-06-05T22:18",
+              "day": 1,
+              "minute_of_day": 1338,
+              "label": "2026-06-05 · 22:18"
+            },
+            "_turn_index": 6,
+            "_trigger_last_turn": {
+              "bank-usd.bank-usd-nonnegative": 6,
+              "btc-balance.btc-balance-nonnegative": 6,
+              "investment-usd.investment-usd-nonnegative": 6,
+              "cigarettes.cigarettes-nonnegative": 6,
+              "vape.vape-nonnegative": 6
+            }
+          }
+        },
+        {
+          "id": "msg-72827d6b-5d1a-48e9-a942-4756902b1fa6",
+          "conversation_id": "conv-242c7ae1-49a7-48c3-8385-cefd39721b59",
+          "character_id": "0a444ee7-6c4f-4de9-927f-4499066826fd",
+          "role": "bot",
+          "content": "*Eric, Anita'nın çocuksu kıkırdaması üzerine hafifçe sırıttı; bakışlarını kızın elindeki süt bardağına, ardından da masadaki meyve tabağına çevirdi. Kaslı kolları sehpanın üzerinde dururken, vücudunun heybeti salonun loş ışığında daha da belirginleşiyordu.*\n\nEric: \"Demek oyunlar seni bu kadar yordu... Dikkat et de gözlerin tamamen kapanmasın, eğlence yeni başlıyor.\"\n\n*Valeria ise mutfaktan çıkmış, elinde bıçağın ucuyla bir çileği ikiye bölüyordu. Gözleri hala biraz tedirgindi ama Eric’in yanına oturup önüne yerleştirdiği tabakla ilgileniyormuş gibi yaparak dikkati dağıtmaya çalışıyordu. Çatalını tabağa vururken çıkan metalik ses, odadaki gerilimi bastırmaya yetmiyordu.*\n\nValeria: \"Hadi ama Eric, çocuğu korkutuyorsun. Sadece biraz fazla enerjik bugün, her zamanki hali işte.\"\n\n*Eric, sankın Anita'nın alaycı tavrından etkilenmişçesine başını yana eğip ona doğru baktı. Dudaklarındaki o gizemli gülümseme, Anita'yı tartmaya devam eden derin bir merak barındırıyordu.*\n\nEric: \"Korkmak mı? Aksine, bu küçük hanımın altında çok daha keskin bir zeka yatıyor gibi hissediyorum. Değil mi Valeria?\"\n\n*Valeria, Eric'e cevap vermek yerine sadece hafifçe omzunu silkti ve bakışlarını Anita ile Eric arasında gidip gelen bir denge kurmaya odaklandı. Parmağıyla meyve suyundan bir parça aldıktan sonra bardağını doldurması için sessizce beklemeye başladı.*\n\nValeria: \"Zeka iyidir, ama bazen biraz huzur da lazım. Gel buraya Anita, sütünü bitir de üzerine konuşalım.\"",
+          "prev_id": "msg-45eda831-a2e4-4d56-8416-c0d215e40624",
+          "is_alternative": false,
+          "is_last_id": true,
+          "createdAt": 1797127237845,
+          "created_at": "2026-12-13T02:00:37.000Z",
           "model": "koboldcpp/gemma-4-26B-A4B-it-ultra-uncensored-heretic-Q4_K_M",
           "rulebook": {
             "rulebook_id": "63e475fa-2de2-465e-8481-043361bfcddb",
