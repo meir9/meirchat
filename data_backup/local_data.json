@@ -61560,12 +61560,12 @@
     "rp_turkish_strict": true,
     "rp_normalize_formatting": true,
     "rp_enable_few_shot": true,
-    "rp_few_shot_example": "*Selin bardağını masaya bırakıp öne eğildi, gözlerini kaçırmadan sıcak bir tebessümle baktı.*\n\nSelin: \"Bunu bu kadar açık söyleyeceğini gerçekten beklemiyordum... Ama dürüst olayım, günlerdir senden tam olarak bunu duymak istiyordum. Sürekli lafı dolandırıyordun, sonunda içinden geleni söyledin.\"\n\n*Başını hafifçe yana eğip elini masanın üstünden ona doğru uzattı.*\n\nSelin: \"Artık çekinmene gerek yok. Biraz daha yanıma gelsene, seninle konuşmak istediğim çok şey var.\"",
+    "rp_few_shot_example": "*Selin soğumuş kahve fincanını tabağa bırakıp dirseklerini masaya yasladı, gözlerini kısmadan baktı.*\n\nSelin: \"Üç haftadır aynı masada oturup havadan sudan konuşuyoruz, şimdi mi aklına geldi bunu açmak? Bak, yarım ağızla atılan laflara karnım tok; ciddiysen doğrudan söyle, yok anlık gazla konuşuyorsan hiç yorma ikimizi de.\"\n\n*Dudağının kenarı hafifçe seğirdi; çantasının askısını omzuna alıp sandalyesini geri itti.*\n\nSelin: \"Hem yan masadaki teyze neredeyse kulağını fincanımın içine sokacak. Dışarı çıkalım da kimse dinlemeden adam gibi konuşalım — bahanen kalmadı, ona göre.\"",
     "rp_rules": [
       {
         "id": "rule-3rd-emotion",
         "title": "Canlı Diyalog & Somut Hikaye Anlatımı Ustalığı",
-        "text": "3. tekil şahısla yaz; her *anlatım* cümlesi somut bir hareket, nesne teması veya yüz/beden mikro-tepkisi taşısın (soyut dolgu ve çeviri Türkçe klişeler YASAK). Her karakter yaşına, kimliğine ve ruh haline özgü yaşayan doğal Türkçe ile konuşsun; kullanıcının sözünü tekrarlamadan doğrudan tepki verip sahneyi her turda somut 1 adım ileri taşı.",
+        "text": "3. tekil şahısla yaz; her *anlatım* somut hareket, nesne teması veya mikro-tepki taşısın (soyut dolgu ve '1.86 boyundan baktı' gibi mekanik sayı yapıştırma YASAK). Her karakter yaşına/kimliğine özgü doğal Türkçe konuşsun (sıfat ilanı, çeviri kalıp, kullanıcı sözünü tekrar etme ve 'Ne yapmamı istiyorsun?' gibi zorlama soru kapanışı YASAK); gizli sırlar yalnızca bilenlerce bilinir, çatışma tek turda yapayca çözülmez.",
         "enabled": true,
         "scope": "all"
       },
@@ -64825,5 +64825,6 @@
   "_char_memory_recall_migrated": true,
   "_identity_emotion_recall_migrated": true,
   "_realistic_intimacy_rule_migrated": true,
-  "_rules_sharpened_v2_migrated": true
+  "_rules_sharpened_v2_migrated": true,
+  "_rules_sharpened_v3_migrated": true
 }
