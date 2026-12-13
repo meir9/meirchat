@@ -11927,7 +11927,7 @@
       "creator_username": "meirchat",
       "status": "approved",
       "moderation_status": "approved",
-      "num_messages": 469,
+      "num_messages": 470,
       "num_messages_24h": 0,
       "rating_score": 1.0,
       "createdAt": 1796862803,
@@ -39428,7 +39428,7 @@
       "mode": "chat",
       "label": "Aile",
       "createdAt": 1797114304191,
-      "updatedAt": 1797184685971,
+      "updatedAt": 1797184953680,
       "messages": [
         {
           "id": "msg-greeting-4aa97cb8-9f0b-4359-9791-964cb04a0c20",
@@ -41237,10 +41237,142 @@
           "role": "bot",
           "content": "*Valeria, Tom'un meraklı bakışlarını fark edince durumu hemen değiştirmek istedi; çocuğun babasıyla baş başa kalıp garip konuları kurcalamasını istemiyordu.*\n\nValeria: \"Canım benim, sen git Anita’nın odasına geç bakalım. Orada oyun oynuyordur şimdi, beraber vakit geçirirsiniz hem de sıkılmazsın.\"\n\n*Eric, kollarını göğsünde bağlayarak hafifçe sırıttı; gözleri hala koridorun karanlığına odaklanmış durumdaydı. Sanki az önce öğrendiği o gizemli gerçeklerin ağırlığı altında ezilmek yerine, bu yeni keşfin tadını çıkarıyordu.*\n\nEric: \"Anita mı? Emin misin Valeria? Çocuk biraz kendi dünyasında gibi duruyor ama... Belki de birlikte eğlenmenin bir yolunu bulurlar.\"\n\n*Valeria, Eric'e doğru bir adım atıp elini adamın koluna koydu; sesi yumuşak ama yönlendiriciydi. Göz ucuyla yukarıdaki kapıyı kontrol ederken Tom'u yavaşça merdivenlere doğru yönlendirdi.*\n\nValeria: \"Hadi ama sevgilim, zorlama çocuğu. Git hadi Tom, ablanla ilgilen işte. Ben buraları toparlar, sonra size güzel şeyler getiririm.\"\n\n*Tom, tereddütle babasına baktı; sankın ortamda dönen dolapları çözmeye çalışır gibi kaşlarını çattı. Yine de annesinin baskın tavrına karşı çıkamayacağını biliyordu ve ağır adımlarla merdivenlere yöneldi.*\n\nTom: \"Tamam tamam, gidiyorum. Ama eğer çok heyecanlı bir şey olursa beni çağırmayı unutmayın!\"\n\n*Eric ise yerinden kıpırdamadı; bakışlarını gitmekte olan gence çevirirken dudaklarındaki muzip ifade hiç bozulmadı. Zihni tamamen Anita’nın odasındaki o sessiz gerçeğe takılmıştı bile.*\n\nEric: \"Merak etme evlat, hiçbir şeyi kaçırmazsın. Biz burada her zaman sürprizlerle dolu oluyoruz.\"",
           "prev_id": "msg-723a4510-a6eb-4f5b-813f-379d3e1a2a95",
-          "is_alternative": false,
-          "is_last_id": true,
+          "is_alternative": true,
+          "is_last_id": false,
           "createdAt": 1797184685971,
           "created_at": "2026-12-13T17:58:05.000Z",
+          "model": "koboldcpp/gemma-4-26B-A4B-it-ultra-uncensored-heretic-Q4_K_M",
+          "rulebook": {
+            "rulebook_id": "63e475fa-2de2-465e-8481-043361bfcddb",
+            "version": 3,
+            "meters": {
+              "story-clock": {
+                "value": 27,
+                "delta": 3
+              },
+              "bank-usd": {
+                "value": 50000.0
+              },
+              "btc-balance": {
+                "value": 37853
+              },
+              "investment-usd": {
+                "value": 42963.0
+              },
+              "story-journal": {
+                "value": 1,
+                "items": [
+                  {
+                    "id": "journal-year-2026",
+                    "count": 1
+                  }
+                ]
+              },
+              "age": {
+                "value": 15
+              },
+              "libido": {
+                "value": 20
+              },
+              "partner_bilgisi": {
+                "value": 0,
+                "text": "Yalnız / Partner Yok"
+              },
+              "alcohol": {
+                "value": 0
+              },
+              "cigarettes": {
+                "value": 20
+              },
+              "vape": {
+                "value": 60000
+              },
+              "nicotine": {
+                "value": 80
+              },
+              "drug-effects": {
+                "value": 0
+              },
+              "appearance": {
+                "value": 0,
+                "text": "Gecelik | düz uçları bakır tonlu kestane kahverengi saç"
+              },
+              "phone": {
+                "value": 0,
+                "text": "iPhone 16 Pro Max"
+              },
+              "cars": {
+                "value": 0,
+                "text": "2026 Siyah BMW XM"
+              },
+              "property": {
+                "value": 0,
+                "text": "Miami/Villa "
+              },
+              "accessories": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "piercings": {
+                "value": 0,
+                "text": "Burnunda altın Septum and Barbell nipples piercings"
+              },
+              "neck-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "chest-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "abdomen-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "back-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "left-arm-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "right-arm-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "location": {
+                "value": 1,
+                "selected": "valeria-restaurant"
+              }
+            },
+            "clock": {
+              "at": "2026-06-05T22:27",
+              "day": 1,
+              "minute_of_day": 1347,
+              "label": "2026-06-05 · 22:27"
+            },
+            "_turn_index": 9,
+            "_trigger_last_turn": {
+              "bank-usd.bank-usd-nonnegative": 9,
+              "btc-balance.btc-balance-nonnegative": 9,
+              "investment-usd.investment-usd-nonnegative": 9,
+              "cigarettes.cigarettes-nonnegative": 9,
+              "vape.vape-nonnegative": 9
+            }
+          }
+        },
+        {
+          "id": "msg-e8895718-1151-4b8b-ac41-2bea7c01fba7",
+          "conversation_id": "conv-242c7ae1-49a7-48c3-8385-cefd39721b59",
+          "character_id": "0a444ee7-6c4f-4de9-927f-4499066826fd",
+          "role": "bot",
+          "content": "*Valeria, ortamdaki gerginliği dağıtmak istercesine hızlıca hareket etti; yüzünde yapmacık ama yumuşak bir gülümseme belirdi. Bakışlarını Eric’ten çekip kapı eşiğinde duran Tom'a çevirirken, durumu kontrol altına almaya çalışıyordu.*\n\nValeria: \"Canım benim, sen gelmişken çok iyi oldu! Ama biliyorsun, Anita da evde. Onu rahatsız etmeyelim şimdi.\"\n\n*Eric, kollarını göğsünde bağlayıp hafifçe sırıttı; devasa cüssesiyle koridorun loş ışığında oldukça baskın görünüyordu. Gözlerini yukarıdaki karanlık odalara dikerek düşünceli bir tavır takındı.*\n\nEric: \"Anita mı? Çocuk zaten kendi dünyasında, oyun oynuyor galiba. Sen de git onunla vakit geçir biraz, sıkılmasın boşlukta kalıp.\"\n\n*Valeria, parmaklarıyla Tom’un kolunu hafifçe dürterek onu merdivenlere doğru yönlendirmeye başladı; sesi hem otoriter hem de davetkar bir tondaydı.*\n\nValeria: \"Hadi bakalım, Anita seni bekliyor aslında. Odasına çık, belki birlikte ilgilenecek ilginç bir şeyler bulursunuz. Ben de gidip mutfağı toparlayayım, sonra oturur konuşuruz yine.\"\n\n*Tom, babasının ve Valeria'nın bu ani kararı karşısında şaşırsa da, meraklı gözlerle üst kata bakarak başıyla onayladı. Eric ise arkadan sessizce izlerken, az önce öğrendiği o gizemli gerçekle beraber yüzündeki muzip ifadeyi bozmadı.*\n\nEric: \"Git hadi, bence güzel eğlenirsiniz. Biz burada 'meseleleri' hallederiz diye düşünme sakın.\"",
+          "prev_id": "msg-723a4510-a6eb-4f5b-813f-379d3e1a2a95",
+          "is_alternative": false,
+          "is_last_id": true,
+          "createdAt": 1797184953680,
+          "created_at": "2026-12-13T18:02:33.000Z",
           "model": "koboldcpp/gemma-4-26B-A4B-it-ultra-uncensored-heretic-Q4_K_M",
           "rulebook": {
             "rulebook_id": "63e475fa-2de2-465e-8481-043361bfcddb",
