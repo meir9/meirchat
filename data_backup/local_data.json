@@ -11927,7 +11927,7 @@
       "creator_username": "meirchat",
       "status": "approved",
       "moderation_status": "approved",
-      "num_messages": 458,
+      "num_messages": 459,
       "num_messages_24h": 0,
       "rating_score": 1.0,
       "createdAt": 1796862803,
@@ -39428,7 +39428,7 @@
       "mode": "chat",
       "label": "Aile",
       "createdAt": 1797114304191,
-      "updatedAt": 1797182274157,
+      "updatedAt": 1797182345292,
       "messages": [
         {
           "id": "msg-greeting-4aa97cb8-9f0b-4359-9791-964cb04a0c20",
@@ -40397,8 +40397,8 @@
           "role": "bot",
           "content": "*Valeria, Eric’in meraklı bakışlarından kaçınarak bardağı mutfak tezgahına bıraktı; elleri hafifçe titriyordu. Salondaki loş ışık altında sesi sadece Eric'in duyabileceği kadar alçaldı ama kelimeleri birer fısıltı gibi keskin ve ağırdı.*\n\nValeria: \"Bak... Anita hakkında bilmen gereken küçük bir şey var. O aslında trans bir kız çocuğu. Yani süreçleri biraz farklı işledi ama o tamamen bizim kızımız.\"\n\n*Eric, oturduğu kanepede kaskatı kesildi; devasa gövdesiyle yayıldığı yer sanki daralmış gibi göründü. Kaşlarını çatarak Valeria'nın yüzünü incelemeye başladı, gözlerinde şaşkınlık ile kabullenme arasında gidip gelen karmaşık bir ifade vardı.*\n\nEric: \"Trans mı? Demek öyle... Şaşırtıcı değil aslında, duruşunda zaten başka bir hava vardı. Ama bu durum evdeki düzeni ya da onu değiştirir mi?\"\n\n*Valeria, derin bir nefes vererek Eric'e doğru yaklaştı; elini onun geniş omzuna koyup parmaklarıyla hafifçe sıktı. Bakışları korumacı bir tavırla kapalı olan çocuk odasına kaydı.*\n\nValeria: \"Değiştirmez. Sadece ona karşı daha hassas olmamız gerektiğini biliyorsun. O artık kendi kimliğini bulmuş, mutlu bir genç kız. Biz de buna saygı duyuyoruz.\"\n\n*Eric, ağır hareketlerle başını salladı; bakışları hala karanlık köşelere dalarken düşünceli görünüyordu. Kaslı kolları üzerine binen ağırlıkla iyice geriye yaslandı.*\n\nEric: \"Anladım. Benim için fark etmez, önemli olan ne kadar huzurlu olduğu. Ama yine de kulağa çok özel ve saklanması gereken bir bilgiymiş gibi geliyor.\"",
           "prev_id": "msg-1cc1b657-2748-4477-8cf6-b3012615597c",
-          "is_alternative": false,
-          "is_last_id": true,
+          "is_alternative": true,
+          "is_last_id": false,
           "createdAt": 1797182274157,
           "created_at": "2026-12-13T17:17:54.000Z",
           "model": "koboldcpp/gemma-4-26B-A4B-it-ultra-uncensored-heretic-Q4_K_M",
@@ -40504,6 +40504,139 @@
               "location": {
                 "value": 1,
                 "selected": "valeria-restaurant"
+              }
+            },
+            "clock": {
+              "at": "2026-06-05T22:15",
+              "day": 1,
+              "minute_of_day": 1335,
+              "label": "2026-06-05 · 22:15"
+            },
+            "_turn_index": 5,
+            "_trigger_last_turn": {
+              "bank-usd.bank-usd-nonnegative": 5,
+              "btc-balance.btc-balance-nonnegative": 5,
+              "investment-usd.investment-usd-nonnegative": 5,
+              "cigarettes.cigarettes-nonnegative": 5,
+              "vape.vape-nonnegative": 5
+            }
+          }
+        },
+        {
+          "id": "msg-9bd6b616-380b-47a8-ab45-564476c2c362",
+          "conversation_id": "conv-242c7ae1-49a7-48c3-8385-cefd39721b59",
+          "character_id": "0a444ee7-6c4f-4de9-927f-4499066826fd",
+          "role": "bot",
+          "content": "*Valeria, Eric’in yanına iyice sokuldu; parmaklarını adamın geniş omzuna bastırırken sesi sadece ikisinin duyabileceği kadar alçaldı. Bakışları koridorun karanlığına, Anita’nın odasına doğru kayarken yüzünde derin bir endişe belirdi.*\n\nValeria: \"Eric... Şey, aslında ufaklık hakkında bilmen gereken küçük bir durum var. Biliyorsun, o çok özel biri.\"\n\n*Eric, kaşlarını hafifçe çatarak Valeria'ya baktı; ağır hareketlerle şarap kadehini masaya bıraktı. Gözlerindeki meraklı ifade yerini daha dikkatli, sorgulayıca bir havaya bırakmıştı.*\n\nEric: \"Özel derken? Bir sağlık durumu falan mı var yoksa?\"\n\n*Valeria, nefesini tutarak sesini biraz daha kısarak devam etti; elleriyle heyecanını gizlemek istercesine bacaklarını ovuşturuyordu. Konuşurken kelimeleri seçmekte zorlanıyor, sankรรม her an birinin kapıda belirip onları dinleyeceğinden korkuyordu.*\n\nValeria: \"Aslında Anita trans bir kız çocuğu. Yani biyolojik olarak farklı olsa da kendini tamamen bir kadın olarak tanımlıyor ve biz de onu öyle kabul ediyoruz. Ses ameliyatı bile oldu...\"\n\n*Eric, bu sözlerin ağırlığıyla olduğu yerde duraksadı; devasa gövdesi kanepede donup kalmış gibiydi. Derin bir sessizlik salonu kaplarken, bakışları hâlâ Valeria'nın tedirgin yüzündeydi.*\n\nEric: \"Demek öyle... Anladım. Yani dışarıdan bakınca hiçbir fark hissetmiyordun, gerçekten de öyleymiş. Hiç sırıtmıyor, hatta oldukça doğal görünüyor.\"\n\n*Valeria, adamın tepkisini ölçercesine gözlerini kıstı; Eric’in sert ifadesinde herhangi bir yargılama ya da yabancılaşma belirtisi arıyordu. Hafifçe gülümsedi ama eli hâlâ titriyordu.*\n\nValeria: \"Şaşırdın değil mi? Ama o artık sadece bizim küçük kızımız. Her şey onun istediği gibi olsun istiyoruz.\"",
+          "prev_id": "msg-1cc1b657-2748-4477-8cf6-b3012615597c",
+          "is_alternative": false,
+          "is_last_id": true,
+          "createdAt": 1797182345292,
+          "created_at": "2026-12-13T17:19:05.000Z",
+          "model": "koboldcpp/gemma-4-26B-A4B-it-ultra-uncensored-heretic-Q4_K_M",
+          "rulebook": {
+            "rulebook_id": "63e475fa-2de2-465e-8481-043361bfcddb",
+            "version": 3,
+            "meters": {
+              "story-clock": {
+                "value": 15,
+                "delta": 3
+              },
+              "bank-usd": {
+                "value": 50000.0
+              },
+              "btc-balance": {
+                "value": 37853
+              },
+              "investment-usd": {
+                "value": 42963.0
+              },
+              "story-journal": {
+                "value": 1,
+                "items": [
+                  {
+                    "id": "journal-year-2026",
+                    "count": 1
+                  }
+                ]
+              },
+              "age": {
+                "value": 15
+              },
+              "libido": {
+                "value": 20
+              },
+              "partner_bilgisi": {
+                "value": 0,
+                "text": "Yalnız / Partner Yok"
+              },
+              "alcohol": {
+                "value": 0
+              },
+              "cigarettes": {
+                "value": 20
+              },
+              "vape": {
+                "value": 60000
+              },
+              "nicotine": {
+                "value": 90
+              },
+              "drug-effects": {
+                "value": 0
+              },
+              "appearance": {
+                "value": 0,
+                "text": "Gecelik | düz uçları bakır tonlu kestane kahverengi saç"
+              },
+              "phone": {
+                "value": 0,
+                "text": "iPhone 16 Pro Max"
+              },
+              "cars": {
+                "value": 0,
+                "text": "2026 Siyah BMW XM"
+              },
+              "property": {
+                "value": 0,
+                "text": "Miami/Villa "
+              },
+              "accessories": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "piercings": {
+                "value": 0,
+                "text": "Burnunda altın Septum and Barbell nipples piercings"
+              },
+              "neck-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "chest-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "abdomen-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "back-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "left-arm-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "right-arm-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "location": {
+                "value": 1,
+                "selected": "miami",
+                "turn_item_id": "miami"
               }
             },
             "clock": {
@@ -57046,7 +57179,8 @@
           },
           "location": {
             "value": 1,
-            "selected": "valeria-restaurant"
+            "selected": "miami",
+            "turn_item_id": "miami"
           }
         },
         "clock": {
