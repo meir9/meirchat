@@ -39696,17 +39696,6 @@
           }
         },
         {
-          "id": "msg-7c9b6b7e-d3a9-4f7f-9ff0-796e6655be4b",
-          "conversation_id": "conv-242c7ae1-49a7-48c3-8385-cefd39721b59",
-          "character_id": "0a444ee7-6c4f-4de9-927f-4499066826fd",
-          "role": "user",
-          "content": "*Anita, çocuksu adımlarla yanlarına yanaşır.*\n\nOyun bitmedi. İçecek almaya indim bende. \n\n*Annesine bakar*\n\nAma gördüğüm kadarıyla ben evde tekim sanarken annem eve adam getirmiş…",
-          "prev_id": "msg-256092f5-40cf-4f21-90e6-ca6555661fbf",
-          "is_last_id": false,
-          "createdAt": 1797172477558,
-          "created_at": "2026-12-13T14:34:37.000Z"
-        },
-        {
           "id": "msg-ec511948-9b20-4156-849b-3f5055741d30",
           "conversation_id": "conv-242c7ae1-49a7-48c3-8385-cefd39721b59",
           "character_id": "0a444ee7-6c4f-4de9-927f-4499066826fd",
