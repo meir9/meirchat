@@ -1116,3 +1116,36 @@ body.mc-v2-scroll-lock {
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
   cursor: grab;
 }
+
+/* Edge-to-edge wallpaper and system-style home screen */
+#mc-v2-phone-drawer.mc-home-visible .mc-ios-screen.is-home,
+#mc-v2-phone-drawer.mc-home-visible .mc-ios-statusbar,
+#mc-v2-phone-drawer.mc-home-visible .mc-ios-homebar-wrap {background:transparent}
+#mc-v2-phone-drawer.mc-home-visible .mc-ios-screen {background:linear-gradient(#0001,#0003)}
+#mc-v2-phone-drawer .mc-ios-grid {grid-template-columns:repeat(4,minmax(0,1fr));gap:22px 5px}
+#mc-v2-phone-drawer .mc-ios-home-wrap {padding:17px 15px 12px;gap:26px}
+#mc-v2-phone-drawer .mc-ios-icon {border-radius:23%;box-shadow:0 3px 7px #0003,inset 0 1px 1px #ffffff52}
+#mc-v2-phone-drawer .mc-ios-app-lbl {font-size:11px;font-weight:500;white-space:nowrap;letter-spacing:-.2px}
+#mc-v2-phone-drawer .mc-ios-dock {background:#ffffff36;backdrop-filter:blur(28px) saturate(155%);-webkit-backdrop-filter:blur(28px) saturate(155%);border-radius:34px;padding:15px 8px;gap:0}
+#mc-v2-phone-drawer .mc-ios-dock .mc-ios-icon {width:56px;height:56px}
+.mc-today,.mc-walls {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.mc-today button,.mc-walls button {display:flex;flex-direction:column;justify-content:space-between;text-align:left;aspect-ratio:1;padding:16px;border:none;border-radius:24px;box-shadow:0 4px 14px #0002;font:inherit;cursor:pointer}
+.mc-today strong {font-size:clamp(30px,5vh,48px);font-weight:350;letter-spacing:-2px;line-height:1.1}
+.mc-today b,.mc-today small {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.mc-calendar {background:#fffcfa;color:#151419}
+.mc-calendar b {color:#ed4439;text-transform:uppercase;font-size:12px}
+.mc-sky {background:radial-gradient(circle at 104% 75%,#f2f9ff99,transparent 45%),linear-gradient(#0956a9,#50a9ee);color:white}
+.mc-sky b {font-size:15px}
+.mc-today small {font-size:13px}
+.mc-search-app {align-self:center;margin-top:auto;background:#15193359;border:1px solid #fff2;border-radius:22px;padding:6px 15px;font-size:13px;color:white;cursor:pointer}
+.mc-walls {margin:12px 0}
+.mc-walls button {color:white;text-shadow:0 1px 4px #000;font-weight:600}
+#mc-v2-phone-drawer details.mc-v2-card summary {cursor:pointer;font-weight:600;color:#78b7ff}
+#mc-v2-phone-drawer details.mc-v2-card[open] summary {margin-bottom:10px}
+#mc-v2-phone-drawer .mc-v2-card input[type=date],#mc-v2-phone-drawer .mc-v2-card input[type=time]{color-scheme:dark;max-width:100%;min-width:0}
+@media(max-width:350px),(max-height:640px){
+  #mc-v2-phone-drawer .mc-ios-icon,#mc-v2-phone-drawer .mc-ios-dock .mc-ios-icon{width:48px;height:48px}
+  #mc-v2-phone-drawer .mc-ios-home-wrap{padding:8px;gap:14px}
+  #mc-v2-phone-drawer .mc-ios-grid{gap:13px 1px}
+  .mc-today button{aspect-ratio:auto;min-height:110px;padding:12px}
+}

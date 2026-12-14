@@ -28,6 +28,7 @@ except Exception:
     pass
 
 import chat_transfer
+import story_life
 import phone_os
 import studio
 studio.app = sys.modules[__name__]
@@ -3307,9 +3308,9 @@ RUNTIME_SHIM = rb"""<meta name="apple-mobile-web-app-capable" content="yes">
 })();
 </script>
 <link rel="stylesheet" href="/meirchat/lmstudio-ui.css?v=39">
-<link rel="stylesheet" href="/meirchat/meirchat-v2-phone.css?v=9">
+<link rel="stylesheet" href="/meirchat/meirchat-v2-phone.css?v=10">
 <script defer src="/meirchat/lmstudio-ui.js?v=39"></script>
-<script defer src="/meirchat/meirchat-v2-phone.js?v=13"></script>"""
+<script defer src="/meirchat/meirchat-v2-phone.js?v=14"></script>"""
 
 
 def run_typesense_search(search_req):
@@ -3851,6 +3852,16 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
         self._send_json(result)
 
     def _handle_local_api(self, method):
+        # Serialize local cash and meter writes, but never hold the lock during inference.
+        path = urllib.parse.urlsplit(self.path).path
+        if method != "GET" and (path.startswith(("/__local_phone/bank/", "/__local_phone/shop/checkout",
+                "/__local_phone/shop/product", "/__local_lms/v2/world/", "/__local_lms/v2/rulebook/undo/"))
+                or "/rulebook/meters/" in path):
+            with STORE_LOCK:
+                return self._route_local_api(method)
+        return self._route_local_api(method)
+
+    def _route_local_api(self, method):
         parsed = urllib.parse.urlsplit(self.path)
         p = parsed.path
         if p == "/__local_studio":
@@ -4332,6 +4343,64 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 self._send_json({"ok": False, "error": "Mesaj değişti. Telefonu yenileyin."}, 409)
                 return True
 
+            active_turn = phone_os.get_active_bot_message(target_c, active_msg_id=req_active_mid or active_mid_x)
+            bank_now = phone_os.resolve_bank_state(ph_x, norm_rb_x, rb_snap_x)
+            currency = bank_now["currency"]
+            listings = [
+                dict(id=key, name=name, category=category, emoji=emoji, desc=details,
+                     price=phone_os._round_nice_price(price * phone_os._currency_scale_from_try(currency), currency))
+                for key, name, category, emoji, details, price in (
+                    ("loft", "Merkez Loft", "Konut", "🏙️", "1+1 · 65 m² · Şehir merkezi", 3100000),
+                    ("flat", "Park Apartmanı", "Konut", "🏡", "3+1 · 135 m² · Balkonlu", 6200000),
+                    ("villa", "Kıyı Villası", "Konut", "🌴", "4+1 · 240 m² · Bahçeli", 14800000),
+                    ("compact", "Mira Mini", "Araç", "🚗", "2018 · 82.000 km · Benzin", 490000),
+                    ("sedan", "Nova S", "Araç", "🚙", "2024 · 18.000 km · Hibrit", 1280000),
+                    ("coupe", "Astra GT", "Araç", "🏎️", "2026 · Sıfır · Elektrikli", 3240000),
+                )
+            ]
+            if ph_path == "/shop/product" and method == "POST":
+                try:
+                    price = story_life.amount(body_ph.get("price"))
+                    name = str(body_ph.get("name") or "").strip()[:70]
+                    category = str(body_ph.get("category") or "Genel").strip()[:24]
+                    if not name or not category:
+                        raise ValueError("Ürün adı ve kategori gerekli.")
+                    item = dict(id="manual-"+uuid.uuid4().hex, name=name, category=category,
+                                price=price, currency=currency, emoji="🛍️", is_outfit=bool(body_ph.get("is_outfit")),
+                                desc=str(body_ph.get("desc") or "")[:180])
+                    ph_x["shop"]["custom_catalog"].append(item)
+                except ValueError as exc:
+                    self._send_json({"ok": False, "error": str(exc)}, 400)
+                    return True
+                save_local_store()
+                self._send_json({"ok": True, "item": item})
+                return True
+
+            if ph_path == "/bank/portfolio" and method == "POST":
+                before = story_life.accounts(ph_x, active_turn)
+                try:
+                    rows, change, label = story_life.trade(before, body_ph, currency, world_x)
+                except ValueError as exc:
+                    self._send_json({"ok": False, "error": str(exc)}, 400)
+                    return True
+                if change:
+                    ok, result, bank_now = phone_os.apply_money_change(
+                        LOCAL_STORE, target_c, ph_x, norm_rb_x, rb_snap_x, delta=change,
+                        title="Hesap işlemi · " + label, kind="portfolio", story_time=story_time_x,
+                        active_msg_id=req_active_mid or active_mid_x)
+                    if not ok:
+                        self._send_json({"ok": False, "error": result}, 400)
+                        return True
+                    if bank_now["linked_rulebook"]:
+                        LOCAL_STORE["conversation_rb_history"][cid_x][-1]["prev_portfolio"] = copy.deepcopy(before)
+                ph_x["portfolio"] = rows
+                if active_turn:
+                    active_turn["portfolio"] = copy.deepcopy(rows)
+                save_local_store()
+                self._send_json({"ok": True, "portfolio": rows, "bank": bank_now,
+                                 "rulebook_snapshot": rb_snap_x, "target_message_id": active_mid_x})
+                return True
+
             if ph_path == "/state":
                 user_nm = str((per_x or {}).get("name") or "Deniz").strip()
                 bank_st = phone_os.resolve_bank_state(ph_x, norm_rb_x, rb_snap_x)
@@ -4368,6 +4437,9 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                         for s in phone_os.SERVICE_LINES
                     ],
                     "bank": bank_st,
+                    "portfolio": story_life.accounts(ph_x, active_turn),
+                    "market_open": story_life.market_open(world_x),
+                    "listings": listings,
                     "shop": {
                         "catalog": phone_os.scaled_catalog(bank_st["currency"], ph_x["shop"].get("custom_catalog")),
                         "cart": ph_x["shop"].get("cart") or [],
@@ -4629,11 +4701,20 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
             if ph_path == "/shop/checkout" and method == "POST":
                 cart = ph_x["shop"].get("cart") or []
                 direct_item = body_ph.get("item")
+                if body_ph.get("listing_id"):
+                    direct_item = next((it for it in listings if it["id"] == body_ph["listing_id"]), None)
+                    if not direct_item or any(it.get("listing_id") == body_ph["listing_id"] for it in ph_x["shop"]["inventory"]):
+                        self._send_json({"ok": False, "error": "İlan bulunamadı veya zaten satın alındı."}, 400)
+                        return True
                 buy_list = [direct_item] if (isinstance(direct_item, dict) and direct_item.get("name")) else list(cart)
                 if not buy_list:
                     self._send_json({"ok": False, "error": "Sepet boş."}, 400)
                     return True
-                total_cost = round(sum(max(0.0, float(x.get("price") or 0)) for x in buy_list), 2)
+                try:
+                    total_cost = round(sum(story_life.amount(x.get("price")) for x in buy_list), 2)
+                except ValueError as exc:
+                    self._send_json({"ok": False, "error": str(exc)}, 400)
+                    return True
                 names_joined = ", ".join(str(x.get("name") or "Ürün")[:40] for x in buy_list[:3])
                 if len(buy_list) > 3:
                     names_joined += f" +{len(buy_list) - 3}"
@@ -4651,6 +4732,8 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 now_ms = int(time.time() * 1000)
                 for it in buy_list:
                     inv.append({
+                        "listing_id": body_ph.get("listing_id") or "",
+                        "purchase_tx": tx_or_err["id"],
                         "inv_id": f"inv-{uuid.uuid4().hex[:10]}",
                         "name": str(it.get("name") or "Ürün")[:70],
                         "category": str(it.get("category") or "Genel")[:24],
@@ -4673,6 +4756,8 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                     f"{u_nm}, telefondaki alışveriş uygulamasından {names_joined} satın aldı ({total_cost:g} {new_bank['currency']}).",
                     owners=[u_nm], is_pinned=False,
                 )
+                purchase_mem = LOCAL_STORE["conversation_memories"][cid_x][-1]
+                purchase_mem.update(purchase_tx=tx_or_err["id"], category="secret", source_message_id=active_mid_x)
                 save_local_store()
                 self._send_json({
                     "ok": True,
@@ -4925,7 +5010,15 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                     except ValueError as exc:
                         self._send_json({"ok": False, "error": str(exc)}, 400)
                         return True
-                for k_w in ("weather", "location", "season", "time_of_day", "time", "date", "weekday"):
+                if "date" in body or "time" in body:
+                    try:
+                        clock_changed = story_life.set_time(cur_w, norm_w, snap_w, body.get("date", cur_w.get("date")),
+                                                            body.get("time", cur_w.get("time")))
+                        changed_location = changed_location or clock_changed
+                    except ValueError as exc:
+                        self._send_json({"ok": False, "error": str(exc)}, 400)
+                        return True
+                for k_w in ("weather", "location", "temperature", "wind"):
                     if k_w in body and body[k_w] is not None:
                         cur_w[k_w] = str(body[k_w]).strip()[:80]
                 if changed_location:
@@ -4933,6 +5026,9 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 cur_w = _world_view(cur_w, norm_w, snap_w)
                 cur_w["updated_at"] = int(time.time() * 1000)
                 w_map[cid_w] = cur_w
+                edited_turn = phone_os.get_active_bot_message(conv_w, active_msg_id=mid_w)
+                if edited_turn:
+                    edited_turn["world_snapshot"] = copy.deepcopy(cur_w)
                 save_local_store()
                 self._send_json({"ok": True, "world": cur_w, "target_message_id": target_w,
                                  "rulebook_snapshot": snap_w if changed_location else None})
@@ -4964,9 +5060,18 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 bank_after_u = None
                 if isinstance(ph_u, dict):
                     tx_id = last_tx.get("bank_tx_id")
+                    if "prev_portfolio" in last_tx:
+                        ph_u["portfolio"] = last_tx["prev_portfolio"]
+                        turn = phone_os.get_active_bot_message(conv_u, active_msg_id=target_mid_u)
+                        if turn:
+                            turn["portfolio"] = copy.deepcopy(ph_u["portfolio"])
                     if tx_id:
                         txs_u = ph_u["bank"].get("transactions") or []
                         txs_u[:] = [tx for tx in txs_u if tx.get("id") != tx_id]
+                        items = ph_u.get("shop", {}).get("inventory", [])
+                        items[:] = [it for it in items if it.get("purchase_tx") != tx_id]
+                        mems = _ensure_conv_memories_list(cid_u)
+                        mems[:] = [m for m in mems if m.get("purchase_tx") != tx_id]
                     bank_after_u = phone_os.resolve_bank_state(ph_u, nrb_u, prev_snap)
                 save_local_store()
                 self._send_json({
@@ -6228,6 +6333,12 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
             phone_call_ctx = phone_os.format_recent_calls_context(
                 (LOCAL_STORE.get("conversation_phone") or {}).get(conv["conversation_id"])
             )
+            phone = (LOCAL_STORE.get("conversation_phone") or {}).get(conv["conversation_id"])
+            parent_bot = next((m for m in reversed(history_msgs) if m.get("role") == "bot"), None)
+            portfolio_before = copy.deepcopy((phone or {}).get("portfolio"))
+            if not conv.get("studio"):
+                bank = phone_os.resolve_bank_state(phone, norm_rb, current_snap) if phone else None
+                phone_call_ctx = story_life.context(phone, parent_bot, cur_world_state, bank) + "\n" + (phone_call_ctx or "")
 
             # A phone or HUD edit can finish while the model is still generating.
             settings_before = copy.deepcopy(conv_rb_settings)
@@ -6288,7 +6399,9 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
 
             latest_settings = (LOCAL_STORE.get("conversation_rulebooks") or {}).get(conv["conversation_id"]) or {}
             latest_world = (LOCAL_STORE.get("conversation_world") or {}).get(conv["conversation_id"])
-            if latest_settings != (settings_before or {}) or latest_world != world_before:
+            live_phone = (LOCAL_STORE.get("conversation_phone") or {}).get(conv["conversation_id"]) or {}
+            if (portfolio_before != live_phone.get("portfolio") or latest_settings != (settings_before or {})
+                    or latest_world != world_before):
                 self._send_json({"error": "Yanıt hazırlanırken Rulebook veya dünya değişti. Tekrar deneyin.",
                                  "errorCode": "RULEBOOK_STATE_CHANGED"}, 409)
                 return True
@@ -6352,6 +6465,9 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 "model": gen.get("model") or "",
             }
             if gen.get("rulebook_snapshot"):
+                if norm_rb and not rb_is_frozen and not conv.get("studio"):
+                    session_world = _world_view(gen.get("world_state") or cur_world_state, norm_rb, gen["rulebook_snapshot"])
+                    story_life.advance_meters(phone_os.find_all_money_meters(norm_rb), gen["rulebook_snapshot"], session_world, chat_mode)
                 bot_msg["rulebook"] = gen["rulebook_snapshot"]
                 conv_rb_store = LOCAL_STORE.setdefault("conversation_rulebooks", {})
                 c_set = conv_rb_store.get(conv["conversation_id"])
@@ -6382,6 +6498,14 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 studio.capture(conv, bot_msg["id"])
                 studio.sync(LOCAL_STORE, conv)
 
+            if not conv.get("studio"):
+                story_life.advance(phone, parent_bot, bot_msg, bot_msg.get("world_snapshot") or cur_world_state, chat_mode)
+                prefs = LMS_BRIDGE.get_settings()
+                if (prefs.get("enable_long_term_memory", True) and prefs.get("auto_memory_extract", True)
+                        and (LOCAL_STORE.get("user_settings") or {}).get("auto_memory_enabled", True)):
+                    story_life.remember_cast(_ensure_conv_memories_list(conv["conversation_id"]),
+                        (persona or {}).get("name") or "Deniz", attached_lbs if prefs.get("enable_lorebook", True) else [],
+                        user_text, gen["content"], bot_msg["id"], conv["conversation_id"])
             conv["messages"].append(bot_msg)
             conv["updatedAt"] = now_ms + 1
             if char_id:

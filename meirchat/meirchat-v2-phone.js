@@ -599,59 +599,172 @@
   }
 
   /* ==================== APP 0: iOS HOME SCREEN ==================== */
+  const wallpapers = {
+    "Okyanus": "radial-gradient(ellipse 85% 58% at 105% 25%, #64f1ed 0%,#137ddb 56%,#05256e 75%,transparent 76%),radial-gradient(ellipse 115% 65% at 3% 95%,#0c193e,#266ac8 59%,#a0e5ff 65%,#1055b9 66%,transparent 77%),linear-gradient(155deg,#0f274a,#4676fb 38%,#04112b)",
+    "Şafak": "radial-gradient(ellipse 125% 68% at 10% 8%,#5e206f,#d24978 60%,#ffc87b 78%,transparent 79%),radial-gradient(ellipse 125% 60% at 90% 88%,#1c163f,#79317b 75%,#f7a280 76%,#d95385)",
+    "Orman": "radial-gradient(ellipse at top right,#89dcb3,#1b7669 40%,#102c3e 41%,#136452 65%,#0a1f2b 66%)",
+    "Titanyum": "repeating-radial-gradient(ellipse at 110% 20%,#191919,#66615b 23%,#ddd3bc 24%,#191817 25%,#090909 41%)"
+  };
+  const wallKey = "meirchat.wall.v1";
+  function wallpaper() {
+    let val;
+    try { val = localStorage.getItem(wallKey); } catch (_) {}
+    if (/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(val)) return 'url("' + val + '") center/cover';
+    return wallpapers[val] || wallpapers["Okyanus"];
+  }
+  function paintSettings(screen) {
+    const card = document.createElement("div");
+    card.className = "mc-v2-card";
+    card.innerHTML = '<h4>Duvar kâğıdı</h4><div class="mc-walls">' + Object.entries(wallpapers).map(([key,bg]) =>
+      '<button type="button" data-wall="'+key+'" style="background:'+bg+'">'+key+'</button>').join("") +
+      '</div><label class="mc-v2-btn secondary">Fotoğraflardan seç<input type="file" accept="image/*" hidden></label>' +
+      '<p class="mc-v2-muted">Bu tarayıcıda saklanır.</p>';
+    screen.querySelector(".mc-v2-body").prepend(card);
+    function save(val) {
+      try { localStorage.setItem(wallKey,val); openApp("home"); }
+      catch (_) { toast("Tarayıcıda yer yok. Hazır duvar kâğıdı seçin."); }
+    }
+    card.querySelectorAll("[data-wall]").forEach(b => b.onclick = () => save(b.dataset.wall));
+    card.querySelector("input").onchange = async e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      if (file.size > 20000000) return toast("20 MB altı bir fotoğraf seçin.");
+      const image = new Image();
+      image.src = URL.createObjectURL(file);
+      try {
+        await image.decode();
+        const canvas = document.createElement("canvas");
+        canvas.width = 828; canvas.height = 1792;
+        const ratio = Math.max(canvas.width/image.width,canvas.height/image.height);
+        const w=image.width*ratio, h=image.height*ratio;
+        canvas.getContext("2d").drawImage(image,(canvas.width-w)/2,(canvas.height-h)/2,w,h);
+        save(canvas.toDataURL("image/jpeg",.84));
+      } catch (_) { toast("Fotoğraf okunamadı."); }
+      finally { URL.revokeObjectURL(image.src); }
+    };
+  }
+
+  const appArt = {
+    call: ["Telefon","#60ef77","#08b836",'<path d="M13 7Q6 8 7 17Q11 36 31 41Q40 43 41 34L32 28Q30 27 27 31Q21 29 17 21Q22 17 20 15Z"/>'],
+    sms: ["Mesajlar","#65f47b","#04b932",'<ellipse cx="24" cy="23" rx="19" ry="16"/><path d="M14 34L10 42L23 37"/>'],
+    bank: ["MeirBank","#333741","#08090e",'<rect x="6" y="9" width="36" height="26" rx="5" fill="#fdba54"/><rect x="6" y="15" width="36" height="23" rx="5" fill="#5cddc7"/><path d="M5 20H43V37Q43 41 39 41H9Q5 41 5 37Z" fill="#45506a"/><circle cx="36" cy="29" r="3"/>'],
+    chrome: ["Tarayıcı","#fff","#e5f2ff",'<circle cx="24" cy="24" r="21" fill="#0d9bff"/><circle cx="24" cy="24" r="18" stroke="white" stroke-dasharray="1 2" fill="none" stroke-width="2"/><path d="M10 38L21 21L27 27Z"/><path d="M38 10L21 21L27 27Z" fill="#ff413c"/>'],
+    world: ["Hava","#0b76ed","#68cbfe",'<circle cx="30" cy="17" r="10" fill="#ffdf47"/><path d="M11 36C1 35 3 21 12 21C14 8 32 12 32 23C45 20 46 36 36 36Z"/>'],
+    psych: ["İlişkiler","#fff","#f9eff5",'<path d="M24 40C-10 18 14 0 24 15C34 0 58 18 24 40" fill="#ff3159"/>'],
+    notes: ["Notlar","#ffd02a 25%","#fff 26%",'<path d="M5 18H43M5 26H43M5 34H43M5 42H43" stroke="#bbb"/>'],
+    shop: ["MeirShop","#ffaf49","#fb532b",'<path d="M9 17H39L42 41H6Z"/><path d="M16 19V14A8 8 0 0 1 32 14V19" fill="none" stroke="white" stroke-width="3"/><path d="M17 27Q24 36 31 27" fill="none" stroke="#ff772d" stroke-width="3"/>'],
+    assets: ["İlanlar","#6659fd","#3424aa",'<path d="M4 23L24 6L44 23H39V40H28V28H20V40H9V23Z"/>'],
+    invest: ["Portföy","#2a3039","#020408",'<path d="M11 7V41M24 7V41M37 7V41" stroke="#555"/><path d="M3 36L15 21L23 29L36 12L45 16" stroke="#53e096" stroke-width="4" fill="none"/>'],
+    settings: ["Ayarlar","#dedee0","#777781",'<circle cx="24" cy="24" r="19" fill="#30323a"/><circle cx="24" cy="24" r="14" fill="none" stroke="#ddd" stroke-width="6" stroke-dasharray="2 2"/><circle cx="24" cy="24" r="8" fill="#74757c" stroke="#eee" stroke-width="3"/>'],
+    wallpaper: ["Duvar Kâğıdı","#fbfcff","#eeeff9",Array.from({length:8},(_,i)=>'<ellipse cx="24" cy="14" rx="6" ry="10" transform="rotate('+i*45+' 24 24)" opacity=".82" fill="hsl('+i*45+',90%,55%)"/>').join("")]
+  };
   function renderHomeScreen(screen) {
-    const w = (v2State && v2State.world) || {};
-    const clk = (v2State && v2State.rulebook_clock) || {};
-    const bank = (phoneState && phoneState.bank) || { balance: 0, currency: "₺" };
-    const unread = (phoneState && phoneState.unread_total) || 0;
-    const cartCount = ((phoneState && phoneState.shop && phoneState.shop.cart) || []).length;
-    const hasActiveCall = Boolean(phoneState && phoneState.calls && phoneState.calls.active);
-    const tStr = (phoneState && phoneState.story_time) || (clk.at ? String(clk.at).slice(11, 16) : (w.time || "19:30"));
-    const locStr = (phoneState && phoneState.story_location) || w.location || ((phoneState && phoneState.character_name) || (v2State && v2State.character_name) || "Meirchat");
-    const weatherStr = (phoneState && phoneState.story_weather) || w.weather || "Açık";
-    const weekdayStr = (phoneState && phoneState.story_weekday) || w.weekday || "Bugün";
+    const p = phoneState || {};
+    const day = (p.story_date || "").split("-").pop() || "—";
+    const icon = id => {
+      const [label,top,bottom,shape] = appArt[id];
+      const badge = id==="sms" ? p.unread_total : id==="shop" ? (p.shop?.cart||[]).length : id==="call" && p.calls?.active ? "•" : 0;
+      return '<button type="button" class="mc-ios-app-btn" aria-label="'+label+'" data-open-app="'+id+'">' +
+        '<span class="mc-ios-icon" style="background:linear-gradient('+top+','+bottom+')"><svg viewBox="0 0 48 48" width="92%" height="92%" fill="white" aria-hidden="true">'+shape+'</svg>'+
+        (badge ? '<span class="mc-ios-badge-dot">'+esc(badge)+'</span>' : '')+'</span><span class="mc-ios-app-lbl">'+label+'</span></button>';
+    };
+    screen.innerHTML = '<div class="mc-ios-home-wrap"><div class="mc-today">'+
+      '<button class="mc-calendar" data-open-app="world"><b>'+esc(p.story_weekday||"Bugün")+'</b><strong>'+esc(day)+'</strong><small>'+esc(p.story_date||"Tarih ayarla")+'</small></button>'+
+      '<button class="mc-sky" data-open-app="world"><b>'+esc(p.story_location||"Konum seç")+'</b><strong>'+esc(v2State?.world?.temperature || p.story_time || "—")+(v2State?.world?.temperature ? "°" : "")+'</strong><small>'+esc(p.story_weather||"Açık")+'</small></button></div>'+
+      '<div class="mc-ios-grid">'+["world","notes","psych","shop","assets","invest","wallpaper","settings"].map(icon).join("")+'</div>'+
+      '<button type="button" class="mc-search-app" id="mc-search">⌕  Ara</button></div>'+
+      '<div class="mc-ios-dock">'+["call","chrome","sms","bank"].map(icon).join("")+'</div>';
+    screen.querySelectorAll("[data-open-app]").forEach(el => el.onclick = () => openApp(el.dataset.openApp));
+    screen.querySelector("#mc-search").onclick = () => {
+      const input = document.createElement("input");
+      input.className="mc-v2-input";
+      input.placeholder="Uygulama ara";
+      screen.querySelector("#mc-search").replaceWith(input);
+      input.focus();
+      input.oninput = () => screen.querySelectorAll(".mc-ios-app-btn").forEach(b => {
+        b.style.display=b.getAttribute("aria-label").toLocaleLowerCase("tr").includes(input.value.toLocaleLowerCase("tr"))?"":"none";
+      });
+    };
+  }
 
-    const appBtn = (id, icoCls, emoji, label, badge) =>
-      '<button type="button" class="mc-ios-app-btn" data-open-app="' + id + '">' +
-      '<div class="mc-ios-icon ' + icoCls + '">' + emoji +
-      (badge ? '<span class="mc-ios-badge-dot">' + esc(badge) + '</span>' : '') +
-      '</div><span class="mc-ios-app-lbl">' + esc(label) + '</span></button>';
+  async function savePhone(button, path, payload, message) {
+    if (button.disabled || !selectedConvId) return;
+    button.disabled = true;
+    try {
+      const r = await postJson("/__local_phone/"+path,{conv_id:selectedConvId,...payload});
+      if (!r?.ok) return toast(r?.error || "İşlem tamamlanamadı.");
+      if (r.rulebook_snapshot) pushRulebookSnapshotToHud(r.target_message_id,r.rulebook_snapshot);
+      if (path==="shop/product") { shopSearchResults=null; shopCategory="Tümü"; shopTab="store"; }
+      toast(message);
+      await loadAllData(false);
+    } catch (_) { toast("Bağlantı kesildi. İşlemi tekrarlamadan önce hesabı kontrol edin."); }
+    finally { button.disabled = false; }
+  }
 
-    screen.innerHTML = [
-      '<div class="mc-ios-home-wrap">',
-      '  <div class="mc-ios-widget">',
-      '    <div class="mc-ios-widget-top">',
-      '      <span class="mc-ios-widget-time">' + esc(tStr) + '</span>',
-      '      <span class="mc-ios-widget-bal" data-open-app="bank" title="' + esc(bank.meter_label || "Bankayı aç") + '">💳 ' + esc(fmtMoney(bank.balance, bank.currency)) + '</span>',
-      '    </div>',
-      '    <div class="mc-ios-widget-sub">',
-      '      <span>📍 ' + esc(locStr) + ' · ' + esc(weatherStr) + '</span>',
-      '      <span>' + esc(weekdayStr) + '</span>',
-      '    </div>',
-      '  </div>',
-      '  <div class="mc-ios-grid">',
-      appBtn("call", "ico-call", "📞", "Telefon", hasActiveCall ? "●" : ""),
-      appBtn("sms", "ico-sms", "💬", "Mesajlar", unread > 0 ? unread : ""),
-      appBtn("bank", "ico-bank", "🏦", "Banka", ""),
-      appBtn("shop", "ico-shop", "🛍️", "Alışveriş", cartCount > 0 ? cartCount : ""),
-      appBtn("chrome", "ico-chrome", "🌐", "Chrome", ""),
-      appBtn("world", "ico-world", "🌤️", "Dünya", ""),
-      appBtn("psych", "ico-psych", "❤️", "İlişkiler", ""),
-      appBtn("notes", "ico-notes", "📓", "Notlar", ""),
-      appBtn("settings", "ico-settings", "⚙️", "Ayarlar", ""),
-      '  </div>',
-      '</div>',
-      '<div class="mc-ios-dock">',
-      appBtn("call", "ico-call", "📞", "Telefon", hasActiveCall ? "●" : ""),
-      appBtn("sms", "ico-sms", "💬", "Mesajlar", unread > 0 ? unread : ""),
-      appBtn("bank", "ico-bank", "🏦", "Banka", ""),
-      appBtn("chrome", "ico-chrome", "🌐", "Chrome", ""),
-      '</div>',
-    ].join("");
-
-    screen.querySelectorAll("[data-open-app]").forEach((el) => {
-      el.addEventListener("click", () => openApp(el.getAttribute("data-open-app")));
+  function renderListings(screen) {
+    const p=phoneState || {};
+    const currency=p.bank?.currency || "₺";
+    const owned=new Set((p.shop?.inventory || []).map(it => it.listing_id));
+    screen.innerHTML=appBarHtml("Ev ve araç ilanları")+'<div class="mc-v2-body"><div class="mc-v2-row">Kullanılabilir bakiye <b>'+
+      esc(fmtMoney(p.bank?.balance||0,currency))+'</b></div>'+(p.listings||[]).map(it =>
+      '<div class="mc-v2-card"><h4>'+esc(it.emoji)+' '+esc(it.name)+'</h4><p class="mc-v2-muted">'+esc(it.desc)+'</p>'+
+      '<div class="mc-v2-row"><b>'+esc(fmtMoney(it.price,currency))+'</b>'+
+      (owned.has(it.id)?'<span class="mc-v2-badge good">Sahip olduğun mülk</span>':
+      '<button class="mc-v2-btn" data-listing="'+esc(it.id)+'">Satın al</button>')+'</div></div>').join("")+'</div>';
+    bindAppBar(screen);
+    screen.querySelectorAll("[data-listing]").forEach(b => b.onclick = () => {
+      const it=p.listings.find(x=>x.id===b.dataset.listing);
+      if (confirm(it.name+" için hesabından "+fmtMoney(it.price,currency)+" düşülecek. Onaylıyor musun?"))
+        savePhone(b,"shop/checkout",{listing_id:it.id},"Satın alındı ve envantere eklendi.");
     });
+  }
+
+  function renderPortfolio(screen) {
+    const p=phoneState || {};
+    const cur=p.bank?.currency || "₺";
+    const money=v=>esc(fmtMoney(v,cur));
+    const rows=p.portfolio||[];
+    screen.innerHTML=appBarHtml("Hesaplar ve portföy")+'<div class="mc-v2-body"><div class="mc-v2-card">'+
+      '<h4>Ana hesap · '+money(p.bank?.balance || 0)+'</h4><b>'+(p.market_open?"Seans açık":"Seans kapalı")+'</b>'+
+      '<p class="mc-v2-muted">Hikâye saatine göre hafta içi 09.00–17.00. Fiyatlar yeni sohbet turlarında değişir. Tüm değerler kurgusaldır.</p></div>'+
+      rows.map(row=>{
+        const h=row.history||[], min=Math.min(...h), spread=Math.max(...h)-min || 1;
+        const pts=h.map((n,i)=>(i*300/Math.max(1,h.length-1))+","+(42-(n-min)*39/spread)).join(" ");
+        const gain=row.value-row.basis;
+        const disabled=row.kind!=="Vadesiz" && !p.market_open ? " disabled" : "";
+        return '<div class="mc-v2-card" data-row="'+esc(row.id)+'"><h4>'+esc(row.name)+' · '+esc(row.kind)+'</h4><div class="mc-v2-row"><b>'+
+          esc(fmtMoney(row.value,row.currency))+'</b><span style="color:'+(gain<0?"#ff706c":"#58df90")+'">K/Z '+esc(fmtMoney(gain,row.currency))+'</span></div>'+
+          (h.length>1?'<svg viewBox="0 0 300 45" width="100%" aria-label="Hesap değeri"><polyline stroke="#58bcff" stroke-width="2" fill="none" points="'+pts+'"/></svg>':'')+
+          '<input class="mc-v2-input" inputmode="decimal" placeholder="Tutar"><div class="mc-v2-btn-row">'+
+          '<button class="mc-v2-btn" data-action="buy"'+disabled+'>Para yatır</button><button class="mc-v2-btn secondary" data-action="sell"'+disabled+'>Ana hesaba çek</button></div></div>';
+      }).join("")+
+      '<div class="mc-v2-card"><h4>Yeni hesap</h4><input class="mc-v2-input" id="mc-new-name" maxlength="40" placeholder="Hesap adı">'+
+      '<select id="mc-kind" class="mc-v2-select"><option>Vadesiz</option><option>Yatırım</option><option>Borsa</option><option>Kripto</option></select>'+
+      '<input class="mc-v2-input" id="mc-new-value" inputmode="decimal" placeholder="Başlangıç tutarı (isteğe bağlı)">'+
+      '<button class="mc-v2-btn" id="mc-open-account">Hesap aç</button></div></div>';
+    bindAppBar(screen);
+    const get=id=>screen.querySelector(id).value.trim();
+    screen.querySelector("#mc-open-account").onclick=e=>savePhone(e.currentTarget,"bank/portfolio",{
+      action:"open",name:get("#mc-new-name"),kind:get("#mc-kind"),amount:get("#mc-new-value").replace(",",".")
+    },"Hesap açıldı.");
+    screen.querySelectorAll("[data-row] [data-action]").forEach(b=>b.onclick=()=>{
+      const row=b.closest("[data-row]");
+      savePhone(b,"bank/portfolio",{action:b.dataset.action,id:row.dataset.row,amount:row.querySelector("input").value.replace(",",".")},"Hesap güncellendi.");
+    });
+  }
+
+  function addProductEditor(screen) {
+    const panel=document.createElement("details");
+    panel.className="mc-v2-card";
+    panel.innerHTML='<summary>Yeni ürün ekle</summary><input class="mc-v2-input" placeholder="Ürün adı" maxlength="70">'+
+      '<input class="mc-v2-input" placeholder="Kategori" maxlength="24"><input class="mc-v2-input" placeholder="Fiyat" inputmode="decimal">'+
+      '<input class="mc-v2-input" placeholder="Açıklama" maxlength="180"><label><input type="checkbox"> Giyilebilir</label> '+
+      '<button class="mc-v2-btn">Kataloğa ekle</button>';
+    screen.querySelector(".mc-v2-body").prepend(panel);
+    panel.querySelector("button").onclick=e=>{
+      const [name,cat,price,desc,outfit]=panel.querySelectorAll("input");
+      savePhone(e.currentTarget,"shop/product",{name:name.value,category:cat.value,price:price.value.replace(",","."),desc:desc.value,is_outfit:outfit.checked},"Ürün eklendi.");
+    };
   }
 
   /* ==================== APP 0.5: TELEFON (Yazılı Arama — Sesli Değil) ==================== */
@@ -1228,6 +1341,11 @@
       tabBody +
       '</div>';
     bindAppBar(screen);
+    const manage=document.createElement("button");
+    manage.className="mc-v2-btn secondary";
+    manage.textContent="Hesap aç · Portföy ve yatırımlar";
+    manage.onclick=()=>openApp("invest");
+    screen.querySelector(".mc-v2-body").prepend(manage);
 
     screen.querySelectorAll("[data-btab]").forEach((b) => {
       b.addEventListener("click", () => { bankTab = b.getAttribute("data-btab"); render(); });
@@ -1362,7 +1480,7 @@
           ).join("")
         : '<div class="mc-v2-card"><p class="mc-v2-muted">Henüz satın alınmış ürün yok.</p></div>';
     } else {
-      const cats = ["Tümü", "Kıyafet", "Hediye", "Teknoloji", "Yemek", "Lüks"];
+      const cats = ["Tümü", ...new Set((shop.catalog || []).map(it=>it.category).filter(Boolean))];
       const baseList = shopSearchResults !== null ? shopSearchResults : (shop.catalog || []);
       const filtered = baseList.filter((it) => shopCategory === "Tümü" || it.category === shopCategory);
       const chips = cats.map((c) => '<button type="button" class="mc-v2-chip' + (shopCategory === c ? ' active' : '') + '" data-scat="' + esc(c) + '">' + esc(c) + '</button>').join("");
@@ -1398,6 +1516,7 @@
       subHtml +
       '</div>';
     bindAppBar(screen);
+    if (shopTab==="store") addProductEditor(screen);
 
     screen.querySelectorAll("[data-stab]").forEach((b) => {
       b.addEventListener("click", () => { shopTab = b.getAttribute("data-stab"); render(); });
@@ -1671,7 +1790,11 @@
       '</div>' +
       rbMetersHtml +
       '<div class="mc-v2-card">' +
-      '  <h4>🗺️ Konum & Hava Güncelle</h4>' +
+      '<h4>Tarih, saat ve hava</h4>' +
+      '<label>Tarih<input class="mc-v2-input" id="mc-date" type="date" value="'+esc(liveDate)+'"></label>'+
+      '<label>Saat<input class="mc-v2-input" id="mc-time" type="time" value="'+esc(liveTime)+'"></label>'+
+      '<label>Sıcaklık (°C)<input class="mc-v2-input" id="mc-temp" type="number" value="'+esc(w.temperature??"")+'"></label>'+
+      '<label>Rüzgâr<input class="mc-v2-input" id="mc-wind" placeholder="Ör. 12 km/sa kuzey" value="'+esc(w.wind||"")+'"></label>'+
       (phoneState && phoneState.location_options && phoneState.location_options.length
         ? '<select class="mc-v2-select" id="mc-v2-w-loc">' +
           phoneState.location_options.map(opt => '<option value="' + esc(opt.id) + '"' +
@@ -1695,7 +1818,10 @@
     const initialLocation = screen.querySelector("#mc-v2-w-loc").value;
     screen.querySelector("#mc-v2-w-save").addEventListener("click", async () => {
       if (!selectedConvId) return;
+      const date=screen.querySelector("#mc-date").value, time=screen.querySelector("#mc-time").value;
       const res = await postJson("/__local_lms/v2/world/" + encodeURIComponent(selectedConvId), {
+        ...(date && time && (date!==liveDate || time!==liveTime) ? {date,time} : {}),
+        temperature:screen.querySelector("#mc-temp").value, wind:screen.querySelector("#mc-wind").value,
         ...(screen.querySelector("#mc-v2-w-loc").value !== initialLocation
           ? { location: screen.querySelector("#mc-v2-w-loc").value } : {}),
         weather: screen.querySelector("#mc-v2-w-weather").value,
@@ -1985,6 +2111,7 @@
       '<div class="mc-v2-card"><h4>🗑️ Sohbet Çöp Kutusu (' + trashItems.length + ')</h4>' + trashHtml + '</div>' +
       '</div>';
     bindAppBar(screen);
+    paintSettings(screen);
 
     screen.querySelector("#mc-v2-conv-sel").addEventListener("change", (ev) => {
       selectedConvId = ev.target.value;
@@ -2035,15 +2162,24 @@
     const clk = (v2State && v2State.rulebook_clock) || {};
     const tStr = (phoneState && phoneState.story_time) || (clk.at ? String(clk.at).slice(11, 16) : (w.time || "19:30"));
     dr.querySelector("#mc-v2-clock-lbl").textContent = tStr;
-    const appTitles = { home: "iPhone", call: "Telefon", sms: "Mesajlar", bank: "MeirBank", shop: "MeirShop", chrome: "Chrome", world: "Dünya", psych: "İlişkiler", notes: "Notlar", settings: "Ayarlar" };
+    const appTitles = { home: "", assets: "İlanlar", invest: "Portföy", wallpaper: "Duvar Kâğıdı", call: "Telefon", sms: "Mesajlar", bank: "MeirBank", shop: "MeirShop", chrome: "Chrome", world: "Dünya", psych: "İlişkiler", notes: "Notlar", settings: "Ayarlar" };
     const hasLiveCall = Boolean(phoneState && phoneState.calls && phoneState.calls.active);
     const islandEl = dr.querySelector("#mc-ios-island");
     if (islandEl) islandEl.classList.toggle("is-on-call", hasLiveCall);
     dr.querySelector("#mc-ios-island-lbl").textContent = hasLiveCall ? "📞 Görüşmede" : (appTitles[activeApp] || "MeirOS");
 
     const screen = dr.querySelector("#mc-ios-screen");
+    dr.classList.toggle("mc-home-visible",activeApp==="home");
+    dr.style.background=activeApp==="home"?wallpaper():"";
+    if (activeApp==="home" && !hasLiveCall) dr.querySelector("#mc-ios-island-lbl").textContent="";
     screen.classList.toggle("is-home", activeApp === "home");
     if (activeApp === "home") renderHomeScreen(screen);
+    else if (activeApp==="assets") renderListings(screen);
+    else if (activeApp==="invest") renderPortfolio(screen);
+    else if (activeApp==="wallpaper") {
+      screen.innerHTML=appBarHtml("Duvar Kâğıdı")+'<div class="mc-v2-body"></div>';
+      bindAppBar(screen); paintSettings(screen);
+    }
     else if (activeApp === "call") renderCallApp(screen);
     else if (activeApp === "sms") renderSmsApp(screen);
     else if (activeApp === "bank") renderBankApp(screen);

@@ -18,6 +18,7 @@ import time
 import urllib.parse
 import urllib.request
 import uuid
+import story_life
 
 from meirchat_v2_engine import CharacterPsychEngine, MemoryV2Engine
 
@@ -108,6 +109,16 @@ BASE_SHOP_CATALOG = [
     {"id": "shop-l2", "name": "VIP Kulüp & Masa Rezervasyonu", "category": "Lüks", "price_try": 12000, "emoji": "🥂", "desc": "Özel loca + şişe servisi", "is_outfit": False},
     {"id": "shop-l3", "name": "Özel Şoförlü VIP Transfer", "category": "Lüks", "price_try": 4800, "emoji": "🚘", "desc": "Günlük siyah Mercedes Vito", "is_outfit": False},
     {"id": "shop-l4", "name": "İsviçre Mekanik Kol Saati", "category": "Lüks", "price_try": 85000, "emoji": "💎", "desc": "Safir cam, otomatik mekanizma", "is_outfit": True},
+    dict(id="daily1", name="Elektrikli Bisiklet", category="Ulaşım", price_try=42000, emoji="🚲", desc="Ulaşım", is_outfit=False),
+    dict(id="daily2", name="Kahve Makinesi", category="Ev", price_try=6800, emoji="☕", desc="Ev", is_outfit=False),
+    dict(id="daily3", name="Fotoğraf Makinesi", category="Teknoloji", price_try=28000, emoji="📷", desc="Teknoloji", is_outfit=False),
+    dict(id="daily4", name="Akustik Gitar", category="Hobi", price_try=9000, emoji="🎸", desc="Hobi", is_outfit=False),
+    dict(id="daily5", name="Koşu Ayakkabısı", category="Kıyafet", price_try=3800, emoji="👟", desc="Kıyafet", is_outfit=True),
+    dict(id="daily6", name="Yağmurluk", category="Kıyafet", price_try=1800, emoji="🧥", desc="Kıyafet", is_outfit=True),
+    dict(id="daily7", name="Haftalık Spor Salonu Üyeliği", category="Hobi", price_try=650, emoji="🏋️", desc="Hobi", is_outfit=False),
+    dict(id="daily8", name="Çift Kişilik Konser Bileti", category="Hobi", price_try=2500, emoji="🎟️", desc="Hobi", is_outfit=False),
+    dict(id="daily9", name="Piknik Seti", category="Ev", price_try=1200, emoji="🧺", desc="Ev", is_outfit=False),
+    dict(id="daily10", name="Akıllı Telefon", category="Teknoloji", price_try=38000, emoji="📱", desc="Teknoloji", is_outfit=False),
 ]
 
 
@@ -1053,6 +1064,7 @@ def send_sms_message(
     visible_mems, _ = MemoryV2Engine.apply_epistemic_isolation(
         all_mems, scene_npcs=[canonical_name], user_name=user_name, char_name=canonical_name
     )
+    npc_bio += "\n" + story_life.cast_context(canonical_name, attached_lbs, visible_mems, user_name)
     mem_lines = [f"- {m.get('content', '')}" for m in visible_mems[-10:] if isinstance(m, dict) and m.get("content")]
 
     # Inject ALL 13 psychology & libido axes + vivid Turkish behavioral cues via canonical lookup!
@@ -1061,10 +1073,10 @@ def send_sms_message(
     )
 
     recent_chat = []
+    # Only messages explicitly witnessed by this contact can enter a private chat.
     for cm in (conv.get("messages") or [])[-4:]:
-        if isinstance(cm, dict) and cm.get("content"):
-            who = user_name if cm.get("role") == "user" else (ch or {}).get("name") or "Anlatıcı"
-            recent_chat.append(f"{who}: {str(cm['content'])[:260]}")
+        if canonical_name in (cm.get("witnesses") or []) and "/cmd" not in str(cm.get("content")):
+            recent_chat.append(str(cm.get("content") or "")[:260])
 
     recent_sms = [
         f"{user_name if sm.get('from') == 'user' else canonical_name}: {sm.get('text', '')}"
@@ -1617,10 +1629,10 @@ def _build_call_llm_context(
     # Recent story snippet for ambient realism (only when calling a story character, or location context for service lines)
     recent_lines = []
     if not target.get("is_service"):
+        recent_lines.append(story_life.cast_context(target["name"], [], iso_mems, user_name))
         for m in (conv.get("messages") or [])[-3:]:
-            if isinstance(m, dict) and m.get("content"):
-                rl = user_name if m.get("role") == "user" else (ch.get("name") or "Sahne")
-                recent_lines.append(f"{rl}: {str(m['content'])[:200]}")
+            if target["name"] in (m.get("witnesses") or []) and "/cmd" not in str(m.get("content")):
+                recent_lines.append(str(m.get("content") or "")[:200])
 
     parts = [
         f"Story World: {str((ch or {}).get('name') or 'Hikâye')} | Time: {story_time} {world_day} | Caller's Location: {world_loc or 'Belirtilmedi'}",
