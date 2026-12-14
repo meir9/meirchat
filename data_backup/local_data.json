@@ -40758,8 +40758,8 @@
               "Valeria Akdova": {
                 "name": "Valeria Akdova",
                 "axes": {
-                  "trust": 73,
-                  "love": 80,
+                  "trust": 100,
+                  "love": 100,
                   "attraction": 68,
                   "libido": 62,
                   "loyalty": 78,
@@ -40773,7 +40773,11 @@
                   "fatigue": 21
                 },
                 "mood": "sıcak/bağlı",
-                "updated_at": 1797290459458
+                "updated_at": 1797290935298,
+                "manual_axes": {
+                  "trust": 1797290933230,
+                  "love": 1797290935298
+                }
               },
               "Tom": {
                 "name": "Tom",
@@ -40816,7 +40820,8 @@
                 "updated_at": 1797290459458
               }
             },
-            "updated_at": 1797290459458
+            "updated_at": 1797290935298,
+            "manual_updated_at": 1797290935298
           },
           "world_snapshot": {
             "at": "2026-06-05T22:09",
@@ -74341,8 +74346,8 @@
         "Valeria Akdova": {
           "name": "Valeria Akdova",
           "axes": {
-            "trust": 73,
-            "love": 80,
+            "trust": 100,
+            "love": 100,
             "attraction": 68,
             "libido": 62,
             "loyalty": 78,
@@ -74356,7 +74361,11 @@
             "fatigue": 21
           },
           "mood": "sıcak/bağlı",
-          "updated_at": 1797290459458
+          "updated_at": 1797290935298,
+          "manual_axes": {
+            "trust": 1797290933230,
+            "love": 1797290935298
+          }
         },
         "Tom": {
           "name": "Tom",
@@ -74399,7 +74408,8 @@
           "updated_at": 1797290459458
         }
       },
-      "updated_at": 1797290459458
+      "updated_at": 1797290935298,
+      "manual_updated_at": 1797290935298
     }
   },
   "conversation_world": {
