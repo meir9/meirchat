@@ -1,0 +1,21 @@
+name: Meirchat story checks
+on:
+  push:
+    branches: [chatgpt/story-life-ios]
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*.py
+            /tests/
+            /meirchat/
+            /spicychat.ai/index.html
+      - run: python3 verify_all.py

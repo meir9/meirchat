@@ -19,6 +19,7 @@ PY_FILES = [
     "server.py",
     "lmstudio_bridge.py",
     "meirchat_v2_engine.py",
+    "story_life.py",
     "phone_os.py",
     "colab_bridge.py",
     "cloud_sync.py",
