@@ -33239,7 +33239,7 @@
           "conversation_id": "conv-27782e7f-7333-4dc2-96ff-3a40953a83be",
           "character_id": "0a444ee7-6c4f-4de9-927f-4499066826fd",
           "role": "bot",
-          "content": "*Tom, Anya'nın FC26 ve Elite klasman hakkındaki sözlerini duyunca hafifçe şaşırdı ama hemen ardından yüzünde hayranlık dolu bir gülümseme belirdi. Gözleri parlayarak koltuğunda biraz daha öne doğru eğildi.*\n\nTom: \"Vay canına, gerçekten mi? Ben sadece orta seviyede kalabiliyorum... Hangi takımları tercih ediyorsun?\"\n\n*Eric ise bu konuşmaya dahil olup kollarını göğsünde birleştirdi; geniş omuzları hareket ederken bakışlarını Tom ile Anya arasında gezdirdi. Yüzündeki sert ifade yumuşamış, yerini samimi bir ilgiye bırakmıştı.*\n\nEric: \"Elite sınıf demek... Demek küçük hanım aslında tam bir profesyonelmiş. Benim zamanımda böyle grafikler yoktu ama rekabet duygusu her zaman aynıydı.\"\n\n*Valeria, kızının yanına gelip elini tekrar omzuna koydu; gururla onları izliyor, ortamdaki sıcaklığın tadını çıkarıyordu. Çilekli sütü yudumlayan Anya’ya bakıp göz kırptı.*\n\nValeria: \"Gördünüz mü? Size sadece oyunlardan bahsetti ama aslında çok hırslı biridir. Eğer ona karşı gelirseniz oyunu kaybedebilirsiniz.\"\n\n*Anya sigarasından derin bir nefes çekip dumanı yukarı doğru üfledi; dudaklarında belli belirsiz, umursamaz bir kıvrılma vardı. Odadaki hava artık tamamen gevşemişti ve üç genç/orta yaşlı insan arasındaki mesafe hızla kapanıyordu.*",
+          "content": "*Tom, Anya'nın FC26 ve Elite klasman hakkındaki sözlerini duyunca hafifçe şaşırdı ama hemen ardından yüzünde hayranlık dolu bir gülümseme belirdi. Gözleri parlayarak koltuğunda biraz daha öne doğru eğildi.*\n\nTom: \"Vay canına, gerçekten mi? Ben sadece orta seviyede kalabiliyorum... Hangi takımları tercih ediyorsun?\"\n\n*Eric ise bu konuşmaya dahil olup kollarını göğsünde birleştirdi; geniş omuzları hareket ederken bakışlarını Tom ile Anya arasında gezdirdi. Yüzündeki sert ifade yumuşamış, yerini samimi bir ilgiye bırakmıştı.*\n\nEric: \"Elite sınıf demek... Demek küçük hanım aslında tam bir profesyonelmiş. Benim zamanımda böyle grafikler yoktu ama rekabet duygusu her zaman aynıydı.\"\n\n*Valeria, kızının yanına gelip elini tekrar omzuna koydu; gururla onları izliyor, ortamdaki sıcaklığın tadını çıkarıyordu. Çilekli sütü yudumlayan Anya’ya bakıp göz kırptı.*\n\nValeria: \"Gördünüz mü? Size sadece oyunlardan bahsetti ama aslında çok hırslı biridir. Eğer ona karşı gelirseniz oyunu kaybedebilirsiniz.\"\n\n*Anya sigarasından derin bir nefes çekip dumanı yukarı doğru üfledi; dudaklarında belli belirsiz, umursamaz bir kıvrılma vardı. Odadaki hava artık tamamen gevşemişti ve dört genç/orta yaşlı insan arasındaki mesafe hızla kapanıyordu.*",
           "prev_id": "msg-d53ecea0-78ba-4bf9-931b-f2551b10f043",
           "is_alternative": false,
           "is_last_id": true,
@@ -33458,7 +33458,8 @@
             "weather": "Açık",
             "location": "Valeria/Restoran",
             "updated_at": 1797212305192
-          }
+          },
+          "updatedAt": 1797212352098
         }
       ]
     }
