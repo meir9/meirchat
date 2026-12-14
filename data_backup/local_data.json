@@ -59890,6 +59890,24 @@
         "createdAt": 1797291190614,
         "is_last_id": false,
         "category": "event"
+      },
+      {
+        "id": "mem-df135e4e-3b53-43a4-b881-9ab2d7977882",
+        "conversation_id": "conv-9794f65f-ceec-49ce-a5f9-8b9dbb0ed1c1",
+        "memory_type": "auto",
+        "content": "2026-06-05 22:09 · Anya Petrova ve Aylin Erden Tinder’da eşleşti. Aylin Erden, 27 yaşında, kadın. Seramik sanatçısı. Zevkleri: Seramik, Caz, Kahve. Profilinde şöyle yazıyor: Çamura şekil verirken saatleri unutuyorum. İlk kahveyi ben ısmarlarım.",
+        "known_by": [
+          "Anya Petrova",
+          "Aylin Erden"
+        ],
+        "owners": [
+          "Anya Petrova",
+          "Aylin Erden"
+        ],
+        "category": "secret",
+        "phone_private": true,
+        "is_pinned": false,
+        "createdAt": 1797291432624
       }
     ]
   },
@@ -75125,6 +75143,26 @@
             "courage": 1797290996048,
             "libido": 1797290997916
           }
+        },
+        "Aylin Erden": {
+          "name": "Aylin Erden",
+          "axes": {
+            "trust": 50,
+            "love": 35,
+            "attraction": 40,
+            "libido": 35,
+            "loyalty": 50,
+            "jealousy": 15,
+            "anger": 10,
+            "hurt": 10,
+            "longing": 20,
+            "courage": 55,
+            "shyness": 30,
+            "stress": 20,
+            "fatigue": 20
+          },
+          "mood": "doğal/dengeli",
+          "updated_at": 1797291432624
         }
       },
       "updated_at": 1797291319126,
@@ -84388,7 +84426,15 @@
       }
     },
     "conv-9794f65f-ceec-49ce-a5f9-8b9dbb0ed1c1": {
-      "contacts": [],
+      "contacts": [
+        {
+          "name": "Aylin Erden",
+          "role": "Tinder eşleşmesi",
+          "bio": "Aylin Erden, 27 yaşında, kadın. Seramik sanatçısı. Zevkleri: Seramik, Caz, Kahve. Profilinde şöyle yazıyor: Çamura şekil verirken saatleri unutuyorum. İlk kahveyi ben ısmarlarım.",
+          "dating_id": "0",
+          "emoji": "💗"
+        }
+      ],
       "threads": {},
       "bank": {
         "balance": 145.0,
@@ -84409,6 +84455,13 @@
       "calls": {
         "active": null,
         "history": []
+      },
+      "dating": {
+        "decisions": {
+          "0": "match"
+        },
+        "last": "2026-06-05 22:09 · Aylin Erden · karşılıklı eşleşti",
+        "active": "Aylin Erden"
       }
     }
   },
