@@ -2493,7 +2493,7 @@
       switch(op){
         case "close":dlg.close();break;
         case "settings":case "backup":if(dlg.open)dlg.close();openDrawer(op==="backup"?"system":"connection");break;
-        case "rail":rail=!rail;if(innerWidth<820&&rail)drawer=false;setLayout();break;
+        case "rail":rail=!rail;if(innerWidth<1120&&rail)drawer=false;setLayout();break;
         case "panel":drawer=!drawer;if(innerWidth<1120&&drawer)rail=false;setLayout();break;
         case "load":return commit("load",{id:k},true);
         case "reload":dlg.close();return commit("load");

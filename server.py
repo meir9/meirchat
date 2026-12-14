@@ -717,16 +717,16 @@ APP_SETTINGS = {
         "dateUpdated": "2026-12-05T00:00:00.000Z",
     },
     "localization": {
-        "en": "timestamp=13",
-        "tr": "timestamp=13",
-        "de": "timestamp=13",
-        "es": "timestamp=13",
-        "fr": "timestamp=13",
-        "pt": "timestamp=13",
-        "ru": "timestamp=13",
-        "ar": "timestamp=13",
-        "hi": "timestamp=13",
-        "ko": "timestamp=13",
+        "en": "timestamp=14",
+        "tr": "timestamp=14",
+        "de": "timestamp=14",
+        "es": "timestamp=14",
+        "fr": "timestamp=14",
+        "pt": "timestamp=14",
+        "ru": "timestamp=14",
+        "ar": "timestamp=14",
+        "hi": "timestamp=14",
+        "ko": "timestamp=14",
     },
     "chatbotsTags": {
         "tags": ALL_TAGS,
@@ -1853,6 +1853,111 @@ CURATED_TR.update({
     "chatbotCard:badge.membersCount": "{{count}} üye",
     "chatbotCard:dropdown.share": "Paylaş",
     "chatbotCard:dropdown.report": "Bildir",
+
+    # Hafıza Yönetimi V1 & V2 + Mesajdan Hafızaya Kaydet (Tam Türkçe)
+    "common:select": "Seç",
+    "common:done": "Tamam",
+    "common:selectAll": "Tümünü seç",
+    "chat:page.header.dropdown.manageMemories.title": "Hafızaları Yönet",
+    "chat:page.header.dropdown.toggleAutoMemory.enableMemory": "Oto-Hafızayı Aç",
+    "chat:page.header.dropdown.toggleAutoMemory.disableMemory": "Oto-Hafızayı Kapat",
+    "chat:page.header.dropdown.toggleAutoMemory.description": "Önemli olayları otomatik olarak hafızaya kaydet",
+    "chat:modal.memories.title": "Hafızalar",
+    "chat:modal.memories.loadingText": "Hafızalar yükleniyor...",
+    "chat:modal.memories.noMemoriesText": "Bu sohbette henüz kayıtlı hafıza yok.",
+    "chat:modal.memories.addMemoryInput.placeholder": "Karakterin hatırlamasını istediğin bilgiyi yaz...",
+    "chat:modal.memories.cta.add": "Hafıza Ekle",
+    "chat:modal.memories.cta.loadMore": "Daha fazla yükle",
+    "chat:modal.memories.dropdown.addNew": "Yeni hafıza ekle",
+    "chat:modal.memories.dropdown.closeManager": "Yöneticiyi kapat",
+    "chat:modal.memories.dropdown.delete": "Sil",
+    "chat:modal.memories.dropdown.deleteAll": "Tümünü sil",
+    "chat:modal.memories.dropdown.edit": "Düzenle",
+    "chat:modal.memories.dropdown.pin": "Sabitle",
+    "chat:modal.memories.dropdown.unpin": "Sabitlemeyi kaldır",
+    "chat:modal.memories.toast.loadMemoriesError": "Hafızalar yüklenemedi",
+    "chat:modal.memories.validation.tooLong": "Hafıza metni çok uzun.",
+    "chat:modal.memoriesV2.header.memoryToggle": "Oto-Hafıza",
+    "chat:modal.memoriesV2.header.memoryOffNotice": "Otomatik hafıza kapalı. Sabitlenmiş ve manuel eklediğin hafızalar kullanılmaya devam eder.",
+    "chat:modal.memoriesV2.header.refresh": "Yenile",
+    "chat:modal.memoriesV2.header.dock": "Yan panele sabitle",
+    "chat:modal.memoriesV2.header.undock": "Pencere olarak aç",
+    "chat:modal.memoriesV2.search.placeholder": "Hafızalarda ara...",
+    "chat:modal.memoriesV2.filters.tags": "Etiketler",
+    "chat:modal.memoriesV2.filters.tagSearchPlaceholder": "Kişi veya etiket ara...",
+    "chat:modal.memoriesV2.filters.pinned": "Sabit",
+    "chat:modal.memoriesV2.filters.yours": "Senin",
+    "chat:modal.memoriesV2.filters.auto": "Oto",
+    "chat:modal.memoriesV2.filters.notRated": "Puanlanmamış",
+    "chat:modal.memoriesV2.add.title": "Yeni hafıza ekle",
+    "chat:modal.memoriesV2.card.charCount": "{{count}} / {{max}}",
+    "chat:modal.memoriesV2.card.metaUser": "Senin · {{time}}",
+    "chat:modal.memoriesV2.card.metaAuto": "Oto · {{time}}",
+    "chat:modal.memoriesV2.card.edited": "düzenlendi",
+    "chat:modal.memoriesV2.card.corrected": "düzeltildi",
+    "chat:modal.memoriesV2.card.newBadge": "Yeni",
+    "chat:modal.memoriesV2.card.accurate": "Doğru",
+    "chat:modal.memoriesV2.card.notRight": "Hatalı",
+    "chat:modal.memoriesV2.contextStrip.title": "Oto-Hafıza duraklatıldı",
+    "chat:modal.memoriesV2.contextStrip.body": "Yalnızca sabitlenmiş hafızalar bağlama eklenir.",
+    "chat:modal.memoriesV2.contextStrip.divider": "Sabitlenmemiş hafızalar",
+    "chat:modal.memoriesV2.contextStrip.pinnedNote": "Sabitlenmiş hafızalar her zaman hatırlanır.",
+    "chat:modal.memoriesV2.explainer.title": "Hafıza nasıl çalışır?",
+    "chat:modal.memoriesV2.explainer.body": "Sabitlenmiş ve önemli olaylar her yanıtta karaktere hatırlatılır.",
+    "chat:modal.memoriesV2.importNotice": "Eski hafızalar aktarılıyor...",
+    "chat:modal.memoriesV2.errors.toggleAutoMemory": "Oto-hafıza ayarı değiştirilemedi.",
+    "chat:modal.memoriesV2.select.selectedCount": "{{count}} seçildi",
+    "chat:modal.memoriesV2.select.deleteAuto": "Oto-hafızaları sil",
+    "chat:modal.memoriesV2.deleteAuto.message": "{{count}} otomatik hafıza silinecek. Sabitlenmiş ve elle eklediğin hafızalar korunur.",
+    "chat:modal.memoriesV2.reasons.title": "Bu hafızada ne hatalı?",
+    "chat:modal.memoriesV2.reasons.duplicate": "Tekrarlanan bilgi",
+    "chat:modal.memoriesV2.reasons.neverHappened": "Hiç yaşanmadı",
+    "chat:modal.memoriesV2.reasons.notImportant": "Önemli değil",
+    "chat:modal.memoriesV2.reasons.outdated": "Artık geçersiz",
+    "chat:modal.memoriesV2.reasons.wrongCharacter": "Yanlış karakter",
+    "chat:modal.memoriesV2.reasons.fixInstead": "Bunun yerine düzenle",
+    "chat:modal.memoriesV2.time.minutesAgo": "{{value}} dk önce",
+    "chat:modal.memoriesV2.time.hoursAgo": "{{value}} sa önce",
+    "chat:modal.memoriesV2.time.daysAgo": "{{value}} gün önce",
+    "chat:modal.memoriesV2.time.weeksAgo": "{{value}} hf önce",
+    "chat:modal.memoriesV2.time.monthsAgo": "{{value}} ay önce",
+    "chat:modal.memoriesV2.time.yearsAgo": "{{value}} yıl önce",
+    "chat:modal.memoriesV2.toast.deleted": "Hafıza silindi",
+    "chat:modal.memoriesV2.toast.deletedCount": "{{count}} hafıza silindi",
+    "chat:modal.memoriesV2.toast.undo": "Geri al",
+    "chat:modal.memoriesV2.toast.ratedAccurate": "Doğru olarak işaretlendi",
+    "chat:modal.memoriesV2.toast.correctionSent": "Geri bildirim kaydedildi",
+    "chat:saveToMemories.title": "Hafızaya Kaydet",
+    "chat:saveToMemories.subtitle": "Bu mesajdan saklanacak önemli bilgileri seç veya yaz.",
+    "chat:saveToMemories.loading": "Önemli bilgiler çıkarılıyor...",
+    "chat:saveToMemories.save": "Hafızaya Kaydet",
+    "chat:saveToMemories.view": "Hafızaları Gör",
+    "chat:saveToMemories.toastSaved": "Hafızaya kaydedildi",
+    "chat:saveToMemories.nothingSelected": "Seçim yapılmadı",
+    "chat:saveToMemories.nothingToRemember": "Kaydedilecek yeni bir bilgi bulunamadı.",
+    "chat:saveToMemories.emptyBody": "Bu mesajda otomatik çıkarılacak yeni bir olay bulunamadı. Aşağıdan elle ekleyebilirsin.",
+    "chat:saveToMemories.writeMemory": "Hafıza yaz",
+    "chat:saveToMemories.writePlaceholder": "Hatırlanmasını istediğin bilgiyi yaz...",
+    "chat:saveToMemories.editPlaceholder": "Hafıza metnini düzenle...",
+    "chat:saveToMemories.alreadyInMemories": "Zaten hafızada kayıtlı",
+    "chat:saveToMemories.clearAll": "Tümünü temizle",
+    "chat:saveToMemories.conflictTitle": "Mevcut hafıza ile çakışıyor",
+    "chat:saveToMemories.replaces": "Şunun yerine geçer",
+    "chat:saveToMemories.keeps": "İkisini de koru",
+    "chat:saveToMemories.willBeKept": "Korunacak",
+    "chat:saveToMemories.willBeRemoved": "Güncellenecek",
+    "chat:saveToMemories.reviewAgain": "Tekrar incele",
+    "chat:saveToMemories.owner.addedByYou": "Senin eklediğin",
+    "chat:saveToMemories.quoteFrom": "Alıntı",
+    "chat:saveToMemories.error.generic": "Hafıza kaydedilemedi.",
+    "chat:saveToMemories.error.invalidCandidates": "Geçersiz hafıza verisi.",
+    "chat:saveToMemories.error.notSupported": "Bu sohbet desteklenmiyor.",
+    "chat:saveToMemories.error.nothingToSave": "Kaydedilecek bir şey seçilmedi.",
+    "chat:saveToMemories.error.offline": "Bağlantı kurulamadı.",
+    "chat:saveToMemories.error.proposeUnavailable": "Otomatik öneri şu an kullanılamıyor.",
+    "chat:saveToMemories.error.rateLimit": "Çok sık denendi, biraz bekle.",
+    "chat:saveToMemories.error.saveUnavailable": "Hafıza kaydı şu an kullanılamıyor.",
+    "chat:saveToMemories.error.textTooLong": "Metin izin verilen sınırı aşıyor.",
     "chatbotCard:dropdown.blockCreator": "Oluşturucuyu Engelle",
     "chatbotCard:dropdown.deleteChatbot": "Karakteri Sil",
     "chatbotCard:dropdown.lessLikeThis": "Bunun gibileri daha az göster",
@@ -3127,10 +3232,10 @@ RUNTIME_SHIM = rb"""<meta name="apple-mobile-web-app-capable" content="yes">
   }
 })();
 </script>
-<link rel="stylesheet" href="/meirchat/lmstudio-ui.css?v=38">
-<link rel="stylesheet" href="/meirchat/meirchat-v2-phone.css?v=3">
-<script defer src="/meirchat/lmstudio-ui.js?v=38"></script>
-<script defer src="/meirchat/meirchat-v2-phone.js?v=4"></script>"""
+<link rel="stylesheet" href="/meirchat/lmstudio-ui.css?v=39">
+<link rel="stylesheet" href="/meirchat/meirchat-v2-phone.css?v=4">
+<script defer src="/meirchat/lmstudio-ui.js?v=39"></script>
+<script defer src="/meirchat/meirchat-v2-phone.js?v=6"></script>"""
 
 
 def run_typesense_search(search_req):
@@ -3776,8 +3881,8 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Meirchat | St&#252;dyo</title><link rel="icon" href="/meirchat/meirchat-icon.svg">
-<link rel="stylesheet" href="/meirchat/lmstudio-ui.css?v=38">
-<script defer src="/meirchat/lmstudio-ui.js?v=38"></script></head>
+<link rel="stylesheet" href="/meirchat/lmstudio-ui.css?v=39">
+<script defer src="/meirchat/lmstudio-ui.js?v=39"></script></head>
 <body class="mx-app"><main id="mx"><p>Meirchat a&#231;&#305;l&#305;yor...</p></main>
 <dialog id="mx-dialog"></dialog><div id="mx-note" role="status"></div><article id="mx-print"></article></body></html>""")
             return True
@@ -4114,6 +4219,7 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 for mm in mems_v2:
                     if isinstance(mm, dict) and not mm.get("category"):
                         mm["category"] = MemoryV2Engine.classify_category(mm.get("content") or "")
+                mems_v2.sort(key=lambda x: (0 if (isinstance(x, dict) and x.get("is_pinned")) else 1, -(int((x or {}).get("createdAt") or 0))))
                 self._send_json({
                     "ok": True,
                     "conversation_id": cid_v2,
@@ -4125,7 +4231,7 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                     "rulebook_clock": (rb_snap_v2 or {}).get("clock") if isinstance(rb_snap_v2, dict) else None,
                     "rulebook_meters": rb_meters_out,
                     "rb_history": list(((LOCAL_STORE.get("conversation_rb_history") or {}).get(cid_v2) or []))[-20:],
-                    "memories": mems_v2[-40:],
+                    "memories": mems_v2,
                     "summary": (LOCAL_STORE.get("conversation_summaries") or {}).get(cid_v2) or "",
                     "telemetry": dict(LMS_BRIDGE._last_telemetry),
                     "lorebook_trace": list(LMS_BRIDGE._last_lorebook_trace),
@@ -6292,12 +6398,16 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 if "content" in body and body["content"] is not None:
                     found_mem["content"] = str(body["content"]).strip()[:500]
                     found_mem["corrected"] = True
+                    found_mem["category"] = MemoryV2Engine.classify_category(found_mem["content"], body.get("category") or "")
                 if "is_pinned" in body and body["is_pinned"] is not None:
                     found_mem["is_pinned"] = bool(body["is_pinned"])
                 if "owners" in body and isinstance(body["owners"], list):
                     cleaned_owners = [str(o).strip() for o in body["owners"] if str(o).strip()]
                     if cleaned_owners:
                         found_mem["owners"] = cleaned_owners[:6]
+                        found_mem["known_by"] = list(found_mem["owners"])
+                if "category" in body and body["category"]:
+                    found_mem["category"] = str(body["category"]).strip()
                 if "correction" in body and body["correction"] is not None:
                     found_mem["correction"] = body["correction"]
                     found_mem["corrected"] = True

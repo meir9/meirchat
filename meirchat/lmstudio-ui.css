@@ -1929,11 +1929,107 @@ body.mx-app{--bg:#121318;--paper:#191a21;--edge:#2b2c35;--raised:#22242d;--ink:#
   #mx-print small{color:#444}
 }
 
-/* Meirchat 2.2 — iPhone PWA Safe-Area & In-Chat Polish for Stüdyo */
+/* Meirchat 2.2 — iPhone PWA Safe-Area, Stüdyo & Full PC-Parity Mobile Memory Manager */
+.mx-app [hidden],
+#mx-image[hidden] {
+  display: none !important;
+}
 body.mx-app {
   height: 100dvh;
   padding-top: env(safe-area-inset-top, 0px);
   padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (max-width: 1119px) {
+  #mx #mx-side,
+  #mx #mx-rail {
+    height: 100vh !important;
+    height: 100dvh !important;
+    box-sizing: border-box !important;
+    padding-top: env(safe-area-inset-top, 0px) !important;
+    padding-bottom: env(safe-area-inset-bottom, 0px) !important;
+  }
+}
+@media (max-width: 768px) {
+  /* /tr Memory Manager V2: Full-screen PC-parity panel on mobile (zero Dynamic Island/Home Indicator clip, zero hidden action buttons, zero iOS auto-zoom) */
+  [data-testid="ChatMemoryManagerCapabilityGate"] div:has(> [data-testid="ChatMemoryManagerCapabilityGate-Panel"]),
+  div:has(> div > [data-testid="ChatMemoryManagerCapabilityGate-Panel"]) {
+    height: 100vh !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    top: 0 !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    border-radius: 0 !important;
+  }
+  [data-testid="ChatMemoryManagerCapabilityGate-Panel"] {
+    height: 100% !important;
+    max-height: 100dvh !important;
+    box-sizing: border-box !important;
+    padding-top: env(safe-area-inset-top, 0px) !important;
+    padding-bottom: env(safe-area-inset-bottom, 0px) !important;
+    overflow: hidden !important;
+  }
+  /* Hide flaky mobile bottom-sheet drag pill above the header so it matches PC cleanly */
+  div:has(> [data-testid="ChatMemoryManagerCapabilityGate-Panel"]) > div.mx-auto,
+  div:has(> div > [data-testid="ChatMemoryManagerCapabilityGate-Panel"]) > div.mx-auto {
+    display: none !important;
+  }
+  [data-testid="MemoryManagerV2-List"] {
+    -webkit-overflow-scrolling: touch !important;
+    overscroll-behavior: contain !important;
+    touch-action: pan-y !important;
+    padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  /* Disable content-visibility:auto on iOS WebKit to prevent scroll-height glitches */
+  [data-testid^="MemoryManagerCard-"] {
+    content-visibility: visible !important;
+    contain-intrinsic-size: auto !important;
+  }
+  /* ALWAYS reveal Pin / Edit / Delete / Rating buttons on mobile cards — matches PC usability without hover/blur disappearance */
+  [data-testid^="MemoryManagerCard-"] :has(> [data-testid^="MemoryManagerCard-Pin-"]),
+  [data-testid^="MemoryManagerCard-"] :has(> [data-testid^="MemoryManagerCard-Edit-"]),
+  [data-testid^="MemoryManagerCard-"] :has(> [data-testid^="MemoryManagerCard-Delete-"]),
+  [data-testid^="MemoryManagerCard-Pin-"],
+  [data-testid^="MemoryManagerCard-Edit-"],
+  [data-testid^="MemoryManagerCard-Delete-"],
+  [data-testid^="MemoryManagerCard-Rating-"] {
+    display: inline-flex !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+  }
+  [data-testid^="MemoryManagerCard-Pin-"],
+  [data-testid^="MemoryManagerCard-Edit-"],
+  [data-testid^="MemoryManagerCard-Delete-"] {
+    min-width: 34px !important;
+    min-height: 34px !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+  [data-testid="MemoryManagerV2-CloseButton"],
+  [data-testid="MemoryManagerV2-RefreshButton"],
+  [data-testid="MemoryManagerV2-AddButton"],
+  [data-testid="MemoryManagerV2-SelectButton"] {
+    min-height: 36px !important;
+  }
+  [data-testid="MemoryManagerV2-SelectBar"] {
+    padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  /* Prevent iOS Safari viewport auto-zoom when tapping Search / Add / Edit memory fields */
+  [data-testid="ChatMemoryManagerCapabilityGate-Panel"] input,
+  [data-testid="ChatMemoryManagerCapabilityGate-Panel"] textarea,
+  [data-testid="MemoryManagerV2-SearchInput"],
+  [data-testid="MemoryManagerV2-AddInput"],
+  [data-testid^="MemoryManagerCard-EditInput-"],
+  [data-testid="save-to-memories-row-input"] {
+    font-size: 16px !important;
+    line-height: 1.45 !important;
+  }
+  /* Save-to-Memories modal mobile safe-area */
+  div:has(> [data-testid="save-to-memories-footer"]) {
+    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 24px) !important;
+    padding-bottom: env(safe-area-inset-bottom, 0px) !important;
+  }
 }
 @media (max-width: 640px) {
   body:has([data-testid="ChatPage"]) .mx-launch {
@@ -1944,6 +2040,17 @@ body.mx-app {
     right: 14px;
     padding: 8px 13px;
     font-size: 13px;
+  }
+  #mx-dialog {
+    max-width: calc(100vw - 16px) !important;
+    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 20px) !important;
+  }
+  #mx #mx-side,
+  #mx #mx-rail {
+    width: 100vw !important;
+    max-width: 100vw !important;
+    left: 0 !important;
+    right: 0 !important;
   }
   body.mx-app input,
   body.mx-app textarea,

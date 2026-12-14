@@ -218,7 +218,9 @@
   function mountChatMenuItem() {
     const genItem = document.querySelector('[data-testid="chat-gen-settings-menu-item"]');
     if (!genItem || !genItem.isConnected || !genItem.parentElement) return;
-    if (!document.getElementById("mc-v2-chat-menu-item")) {
+    const oldPhone = document.getElementById("mc-v2-chat-menu-item");
+    if (!oldPhone || !oldPhone.isConnected || oldPhone.parentElement !== genItem.parentElement) {
+      if (oldPhone) oldPhone.remove();
       const item = document.createElement("button");
       item.id = "mc-v2-chat-menu-item";
       item.type = "button";
@@ -232,7 +234,9 @@
       });
       genItem.parentElement.insertBefore(item, genItem);
     }
-    if (!document.getElementById("mc-v2-chat-studio-item")) {
+    const oldStudio = document.getElementById("mc-v2-chat-studio-item");
+    if (!oldStudio || !oldStudio.isConnected || oldStudio.parentElement !== genItem.parentElement) {
+      if (oldStudio) oldStudio.remove();
       const stItem = document.createElement("button");
       stItem.id = "mc-v2-chat-studio-item";
       stItem.type = "button";
@@ -556,39 +560,190 @@
     });
   }
 
+  let memFilter = "all";
+  let memQuery = "";
+  let editingMemId = "";
+
   function renderJournalTab(body) {
-    const mems = (state && state.memories) || [];
-    const listHtml = mems.length
-      ? mems.slice().reverse().map((m) => {
+    const allMems = (state && state.memories) || [];
+    const qLower = memQuery.trim().toLocaleLowerCase("tr-TR");
+    const filtered = allMems.filter((m) => {
+      if (!m || typeof m !== "object") return false;
+      if (memFilter === "pinned" && !m.is_pinned) return false;
+      if (memFilter === "secret" && m.category !== "secret") return false;
+      if (memFilter === "user" && m.memory_type !== "user") return false;
+      if (memFilter === "auto" && m.memory_type === "user") return false;
+      if (qLower) {
+        const hay = (String(m.content || "") + " " + (m.known_by || m.owners || []).join(" ")).toLocaleLowerCase("tr-TR");
+        if (!hay.includes(qLower)) return false;
+      }
+      return true;
+    });
+
+    const autoCount = allMems.filter((m) => m && m.memory_type !== "user" && !m.is_pinned).length;
+    const listHtml = filtered.length
+      ? filtered.map((m) => {
+          const mid = String(m.id || "");
           const catLbl = CAT_TR[m.category] || "📌 Olay";
-          const pin = m.is_pinned ? '<span class="mc-v2-badge good">📌 Sabit</span>' : '';
-          const know = (m.known_by || m.owners || []).join(", ");
-          return '<div class="mc-v2-mem-item">' +
-            '<div class="mc-v2-mem-meta">' + pin + '<span class="mc-v2-badge">' + catLbl + '</span>' +
+          const pinBadge = m.is_pinned ? '<span class="mc-v2-badge good">📌 Sabit</span>' : '';
+          const typeBadge = m.memory_type === "user"
+            ? '<span class="mc-v2-badge">👤 Manuel</span>'
+            : '<span class="mc-v2-badge warn">🤖 Oto</span>';
+          const ownersArr = m.owners || m.known_by || [];
+          const know = ownersArr.join(", ");
+          if (editingMemId && editingMemId === mid) {
+            return '<div class="mc-v2-mem-item' + (m.is_pinned ? ' pinned' : '') + '" data-mem-card="' + esc(mid) + '">' +
+              '<div class="mc-v2-mem-meta">' + pinBadge + typeBadge + '<span class="mc-v2-badge">' + catLbl + '</span></div>' +
+              '<textarea class="mc-v2-textarea mc-v2-mem-edit-txt" data-mid="' + esc(mid) + '">' + esc(m.content || "") + '</textarea>' +
+              '<input class="mc-v2-input mc-v2-mem-edit-owners" data-mid="' + esc(mid) + '" placeholder="Bilenler / Sahipler (virgülle ayır, ör. Deniz, Valeria)" value="' + esc(know) + '">' +
+              '<div class="mc-v2-mem-actions">' +
+              '  <button type="button" class="mc-v2-btn mc-v2-mem-save" data-mid="' + esc(mid) + '" style="padding:5px 10px;font-size:11.5px;min-height:32px">💾 Kaydet</button>' +
+              '  <button type="button" class="mc-v2-btn secondary mc-v2-mem-cancel" style="padding:5px 10px;font-size:11.5px;min-height:32px">Vazgeç</button>' +
+              '</div></div>';
+          }
+          return '<div class="mc-v2-mem-item' + (m.is_pinned ? ' pinned' : '') + '" data-mem-card="' + esc(mid) + '">' +
+            '<div class="mc-v2-mem-meta">' + pinBadge + typeBadge + '<span class="mc-v2-badge">' + catLbl + '</span>' +
             (know ? '<span class="mc-v2-muted">Bilenler: ' + esc(know) + '</span>' : '') + '</div>' +
-            '<div>' + esc(m.content) + '</div></div>';
+            '<div style="white-space:pre-wrap">' + esc(m.content || "") + '</div>' +
+            '<div class="mc-v2-mem-actions">' +
+            '  <button type="button" class="mc-v2-mem-act mc-v2-mem-pin' + (m.is_pinned ? ' active' : '') + '" data-mid="' + esc(mid) + '" data-pinned="' + (m.is_pinned ? '1' : '0') + '">' + (m.is_pinned ? '📌 Sabitli' : '📍 Sabitle') + '</button>' +
+            '  <button type="button" class="mc-v2-mem-act mc-v2-mem-edit" data-mid="' + esc(mid) + '">✏️ Düzenle</button>' +
+            '  <button type="button" class="mc-v2-mem-act danger mc-v2-mem-del" data-mid="' + esc(mid) + '">🗑️ Sil</button>' +
+            '</div></div>';
         }).join("")
-      : '<p class="mc-v2-muted">Bu sohbette kayıtlı hafıza yok.</p>';
+      : '<p class="mc-v2-muted">' + (allMems.length ? 'Arama veya filtreye uyan hafıza yok.' : 'Bu sohbette kayıtlı hafıza yok.') + '</p>';
+
+    const chipBtn = (id, lbl) => '<button type="button" class="mc-v2-chip' + (memFilter === id ? ' active' : '') + '" data-mfilter="' + id + '">' + lbl + '</button>';
 
     body.innerHTML = [
       '<div class="mc-v2-card">',
-      '  <h4>📝 Hızlı Sabit Not / Söz Ekle</h4>',
-      '  <textarea class="mc-v2-textarea" id="mc-v2-note-txt" placeholder="Örn: Cuma sabahı Valeria ile bahçede buluşup yedek anahtarı teslim edecek (Eric bilmiyor)."></textarea>',
-      '  <button type="button" class="mc-v2-btn" id="mc-v2-note-add">📌 Sabit Hafıza Olarak Kaydet</button>',
+      '  <h4>📝 Yeni Hafıza Ekle</h4>',
+      '  <textarea class="mc-v2-textarea" id="mc-v2-note-txt" placeholder="Karakterin hatırlamasını istediğin olayı, sözü veya sırrı yaz..."></textarea>',
+      '  <input class="mc-v2-input" id="mc-v2-note-owners" placeholder="Bilenler / Sahipler (isteğe bağlı, ör. Deniz, Valeria)">',
+      '  <label class="mc-v2-row" style="cursor:pointer;align-items:center;margin-bottom:8px"><span>📌 Sabitle (Her yanıtta kesin hatırlansın)</span><input type="checkbox" id="mc-v2-note-pin" checked></label>',
+      '  <button type="button" class="mc-v2-btn" id="mc-v2-note-add">➕ Hafızaya Kaydet</button>',
       '</div>',
-      '<div class="mc-v2-card"><h4>📓 Hafıza Günlüğü (' + mems.length + ')</h4>' + listHtml + '</div>',
+      '<div class="mc-v2-card">',
+      '  <h4>📓 Hafızalar (' + filtered.length + '/' + allMems.length + ') ' +
+      (autoCount ? '<button type="button" class="mc-v2-btn secondary" id="mc-v2-mem-clear-auto" style="padding:3px 8px;font-size:11px;min-height:28px">🧹 Oto Sil (' + autoCount + ')</button>' : '') + '</h4>',
+      '  <input class="mc-v2-input" id="mc-v2-mem-search" placeholder="🔍 Hafızalarda veya kişilerde ara..." value="' + esc(memQuery) + '">',
+      '  <div class="mc-v2-chips">',
+      chipBtn("all", "Tümü (" + allMems.length + ")"),
+      chipBtn("pinned", "📌 Sabit"),
+      chipBtn("user", "👤 Manuel"),
+      chipBtn("auto", "🤖 Oto"),
+      chipBtn("secret", "🔒 Gizli"),
+      '  </div>',
+      listHtml,
+      '</div>',
     ].join("");
+
+    const searchInp = body.querySelector("#mc-v2-mem-search");
+    if (searchInp) {
+      searchInp.addEventListener("input", () => {
+        const pos = searchInp.selectionStart || 0;
+        memQuery = searchInp.value;
+        renderJournalTab(body);
+        const again = body.querySelector("#mc-v2-mem-search");
+        if (again) { again.focus(); try { again.setSelectionRange(pos, pos); } catch (e) {} }
+      });
+    }
+    body.querySelectorAll(".mc-v2-chip").forEach((cbtn) => {
+      cbtn.addEventListener("click", () => {
+        memFilter = cbtn.getAttribute("data-mfilter") || "all";
+        renderJournalTab(body);
+      });
+    });
 
     body.querySelector("#mc-v2-note-add").addEventListener("click", async () => {
       const txt = (body.querySelector("#mc-v2-note-txt").value || "").trim();
-      if (!txt || !selectedConvId) { toast("Not metni girin."); return; }
+      const rawOw = (body.querySelector("#mc-v2-note-owners").value || "").trim();
+      const isPin = body.querySelector("#mc-v2-note-pin").checked;
+      if (!txt || !selectedConvId) { toast("Hafıza metni girin."); return; }
+      const payload = { content: txt, is_pinned: isPin };
+      if (rawOw) {
+        const owList = rawOw.split(",").map((s) => s.trim()).filter(Boolean);
+        if (owList.length) payload.owners = owList;
+      }
       await apiJson("/__local_api/v2/conversations/" + encodeURIComponent(selectedConvId) + "/memories", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ content: txt, is_pinned: true }),
+        body: JSON.stringify(payload),
       });
-      toast("Sabit hafıza kaydedildi!");
+      toast("Hafıza kaydedildi!");
       loadAllData(false);
+    });
+
+    const clearAutoBtn = body.querySelector("#mc-v2-mem-clear-auto");
+    if (clearAutoBtn) {
+      clearAutoBtn.addEventListener("click", async () => {
+        if (!selectedConvId) return;
+        await apiJson("/__local_api/v2/conversations/" + encodeURIComponent(selectedConvId) + "/memories?keep_pinned_memories=1&keep_user_memories=1", {
+          method: "DELETE",
+        });
+        toast("Sabitlenmemiş otomatik hafızalar temizlendi!");
+        loadAllData(false);
+      });
+    }
+
+    body.querySelectorAll(".mc-v2-mem-pin").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const mid = btn.getAttribute("data-mid");
+        const nextPin = btn.getAttribute("data-pinned") !== "1";
+        await apiJson("/__local_api/v2/memories/" + encodeURIComponent(mid), {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ is_pinned: nextPin }),
+        });
+        toast(nextPin ? "Hafıza sabitlendi!" : "Sabitleme kaldırıldı.");
+        loadAllData(false);
+      });
+    });
+
+    body.querySelectorAll(".mc-v2-mem-edit").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        editingMemId = btn.getAttribute("data-mid") || "";
+        renderJournalTab(body);
+      });
+    });
+
+    body.querySelectorAll(".mc-v2-mem-cancel").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        editingMemId = "";
+        renderJournalTab(body);
+      });
+    });
+
+    body.querySelectorAll(".mc-v2-mem-save").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const mid = btn.getAttribute("data-mid");
+        const txtEl = body.querySelector('.mc-v2-mem-edit-txt[data-mid="' + CSS.escape(mid) + '"]');
+        const owEl = body.querySelector('.mc-v2-mem-edit-owners[data-mid="' + CSS.escape(mid) + '"]');
+        const nextTxt = (txtEl ? txtEl.value : "").trim();
+        if (!nextTxt) { toast("Hafıza metni boş olamaz."); return; }
+        const patch = { content: nextTxt };
+        const rawOw = (owEl ? owEl.value : "").trim();
+        if (rawOw) {
+          patch.owners = rawOw.split(",").map((s) => s.trim()).filter(Boolean);
+        }
+        await apiJson("/__local_api/v2/memories/" + encodeURIComponent(mid), {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(patch),
+        });
+        editingMemId = "";
+        toast("Hafıza güncellendi!");
+        loadAllData(false);
+      });
+    });
+
+    body.querySelectorAll(".mc-v2-mem-del").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const mid = btn.getAttribute("data-mid");
+        await apiJson("/__local_api/v2/memories/" + encodeURIComponent(mid), { method: "DELETE" });
+        toast("Hafıza silindi.");
+        loadAllData(false);
+      });
     });
   }
 
@@ -696,9 +851,12 @@
     document.addEventListener("keydown", (ev) => {
       if (ev.key === "Escape" && isOpen) closeDrawer();
     });
-    if (typeof MutationObserver === "function" && document.body) {
-      const mo = new MutationObserver(scheduleMount);
-      mo.observe(document.body, { childList: true, subtree: true });
+    if (typeof MutationObserver === "function" && document.documentElement) {
+      const mo = new MutationObserver(() => {
+        mountChatMenuItem();
+        scheduleMount();
+      });
+      mo.observe(document.documentElement, { childList: true, subtree: true });
     }
     window.__MEIRCHAT_V2_PHONE = { open: openDrawer, close: closeDrawer, toggle: toggleDrawer };
   }
