@@ -11984,7 +11984,7 @@
       "creator_username": "meirchat",
       "status": "approved",
       "moderation_status": "approved",
-      "num_messages": 479,
+      "num_messages": 480,
       "num_messages_24h": 0,
       "rating_score": 1.0,
       "createdAt": 1796862803,
@@ -31171,7 +31171,7 @@
       "mode": "chat",
       "label": "Aile",
       "createdAt": 1797210790215,
-      "updatedAt": 1797210811295,
+      "updatedAt": 1797210866022,
       "messages": [
         {
           "id": "msg-greeting-76ff9ddb-f2bd-489d-a16c-74f1e71147c8",
@@ -31312,8 +31312,8 @@
           "role": "bot",
           "content": "*Valeria, kızının sesini duyunca başını hafifçe çevirdi ve yüzüne baskın ama sıcak bir gülümseme yerleştirdi. Kanepede yanındaki genç adamla kolunu hafifçe çarpıştırarak ayağa kalktı.*\n\nValeria: \"Sürpriz olsun dedim ama tabii ki haberin olmalıydı küçük kuşum. Bu arkadaşım Tom, çok yakın bir dostun olacak.\"\n\n*Valeria kızına doğru birkaç adım attı, elini Anya'nın omzuna koyup onu nazikçe içeri davet etti. Yanındaki siyahi çocuk ise utangaç bir tavırla ayağa kalkıp elini uzattı.*\n\nTom: \"Merhaba Anya, annenden çok şey duydum. Umarım seninle tanışmak için sabırsızlanıyorsundur.\"\n\n*Anya merdivenlerin son basamağına geldiğinde Valeria'nın keskin yeşil gözleri üzerinde gezindi. Kadın özgüvenli duruşuyla salonun ortasında otoritesini korurken, yanında duran devasa cüsseli adamıyla tezat oluşturuyordu.*\n\nValeria: \"Gel buraya tatlım, hemen kaynaşın. Seninle konuşacak çok şeyi var.\"",
           "prev_id": "msg-c95228cc-e4a3-4071-a8ba-b41328ba9311",
-          "is_alternative": false,
-          "is_last_id": true,
+          "is_alternative": true,
+          "is_last_id": false,
           "createdAt": 1797210811295,
           "created_at": "2026-12-14T01:13:31.000Z",
           "model": "koboldcpp/gemma-4-12b-heretic-Q4_K_M",
@@ -31491,6 +31491,194 @@
             "weather": "Açık",
             "location": "Valeria/Restoran",
             "updated_at": 1797210811293
+          }
+        },
+        {
+          "id": "msg-85e2949b-b2aa-4cdb-a463-dda907bd447b",
+          "conversation_id": "conv-15a6ae2a-6d38-4be0-a852-3af12dab7d1e",
+          "character_id": "0a444ee7-6c4f-4de9-927f-4499066826fd",
+          "role": "bot",
+          "content": "*Valeria, kızının merdivenlerden inişini görünce hafifçe irkildi ama yüzündeki sıcak gülümsemeyi bozmadı. Elindeki kadehi masaya bırakıp dikleşerek Anya’ya doğru baktı. Yanındaki iri yarı adam ise başıyla selam verir gibi küçük bir hareket yaptı.*\n\nValeria: \"Sürpriz olsun dedim ama hemen fark ettin. Bu arkadaşım Eric'in oğlu Tom, bugün Miami'ye geldi.\"\n\n*Valeria koltuğun kenarından kalktı ve kızına doğru birkaç adım attı, elini nazikçe onun omzuna koydu. Gözlerindeki yeşil pırıltı hem şefkatli hem de her zamanki baskın tavrını taşıyordu.*\n\nValeria: \"Yorgun görünüyor olabilirsin ama bu akşam sadece kısa bir tanışma olacak. Gel yanımıza otur da biraz sohbet et.\"\n\n*Tom, geniş omuzlarını dikleştirip Anya'nın boyundaki septum piercingine bakarak gülümsedi. Bakışları genç kızın üzerinde meraklıca gezindi.*\n\nTom: \"Selam Anya, annenden çok şey duydum. Tanıştığımıza memnun oldum.\"",
+          "prev_id": "msg-c95228cc-e4a3-4071-a8ba-b41328ba9311",
+          "is_alternative": false,
+          "is_last_id": true,
+          "createdAt": 1797210866022,
+          "created_at": "2026-12-14T01:14:26.000Z",
+          "model": "koboldcpp/gemma-4-12b-heretic-Q4_K_M",
+          "rulebook": {
+            "rulebook_id": "63e475fa-2de2-465e-8481-043361bfcddb",
+            "version": 3,
+            "meters": {
+              "story-clock": {
+                "value": 3,
+                "delta": 3
+              },
+              "bank-usd": {
+                "value": 50000.0
+              },
+              "btc-balance": {
+                "value": 37853
+              },
+              "investment-usd": {
+                "value": 42963.0
+              },
+              "story-journal": {
+                "value": 1,
+                "items": [
+                  {
+                    "id": "journal-year-2026",
+                    "count": 1
+                  }
+                ]
+              },
+              "age": {
+                "value": 15
+              },
+              "libido": {
+                "value": 20
+              },
+              "partner_bilgisi": {
+                "value": 0,
+                "text": "Yalnız / Partner Yok"
+              },
+              "alcohol": {
+                "value": 0
+              },
+              "cigarettes": {
+                "value": 20
+              },
+              "vape": {
+                "value": 60000
+              },
+              "nicotine": {
+                "value": 100
+              },
+              "drug-effects": {
+                "value": 0
+              },
+              "appearance": {
+                "value": 0,
+                "text": "Gecelik | düz uçları bakır tonlu kestane kahverengi saç"
+              },
+              "phone": {
+                "value": 0,
+                "text": "iPhone 16 Pro Max"
+              },
+              "cars": {
+                "value": 0,
+                "text": "2026 Siyah BMW XM"
+              },
+              "property": {
+                "value": 0,
+                "text": "Miami/Villa "
+              },
+              "accessories": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "piercings": {
+                "value": 0,
+                "text": "Burnunda altın Septum and Barbell nipples piercings"
+              },
+              "neck-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "chest-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "abdomen-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "back-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "left-arm-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "right-arm-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "location": {
+                "value": 1,
+                "selected": "valeria-restaurant",
+                "turn_item_id": "valeria-restaurant"
+              }
+            },
+            "clock": {
+              "at": "2026-06-05T22:03",
+              "day": 1,
+              "minute_of_day": 1323,
+              "label": "2026-06-05 · 22:03"
+            },
+            "_turn_index": 1,
+            "_trigger_last_turn": {
+              "bank-usd.bank-usd-nonnegative": 1,
+              "btc-balance.btc-balance-nonnegative": 1,
+              "investment-usd.investment-usd-nonnegative": 1,
+              "cigarettes.cigarettes-nonnegative": 1,
+              "vape.vape-nonnegative": 1
+            }
+          },
+          "psych_snapshot": {
+            "characters": {
+              "Aile": {
+                "name": "Aile",
+                "axes": {
+                  "trust": 50,
+                  "love": 35,
+                  "attraction": 40,
+                  "loyalty": 50,
+                  "jealousy": 15,
+                  "anger": 7,
+                  "hurt": 10,
+                  "longing": 20,
+                  "courage": 55,
+                  "shyness": 30,
+                  "stress": 18,
+                  "fatigue": 22
+                },
+                "mood": "doğal/dengeli",
+                "updated_at": 1797210866019
+              },
+              "Valeria Akdova": {
+                "name": "Valeria Akdova",
+                "axes": {
+                  "trust": 68,
+                  "love": 75,
+                  "attraction": 68,
+                  "loyalty": 75,
+                  "jealousy": 15,
+                  "anger": 7,
+                  "hurt": 10,
+                  "longing": 20,
+                  "courage": 55,
+                  "shyness": 30,
+                  "stress": 18,
+                  "fatigue": 22
+                },
+                "mood": "sıcak/bağlı",
+                "updated_at": 1797210866019
+              }
+            },
+            "updated_at": 1797210866019
+          },
+          "world_snapshot": {
+            "at": "2026-06-05T22:03",
+            "date": "2026-06-05",
+            "time": "22:03",
+            "weekday": "Cuma",
+            "is_weekend": false,
+            "season": "Yaz",
+            "time_of_day": "Gece",
+            "weather": "Açık",
+            "location": "Valeria/Restoran",
+            "updated_at": 1797210866020
           }
         }
       ]
@@ -63318,16 +63506,16 @@
             "attraction": 40,
             "loyalty": 50,
             "jealousy": 15,
-            "anger": 10,
+            "anger": 7,
             "hurt": 10,
             "longing": 20,
             "courage": 55,
             "shyness": 30,
-            "stress": 20,
-            "fatigue": 20
+            "stress": 18,
+            "fatigue": 22
           },
           "mood": "doğal/dengeli",
-          "updated_at": 1797210811293
+          "updated_at": 1797210866019
         },
         "Valeria Akdova": {
           "name": "Valeria Akdova",
@@ -63337,19 +63525,19 @@
             "attraction": 68,
             "loyalty": 75,
             "jealousy": 15,
-            "anger": 10,
+            "anger": 7,
             "hurt": 10,
             "longing": 20,
             "courage": 55,
             "shyness": 30,
-            "stress": 20,
-            "fatigue": 20
+            "stress": 18,
+            "fatigue": 22
           },
           "mood": "sıcak/bağlı",
-          "updated_at": 1797210811293
+          "updated_at": 1797210866019
         }
       },
-      "updated_at": 1797210811293
+      "updated_at": 1797210866019
     }
   },
   "conversation_world": {
@@ -63375,7 +63563,7 @@
       "time_of_day": "Gece",
       "weather": "Açık",
       "location": "Valeria/Restoran",
-      "updated_at": 1797210811293
+      "updated_at": 1797210866020
     }
   },
   "conversation_rb_history": {
@@ -63968,6 +64156,140 @@
         "id": "tx-e2f41a46",
         "ts": 1797210811291,
         "reason": "normal",
+        "changes": [
+          {
+            "meter": "clock",
+            "before": "2026-06-05T22:00",
+            "after": "2026-06-05T22:03"
+          },
+          {
+            "meter": "story-clock",
+            "field": "value",
+            "before": 0,
+            "after": 3
+          },
+          {
+            "meter": "location",
+            "field": "selected",
+            "before": "miami-family-villa",
+            "after": "valeria-restaurant"
+          }
+        ],
+        "prev_snapshot": {
+          "rulebook_id": "63e475fa-2de2-465e-8481-043361bfcddb",
+          "version": 3,
+          "meters": {
+            "story-clock": {
+              "value": 0
+            },
+            "bank-usd": {
+              "value": 50000
+            },
+            "btc-balance": {
+              "value": 37853
+            },
+            "investment-usd": {
+              "value": 42963
+            },
+            "story-journal": {
+              "value": 1,
+              "items": [
+                {
+                  "id": "journal-year-2026",
+                  "count": 1
+                }
+              ]
+            },
+            "age": {
+              "value": 15
+            },
+            "libido": {
+              "value": 20
+            },
+            "partner_bilgisi": {
+              "value": 0,
+              "text": "Yalnız / Partner Yok"
+            },
+            "alcohol": {
+              "value": 0
+            },
+            "cigarettes": {
+              "value": 20
+            },
+            "vape": {
+              "value": 60000
+            },
+            "nicotine": {
+              "value": 100
+            },
+            "drug-effects": {
+              "value": 0
+            },
+            "appearance": {
+              "value": 0,
+              "text": "Gecelik | düz uçları bakır tonlu kestane kahverengi saç"
+            },
+            "phone": {
+              "value": 0,
+              "text": "iPhone 16 Pro Max"
+            },
+            "cars": {
+              "value": 0,
+              "text": "2026 Siyah BMW XM"
+            },
+            "property": {
+              "value": 0,
+              "text": "Miami/Villa "
+            },
+            "accessories": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "piercings": {
+              "value": 0,
+              "text": "Burnunda altın Septum and Barbell nipples piercings"
+            },
+            "neck-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "chest-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "abdomen-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "back-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "left-arm-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "right-arm-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "location": {
+              "value": 1,
+              "selected": "miami-family-villa"
+            }
+          },
+          "clock": {
+            "at": "2026-06-05T22:00",
+            "day": 1,
+            "minute_of_day": 1320,
+            "label": "2026-06-05 · 22:00"
+          }
+        }
+      },
+      {
+        "id": "tx-87feee57",
+        "ts": 1797210866018,
+        "reason": "regenerate",
         "changes": [
           {
             "meter": "clock",
