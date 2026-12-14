@@ -86,7 +86,14 @@ DEFAULT_RP_RULES = [
     {
         "id": "rule-director-mode",
         "title": "Yönetmen Modu (/cmd) & Hikaye Akışı (***...***)",
-        "text": "Karakterlerin kişiliğine sadık kal; kart dışı ani dönüşüm yalnızca `/cmd ...` (veya `OOC:`), `***...***` geçişi veya aktif Rulebook gerektirirse olur. `/cmd` karakterin duymadığı perde arkası LLM emridir — asla tekrar etme, eksiksiz uygula. `***...***` kesin zaman/mekân/olay geçişidir — eski sahneye dönmeden doğrudan yeni akıştan devam et.",
+        "text": "Karakterlerin temel kişiliğine sadık kal; sebepsiz yere 180° değişim yapma. Ancak {{user}}'ın yarattığı gerçek tehdit, kriz (polis/155/112, silah, kaçış, yakalanma, ihanet) veya olaylar karakterin kendi kişiliğine uygun gerçekçi panik/korku/öfke/kaçış tepkisini ANINDA tetikler. Kart dışı ani yönlendirmeler `/cmd ...` (perde arkası gizli emir — asla tekrar etme, eksiksiz uygula), `***...***` (kesin sahne/zaman geçişi — eski sahneye dönme) veya aktif Rulebook ile işler.",
+        "enabled": True,
+        "scope": "all",
+    },
+    {
+        "id": "rule-reactive-world-anti-loop",
+        "title": "Olaylara Anında Tepki, Kriz Gerçekçiliği & Sıfır Tekrar",
+        "text": "1) ANINDA ETKİ-TEPKİ: {{user}}'ın yaptığı her somut hamle, tehdit veya olay sahneyi ANINDA değiştirir; hiçbir NPC yapılan bir olayı görmezden gelip eski konuşmaya devam edemez. 2) KRİZ GERÇEKÇİLİĞİ: Polis/155/112/911/güvenlik/ambulans çağırma, silah/bıçak çekme, imdat/yardım çığlığı, kapı kilitleme, kaçış, video/ses kaydı alma veya suçüstü yakalanma gibi kritik hamleler önceki havayı ANINDA parçalar — suçlu veya tehdit altındaki NPC'ler gerçek bir insan gibi donakalır, panikler, telefonu kapmaya çalışır, küfreder, pazarlık yapar, kaçmaya kalkar veya krize doğrudan tepki verir. 3) SIFIR TEKRAR & İLERİ AKIŞ: Önceki turlardaki aynı mimikleri, el-göz hareketlerini, aynı tehdit/tartışma cümlelerini ve klişe kalıpları ASLA tekrar etme; her yanıt sahneyi taze kelimeler ve somut sonuçlarla ileri taşır.",
         "enabled": True,
         "scope": "all",
     },
@@ -929,6 +936,33 @@ class LMStudioBridge:
                     if isinstance(saved, dict):
                         saved["rp_rules"] = copy.deepcopy(out["rp_rules"])
             store["_realism_engine_v1_migrated"] = True
+            try:
+                self._save_store()
+            except Exception:
+                pass
+        if not store.get("_reactive_anti_loop_v1_migrated"):
+            rules_cur = out.get("rp_rules") if isinstance(out.get("rp_rules"), list) else []
+            cur_ids = {r.get("id") for r in rules_cur if isinstance(r, dict)}
+            changed_ral = False
+            if "rule-reactive-world-anti-loop" not in cur_ids:
+                ral_def = next((copy.deepcopy(d) for d in DEFAULT_RP_RULES if d.get("id") == "rule-reactive-world-anti-loop"), None)
+                if ral_def:
+                    rules_cur.append(ral_def)
+                    changed_ral = True
+            # Upgrade untouched old default text of rule-director-mode so it clarifies crisis reactions clearly
+            old_dir_prefix = "Karakterlerin kişiliğine sadık kal; kart dışı ani dönüşüm yalnızca `/cmd ...`"
+            new_dir_def = next((d for d in DEFAULT_RP_RULES if d.get("id") == "rule-director-mode"), None)
+            if new_dir_def:
+                for r_item in rules_cur:
+                    if isinstance(r_item, dict) and r_item.get("id") == "rule-director-mode":
+                        if str(r_item.get("text") or "").strip().startswith(old_dir_prefix):
+                            r_item["text"] = new_dir_def["text"]
+                            changed_ral = True
+            if changed_ral:
+                out["rp_rules"] = rules_cur
+                if isinstance(saved, dict):
+                    saved["rp_rules"] = copy.deepcopy(rules_cur)
+            store["_reactive_anti_loop_v1_migrated"] = True
             try:
                 self._save_store()
             except Exception:
@@ -6012,6 +6046,7 @@ class LMStudioBridge:
         use_recall_law = r_flags.get("rule-character-memory-recall", True)
         use_no_imp_law = r_flags.get("rule-no-user-impersonation", True)
         use_director_law = r_flags.get("rule-director-mode", True)
+        use_reactive_law = r_flags.get("rule-reactive-world-anti-loop", True)
         use_img_law = has_image and r_flags.get("rule-chat-image-vision", True)
 
         # Always issue system instructions in crisp, authoritative ENGLISH (highest LLM instruction-following accuracy & ~40% lower token overhead!),
@@ -6193,13 +6228,25 @@ class LMStudioBridge:
                 f"NEVER assume unstated {user_name} actions happened or remove {user_name}'s right to respond."
             )
             idx_n += 1
-        if anti_cliche:
+        if anti_cliche or use_reactive_law:
             cliche_ex = (
-                "('sırtından ürperti geçti', 'kalbi yerinden çıkacak gibi', 'içinde fırtına koptu', 'içindeki canavar', 'gözleri parladı', 'zaman durmuş gibiydi', 'aramızdaki elektrik', 'göl/sel gibi sıvı', 'odayı sarsan darbe', 'Ahhh daha sert durma!')"
+                "('sırtından ürperti geçti', 'kalbi yerinden çıkacak gibi', 'içinde fırtına koptu', 'içindeki canavar', 'gözleri parladı', 'gözlerini kısarak', 'derin bir nefes alıp', 'zaman durmuş gibiydi', 'aramızdaki elektrik', 'göl/sel gibi sıvı', 'odayı sarsan darbe', 'Ahhh daha sert durma!')"
                 if is_tr
-                else "('shiver down spine', 'heart pounded out of chest', 'time stood still', 'electricity between us', 'beast took over', 'flood of fluids')"
+                else "('shiver down spine', 'heart pounded out of chest', 'time stood still', 'electricity between us', 'beast took over', 'narrowed eyes', 'took a deep breath', 'flood of fluids')"
             )
-            laws.append(f"{idx_n}. ANTI-CLICHÉ & ANTI-REPETITION: BANNED AI/porn clichés {cliche_ex}, repeating prior turns/mimics, or ending every reply with a forced question.")
+            laws.append(
+                f"{idx_n}. ZERO REPETITION & ANTI-CLICHÉ (STRICT): NEVER repeat or paraphrase gestures, facial ticks, threats, argument beats, or sentence openings used in the last 4 turns! "
+                f"BANNED AI/porn clichés {cliche_ex} and ending every reply with a forced question. Every single reply MUST introduce fresh wording, fresh body language, and genuine forward plot movement."
+            )
+            idx_n += 1
+        if use_reactive_law:
+            laws.append(
+                f"{idx_n}. IMMEDIATE EVENT REACTIVITY & CRISIS REALISM (CRITICAL — ZERO IGNORING): "
+                f"EVERY concrete action, threat, or intervention by {user_name} MUST immediately alter the scene and provoke a direct, proportionate NPC reaction RIGHT NOW — NEVER gloss over it or continue the previous conversation loop! "
+                f"HIGH-STAKES / EMERGENCY TRIGGERS (calling police/155/112/911/ambulance/security, pulling a weapon, screaming for help, locking/slamming doors, fleeing, recording video/audio evidence, catching someone red-handed, or sharp confrontation) IMMEDIATELY shatter the prior mood: "
+                f"guilty, aggressive, or cornered NPCs MUST show real human survival reactions (freezing, panicking, lunging to grab/stop the phone, swearing, bargaining, fleeing/bolting, hiding evidence, or confronting the crisis head-on). "
+                f"Personality loyalty NEVER means acting robotic or pretending the police/threat didn't happen!"
+            )
             idx_n += 1
         if use_realism_law:
             laws.append(
@@ -6241,8 +6288,8 @@ class LMStudioBridge:
             idx_n += 1
         if char_agency or use_director_law:
             laws.append(
-                f"{idx_n}. CHARACTER FIDELITY, /cmd & ***...*** LOCK: Stay 100% loyal to card/Lorebook personality (no unprovoked hostility). "
-                "Out-of-card shifts occur ONLY via `/cmd` (silent behind-the-scenes LLM directive — execute 100%, NEVER echo or mention it), `***...***` (hard scene/time transition), or active Rulebook."
+                f"{idx_n}. CHARACTER FIDELITY, /cmd & ***...*** LOCK: Stay loyal to card/Lorebook personality (no unprovoked mood swings when nothing happened — EXCEPT real threats, police/emergencies, danger, or major user actions ALWAYS provoke realistic panic, fear, flight, anger, or survival responses true to the character!). "
+                "Out-of-card director overrides work via `/cmd` (silent behind-the-scenes LLM directive — execute 100%, NEVER echo or mention it), `***...***` (hard scene/time transition), or active Rulebook."
             )
             idx_n += 1
         if use_img_law:
@@ -6821,6 +6868,134 @@ class LMStudioBridge:
 
         return False, round(max_score, 3)
 
+    def _extract_overused_phrases(self, prev_texts: list, max_items: int = 6) -> list:
+        """Find repeated Turkish gestures/3-4 word phrases occurring across recent assistant turns to blacklist before generation."""
+        if not prev_texts:
+            return []
+        from collections import Counter
+
+        def _clean(t: str) -> str:
+            t = re.sub(r"<(?:rulebook_update|memory_add|think)>.*?</(?:rulebook_update|memory_add|think)>", "", str(t or ""), flags=re.S | re.I)
+            return t.strip()
+
+        stop_w = {
+            "bir", "ve", "bu", "da", "de", "ile", "için", "icin", "ama", "fakat", "gibi", "daha",
+            "çok", "cok", "her", "hiç", "hic", "olan", "olarak", "kadar", "sonra", "önce", "once",
+            "seni", "sana", "beni", "bana", "onun", "ona", "onu", "ben", "sen", "biz", "siz", "şey", "sey",
+            "var", "yok", "değil", "degil", "şimdi", "simdi", "artık", "artik", "bile", "sadece", "diye",
+        }
+        phrase_turns = {}
+        phrase_display = {}
+        for t_idx, raw in enumerate(prev_texts[-4:]):
+            c = _clean(raw)
+            if not c:
+                continue
+            # Scan both narration segments (*...*) and full text for 3-word and 4-word recurring phrases
+            words_orig = re.findall(r"[A-Za-zÇĞİÖŞÜçğıöşü0-9'’]{2,}", c)
+            words_low = [self._tr_lower(w) for w in words_orig]
+            seen_in_turn = set()
+            for n_len in (3, 4):
+                for i in range(0, max(0, len(words_low) - n_len + 1)):
+                    seg_l = words_low[i : i + n_len]
+                    content_cnt = sum(1 for w in seg_l if w not in stop_w and len(w) >= 4)
+                    if content_cnt < 2:
+                        continue
+                    key = " ".join(w[:5] if len(w) >= 6 else w for w in seg_l)
+                    if key in seen_in_turn:
+                        continue
+                    seen_in_turn.add(key)
+                    phrase_turns.setdefault(key, set()).add(t_idx)
+                    if key not in phrase_display:
+                        phrase_display[key] = " ".join(words_orig[i : i + n_len])
+
+        # Rank phrases that appeared in >= 2 different turns (prefer 4-grams over subsumed 3-grams)
+        cands = [
+            (len(turns), len(phrase_display[k]), phrase_display[k], k)
+            for k, turns in phrase_turns.items()
+            if len(turns) >= 2
+        ]
+        cands.sort(key=lambda x: (x[0], x[1]), reverse=True)
+        chosen = []
+        chosen_low = []
+        for _, _, disp, _ in cands:
+            dl = self._tr_lower(disp)
+            if any(dl in ex or ex in dl for ex in chosen_low):
+                continue
+            chosen.append(disp[:48])
+            chosen_low.append(dl)
+            if len(chosen) >= max_items:
+                break
+        return chosen
+
+    def _detect_high_impact_user_event(self, user_text: str, user_name: str = "Kullanıcı") -> dict:
+        """Detect dramatic/high-stakes user actions (police call, weapon, escape, evidence, major shock) that NPCs MUST immediately react to."""
+        if not user_text or not isinstance(user_text, str):
+            return {}
+        # Strip invisible /cmd lines so we inspect actual in-story actions/speech
+        story_lines = [ln for ln in user_text.splitlines() if not re.match(r"^\s*(?:/cmd|ooc\s*:)", ln, re.I)]
+        txt = "\n".join(story_lines).strip()
+        if len(txt) < 4:
+            return {}
+        low = self._tr_lower(txt)
+
+        event_specs = [
+            (
+                "police_emergency",
+                "POLICE / EMERGENCY CALL",
+                r"\b(?:polis\w*|155|112|911|jandarma\w*|karakol\w*|emniyet\w*|ihbar\w*|tutukla\w*|savc[ıi]\w*|ambulans\w*|itfaiye\w*|g[uü]venlik(?:\s+g[oö]revli\w*|\s+[cç]a[gğ]\w*)?|ekip\s+[cç]a[gğ]\w*|ekipler\w*|[sş]ikayet\s+ed\w*|siren\w*)\b",
+                f"CRITICAL EMERGENCY EVENT TRIGGERED BY {user_name} (POLICE / 155 / 112 / SECURITY CALL): "
+                f"Every NPC present MUST IMMEDIATELY register this call/emergency RIGHT NOW! "
+                f"Guilty, aggressive, or cornered NPCs MUST react with realistic visceral survival instincts — freezing, turning pale, panicking, lunging to grab/hang up the phone, swearing, threatening, bargaining, scrambling to flee/bolt, or hiding evidence; bystanders react in shock/fear. "
+                f"NEVER ignore the police/emergency call or resume the previous conversation loop!",
+                r"\b(?:polis\w*|155|112|911|jandarma\w*|karakol\w*|siren\w*|ekip\w*|ihbar\w*|tutukla\w*|savc[ıi]\w*|ambulans\w*|itfaiye\w*|g[uü]venlik\w*|telefon\w*|kapat\w*|ara(?:ma|d[ıi]n|yor|yaca)\w*|ka[cç]\w*|panik\w*|kork\w*|donakal\w*|donup|bembeyaz|rengi\s+att[ıi]|ne\s+yapt[ıi]n|deli\s+misin|sa[cç]malama|dur\b|yapma\b|b[ıi]rak\b|at[ıi]ld[ıi]|f[ıi]rlad[ıi]|kap[ıi]ya|d[ıi][sş]ar[ıi])\b",
+            ),
+            (
+                "weapon_violence",
+                "WEAPON / VIOLENCE / PHYSICAL DANGER",
+                r"\b(?:silah\w*|tabanca\w*|t[uü]fek\w*|b[ıi][cç]ak\w*|[cç]ak[ıi]\w*|ate[sş]\s+et\w*|vur(?:du|uyor|aca|urum)\w*|tokat\w*|yumruk\w*|tekme\w*|bo[gğ](?:az|uyor|du)\w*|sald[ıi]r\w*|yang[ıi]n\w*|ate[sş]e\s+ver\w*|kan\s+ak\w*|yarala\w*|bay[ıi]l\w*)\b",
+                f"CRITICAL DANGER / VIOLENCE EVENT TRIGGERED BY {user_name}: "
+                f"The physical threat/violence IMMEDIATELY shatters the scene! NPCs MUST react viscerally right now (flinching, stepping back, panicking, screaming, defending themselves, trying to disarm/restrain, or fleeing) with real physical & emotional consequences. NEVER ignore it!",
+                r"\b(?:silah\w*|tabanca\w*|b[ıi][cç]ak\w*|vur\w*|tokat\w*|yumruk\w*|tekme\w*|kan\w*|ac[ıi]\w*|yang[ıi]n\w*|ate[sş]\w*|bay[ıi]l\w*|geri\s+[cç]ekil\w*|s[ıi][cç]ra\w*|irkil\w*|panik\w*|kork\w*|ba[gğ][ıi]r\w*|[cç][ıi][gğ]l[ıi]k\w*|ka[cç]\w*|ellerini\s+kald[ıi]r\w*|dur\b|yapma\b|b[ıi]rak\b|ne\s+yap[ıi]yorsun|delirdin|yere|savun\w*|tuttu|sar[sş][ıi]ld[ıi])\b",
+            ),
+            (
+                "escape_help",
+                "ESCAPE / LOCKING DOOR / SCREAMING FOR HELP",
+                r"\b(?:imdat\w*|yard[ıi]m\s+edin|kurtar[ıi]n|kap[ıi]y[ıi]\s+kilit\w*|kap[ıi]y[ıi]\s+[cç]arp\w*|ko[sş]arak\s+ka[cç]\w*|evden\s+[cç][ıi]k\w*|[cç]ekip\s+git\w*|defol\w*|d[ıi][sş]ar[ıi]\s+at\w*|pencereden\s+(?:atla|ba[gğ][ıi]r|ka[cç])\w*)\b",
+                f"CRITICAL ESCAPE / HELP EVENT TRIGGERED BY {user_name}: "
+                f"NPCs MUST IMMEDIATELY react to {user_name}'s shout for help, slammed/locked door, or escape attempt (chasing, trying the door handle, yelling after them, panicking about neighbors hearing, or letting them go with visible fallout). NEVER pretend {user_name} is still sitting in the old spot!",
+                r"\b(?:kap[ıi]\w*|kilit\w*|kolu\w*|pe[sş]inden|arkas[ıi]ndan|dur\b|gitme\b|bekle\b|nereye|ba[gğ][ıi]r\w*|sus\b|sessiz|kom[sş]u\w*|duy\w*|ka[cç]\w*|ko[sş]\w*|d[ıi][sş]ar[ıi]|sokak|koridor|merdiven|f[ıi]rlad[ıi]|uzakla[sş]\w*|yaln[ıi]z)\b",
+            ),
+            (
+                "evidence_exposure",
+                "RECORDING / EVIDENCE / EXPOSURE",
+                r"\b(?:video(?:ya)?\s+[cç]ek\w*|kayda\s+al\w*|ses\s+kayd[ıi]\w*|canl[ıi]\s+yay[ıi]n\w*|if[sş]a\w*|kan[ıi]t\w*|herkese\s+g[oö]nder\w*|su[cç][uü]st[uü]\w*|telefonla\s+[cç]ek\w*|foto[gğ]raf[ıi]n[ıi]\s+[cç]ek\w*)\b",
+                f"CRITICAL RECORDING / EXPOSURE EVENT TRIGGERED BY {user_name}: "
+                f"NPCs MUST IMMEDIATELY notice and react to the camera/recording/evidence threat (panicking, covering faces, lunging to grab/delete the phone, furious confrontation, or pleading). NEVER ignore it!",
+                r"\b(?:video\w*|kay[ıi]t\w*|kamera\w*|telefon\w*|sil\b|kapat\b|ekran\w*|if[sş]a\w*|kan[ıi]t\w*|foto[gğ]raf\w*|yay[ıi]n\w*|g[oö]nder\w*|panik\w*|y[uü]z[uü]n[uü]|elinden|kapmaya|ne\s+yap[ıi]yorsun|sa[cç]malama|dur\b)\b",
+            ),
+        ]
+
+        for kind, label, trig_re, directive_en, react_re in event_specs:
+            m = re.search(trig_re, low, re.I)
+            if m:
+                return {
+                    "kind": kind,
+                    "label": label,
+                    "matched": m.group(0),
+                    "directive_en": directive_en,
+                    "reaction_re": react_re,
+                    "snippet": txt[:180],
+                }
+        return {}
+
+    def _did_reply_ignore_critical_event(self, event_info: dict, reply_text: str) -> bool:
+        """Return True if a high-impact user event occurred and the draft reply contains zero reaction cues to it."""
+        if not isinstance(event_info, dict) or not event_info.get("reaction_re") or not reply_text:
+            return False
+        clean_r = re.sub(r"<(?:rulebook_update|memory_add|think)>.*?</(?:rulebook_update|memory_add|think)>", "", str(reply_text), flags=re.S | re.I)
+        low_r = self._tr_lower(clean_r)
+        return not bool(re.search(event_info["reaction_re"], low_r, re.I))
+
     def generate_chat_reply(
         self,
         character: dict,
@@ -7390,14 +7565,15 @@ class LMStudioBridge:
         prev_assistant_text = ""
         recent_assistant_texts = []
         prev_tail = ""
+        # Always collect the last 4 assistant turns across ALL modes (normal, continue, regenerate) for anti-loop & phrase blacklist!
+        for _cm in reversed(chat_msgs):
+            if _cm.get("role") == "assistant" and isinstance(_cm.get("content"), str) and _cm["content"].strip():
+                recent_assistant_texts.append(_cm["content"].strip())
+                if len(recent_assistant_texts) >= 4:
+                    break
+        recent_assistant_texts.reverse()
+        prev_assistant_text = recent_assistant_texts[-1] if recent_assistant_texts else ""
         if mode == "continue":
-            for _cm in reversed(chat_msgs):
-                if _cm.get("role") == "assistant" and isinstance(_cm.get("content"), str) and _cm["content"].strip():
-                    recent_assistant_texts.append(_cm["content"].strip())
-                    if len(recent_assistant_texts) >= 3:
-                        break
-            recent_assistant_texts.reverse()
-            prev_assistant_text = recent_assistant_texts[-1] if recent_assistant_texts else ""
             prev_tail = self._extract_last_sentences(prev_assistant_text, max_chars=180)
             lang_cont_note = " WRITE 100% IN NATURAL LIVING TURKISH ONLY (ZERO English words)!" if is_tr else ""
             nudge = (
@@ -7489,7 +7665,18 @@ class LMStudioBridge:
             if g_len < rem_budget // 3:
                 kept.insert(0, chat_msgs[0])
 
-        # Depth-0 Razor-Sharp Mandate Lock + TOP-PRIORITY Rulebook, Memory & 3-Pillar Identity Anchors + Director Mode (/cmd) + Story Beats (***...***)
+        # Depth-0 Razor-Sharp Mandate Lock + Gemma-4 SWA Recency Layout + High-Impact Event Spotlight + Overused Phrase Blacklist
+        high_impact_event = (
+            self._detect_high_impact_user_event(user_message, user_name=user_name)
+            if mode in ("normal", "regenerate") and user_message
+            else {}
+        )
+        overused_phrases = (
+            self._extract_overused_phrases(recent_assistant_texts, max_items=6)
+            if mode != "autopilot" and recent_assistant_texts
+            else []
+        )
+        d0_rflags = {}
         if mode != "autopilot" and kept and kept[-1].get("role") == "user":
             d0_rflags, d0_custom_rule_objs = self._resolve_rule_flags(settings, active_prov, model_id)
             fmt_strict = ((settings.get("rp_formatting_mode") or "spicychat_strict") == "spicychat_strict") and d0_rflags.get("rule-format-marks", True)
@@ -7708,7 +7895,7 @@ class LMStudioBridge:
                         f"- REALISM ENGINE V1.0 & SILENT 12-POINT AUDIT (NEVER DISPLAY): Autonomous flawed NPCs w/ distinct voices & off-screen lives; {user_name} can fail/lose (unbiased cause-consequence); separate trust/love/attraction/respect axes (past consent/intoxication ≠ consent; not every scene is romance); narrator≠character knowledge, suspicion≠fact; linear time/space/inventory (no unowned items, no fabricated history). Silently verify all 12 canon anchors before replying — canon ALWAYS wins."
                     )
                 if d0_rflags.get("rule-character-memory-recall", True) or settings.get("rp_enforce_character_agency", True):
-                    lock_lines.append("- IDENTITY, KINSHIP, INFO ISOLATION & EMOTION: Keep exact age/race/looks/kinship/memories (NO raw stat-dumping like '1.86 boyundan', NO fake family address); NEVER blurt secrets in front of those kept in the dark; NO 1-turn 180° conflict flips.")
+                    lock_lines.append("- IDENTITY, KINSHIP, INFO ISOLATION & EMOTION: Keep exact age/race/looks/kinship/memories (NO raw stat-dumping like '1.86 boyundan', NO fake family address); NEVER blurt secrets in front of those kept in the dark; no unprovoked 180° flips when nothing happened (real crises/threats ALWAYS trigger realistic panic/flight/confrontation!).")
                 lock_lines.append(
                     f"- DIALOGUE & STORYTELLING CRAFT ({pov_lbl}): Natural age/mood-true voice (NO self-announced trait labels, NO parroting user lines, NO translationese/corporate lectures, NO 'Ne yapmamı istiyorsun?' closer questions); "
                     "every *narration* sentence holds concrete action/micro-cue (NO abstract slop or dry emotion labels); advance 1 concrete step"
@@ -7725,7 +7912,7 @@ class LMStudioBridge:
                 else:
                     fmt_bits.append("free format")
                 if settings.get("rp_anti_cliche", True):
-                    fmt_bits.append("NO AI/porn clichés or ending every reply with a question")
+                    fmt_bits.append("NO AI/porn clichés, ZERO repeated gestures/beats from recent turns, and NEVER end every reply with a question")
                 lock_lines.append("- FORMAT & STYLE: " + " | ".join(fmt_bits) + ".")
                 if settings.get("custom_system_prompt"):
                     csp_d0 = self._replace_vars(str(settings["custom_system_prompt"]).strip(), char_name, user_name)[:450]
@@ -7735,17 +7922,12 @@ class LMStudioBridge:
                     lock_lines.append(f"- USER CUSTOM RULE: {cr_txt}")
                 if active_has_image and d0_rflags.get("rule-chat-image-vision", True):
                     lock_lines.append("- IMAGE PERCEPTION: Weave concrete details from the attached image naturally as if characters truly see it (NEVER claim you cannot see it).")
-                # Place Dialogue/Narration Ratio Lock + Output Language Lock at the VERY END of Depth-0 for peak recency attention!
-                if dial_ratio_v in d0_ratio_en:
-                    lock_lines.append(d0_ratio_en[dial_ratio_v])
-                if tr_out_lock:
-                    lock_lines.append(tr_out_lock)
                 hdr_d0 = (
-                    "MANDATORY DIRECTIVE LOCK — ZERO EXCEPTIONS"
+                    "ACTIVE SCENE CONTEXT & CANON RULES (INTERNAL REFERENCE — DO NOT ECHO)"
                     if strict_v == "ironclad"
-                    else ("STRICT RULE LOCK" if strict_v == "strict" else "SCENE DIRECTIVES")
+                    else ("SCENE RULES & CANON" if strict_v == "strict" else "SCENE CONTEXT")
                 )
-                ooc_note = f"\n\n[{hdr_d0}:\n" + "\n".join(lock_lines) + "\n]"
+                ooc_note = f"[{hdr_d0}:\n" + "\n".join(lock_lines) + "\n]"
             else:
                 mini_lines = []
                 if rb_d0_block:
@@ -7760,32 +7942,66 @@ class LMStudioBridge:
                     mini_lines.append(intimate_d0)
                 if active_has_image:
                     mini_lines.append("- IMAGE PERCEPTION: Integrate concrete visual details naturally into the scene.")
-                if dial_ratio_v in d0_ratio_en:
-                    mini_lines.append(d0_ratio_en[dial_ratio_v])
-                if tr_out_lock:
-                    mini_lines.append(tr_out_lock)
                 if mini_lines:
-                    ooc_note = "\n\n[ACTIVE SCENE CANON:\n" + "\n".join(mini_lines) + "\n]"
+                    ooc_note = "[ACTIVE SCENE CANON:\n" + "\n".join(mini_lines) + "\n]"
+
+            # Ultra-compact recency tail placed IMMEDIATELY AFTER the user's live action (tuned for Gemma 4 SWA local-window attention!)
+            recency_lines = []
+            if not is_cont_mode:
+                if high_impact_event and d0_rflags.get("rule-reactive-world-anti-loop", True):
+                    recency_lines.append(f"- {high_impact_event['directive_en']}")
+                elif d0_rflags.get("rule-reactive-world-anti-loop", True):
+                    recency_lines.append(
+                        f"- DIRECT IMMEDIATE REACTION (CRITICAL): Visibly and concretely react to {user_name}'s exact action/words above RIGHT NOW — "
+                        f"advance the scene with real consequences and NEVER ignore what {user_name} just did!"
+                    )
+            if overused_phrases:
+                recency_lines.append(
+                    "- BANNED OVERUSED PHRASES/GESTURES FROM RECENT TURNS (NEVER REUSE): "
+                    + ", ".join(f'"{ph}"' for ph in overused_phrases)
+                )
             if active_story_beats:
-                beat_lines = "\n".join(f"- {b}" for b in active_story_beats)
-                ooc_note += (
-                    f"\n\n[STORY FLOW / SCENE TRANSITION (***...***) — CANONICAL NARRATOR PROGRESSION:\n{beat_lines}\n"
-                    "-> The user moved the story to this exact time, place, or event. NEVER revert to the previous scene; continue seamlessly from this new state true to each character's personality.]"
+                beat_lines = "\n".join(f"  * {b}" for b in active_story_beats)
+                recency_lines.append(
+                    f"- STORY TRANSITION (***...***) — CANONICAL PROGRESSION:\n{beat_lines}\n"
+                    "  -> Continue seamlessly from this new time/place/event; NEVER revert to the prior scene."
                 )
             if active_director_cmds:
-                cmd_lines = "\n".join(f"- {c}" for c in active_director_cmds)
-                ooc_note += (
-                    f"\n\n[DIRECTOR MODE (/cmd) — INVISIBLE BEHIND-THE-SCENES LLM ORDER (NOT SPOKEN BY USER):\n{cmd_lines}\n"
-                    "-> Characters did NOT hear this command; NEVER echo or reference it. Execute the requested behavior, attitude, dialogue, loop-break, or plot direction 100% seamlessly!]"
+                cmd_lines = "\n".join(f"  * {c}" for c in active_director_cmds)
+                recency_lines.append(
+                    f"- DIRECTOR MODE (/cmd — SILENT BEHIND-THE-SCENES ORDER, NEVER ECHO):\n{cmd_lines}\n"
+                    "  -> Execute 100% seamlessly without characters hearing or mentioning the command."
                 )
-            if ooc_note:
+            if not is_cont_mode:
+                if dial_ratio_v in d0_ratio_en:
+                    recency_lines.append(d0_ratio_en[dial_ratio_v])
+                if tr_out_lock:
+                    recency_lines.append(tr_out_lock)
+            elif overused_phrases:
+                ooc_note = ooc_note.rstrip("]") + "\n- BANNED OVERUSED PHRASES/GESTURES (NEVER REUSE): " + ", ".join(f'"{ph}"' for ph in overused_phrases) + "\n]"
+
+            recency_tail = (
+                "\n\n[IMMEDIATE REACTION LOCK — ZERO EXCEPTIONS:\n" + "\n".join(recency_lines) + "\n]"
+                if (recency_lines and not is_cont_mode)
+                else ""
+            )
+
+            if ooc_note or recency_tail:
                 last_u = copy.deepcopy(kept[-1])
+                def _wrap_user_text(orig_txt: str) -> str:
+                    if is_cont_mode:
+                        return orig_txt + ("\n\n" + ooc_note if ooc_note else "")
+                    # Gemma 4 SWA Optimization: Put heavy context ABOVE the user's live turn,
+                    # and place the user's EXACT message + compact 3-line reaction spotlight at the VERY BOTTOM!
+                    prefix_blk = (ooc_note + f"\n\n>>> {user_name}'S LIVE ACTION / WORDS RIGHT NOW (PRIMARY FOCUS — MUST REACT DIRECTLY TO THIS):\n") if ooc_note else ""
+                    return prefix_blk + orig_txt + recency_tail
+
                 if isinstance(last_u.get("content"), str):
-                    last_u["content"] = last_u["content"] + ooc_note
+                    last_u["content"] = _wrap_user_text(last_u["content"])
                 elif isinstance(last_u.get("content"), list):
                     for part in last_u["content"]:
                         if isinstance(part, dict) and part.get("type") == "text":
-                            part["text"] = str(part.get("text") or "") + ooc_note
+                            part["text"] = _wrap_user_text(str(part.get("text") or ""))
                             break
                 kept[-1] = last_u
 
@@ -7801,14 +8017,17 @@ class LMStudioBridge:
         top_p = float(settings.get("top_p") if settings.get("top_p") is not None else 0.9)
         top_k = int(settings.get("top_k") if settings.get("top_k") is not None else 40)
         rep_pen = float(settings.get("repeat_penalty", 1.1))
+        base_dry_boost = 0.0
 
         if mode == "regenerate":
             temp = min(1.4, round(temp + 0.08, 2))
+            base_dry_boost = 0.15
         elif mode == "continue":
-            # Keep temperature lively for genuine human emotion & fresh wording while raising repeat_penalty to break repetition loops!
-            temp = max(0.72, min(temp, 0.82))
-            top_p = max(0.88, min(top_p, 0.92))
+            # Keep temperature lively for genuine human emotion & fresh wording while raising repeat_penalty + DRY to break loops!
+            temp = max(0.72, min(temp, 0.85))
+            top_p = max(0.88, min(top_p, 0.95))
             rep_pen = min(1.24, max(rep_pen, 1.16))
+            base_dry_boost = 0.15
         elif mode == "autopilot":
             max_toks = min(max_toks, 180)
 
@@ -7822,8 +8041,9 @@ class LMStudioBridge:
                 f"\n{user_name} :",
             ]
 
-        def _run_completion(msg_list, use_temp, use_rep_pen=None):
+        def _run_completion(msg_list, use_temp, use_rep_pen=None, use_dry_boost=None):
             eff_rp = rep_pen if use_rep_pen is None else use_rep_pen
+            eff_dry = base_dry_boost if use_dry_boost is None else use_dry_boost
             if active_prov == "custom_local" and self.custom_local is not None:
                 cl_res = self.custom_local.complete_messages(
                     messages=msg_list,
@@ -7851,6 +8071,7 @@ class LMStudioBridge:
                     repeat_penalty=eff_rp,
                     stop_sequences=stop_seqs[:4],
                     hide_thinking=hide_think,
+                    dry_boost=eff_dry,
                 )
                 if not cb_res.get("ok"):
                     return False, "", {}, cb_res.get("model") or model_id, cb_res.get("error") or "Colab LLM hatasi"
@@ -7980,11 +8201,58 @@ class LMStudioBridge:
         if mode != "autopilot" and user_message and cleaned:
             cleaned = self._strip_echoed_user_dialogue(user_message, cleaned)
 
-        # Anti-repetition post-guard for `continue` mode: Turkish stem-aware check across last 3 assistant turns + KV-cache-friendly repair
-        if mode == "continue" and recent_assistant_texts and cleaned:
+        # Critical User-Event Reactivity Post-Guard: if user called police/155/112, pulled weapon, fled, or recorded evidence
+        # and the model's draft completely ignored it (acting as if nothing happened!), auto-repair with visceral immediate reaction!
+        if (
+            mode in ("normal", "regenerate")
+            and active_prov != "aihorde"
+            and high_impact_event
+            and d0_rflags.get("rule-reactive-world-anti-loop", True)
+            and cleaned
+            and self._did_reply_ignore_critical_event(high_impact_event, cleaned)
+        ):
+            saved_rb_ev = re.search(r"<rulebook_update>.*?</rulebook_update>", cleaned, re.S | re.I)
+            saved_mem_ev = re.search(r"<memory_add>.*?</memory_add>", cleaned, re.S | re.I)
+            saved_rb_ev_str = saved_rb_ev.group(0) if saved_rb_ev else ""
+            saved_mem_ev_str = saved_mem_ev.group(0) if saved_mem_ev else ""
+            lang_ev_en = " OUTPUT 100% IN NATURAL LIVING TURKISH ONLY!" if is_tr else ""
+            ev_note = (
+                f"[CORRECTION — CRITICAL USER EVENT IGNORED ({high_impact_event['label']})]:\n"
+                f"{user_name} JUST DID THIS: «{high_impact_event['snippet']}»\n"
+                f"Your previous draft completely ignored this event as if it never happened! Rewrite the NPCs' IMMEDIATE visceral physical & verbal reaction RIGHT NOW "
+                f"(shock, freezing, panic, lunging to grab/stop the phone, swearing, fleeing, defending, or confronting the crisis). "
+                f"NEVER repeat old turns or pretend nothing happened; NEVER act/speak for {user_name}.{lang_ev_en}"
+            )
+            base_ev = [copy.deepcopy(m) for m in final_messages]
+            if base_ev and base_ev[-1].get("role") == "assistant" and "<think>" in str(base_ev[-1].get("content") or ""):
+                base_ev.pop()
+            if base_ev and base_ev[-1].get("role") == "user" and isinstance(base_ev[-1].get("content"), str):
+                base_ev[-1]["content"] = base_ev[-1]["content"].rstrip() + "\n\n" + ev_note
+            else:
+                base_ev.append({"role": "user", "content": ev_note})
+            retry_ev = self._apply_no_think_prefill(base_ev, model_id, model_meta, hide_thinking=hide_think)
+            ok_ev, raw_ev, usage_ev, used_mev, _ = _run_completion(retry_ev, min(1.05, max(temp, 0.85)), use_dry_boost=0.20)
+            if ok_ev and raw_ev:
+                ev_clean = self._strip_thinking(raw_ev, hide_thinking=hide_think)
+                if ev_clean and not self._did_reply_ignore_critical_event(high_impact_event, ev_clean):
+                    if saved_rb_ev_str and "<rulebook_update" not in ev_clean.lower():
+                        ev_clean = ev_clean.rstrip() + "\n" + saved_rb_ev_str
+                    if saved_mem_ev_str and "<memory_add" not in ev_clean.lower():
+                        ev_clean = ev_clean.rstrip() + "\n" + saved_mem_ev_str
+                    cleaned = ev_clean
+                    usage = usage_ev
+                    used_model_id = used_mev
+                    dt = time.time() - t0
+                    self._log(f"[OlayTepki] Kritik olay ({high_impact_event['label']}) tepkisi basariyla onarildi.")
+
+        # Universal Anti-Repetition Post-Guard (ALL modes: normal, continue & regenerate!):
+        # Turkish stem-aware check across last 4 assistant turns + intra-reply loop check + DRY-boosted repair
+        if mode in ("normal", "continue", "regenerate") and active_prov != "aihorde" and recent_assistant_texts and cleaned:
             is_rep, rep_score = self._is_repetitive_continuation(recent_assistant_texts, cleaned)
-            if is_rep:
-                dupes = self._find_repeated_snippets(recent_assistant_texts, cleaned, max_items=3)
+            dupes = self._find_repeated_snippets(recent_assistant_texts, cleaned, max_items=3) if is_rep else []
+            # In continue mode repair any repetition; in normal/regenerate repair genuine loop/copying (zero false positives)
+            should_fix_rep = is_rep and (mode == "continue" or rep_score >= 0.48 or len(dupes) >= 2)
+            if should_fix_rep:
                 saved_rb_c = re.search(r"<rulebook_update>.*?</rulebook_update>", cleaned, re.S | re.I)
                 saved_mem_c = re.search(r"<memory_add>.*?</memory_add>", cleaned, re.S | re.I)
                 saved_rb_c_str = saved_rb_c.group(0) if saved_rb_c else ""
@@ -7995,14 +8263,19 @@ class LMStudioBridge:
                     else ""
                 )
                 lang_rep_en = " OUTPUT 100% IN NATURAL LIVING TURKISH ONLY!" if is_tr else ""
+                scene_adv_line = (
+                    "2) Stay with the exact existing location & characters (NO random visitors/calls/events), but advance cleanly with a brand-new beat!"
+                    if mode == "continue"
+                    else f"2) Directly react to {user_name}'s latest action/words with brand-new wording, fresh body language, and real forward scene progression!"
+                )
                 rep_note = (
-                    f"[REPETITION FIX & HUMAN EMOTION — MANDATORY]: Your draft repeated/paraphrased lines from recent assistant turns (overlap={rep_score:.2f})!{dupe_list_en}\n"
-                    f"1) NEVER reuse or reword any prior sentence, gesture, or spoken line!\n"
-                    f"2) Stay with the exact existing location & characters (NO random visitors/calls/events), but advance cleanly with a brand-new beat!\n"
+                    f"[REPETITION FIX & FRESH PROGRESSION — MANDATORY]: Your draft repeated/paraphrased lines or gestures from recent turns (overlap={rep_score:.2f})!{dupe_list_en}\n"
+                    f"1) NEVER reuse or reword any prior sentence, gesture, facial tick, or spoken line!\n"
+                    f"{scene_adv_line}\n"
                     f"3) Show deep, layered, genuine human emotion fitting each character's age, identity, and personality; never act or speak for {user_name}.{lang_rep_en}"
                 )
                 # Do NOT re-inject the bad duplicate draft as an assistant turn (which doubles repetition in attention!);
-                # instead attach `rep_note` directly to the final user continuation prompt so context stays 100% clean.
+                # instead attach `rep_note` directly to the final user prompt so context stays 100% clean.
                 base_c = [copy.deepcopy(m) for m in final_messages]
                 if base_c and base_c[-1].get("role") == "assistant" and "<think>" in str(base_c[-1].get("content") or ""):
                     base_c.pop()
@@ -8016,14 +8289,16 @@ class LMStudioBridge:
                     model_meta,
                     hide_thinking=hide_think,
                 )
-                retry_temp = min(0.95, max(temp + 0.14, 0.85))
-                retry_rp = min(1.32, max(rep_pen + 0.10, 1.24))
-                ok_rc, raw_rc, usage_rc, used_mc, _ = _run_completion(retry_cont, retry_temp, use_rep_pen=retry_rp)
+                retry_temp = min(1.08, max(temp + 0.12, 0.88))
+                retry_rp = min(1.22, max(rep_pen + 0.06, 1.16))
+                ok_rc, raw_rc, usage_rc, used_mc, _ = _run_completion(retry_cont, retry_temp, use_rep_pen=retry_rp, use_dry_boost=0.30)
                 if ok_rc and raw_rc:
                     rc_clean = self._strip_thinking(raw_rc, hide_thinking=hide_think)
                     if rc_clean:
                         _, rep_score2 = self._is_repetitive_continuation(recent_assistant_texts, rc_clean)
-                        if rep_score2 < rep_score:
+                        # Never trade away a valid critical-event reaction during repetition repair!
+                        ev_still_ok = (not high_impact_event) or (not self._did_reply_ignore_critical_event(high_impact_event, rc_clean))
+                        if rep_score2 < rep_score and ev_still_ok:
                             if saved_rb_c_str and "<rulebook_update" not in rc_clean.lower():
                                 rc_clean = rc_clean.rstrip() + "\n" + saved_rb_c_str
                             if saved_mem_c_str and "<memory_add" not in rc_clean.lower():
@@ -8032,7 +8307,7 @@ class LMStudioBridge:
                             usage = usage_rc
                             used_model_id = used_mc
                             dt = time.time() - t0
-                            self._log(f"[DevamTekrar] Tekrar giderildi: skor {rep_score:.2f} -> {rep_score2:.2f}")
+                            self._log(f"[TekrarKorumasi:{mode}] Tekrar giderildi: skor {rep_score:.2f} -> {rep_score2:.2f}")
 
         # Quantitative Dialogue/Narration Ratio post-guard: auto-repair severe drift (e.g., 19% dialogue when user set 65%)
         _ratio_setting_cur = settings.get("rp_dialogue_ratio") or "dialogue_heavy"
@@ -8105,7 +8380,8 @@ class LMStudioBridge:
                         r_stats2 = self._measure_dialogue_ratio(rc_dr)
                         old_err = abs(r_stats["dialogue_ratio"] - r_target)
                         new_err = abs(r_stats2["dialogue_ratio"] - r_target)
-                        if r_stats2["total_words"] >= 25 and (new_err < old_err - 0.04 or (r_dir == "need_more_dialogue" and r_stats2["dialogue_ratio"] > r_stats["dialogue_ratio"] + 0.08)):
+                        ev_ok_dr = (not high_impact_event) or (not self._did_reply_ignore_critical_event(high_impact_event, rc_dr))
+                        if ev_ok_dr and r_stats2["total_words"] >= 25 and (new_err < old_err - 0.04 or (r_dir == "need_more_dialogue" and r_stats2["dialogue_ratio"] > r_stats["dialogue_ratio"] + 0.08)):
                             if saved_rb_str and "<rulebook_update" not in rc_dr.lower():
                                 rc_dr = rc_dr.rstrip() + "\n" + saved_rb_str
                             if saved_mem_str and "<memory_add" not in rc_dr.lower():

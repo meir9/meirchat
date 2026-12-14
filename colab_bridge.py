@@ -777,6 +777,13 @@ class ColabLLMBridge:
                     return True, txt
         return False, ""
 
+    def _is_gemma_family(self, model_id: str, caps: dict = None) -> bool:
+        ts = str((caps or {}).get("tmpl_style") or "").lower()
+        if ts == "gemma4":
+            return True
+        ml = str(model_id or "").lower()
+        return any(k in ml for k in ("gemma-4", "gemma4", "gemma_4", "gemma-3", "gemma3", "orion-26b", "orion_26b", "artemis-31b", "artemis_31b", "tiger-gemma", "fallen-gemma"))
+
     def _single_completion(
         self,
         base_url: str,
@@ -793,11 +800,13 @@ class ColabLLMBridge:
         use_stream: bool = True,
         caps: dict = None,
         force_prefill: bool = False,
+        dry_boost: float = 0.0,
     ):
         caps = caps if isinstance(caps, dict) else self._probe_server_caps(base_url)
         is_kobold = bool(caps.get("is_kobold"))
         kcpp_jinja = bool(caps.get("jinja"))
         family = self._detect_think_family(model_id, caps)
+        is_gemma = self._is_gemma_family(model_id, caps)
 
         send_msgs = clean_msgs
         used_native_prefill = False
@@ -809,12 +818,18 @@ class ColabLLMBridge:
             send_msgs = self._prepare_no_think_messages(clean_msgs, use_fam)
             used_native_prefill = True
 
+        eff_temp = float(max(0.0, min(2.0, temperature)))
+        eff_top_p = float(max(0.05, min(1.0, top_p)))
+        # Gemma 4 official sweet spot: top_p ~0.95, top_k >= 64, min_p 0.05 + DRY sampling kills phrase loops cleanly!
+        if is_gemma and eff_temp >= 0.5:
+            eff_top_p = max(eff_top_p, 0.94)
+
         payload = {
             "model": model_id or "default",
             "messages": send_msgs,
             "max_tokens": gen_max,
-            "temperature": float(max(0.0, min(2.0, temperature))),
-            "top_p": float(max(0.05, min(1.0, top_p))),
+            "temperature": eff_temp,
+            "top_p": eff_top_p,
             "stream": bool(use_stream),
         }
         if stops:
@@ -822,16 +837,44 @@ class ColabLLMBridge:
         if top_k is not None:
             try:
                 tk = int(top_k)
+                if is_gemma and eff_temp >= 0.5:
+                    tk = max(tk, 64)
                 if tk > 0:
                     payload["top_k"] = tk
             except Exception:
                 pass
+        elif is_gemma and eff_temp >= 0.5:
+            payload["top_k"] = 64
+
+        # Modern anti-repetition stack for Colab (KoboldCpp / llama.cpp / Gemma 4 / Qwen3+):
+        # 1) min_p prevents low-probability garbage while keeping expressive vocabulary open
+        # 2) KoboldCpp DRY sampler breaks multi-token phrase/cliché loops WITHOUT breaking Turkish grammar!
+        # 3) Mild presence_penalty + frequency_penalty prevent recycling the same crutch verbs/gestures across turns!
+        if eff_temp >= 0.45:
+            payload["min_p"] = 0.05
+            boost = max(0.0, min(0.6, float(dry_boost or 0.0)))
+            if is_kobold or is_gemma:
+                payload["dry_multiplier"] = round(min(1.2, 0.80 + boost), 2)
+                payload["dry_base"] = 1.75
+                payload["dry_allowed_length"] = 2
+                payload["dry_penalty_last_n"] = 2048
+                payload["dry_sequence_breakers"] = ["\n", ":", "\"", "*", "—", "…"]
+                payload["rep_pen_range"] = 1024
+            # Always apply gentle presence + frequency penalties on creative RP turns (even when repeat_penalty=1.10!)
+            base_pres = 0.35 if is_gemma else 0.25
+            base_freq = 0.22 if is_gemma else 0.16
+            payload["presence_penalty"] = round(min(0.85, base_pres + boost * 0.65), 2)
+            payload["frequency_penalty"] = round(min(0.75, base_freq + boost * 0.55), 2)
+
         if repeat_penalty is not None:
             try:
                 rp = float(repeat_penalty)
                 if 1.0 <= rp <= 2.0:
+                    # Gemma 4 produces Turkish suffix typos if repeat_penalty > 1.20 while DRY is active; cap gently
+                    if is_gemma and payload.get("dry_multiplier"):
+                        rp = round(max(1.06, min(rp, 1.16 + max(0.0, float(dry_boost or 0.0)) * 0.12)), 2)
                     payload["repeat_penalty"] = rp
-                    if rp >= 1.15:
+                    if rp >= 1.15 and "presence_penalty" not in payload:
                         payload["presence_penalty"] = round(min(0.65, (rp - 1.0) * 1.1), 2)
             except Exception:
                 pass
@@ -860,7 +903,12 @@ class ColabLLMBridge:
             p2 = {
                 k: v
                 for k, v in payload.items()
-                if k not in ("top_k", "repeat_penalty", "presence_penalty", "reasoning_effort", "chat_template_kwargs", "continue_assistant_turn")
+                if k not in (
+                    "top_k", "min_p", "repeat_penalty", "rep_pen_range",
+                    "presence_penalty", "frequency_penalty",
+                    "dry_multiplier", "dry_base", "dry_allowed_length", "dry_penalty_last_n", "dry_sequence_breakers",
+                    "reasoning_effort", "chat_template_kwargs", "continue_assistant_turn",
+                )
             }
             if len(p2) != len(payload):
                 last_payload = p2
@@ -882,6 +930,7 @@ class ColabLLMBridge:
         repeat_penalty: float = None,
         stop_sequences: list = None,
         hide_thinking: bool = True,
+        dry_boost: float = 0.0,
     ) -> dict:
         settings = self.get_settings()
         base_url = settings.get("base_url") or ""
@@ -909,12 +958,12 @@ class ColabLLMBridge:
         caps = self._probe_server_caps(base_url)
         ok, data, code = self._single_completion(
             base_url, primary, cand_msgs, gen_max, temperature, top_p, top_k, repeat_penalty, stops, timeout,
-            hide_thinking=hide_thinking, use_stream=True, caps=caps,
+            hide_thinking=hide_thinking, use_stream=True, caps=caps, dry_boost=dry_boost,
         )
         if not ok and cand_vision and code in (400, 404, 422):
             ok, data, code = self._single_completion(
                 base_url, primary, clean_msgs_text, gen_max, temperature, top_p, top_k, repeat_penalty, stops, timeout,
-                hide_thinking=hide_thinking, use_stream=True, caps=caps,
+                hide_thinking=hide_thinking, use_stream=True, caps=caps, dry_boost=dry_boost,
             )
         # If Colab restarted with a different model, refresh /models once and retry automatically
         if not ok and code in (400, 404):
@@ -924,7 +973,7 @@ class ColabLLMBridge:
                 primary = fresh[0]["id"]
                 ok, data, code = self._single_completion(
                     base_url, primary, clean_msgs_text, gen_max, temperature, top_p, top_k, repeat_penalty, stops, timeout,
-                    hide_thinking=hide_thinking, use_stream=True, caps=caps,
+                    hide_thinking=hide_thinking, use_stream=True, caps=caps, dry_boost=dry_boost,
                 )
 
         def _extract_reply(resp_data):
@@ -956,7 +1005,7 @@ class ColabLLMBridge:
                 )
                 ok2, data2, code2 = self._single_completion(
                     base_url, primary, clean_msgs_text, gen_max, temperature, top_p, top_k, repeat_penalty, stops, timeout,
-                    hide_thinking=True, use_stream=True, caps=caps, force_prefill=True,
+                    hide_thinking=True, use_stream=True, caps=caps, force_prefill=True, dry_boost=dry_boost,
                 )
                 if ok2 and isinstance(data2, dict):
                     ok, data, code = ok2, data2, code2
