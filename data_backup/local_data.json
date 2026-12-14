@@ -40969,7 +40969,12 @@
               },
               "location": {
                 "value": 1,
-                "selected": "valeria-restaurant"
+                "selected": "miami-family-villa",
+                "_prev_state": {
+                  "value": 1,
+                  "selected": "valeria-restaurant"
+                },
+                "_user_modified": true
               }
             },
             "clock": {
@@ -58266,7 +58271,12 @@
           },
           "location": {
             "value": 1,
-            "selected": "valeria-restaurant"
+            "selected": "miami-family-villa",
+            "_prev_state": {
+              "value": 1,
+              "selected": "valeria-restaurant"
+            },
+            "_user_modified": true
           }
         },
         "clock": {
@@ -58283,7 +58293,8 @@
           "cigarettes.cigarettes-nonnegative": 4,
           "vape.vape-nonnegative": 4
         }
-      }
+      },
+      "rulebook_id": "63e475fa-2de2-465e-8481-043361bfcddb"
     }
   },
   "conversation_memories": {
@@ -74850,9 +74861,9 @@
       "time_of_day": "Gece",
       "season": "Yaz",
       "is_weekend": false,
-      "location": "Valeria/Restoran",
+      "location": "Miami/Aile Villası",
       "weather": "Fırtınalı",
-      "updated_at": 1797291687323
+      "updated_at": 1797292326395
     }
   },
   "conversation_rb_history": {
