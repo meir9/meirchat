@@ -1,0 +1,378 @@
+"""Offline unit + HTTP tests for Meirchat iPhone OS (SMS, Bank, Shop, Dual-Tab Chrome, SSRF, Rulebook Sync & Transfer)."""
+import copy
+import json
+import sys
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import chat_transfer as tr
+import phone_os
+import verify_chat_transfer as fixtures
+
+
+class FakeBridge:
+    def _complete_utility_llm(self, sys_p, usr_p, max_tokens=200, temperature=0.5, allow_horde=False, allow_colab=False):
+        if "e-commerce product generator" in sys_p:
+            return True, json.dumps([{"name": "Siyah Rolex Submariner", "category": "Lüks", "price": 9500, "emoji": "⌚", "desc": "Otomatik lüks kol saati", "is_outfit": True}])
+        if "in-universe search engine" in sys_p:
+            return True, json.dumps({
+                "featured_title": "Miami Gece Hayatı",
+                "featured_summary": "Miami sahilinde bu akşam açık hava restoranları oldukça hareketli.",
+                "results": [{"site": "miamirehber.tr", "url": "https://miamirehber.tr/restoran", "title": "En İyi 5 Sahil Restoranı", "snippet": "Okyanus manzaralı akşam yemeği mekanları."}],
+            })
+        if "rendering a realistic Turkish webpage" in sys_p:
+            return True, "Miami sahilindeki seçkin mekanlar bu akşam tam kapasite çalışıyor."
+        return True, "Tamam canım, 10 dakikaya aşağıdayım!"
+
+
+class PhoneOSUnit(unittest.TestCase):
+    def setUp(self):
+        self.cid = "conv-test-phone"
+        self.store = {
+            "conversations": {
+                self.cid: {
+                    "conversation_id": self.cid,
+                    "character_id": "char-1",
+                    "user_persona_id": "per-1",
+                    "messages": [
+                        {"id": "m1", "role": "bot", "content": "Merhaba!", "rulebook": {"rulebook_id": "rb-1", "meters": {"para": {"value": 1000.0}, "gorunum": {"text": "Günlük"}}}}
+                    ],
+                }
+            },
+            "conversation_rulebooks": {
+                self.cid: {"rulebook_id": "rb-1", "snapshot": {"rulebook_id": "rb-1", "meters": {"para": {"value": 1000.0}, "gorunum": {"text": "Günlük"}}}}
+            },
+            "conversation_memories": {self.cid: []},
+            "conversation_rb_history": {self.cid: []},
+        }
+        self.norm_rb = {
+            "id": "rb-1",
+            "meters": [
+                {"id": "para", "label": "Para", "type": "number", "unit": "€"},
+                {"id": "gorunum", "label": "Görünüm", "type": "text"},
+            ],
+        }
+        self.rb_snap = self.store["conversation_rulebooks"][self.cid]["snapshot"]
+        self.conv = self.store["conversations"][self.cid]
+        self.phone = phone_os.get_or_init_phone(self.store, self.cid, currency="€")
+        self.ch = {
+            "id": "char-1",
+            "name": "Aile",
+            "sub_characters": [{"name": "Valeria", "title": "Anne", "persona": "Sıcakkanlı ama dikkatli"}],
+        }
+        self.persona = {"id": "per-1", "name": "Deniz", "description": "22 yaşında"}
+        self.lbs = [{"name": "Ev", "entries": [
+            {"name": "Anita", "content": "20 yaşında kızıl saçlı genç kız, Valeria'nın kızı."},
+            {"name": "Miami Villası", "content": "Büyük havuzlu ev."},
+        ]}]
+        self.bridge = FakeBridge()
+
+    def test_contact_discovery_and_sms_epistemic_memory(self):
+        contacts = phone_os.discover_contacts(self.phone, self.ch, self.lbs, {"characters": {"Eric": {"mood": "gergin"}}}, user_name="Deniz")
+        names = [c["name"] for c in contacts]
+        self.assertIn("Valeria", names)
+        self.assertIn("Anita", names)
+        self.assertIn("Eric", names)
+        self.assertNotIn("Miami Villası", names)
+        self.assertNotIn("Deniz", names)
+
+        res = phone_os.send_sms_message(
+            self.store, self.conv, self.phone, "Valeria", "Akşam sahilde buluşalım mı?",
+            self.ch, self.persona, self.lbs, {}, {"location": "Miami"}, "20:15", self.bridge
+        )
+        self.assertTrue(res["ok"])
+        self.assertIn("10 dakikaya", res["reply"]["text"])
+        self.assertEqual(len(self.phone["threads"]["Valeria"]), 2)
+        # Private memory saved strictly with [Deniz, Valeria] owners!
+        mems = self.store["conversation_memories"][self.cid]
+        self.assertEqual(len(mems), 1)
+        self.assertEqual(set(mems[0]["known_by"]), {"Deniz", "Valeria"})
+
+    def test_bank_rulebook_sync_and_insufficient_balance(self):
+        st0 = phone_os.resolve_bank_state(self.phone, self.norm_rb, self.rb_snap)
+        self.assertTrue(st0["linked_rulebook"])
+        self.assertEqual(st0["currency"], "€")
+        self.assertEqual(st0["balance"], 1000.0)
+
+        # Reject transfer exceeding balance
+        ok_bad, err_msg, _ = phone_os.apply_money_change(
+            self.store, self.conv, self.phone, self.norm_rb, self.rb_snap, -1500.0, "Havale", "Valeria", "transfer", "20:20"
+        )
+        self.assertFalse(ok_bad)
+        self.assertIn("Yetersiz bakiye", err_msg)
+
+        # Valid transfer updates Rulebook snapshot, latest bot message & rb_history!
+        ok_good, tx, st1 = phone_os.apply_money_change(
+            self.store, self.conv, self.phone, self.norm_rb, self.rb_snap, -250.0, "Havale: Valeria", "Valeria", "transfer", "20:21"
+        )
+        self.assertTrue(ok_good)
+        self.assertEqual(st1["balance"], 750.0)
+        self.assertEqual(self.store["conversation_rulebooks"][self.cid]["snapshot"]["meters"]["para"]["value"], 750.0)
+        self.assertEqual(self.conv["messages"][0]["rulebook"]["meters"]["para"]["value"], 750.0)
+        self.assertEqual(len(self.store["conversation_rb_history"][self.cid]), 1)
+
+    def test_shop_currency_scaling_ai_search_and_outfit_equip(self):
+        eur_cat = phone_os.scaled_catalog("€")
+        try_cat = phone_os.scaled_catalog("₺")
+        self.assertLess(eur_cat[0]["price"], try_cat[0]["price"])
+
+        found = phone_os.shop_search_or_generate(self.phone, "Rolex Submariner", "€", self.bridge)
+        self.assertTrue(any("Rolex" in x["name"] for x in found))
+
+        synced = phone_os.apply_outfit_to_rulebook(self.store, self.conv, self.norm_rb, self.rb_snap, "Siyah Deri Ceket")
+        self.assertTrue(synced)
+        self.assertEqual(self.store["conversation_rulebooks"][self.cid]["snapshot"]["meters"]["gorunum"]["text"], "Siyah Deri Ceket")
+
+    def test_dual_chrome_story_and_ssrf_blocking(self):
+        res = phone_os.chrome_story_search(self.phone, "Miami restoranlar", self.ch, {"location": "Miami"}, "20:30", self.lbs, self.bridge)
+        self.assertTrue(res["ok"])
+        self.assertTrue(res["entry"]["ai_generated"])
+        self.assertEqual(len(res["entry"]["results"]), 1)
+
+        page = phone_os.chrome_story_open_page("Miami", "En İyi 5 Sahil Restoranı", "https://miamirehber.tr/restoran", "snippet", self.ch, {"location": "Miami"}, "20:30", self.bridge)
+        self.assertTrue(page["ok"])
+        self.assertIn("Miami", page["body"])
+
+        # SSRF protection blocks ALL private/loopback/metadata/non-http URLs!
+        for bad_url in [
+            "http://127.0.0.1:8090/__local_health",
+            "http://localhost:8090/",
+            "http://169.254.169.254/latest/meta-data/",
+            "http://192.168.1.1/",
+            "file:///etc/passwd",
+            "javascript:alert(1)",
+        ]:
+            out = phone_os.chrome_real_web_read(bad_url)
+            self.assertFalse(out["ok"], f"SSRF guard MUST block {bad_url}")
+
+    def test_chat_transfer_preserves_phone_state(self):
+        ex = fixtures.example()
+        ex["conversation_phone"] = {fixtures.CID: {"contacts": [{"name": "Mert", "role": "Dost"}], "threads": {"Mert": [{"from": "user", "text": "Naber"}]}, "bank": {"balance": 3200, "currency": "₺", "transactions": []}, "shop": {"cart": [], "inventory": [], "custom_catalog": []}, "chrome": {"story_history": [], "web_history": []}}}
+        import tempfile
+        with tempfile.TemporaryDirectory() as td:
+            src = Path(td) / "src"
+            dst = Path(td) / "dst"
+            src.mkdir(); dst.mkdir()
+            (src / "one.png").write_bytes(fixtures.IMG)
+            pack = json.loads(tr.export_chat(ex, fixtures.CID, src))
+            self.assertIn(fixtures.CID, pack["data"].get("conversation_phone", {}))
+            target = fixtures.empty()
+            info, data, files = tr.plan_import(target, pack, dst)
+            self.assertEqual(info["mode"], "new")
+            tr.commit(target, copy.deepcopy(target), data, files, lambda s: None)
+            self.assertEqual(target["conversation_phone"][fixtures.CID]["bank"]["balance"], 3200)
+
+    def test_multi_account_priority_virman_and_rulebook_live_context(self):
+        # Mirrors the exact user Rulebook layout: Yatırım comes BEFORE Banka in meter order!
+        multi_rb = {
+            "id": "rb-multi",
+            "meters": [
+                {"id": "clock1", "label": "Tarih ve Saat", "type": "clock", "start": "2026-06-05T22:00"},
+                {"id": "yat1", "label": "Yatırım Hesabı", "type": "number", "unit": "$"},
+                {"id": "banka", "label": "Banka Hesabı", "type": "number", "unit": "$", "decimals": 2, "spendable": True},
+                {"id": "yat2", "label": "Yatırım Hesabı 2", "type": "number", "unit": "$", "decimals": 2},
+                {"id": "yas", "label": "Yaş", "type": "number"},
+                {"id": "libido", "label": "Libido", "type": "bar"},
+                {"id": "loc", "label": "Lokasyon", "type": "select", "items": [{"id": "loc-vr", "label": "Valeria/Restoran"}]},
+            ],
+        }
+        snap = {
+            "rulebook_id": "rb-multi",
+            "clock": {"at": "2026-06-05T22:54", "day": 1, "minute_of_day": 1374},
+            "meters": {
+                "clock1": {"value": 54},
+                "yat1": {"value": 37853},
+                "banka": {"value": 50000.0},
+                "yat2": {"value": 42963.0},
+                "yas": {"value": 15},
+                "libido": {"value": 20},
+                "loc": {"value": 1, "selected": "loc-vr"},
+            },
+        }
+        cid2 = "conv-multi"
+        store2 = {
+            "conversations": {cid2: {"conversation_id": cid2, "messages": [{"id": "bot-1", "role": "bot", "is_last_id": True, "rulebook": copy.deepcopy(snap)}]}},
+            "conversation_rulebooks": {cid2: {"rulebook_id": "rb-multi", "snapshot": snap}},
+            "conversation_rb_history": {cid2: []},
+        }
+        ph2 = phone_os.get_or_init_phone(store2, cid2, currency="$")
+
+        # 1. Banka Hesabı MUST beat Yatırım Hesabı even though Yatırım appears first!
+        st = phone_os.resolve_bank_state(ph2, multi_rb, snap)
+        self.assertTrue(st["linked_rulebook"])
+        self.assertEqual(st["meter_id"], "banka")
+        self.assertEqual(st["balance"], 50000.0)
+        self.assertEqual(st["currency"], "$")
+        self.assertEqual(len(st["accounts"]), 3)
+        self.assertEqual([a["meter_id"] for a in st["accounts"]], ["banka", "yat1", "yat2"])
+        self.assertEqual(st["total_net_worth"], 130816.0)
+
+        # 2. Live Rulebook context extracts exact time, Friday (Cuma) & select label Valeria/Restoran
+        ctx = phone_os.extract_rulebook_live_context(multi_rb, snap, {"location": "Eski Konum", "weekday": "Pazartesi"})
+        self.assertEqual(ctx["story_time"], "22:54")
+        self.assertEqual(ctx["story_weekday"], "Cuma")
+        self.assertEqual(ctx["story_location"], "Valeria/Restoran")
+
+        # 3. Internal transfer Banka -> Yatırım updates BOTH meters atomically + saves prev_snapshot for Undo!
+        ok_v, tx_v, st_after = phone_os.apply_internal_transfer(
+            store2, store2["conversations"][cid2], ph2, multi_rb, snap,
+            from_meter_id="banka", to_meter_id="yat1", amount=2430.0, story_time="22:54", active_msg_id="bot-1",
+        )
+        self.assertTrue(ok_v)
+        self.assertEqual(st_after["balance"], 47570.0)
+        self.assertEqual(snap["meters"]["yat1"]["value"], 40283.0)
+        self.assertEqual(store2["conversations"][cid2]["messages"][0]["rulebook"]["meters"]["banka"]["value"], 47570.0)
+        self.assertEqual(store2["conversation_rb_history"][cid2][-1]["prev_snapshot"]["meters"]["banka"]["value"], 50000.0)
+
+
+class PhoneOSHTTP(unittest.TestCase):
+    setUpClass = classmethod(fixtures.LocalHTTP.setUpClass.__func__)
+    request = fixtures.LocalHTTP.request
+
+    def setUp(self):
+        fixtures.LocalHTTP.setUp(self)
+
+    def test_http_phone_endpoints(self):
+        st = self.request(f"/__local_phone/state?conv_id={fixtures.CID}")
+        self.assertTrue(st["ok"])
+        self.assertIn("bank", st)
+        self.assertIn("shop", st)
+        self.assertIn("chrome", st)
+
+        add_c = self.request("/__local_phone/contacts/add", {"conv_id": fixtures.CID, "name": "Kerem", "role": "Kardeş"})
+        self.assertTrue(add_c["ok"])
+
+        with patch.object(self.app.LMS_BRIDGE, "_complete_utility_llm", return_value=(True, "Hemen geliyorum!")):
+            sms = self.request("/__local_phone/sms/send", {"conv_id": fixtures.CID, "contact": "Kerem", "text": "Neredesin?"})
+            self.assertTrue(sms["ok"])
+            self.assertEqual(sms["reply"]["text"], "Hemen geliyorum!")
+
+        dep = self.request("/__local_phone/bank/deposit", {"conv_id": fixtures.CID, "title": "Prim", "amount": 2000})
+        self.assertTrue(dep["ok"])
+        bal_before = dep["bank"]["balance"]
+
+        trf = self.request("/__local_phone/bank/transfer", {"conv_id": fixtures.CID, "to": "Kerem", "amount": 500, "note": "Yemek"})
+        self.assertTrue(trf["ok"])
+        self.assertEqual(trf["bank"]["balance"], round(bal_before - 500, 2))
+
+        buy = self.request("/__local_phone/shop/checkout", {"conv_id": fixtures.CID, "item": {"id": "k1", "name": "Deri Ceket", "category": "Kıyafet", "price": 1000, "emoji": "🧥", "is_outfit": True}})
+        self.assertTrue(buy["ok"])
+        self.assertEqual(len(buy["inventory"]), 1)
+
+        with patch.object(self.app.LMS_BRIDGE, "_complete_utility_llm", return_value=(True, '{"featured_title":"Test","featured_summary":"Özet","results":[{"site":"a.tr","url":"https://a.tr","title":"Başlık","snippet":"Metin"}]}')):
+            cs = self.request("/__local_phone/chrome/story", {"conv_id": fixtures.CID, "query": "Test"})
+            self.assertTrue(cs["ok"])
+            self.assertEqual(cs["entry"]["results"][0]["title"], "Başlık")
+
+        ssrf = self.request("/__local_phone/chrome/read", {"url": "http://127.0.0.1:8090/__local_health"})
+        self.assertFalse(ssrf["ok"])
+
+    def test_http_bidirectional_rulebook_sync_undo_and_swipe(self):
+        # Attach a multi-account Rulebook to the test conversation in live LOCAL_STORE
+        rb_id = "rb-sync-test"
+        rb_def = {
+            "id": rb_id,
+            "rulebook_id": rb_id,
+            "name": "Sync Test RB",
+            "meters": [
+                {"id": "clock1", "label": "Tarih", "type": "clock", "start": "2026-06-05T22:54"},
+                {"id": "banka", "label": "Banka Hesabı", "type": "number", "unit": "$", "default": 50000, "spendable": True},
+                {"id": "yatirim", "label": "Yatırım Hesabı", "type": "number", "unit": "$", "default": 10000},
+                {"id": "lokasyon", "label": "Lokasyon", "type": "select", "items": [{"id": "l1", "label": "Valeria/Restoran"}, {"id": "l2", "label": "Ev"}], "default": "l1"},
+            ],
+        }
+        snap_swipe1 = {
+            "rulebook_id": rb_id,
+            "version": 1,
+            "clock": {"at": "2026-06-05T22:54", "day": 1, "minute_of_day": 1374},
+            "meters": {"clock1": {"value": 0}, "banka": {"value": 50000.0}, "yatirim": {"value": 10000.0}, "lokasyon": {"value": 1, "selected": "l1"}},
+        }
+        snap_swipe2 = copy.deepcopy(snap_swipe1)
+        snap_swipe2["meters"]["banka"]["value"] = 47570.0
+        self.app.LOCAL_STORE.setdefault("rulebooks", []).append(rb_def)
+        self.app.LOCAL_STORE.setdefault("rulebook_attachments", {})[f"conversation:{fixtures.CID}"] = rb_id
+        self.app.LOCAL_STORE.setdefault("conversation_rulebooks", {})[fixtures.CID] = {"rulebook_id": rb_id, "enabled": True, "snapshot": copy.deepcopy(snap_swipe2)}
+        conv = self.app.get_conversation_by_id(fixtures.CID)
+        conv["messages"] = [
+            {"id": "bot-s1", "role": "bot", "content": "Swipe 1", "is_alternative": True, "rulebook": snap_swipe1},
+            {"id": "bot-s2", "role": "bot", "content": "Swipe 2", "is_last_id": True, "rulebook": copy.deepcopy(snap_swipe2)},
+        ]
+
+        # 1. Passing active_msg_id=bot-s1 reads Swipe 1 (50,000), bot-s2 reads Swipe 2 (47,570)!
+        st_s1 = self.request(f"/__local_phone/state?conv_id={fixtures.CID}&active_msg_id=bot-s1")
+        self.assertEqual(st_s1["bank"]["balance"], 50000.0)
+        self.assertEqual(st_s1["story_location"], "Valeria/Restoran")
+        self.assertEqual(st_s1["story_weekday"], "Cuma")
+
+        st_s2 = self.request(f"/__local_phone/state?conv_id={fixtures.CID}&active_msg_id=bot-s2")
+        self.assertEqual(st_s2["bank"]["balance"], 47570.0)
+
+        # 2. Internal transfer returns live rulebook_snapshot + target_message_id for Redux HUD push!
+        vir = self.request("/__local_phone/bank/internal-transfer", {
+            "conv_id": fixtures.CID, "from_meter_id": "banka", "to_meter_id": "yatirim", "amount": 2570, "active_msg_id": "bot-s2",
+        })
+        self.assertTrue(vir["ok"])
+        self.assertEqual(vir["bank"]["balance"], 45000.0)
+        self.assertEqual(vir["rulebook_snapshot"]["meters"]["banka"]["value"], 45000.0)
+        self.assertEqual(vir["rulebook_snapshot"]["meters"]["yatirim"]["value"], 12570.0)
+        self.assertEqual(vir["target_message_id"], "bot-s2")
+
+        # 3. Undo restores BOTH meters back to 47,570 & 10,000 and returns rulebook_snapshot for HUD push!
+        und = self.request(f"/__local_lms/v2/rulebook/undo/{fixtures.CID}", {"active_msg_id": "bot-s2"})
+        self.assertTrue(und["ok"])
+        self.assertEqual(und["rulebook_snapshot"]["meters"]["banka"]["value"], 47570.0)
+        self.assertEqual(und["rulebook_snapshot"]["meters"]["yatirim"]["value"], 10000.0)
+
+        # 4. Manual HUD meter edit immediately syncs phone bank AND location!
+        self.request(f"/__local_api/v2/conversations/{fixtures.CID}/rulebook/meters/banka", {"value": 61234.5, "message_id": "bot-s2"})
+        self.request(f"/__local_api/v2/conversations/{fixtures.CID}/rulebook/meters/lokasyon", {"value": "l2", "message_id": "bot-s2"})
+        st_after_hud = self.request(f"/__local_phone/state?conv_id={fixtures.CID}&active_msg_id=bot-s2")
+        self.assertEqual(st_after_hud["bank"]["balance"], 61234.5)
+        self.assertEqual(st_after_hud["story_location"], "Ev")
+
+    def test_http_written_phone_call_flow(self):
+        # 1. Dial 155 emergency police line (text-based conversation, no audio)
+        with patch.object(self.app.LMS_BRIDGE, "_complete_utility_llm", side_effect=[
+            (True, '*Hat bağlandı.* "112 Polis İmdat, buyurun konumunuz ve acil durumunuz nedir?"'),
+            (True, '*Telsizden anons geçti.* "Ekipler derhal adresinize yönlendirildi, güvenli bir noktada bekleyin."'),
+        ]):
+            started = self.request("/__local_phone/call/start", {"conv_id": fixtures.CID, "number": "155"})
+            self.assertTrue(started["ok"])
+            self.assertEqual(started["call"]["number"], "155")
+            self.assertTrue(started["call"]["is_emergency"])
+            self.assertEqual(len(started["call"]["transcript"]), 1)
+
+            spoke = self.request("/__local_phone/call/speak", {"conv_id": fixtures.CID, "text": "Evde saldırı var, hemen polis gönderin!"})
+            self.assertTrue(spoke["ok"])
+            self.assertIn("Ekipler", spoke["reply"]["text"])
+            self.assertEqual(len(spoke["call"]["transcript"]), 3)
+
+        # Active call appears in /__local_phone/state AND in live story context formatter!
+        st_live = self.request(f"/__local_phone/state?conv_id={fixtures.CID}")
+        self.assertIsNotNone(st_live["calls"]["active"])
+        self.assertGreaterEqual(len(st_live.get("service_lines") or []), 4)
+        ph_obj = self.app.LOCAL_STORE["conversation_phone"][fixtures.CID]
+        ctx_live = phone_os.format_recent_calls_context(ph_obj)
+        self.assertIn("LIVE ONGOING CALL", ctx_live)
+        self.assertIn("Polis İmdat", ctx_live)
+
+        # 2. Hang up -> moves to call history, writes story memory, and stays in recent call context!
+        ended = self.request("/__local_phone/call/end", {"conv_id": fixtures.CID})
+        self.assertTrue(ended["ok"])
+        self.assertEqual(len(ended["history"]), 1)
+        st_after = self.request(f"/__local_phone/state?conv_id={fixtures.CID}")
+        self.assertIsNone(st_after["calls"]["active"])
+        self.assertEqual(len(st_after["calls"]["history"]), 1)
+        ctx_ended = phone_os.format_recent_calls_context(ph_obj)
+        self.assertIn("RECENT CALL ENDED", ctx_ended)
+        mems = self.app.LOCAL_STORE.get("conversation_memories", {}).get(fixtures.CID) or []
+        self.assertTrue(any("Polis İmdat" in str(m.get("content") or "") for m in mems))
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

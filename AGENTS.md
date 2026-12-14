@@ -1,74 +1,99 @@
-# Meirchat — Project Guide & Agent Handoff (`AGENTS.md`)
+# Meirchat — Master Agent & Developer Guide (`AGENTS.md`)
 
-> Automatically loaded by Antigravity Remote Agents and local sessions working on `meir9/meirchat`.
+> Automatically read by **Antigravity**, **ChatGPT Codex / GitHub**, and local coding agents working on `meir9/meirchat`.
+> **Current Baseline:** `Meirchat v2.3.6` | **User Language:** Always reply concisely in **Turkish**.
+
+---
 
 ## 1. Project Overview
-**Meirchat** is a Turkish-first, self-hosted & cloud-deployed AI character roleplay web application that wraps the SpicyChat SPA frontend (`spicychat.ai/`) with a full Python backend (`server.py`), 5 free integrated LLM/Vision providers, persistent memory/lorebook/rulebook systems, and a custom dark UI overlay (`meirchat/lmstudio-ui.js`, `meirchat/lmstudio-ui.css`).
+**Meirchat** is a Turkish-first, uncensored, self-hosted & cloud-deployed AI roleplay platform wrapping the SpicyChat SPA frontend (`spicychat.ai/`) with a zero-dependency Python backend (`server.py`), 7 integrated LLM/Vision providers (including Google Colab KoboldCpp + Gemma 4), a 13-axis Dynamic Psychology & Libido engine, an interactive in-story **iPhone 16 Pro OS**, real-time two-way Rulebook HUD sync, Multi-Character Studio (`/studio`), and GitHub CloudSync.
 
-- **GitHub Repository:** `meir9/meirchat` (private, `main` branch)
-- **Live Render Deployment:** `https://meirchat-hsbp.onrender.com/tr` (auto-deploys from `main` via `render.yaml`, start command `python -u server.py`, health check `/__local_health`)
-- **Persistent Cloud Data Branch:** `meirchat-data` (managed automatically by `cloud_sync.py` — **never delete or force-push**)
-- **User Language & Style:** Always reply concisely in **Turkish**.
-
----
-
-## 2. Non-Negotiable Rules
-1. **NEVER modify files inside `spicychat.ai/` on disk.** All UI/runtime customizations must live in `meirchat/lmstudio-ui.js`, `meirchat/lmstudio-ui.css`, or `RUNTIME_SHIM` inside `server.py`.
-2. **NEVER call `.remove()` on React-managed DOM elements.** To hide SpicyChat UI elements, always use CSS `display: none !important` (and `el.style.setProperty("display", "none", "important")` in JS fallbacks) so React reconciliation never throws `NotFoundError`.
-3. **Keep `RUNTIME_SHIM` in `server.py` pure ASCII** (`rb"""..."""`).
-4. **NEVER hardcode or commit ANY API key, token, or password** in `.py`, `.js`, `.css`, `.md`, or `local_data.json`.
-   - On Render, secrets are supplied strictly via Environment Variables: `MEIRCHAT_PASSWORD`, `AIHORDE_API_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY`, `NVIDIA_API_KEY`, `ONEAI_API_KEY`, `MEIRCHAT_SYNC_GITHUB_TOKEN`, `MEIRCHAT_SYNC_GITHUB_REPO`.
-   - Before pushing to GitHub, confirm zero secrets exist in tracked files (`local_data.json` must have blank `""` for every `api_key`).
-5. **Always bump the asset cache-bust query parameter** (`?v=21` → `?v=22`, etc.) in `server.py` whenever editing `meirchat/lmstudio-ui.js` or `meirchat/lmstudio-ui.css` so desktop and iPhone Safari load fresh assets immediately.
+- **GitHub Repo:** `meir9/meirchat` (private, `main` branch → Render auto-deploy)
+- **Live Render URL:** `https://meirchat-hsbp.onrender.com/tr` and `/studio` (`render.yaml`, start: `python -u server.py`, health: `/__local_health`)
+- **Local URL:** `http://127.0.0.1:8090/tr` (`py -u server.py 8090` on Windows / `python3 -u server.py 8090` on Linux)
+- **Persistent Cloud Data Branch:** `meirchat-data` (managed automatically by `cloud_sync.py` — **NEVER delete, overwrite, or force-push**)
+- **Google Colab Notebook:** `Meirchat_Colab_LLM.ipynb` (KoboldCpp + Cloudflare quick tunnel + Google Drive model cache)
 
 ---
 
-## 3. Architecture & Key Files
+## 2. Non-Negotiable Rules (NEVER Break These)
+1. **NEVER modify any file inside `spicychat.ai/` on disk.** All UI/runtime customizations belong strictly in `meirchat/*.js`, `meirchat/*.css`, or `RUNTIME_SHIM` inside `server.py`.
+2. **NEVER call `.remove()` on React-managed DOM nodes.** Hide SpicyChat elements ONLY via CSS `display: none !important` (or `el.style.setProperty("display", "none", "important")` in JS fallbacks) so React reconciliation never throws `NotFoundError`.
+3. **Keep `RUNTIME_SHIM` in `server.py` pure ASCII** (`rb"""..."""`). Put UTF-8 / Turkish copy inside `meirchat/*.js` or `.css`.
+4. **ZERO SECRETS in code, docs, commits, or `local_data.json`:**
+   - Never hardcode, print, or commit any API key, token, or password (`gsk_`, `sk-or-v1-`, `nvapi-`, `ghp_`, `github_pat_`, `AIza`, `hf_`, `inferway_live_`).
+   - On Render, secrets live strictly in Environment Variables (`MEIRCHAT_PASSWORD`, `AIHORDE_API_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY`, `NVIDIA_API_KEY`, `ONEAI_API_KEY`, `MEIRCHAT_SYNC_GITHUB_TOKEN`, `MEIRCHAT_SYNC_GITHUB_REPO`).
+   - NEVER commit personal `local_data.json` changes containing real user chats or API keys.
+5. **ALWAYS bump `?v=` cache-bust query params in `server.py`** whenever editing any `meirchat/*.js` or `meirchat/*.css` file (so desktop & iPhone Safari load fresh assets immediately):
+   - Current versions: `lmstudio-ui.css?v=39`, `lmstudio-ui.js?v=39`, `meirchat-v2-phone.css?v=9`, `meirchat-v2-phone.js?v=12`.
+6. **Zero external pip dependencies & no frontend bundler:** Keep Python stdlib-only and frontend vanilla JS/CSS.
+7. **Git / PR Workflow for Multi-Agent Collaboration (ChatGPT Codex + Antigravity):**
+   - When working via ChatGPT Codex, commit changes on a feature branch (`chatgpt/...` or `feature/...`) and open a Pull Request to `main`, OR ensure `python3 verify_all.py` passes 100% before merging to `main` (which triggers Render auto-deploy).
+   - **NEVER touch branch `meirchat-data`**.
+   - Never truncate code with placeholders (`// ... rest unchanged ...`); always deliver complete, runnable edits + unit tests.
+
+---
+
+## 3. Architecture & Core Invariants (v2.3.6)
+
+### Backend Modules
 - **`server.py`**:
-  - Serves the SPA, `meirchat/` assets, user `uploads/`, self-unregistering `/sw.js`, Meirchat `/manifest.json`, and injects `RUNTIME_SHIM` (currently loading `lmstudio-ui.css?v=32` and `lmstudio-ui.js?v=32`).
-  - Emulates SpicyChat endpoints under `/__local_api/...` (characters, conversations, messages, personas, lorebooks, rulebooks, memories, chat image uploads).
-  - Exposes management endpoints: `/__local_lms/*` (status, settings, RP defaults reset, backup export/import/sync), plus per-provider endpoints `/__local_horde/*`, `/__local_groq/*`, `/__local_openrouter/*`, `/__local_nvidia/*`, `/__local_oneai/*`.
-  - Optional 30-day cookie password gate when `MEIRCHAT_PASSWORD` is set.
+  - Serves SPA, `meirchat/` assets, user `uploads/`, self-unregistering `/sw.js`, `/manifest.json`, and injects `RUNTIME_SHIM`.
+  - Emulates SpicyChat `/__local_api/...` endpoints + exposes `/__local_lms/*`, `/__local_phone/*`, `/__local_studio`, `/__local_transfer/*`, `/__local_health`, and provider endpoints (`/__local_horde/*`, `/__local_groq/*`, `/__local_openrouter/*`, `/__local_nvidia/*`, `/__local_oneai/*`, `/__local_colab/*`, `/__local_custom_local/*`).
+  - Syncs `conversation_psych` canonically on `GET /__local_lms/v2/state`, `GET /__local_phone/state`, `POST /__local_phone/contacts/add`, and `POST /__local_lms/v2/psych/<cid>` (supports all 13 `PSYCH_AXES` + `manual_updated_at` so Regenerate preserves fresh manual slider changes).
 - **`lmstudio_bridge.py`**:
-  - Unified 6-provider orchestrator (`LMStudioBridge`) and single source of truth for generation settings (`max_tokens`, `context_length` default `32768`, `temperature`, `top_p`, `top_k`, `repetition_penalty`, `history_window_messages`, etc.).
-  - Compiles non-negotiable, numbered **`MUTLAK SİSTEM PROTOKOLÜ`** directives in `_build_rp_system_block()` and appends the per-turn **`[ZORUNLU EMİR KİLİDİ]`** (`rp_depth0_lock`) at Depth 0.
-  - Handles active RP settings:
-    - 8 directorial/strictness dropdowns: `rp_strictness` (`ironclad` | `strict` | `balanced`), `rp_content_mode`, `rp_pov`, `rp_formatting_mode`, `rp_narrative_style` (`cinematic_raw` | `literary_deep` | `dark_intense` | `natural_vivid`), `rp_emotion_depth` (`visceral` | `high` | `balanced` | `concise`), `rp_pacing` (`proactive` | `slow_burn` | `dynamic_fast`), `rp_dialogue_style` (`sharp_authentic` | `subtext_heavy` | `bold_direct`).
-    - 5 mandatory lock toggles: `rp_depth0_lock`, `rp_anti_cliche`, `rp_show_dont_tell`, `rp_enforce_character_agency`, `rp_no_rushing`.
-    - Mandatory custom directives (`custom_system_prompt`), few-shot style anchor, auto-memory, rolling summary, lorebook & rulebook live state updates, and chat image vision analysis.
-- **5 Free Integrated AI Provider Bridges (paid providers & paid models excluded):**
-  - `aihorde_bridge.py` — AI Horde (default: `Qwen/Qwen3.8-27B`)
-  - `groq_bridge.py` — Console Groq (default: `qwen/qwen3.8-27b`)
-  - `openrouter_bridge.py` — OpenRouter (free `:free` models only; default: `nvidia/nemotron-3-ultra-550b-a55b:free`)
-  - `nvidia_bridge.py` — NVIDIA NIM (default: `nvidia/nemotron-3.5-super-vl-120b-a12b`)
-  - `oneai_bridge.py` — One AI (`https://api.oneaiapikey.com/v1`, free `:free` models only; default: `qwen4-35b-abliterated:free`). **Important:** Free-tier `:free` models allow only 1 concurrent request per account (`self._req_lock` serializes calls) and require `reasoning_effort="none"` (do not send conflicting `chat_template_kwargs`).
-- **`cloud_sync.py`**:
-  - `GitHubCloudSync` + `sanitize_store_for_cloud()` — syncs `local_data.json` (with API keys stripped) and `uploads/` to the `meirchat-data` branch so Render free-tier restarts preserve all chats, characters, personas, memories, and uploads.
-- **`meirchat/lmstudio-ui.js` & `meirchat/lmstudio-ui.css`**:
-  - Unified 3-tab drawer (`Bağlantı & Model`, `Üretim & RP`, `Sistem & Yedek`) with a persistent 6-engine 1-click switcher bar.
-  - Hooks SpicyChat's Chat `...` → `Generation Settings` (`[data-testid="chat-gen-settings-menu-item"]`, relabeled `Bağlantı & Üretim Ayarları`) directly into the `Üretim & RP` tab, and Account Settings `Default Model` into `Bağlantı & Model`.
-  - Injects the Character Behavior Mode selector (`Tek karakter` / `Çok karakterli`) on Character Create/Edit pages.
-  - Cleanly hides unused SpicyChat UI: AI image generation buttons, Create Image / Gallery nav links, and global/sidebar legal footers (`AppFooter`, `MinimalFooter`, `NavigationListFooter`).
+  - Unified 7-provider orchestrator (`LMStudioBridge`) and single source of truth for generation & RP settings (`context_length` default `32768`, `max_tokens`, `rp_dialogue_ratio`, `rp_content_mode`, `rp_depth0_lock`, `rp_turkish_strict`, etc.).
+  - **Gemma 4 SWA Recency Layout:** Places lean scene context (`ACTIVE SCENE CONTEXT & CANON`) ABOVE the user's live turn, and places a crisp native-Turkish `[IMMEDIATE REACTION LOCK — BU TUR KİLİDİ]` IMMEDIATELY AFTER the user's message so the last 3–4 full turns stay inside Gemma 4's 2,176-token Sliding-Window Attention.
+  - **Injects 13-axis Psychology + Libido** in `normal`, `regenerate`, `continue`, AND `depth0_lock=False` modes with explicit behavioral obedience directives.
+  - **High-Impact Event Reactivity & Anti-Loop:** `_detect_high_impact_user_event` (police/155/112, weapons, violence, escape, evidence) + `_did_reply_ignore_critical_event` auto-repair guard + `_extract_overused_phrases` blacklist + universal anti-repetition guard across `normal`, `continue`, and `regenerate`.
+  - **Director Mode (`/cmd`) & Scene Transitions (`***...***`):** `/cmd` is invisible to characters; `***...***` advances story time/location/flow.
+  - **100% Uncensored +18, Realism Engine V1.0 & Kinship Lock:** Active persona is single source of truth for `{{user}}`; prevents false `anne/baba/kızım/oğlum` address errors.
+- **`colab_bridge.py`**:
+  - Google Colab / KoboldCpp OpenAI-compatible bridge tuned specifically for **Gemma 4 Heretic** models.
+  - **CRITICAL TURKISH COHERENCE INVARIANT:** Keep `dry_allowed_length=4` (2 corrupts Turkish names/suffixes!), DO NOT send `frequency_penalty`, keep `repeat_penalty=1.04–1.08` when DRY is active, `dry_multiplier=0.65`, `presence_penalty=0.08`, `min_p=0.08`, `top_p=0.88–0.92`.
+- **`meirchat_v2_engine.py`**:
+  - **`CharacterPsychEngine` (13 Axes + Libido):** `trust`, `love`, `attraction`, `libido`, `loyalty`, `jealousy`, `anger`, `hurt`, `longing`, `courage`, `shyness`, `stress`, `fatigue`.
+  - Canonical name resolution (`Valeria` ↔ `Valeria Akdova` merge cleanly; excludes active user persona & simulator hub titles like `"Aile"`), auto-discovers newly spoken & `/cmd`-introduced NPCs, evolves all 13 axes per-character across 18 Turkish agglutinative-safe semantic event patterns, and translates high/low/manual axes into vivid Turkish behavioral directives (`format_prompt_block`).
+  - **`MemoryV2Engine`**: Branch/swipe/delete-aware filtering + code-level epistemic isolation (`apply_epistemic_isolation` returns `(visible_mems, withheld_secrets)`).
+  - **`WorldStateEngine`**, **`RulebookV2Engine`**, **`ReplyQualityAuditor`**, **`CloudSyncMerger`**.
+- **`phone_os.py`**:
+  - Working in-story iPhone 16 Pro OS backend:
+    - **📞 Telefon** (100% text-based written calls — NO voice/TTS; `155 Polis`, `112 Ambulans`, `Taksi`, `Güvenlik` + story contacts; injects full 13-axis psychology & epistemically isolated memories; evolves character psychology on each turn; injects call context into main chat).
+    - **💬 Mesajlar (SMS)** (13-axis psychology & epistemic isolation + live psychology update + private memory).
+    - **🏦 MeirBank** (priority-scored multi-account Rulebook sync, `Banka Hesabı` > `Yatırım Hesabı`, virman, transfers, Undo).
+    - **🛍️ MeirShop & Envanter** (currency-scaled catalog, AI search, cart, checkout, outfit equip synced to Rulebook).
+    - **🌐 Chrome** (dual tabs: `Hikâye Ağı` AI search + SSRF-hardened `Gerçek Web` reader).
+- **`studio.py` & `world.py`**: Multi-character scene studio (`/studio`).
+- **`chat_transfer.py`**: Single-chat `.meirchat.json` export/import preserving phone, psych, world, and rulebook state.
+- **`cloud_sync.py`**: Automated 0-secret backup/restore to `meirchat-data` branch.
+- **Provider Bridges:** `aihorde_bridge.py`, `groq_bridge.py`, `openrouter_bridge.py`, `nvidia_bridge.py`, `oneai_bridge.py` (`reasoning_effort="none"`, 1 concurrent request lock), `colab_bridge.py`, `custom_openai_bridge.py`.
+
+### Frontend Assets (`meirchat/`)
+- **`meirchat/lmstudio-ui.js` & `lmstudio-ui.css`**: Settings drawer (Connection & 7 providers, Generation & RP, Rules, Memories, Cloud/Backup).
+- **`meirchat/meirchat-v2-phone.js` & `meirchat-v2-phone.css`**:
+  - iPhone 16 Pro OS drawer (auto-opens side-by-side on desktop `>= 1180px`, full-screen drawer on mobile).
+  - **Two-Way Live Redux ↔ iPhone Rulebook Sync:** Dispatches `rulebook/updateConversationRulebookMeter/fulfilled` with exact `replacedSnapshot` from React fiber; watches `store.subscribe`, `window.fetch`, and swipe `active_msg_id` for reverse sync.
+  - **❤️ İlişkiler & Psikoloji:** 13 draggable 60fps range sliders (`Libido` included) synced live to chat characters and phone contacts.
 
 ---
 
-## 4. Current Status (Latest Baseline)
-- **Asset Version:** `?v=32`
-- **Completed & Deployed on `main`:**
-  1. All 6 AI providers live & verified (RP + Vision).
-  2. Unified 3-tab Connection & Generation Settings hub hooked into SpicyChat menus.
-  3. Sharp, non-negotiable mandatory LLM directive engine (`MUTLAK SİSTEM PROTOKOLÜ`, Depth-0 lock, 8 style/strictness dropdowns, 4 presets, 5 compliance locks, mandatory custom directives).
-  4. Global & sidebar SpicyChat/NextDay AI legal footers removed cleanly via CSS + React-safe JS fallback.
-  5. Fixed mobile black-screen-after-load bug (`[class*="announcekit"]` had matched `body.announcekit-booster-bar-...-body`; scoped to `:not(html):not(body)` + blocked `announcekit.app`/`announcekit.co`/`tapfiliate.com`/`trackjs.com` scripts) and neutralized stale SpicyChat Workbox `/sw.js` + served clean Meirchat `/manifest.json` on public auth paths.
-  6. Mobile iPhone 14 Pro Max (`430x932`) & small-iPhone (`390x844`) responsive polish: 0px horizontal overflow in top header, collapsed ghost notification wrapper gap, Dynamic Island `env(safe-area-inset-top/bottom)` offsets on headers/drawers, and full-width 1-column mobile dropdowns.
-  7. `Sohbetler` list (`GET /v2/conversations`) deduplicates strictly to 1 active/latest conversation per chatbot; starting a new chat moves older conversations out of the main `Sohbetler` list into `Kayıtlı Sohbetleri Gör` (`GET /v2/characters/:id/conversations`).
-- **Note on Backup Import (`/__local_lms/backup/import`):** Currently performs a full store replace (preserving existing non-empty API keys). If the user asks to transfer a single chat without overwriting other cloud chats, add a merge-mode import or single-conversation export/import endpoint.
+## 4. Verification Before Merging / Pushing to `main`
+Run the cross-platform all-in-one verification script from the repo root (works on Windows `py` and Linux `python3`):
 
----
+```bash
+python3 verify_all.py   # Linux / macOS / ChatGPT Codex
+py verify_all.py        # Windows PowerShell
+```
 
-## 5. Verification Checklist Before Pushing to `main`
-1. `python -m py_compile server.py lmstudio_bridge.py cloud_sync.py aihorde_bridge.py groq_bridge.py openrouter_bridge.py nvidia_bridge.py oneai_bridge.py`
-2. `node --check meirchat/lmstudio-ui.js` and verify every `getElementById("...")` matches an element `id` in the file.
-3. Confirm `?v=NN` is bumped in `server.py` if JS/CSS changed.
-4. Scan tracked files to confirm **0 API keys** (`gsk_`, `sk-or-v1-`, `nvapi-`, `inferway_live_`, `sk-...`) appear anywhere.
-5. Smoke-test `python -u server.py 8090` (`GET /__local_health`, `GET /__local_lms/status`, `GET /`) and check for zero tracebacks before pushing to `origin main`.
+`verify_all.py` automatically verifies:
+1. `py_compile` across all Python modules
+2. `node --check` on `meirchat/lmstudio-ui.js` and `meirchat/meirchat-v2-phone.js`
+3. Strict **0-secret scan** across all tracked source & config files
+4. All **7 test suites** in `tests/`:
+   - `tests/verify_psych_13axis_sync.py`
+   - `tests/verify_anti_loop_and_events.py`
+   - `tests/verify_phone_os.py`
+   - `tests/verify_chat_transfer.py`
+   - `tests/verify_studio.py`
+   - `tests/verify_studio_ui.cjs`
+   - `tests/verify_transfer_ui.cjs`

@@ -1,0 +1,223 @@
+"""Offline verification tests for Meirchat 2.3.2:
+- Colab / KoboldCpp Gemma 4 DRY + min_p + presence/frequency sampling & 400 fallback
+- Gemma 4 SWA recency prompt layout (context BEFORE user action + compact immediate reaction spotlight AFTER)
+- High-impact user event detection (police/155/112, weapons, escape, recording) & ignored-event auto-repair guard
+- Overused phrase blacklist & universal normal-mode anti-repetition auto-repair guard
+- Automatic rule migration (_reactive_anti_loop_v1_migrated) without clobbering custom user rules
+"""
+import copy
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+import colab_bridge
+import lmstudio_bridge
+
+
+class FakeColabCapture:
+    def __init__(self, responses):
+        self.responses = list(responses)
+        self.calls = []
+
+    def get_settings(self):
+        return {
+            "base_url": "https://fake-colab.trycloudflare.com/v1",
+            "selected_model": "gemma-4-12b-heretic-Q4_K_M.gguf",
+            "max_context_length": 16384,
+            "max_tokens": 550,
+            "timeout_seconds": 180,
+        }
+
+    def fetch_models(self, force=False):
+        return [{"id": "gemma-4-12b-heretic-Q4_K_M.gguf", "vision": False}]
+
+    def is_vision_model(self, mid):
+        return False
+
+    def complete_messages(self, **kwargs):
+        self.calls.append(copy.deepcopy(kwargs))
+        txt = self.responses.pop(0) if self.responses else '*Valeria donakaldı.* "Polis mi?!"'
+        return {"ok": True, "content": txt, "model": kwargs.get("requested_model") or "gemma-4-12b-heretic-Q4_K_M.gguf", "usage": {"completion_tokens": 60}}
+
+
+class AntiLoopAndEventTests(unittest.TestCase):
+    def _make_bridge(self, store_override=None):
+        store = {
+            "ai_provider": "colab",
+            "colab_settings": {
+                "base_url": "https://fake-colab.trycloudflare.com/v1",
+                "selected_model": "gemma-4-12b-heretic-Q4_K_M.gguf",
+                "max_context_length": 16384,
+                "max_tokens": 550,
+            },
+            "lmstudio_settings": {
+                "temperature": 0.9,
+                "top_p": 0.9,
+                "top_k": 40,
+                "repeat_penalty": 1.1,
+                "rp_dialogue_ratio": "dialogue_heavy",
+                "rp_depth0_lock": True,
+                "rp_turkish_strict": True,
+            },
+        }
+        if store_override:
+            store.update(store_override)
+        saved = []
+        br = lmstudio_bridge.LMStudioBridge(lambda: store, lambda: saved.append(True))
+        return br, store
+
+    def test_colab_gemma4_dry_sampling_and_400_fallback(self):
+        store = {"colab_settings": {"base_url": "https://fake-colab.trycloudflare.com/v1", "selected_model": "gemma-4-12b-heretic-Q4_K_M.gguf"}}
+        cb = colab_bridge.ColabLLMBridge(lambda: store, lambda: None)
+
+        sent_payloads = []
+
+        def fake_stream(url, payload, timeout):
+            sent_payloads.append(copy.deepcopy(payload))
+            return True, {"model": payload["model"], "choices": [{"message": {"content": "Tamam."}}], "usage": {"completion_tokens": 5}}, 200
+
+        cb._probe_server_caps = lambda u, force=False: {"is_kobold": True, "jinja": True, "tmpl_style": "gemma4"}
+        cb._http_chat_stream = fake_stream
+
+        res = cb.complete_messages(
+            messages=[{"role": "user", "content": "Merhaba"}],
+            requested_model="gemma-4-12b-heretic-Q4_K_M.gguf",
+            temperature=1.0,
+            top_p=0.95,
+            top_k=40,
+            repeat_penalty=1.15,
+            dry_boost=0.30,
+        )
+        self.assertTrue(res["ok"])
+        p = sent_payloads[0]
+        # Turkish-safe Gemma 4 sampling: dry_allowed_length=4 (never splits Turkish names/suffixes!), min_p=0.08, no frequency_penalty!
+        self.assertEqual(p["min_p"], 0.08)
+        self.assertEqual(p["dry_allowed_length"], 4)
+        self.assertEqual(p["dry_base"], 1.75)
+        self.assertEqual(p["dry_penalty_last_n"], 1536)
+        self.assertGreaterEqual(p["dry_multiplier"], 0.85)
+        self.assertNotIn("frequency_penalty", p)
+        self.assertLessEqual(p["repeat_penalty"], 1.12)
+        self.assertLessEqual(p["temperature"], 0.90)
+        self.assertGreaterEqual(p["top_k"], 50)
+        self.assertLessEqual(p["top_p"], 0.92)
+
+        # Verify HTTP 400 strips DRY/extended fields cleanly on strict servers
+        fallback_payloads = []
+
+        def fake_stream_400(url, payload, timeout):
+            fallback_payloads.append(copy.deepcopy(payload))
+            if "dry_multiplier" in payload:
+                return False, {"error": {"message": "unknown field dry_multiplier"}}, 400
+            return True, {"model": payload["model"], "choices": [{"message": {"content": "OK"}}]}, 200
+
+        cb._http_chat_stream = fake_stream_400
+        res2 = cb.complete_messages(messages=[{"role": "user", "content": "Test"}], requested_model="gemma-4-12b-heretic-Q4_K_M.gguf", temperature=0.85)
+        self.assertTrue(res2["ok"])
+        self.assertEqual(len(fallback_payloads), 2)
+        self.assertNotIn("dry_multiplier", fallback_payloads[1])
+        self.assertNotIn("min_p", fallback_payloads[1])
+
+    def test_rule_migration_adds_reactive_anti_loop_preserves_custom(self):
+        br, store = self._make_bridge({
+            "lmstudio_settings": {
+                "rp_rules": [
+                    {"id": "rule-director-mode", "title": "Dir", "text": "Karakterlerin kişiliğine sadık kal; kart dışı ani dönüşüm yalnızca `/cmd ...` eski metin", "enabled": True, "scope": "all"},
+                    {"id": "custom-user-1", "title": "Benim Kuralım", "text": "Özel kullanıcı kuralı dokunulmasın.", "enabled": True, "scope": "all"},
+                ],
+            }
+        })
+        s = br.get_settings()
+        ids = [r["id"] for r in s["rp_rules"]]
+        self.assertIn("rule-reactive-world-anti-loop", ids)
+        self.assertIn("custom-user-1", ids)
+        dir_r = next(r for r in s["rp_rules"] if r["id"] == "rule-director-mode")
+        self.assertIn("polis/155/112", dir_r["text"])
+        cust_r = next(r for r in s["rp_rules"] if r["id"] == "custom-user-1")
+        self.assertEqual(cust_r["text"], "Özel kullanıcı kuralı dokunulmasın.")
+
+    def test_police_event_recency_layout_and_ignored_event_auto_repair(self):
+        br, _ = self._make_bridge()
+        # 1st reply completely ignores the police call; 2nd reply reacts viscerally to the police call!
+        fake_colab = FakeColabCapture([
+            '*Eric arkasına yaslanıp sırıttı, bardağı salladı.*\n\nEric: "Yemeği ne zaman hazır ediyorsunuz, acıktım. Masaya biraz daha ekmek getirin de keyfimiz yerine gelsin."',
+            '*Eric bir anda donakaldı, yüzünün rengi bembeyaz kesildi ve telefonu kapmak için ileri atıldı.*\n\nEric: "Polisi mi aradın lan sen?! Kapat o telefonu hemen! Başımı belaya sokacaksın, ekipler gelmeden buradan çıkmam lazım!"',
+        ])
+        br.colab = fake_colab
+
+        ch = {"id": "c1", "name": "Eric", "persona": "Sert ve bencil adam."}
+        per = {"id": "p1", "name": "Deniz", "description": "22 yaşında."}
+        hist = [
+            {"role": "bot", "content": '*Eric gözlerini kısarak derin bir nefes aldı.*\n\nEric: "Beni dinleyeceksin."'},
+            {"role": "user", "content": "Beni rahat bırak."},
+            {"role": "bot", "content": '*Eric gözlerini kısarak derin bir nefes aldı.*\n\nEric: "Hiçbir yere gidemezsin."'},
+        ]
+        user_msg = '*Telefonu çıkarıp 155\'i ararım.* "Alo, polis mi? Evde tehdit ediliyorum, acil ekip gönderin!"'
+
+        res = br.generate_chat_reply(
+            character=ch,
+            persona=per,
+            history_messages=hist,
+            user_message=user_msg,
+            world_state={"location": "Salon", "time": "21:10"},
+            phone_context="  * [RECENT CALL ENDED] Polis İmdat (155): Ekipler yolda.",
+            mode="normal",
+            language="tr",
+            inference_model="gemma-4-12b-heretic-Q4_K_M.gguf",
+        )
+        self.assertTrue(res["ok"])
+        # Must have retried because draft 1 completely ignored the police call!
+        self.assertEqual(len(fake_colab.calls), 2)
+        # Check Gemma 4 SWA recency layout on call 1: context BEFORE user's action, IMMEDIATE REACTION LOCK AFTER!
+        first_user_prompt = [m for m in fake_colab.calls[0]["messages"] if m.get("role") == "user"][-1]["content"]
+        pos_ctx = first_user_prompt.find("[ACTIVE SCENE CONTEXT")
+        pos_action = first_user_prompt.find(">>> Deniz'S LIVE ACTION")
+        pos_verbatim = first_user_prompt.find("155'i ararım")
+        pos_lock = first_user_prompt.find("[IMMEDIATE REACTION LOCK")
+        self.assertTrue(0 <= pos_ctx < pos_action < pos_verbatim < pos_lock, "User action MUST sit below heavy context and immediately above compact reaction lock!")
+        self.assertIn("RECENT CALL ENDED", first_user_prompt)
+        self.assertIn("POLICE / 155 / 112", first_user_prompt)
+        self.assertIn("BANNED OVERUSED PHRASES", first_user_prompt)
+        # Check retry boosted DRY and contained the explicit police-ignored correction
+        self.assertEqual(fake_colab.calls[1]["dry_boost"], 0.20)
+        retry_user_prompt = [m for m in fake_colab.calls[1]["messages"] if m.get("role") == "user"][-1]["content"]
+        self.assertIn("CRITICAL USER EVENT IGNORED", retry_user_prompt)
+        # Final reply MUST be the repaired police-reacting reply!
+        self.assertIn("Polisi mi aradın", res["content"])
+
+    def test_normal_mode_repetition_guard_repairs_loop_with_dry_boost(self):
+        br, _ = self._make_bridge()
+        repeated_draft = '*Valeria soğumuş kahve fincanını masaya bırakıp gözlerini kısarak baktı.*\n\nValeria: "Sana kaç kez söyledim, bu konuyu burada kapatıyoruz ve bir daha açmıyoruz. Artık laf dinle ve işine bak."'
+        fresh_draft = '*Valeria anahtarlarını çantasından çıkarıp kapıya doğru yürüdü, omzunun üstünden ters bir bakış attı.*\n\nValeria: "Madem ısrar ediyorsun, git kendi gözlerinle gör bakalım. Ben artık kimsenin peşinden koşup açıklama yapacak hâlde değilim, kapıyı da çekip çıkıyorum."'
+        fake_colab = FakeColabCapture([repeated_draft, fresh_draft])
+        br.colab = fake_colab
+
+        ch = {"id": "c2", "name": "Valeria", "persona": "Dobra kadın."}
+        per = {"id": "p1", "name": "Deniz", "description": "22 yaşında."}
+        hist = [
+            {"role": "bot", "content": repeated_draft},
+            {"role": "user", "content": "Peki neden saklıyorsun?"},
+        ]
+
+        res = br.generate_chat_reply(
+            character=ch,
+            persona=per,
+            history_messages=hist,
+            user_message="Gerçeği söyle artık.",
+            mode="normal",
+            language="tr",
+            inference_model="gemma-4-12b-heretic-Q4_K_M.gguf",
+        )
+        self.assertTrue(res["ok"])
+        self.assertEqual(len(fake_colab.calls), 2)
+        self.assertEqual(fake_colab.calls[1]["dry_boost"], 0.30)
+        retry_rep_prompt = [m for m in fake_colab.calls[1]["messages"] if m.get("role") == "user"][-1]["content"]
+        self.assertIn("REPETITION FIX", retry_rep_prompt)
+        self.assertIn("anahtarlarını çantasından", res["content"])
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

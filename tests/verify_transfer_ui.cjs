@@ -1,0 +1,88 @@
+// Isolated UI logic tests. No network, real account, browser or stored conversation is used.
+const fs = require('node:fs');
+const path = require('node:path');
+const assert = require('node:assert/strict');
+const vm = require('node:vm');
+
+const source = fs.readFileSync(path.join(__dirname, '../meirchat/lmstudio-ui.js'), 'utf8');
+const start = source.indexOf('  if (document.readyState === "loading")');
+assert(start > source.indexOf('function renderSystemTab('));
+const ids = new Map();
+const calls = [];
+const row = {id: 'conv-1', character: 'Test', label: '<örnek>', messages: 4, updated: 1000,
+             memories: 1, rulebooks: 1, lorebooks: 1, images: 2, mode: 'copy'};
+const counts = {custom_characters: 3, conversations: 4, rulebooks: 12, personas: 2, lorebooks: 1};
+let html;
+let downloads = [];
+const fake = () => ({
+  isConnected: true, options: [], value: '', innerHTML: '', files: [], actions: {},
+  add(opt) { this.options.push(opt); if (!this.value) this.value = opt.value; },
+  click() { if (this.download) downloads.push(this.download); },
+  addEventListener(name, handler) { this['on' + name] = handler; },
+  scrollIntoView() {},
+  querySelector(selector) {
+    if (!this.innerHTML.includes(selector.slice(1, -1))) return null;
+    return (this.actions[selector] ||= {});
+  }
+});
+const body = {
+  set innerHTML(value) {
+    html = value;
+    for (const match of value.matchAll(/\bid="([^"]+)"/g)) ids.set(match[1], fake());
+  }
+};
+ids.set('mc-lms-body', body);
+const ctx = {
+  document: { getElementById: id => ids.get(id), body: {appendChild(){}, removeChild(){}}, createElement: fake },
+  URL, setTimeout() {}, Option: class { constructor(text, value) { Object.assign(this, {text, value}); } },
+  fetch: async (url, opts) => {
+    calls.push([url, opts]);
+    let data = {ok: true};
+    if (url.endsWith('/chats')) data.chats = [row];
+    if (url.endsWith('/preview')) {
+      data.preview = url.endsWith('chat/preview') ? row : {current: counts, incoming: counts};
+      data.confirmation = 'proof';
+    }
+    return {ok: true, json: async () => data, blob: async () => new Blob(['{}'])};
+  }
+};
+vm.runInNewContext(source.slice(0, start) +
+  'state.tab="system"; state.status={}; globalThis.test={renderDrawerBody, previewHtml, transfer}; })();', ctx);
+
+async function test() {
+  ctx.test.renderDrawerBody();
+  await new Promise(setImmediate);
+  assert.match(html, /Sohbet aktarımı/);
+  assert.match(html, /Tam yedek seç/);
+  assert.equal(ids.get('mc-chat-select').options.length, 1);
+  await ids.get('mc-chat-download').onclick();
+  assert.deepEqual(downloads, ['Meirchat-sohbet-conv-1.json']);
+  const input = ids.get('mc-chat-file');
+  input.files = [{size: 256, name: 'test.json'}];
+  await input.onchange();
+  const box = ids.get('mc-chat-preview');
+  assert.match(box.innerHTML, /Ayrı kayıt ekle/);
+  assert.match(box.innerHTML, /&lt;örnek&gt;/);
+  assert(!calls.some(([url]) => url.endsWith('/import')));
+  box.querySelector('[data-action="cancel"]').onclick();
+  assert.equal(box.innerHTML, '');
+  assert.equal(ctx.test.transfer.pending, null);
+  const duplicate = ctx.test.previewHtml({single: true, preview: {...row, mode:'duplicate'}});
+  assert(!duplicate.includes('data-action="accept"'));
+  const full = ids.get('mc-backup-file-inp');
+  full.files = [{name: '<test>.json', size: 500}];
+  await full.onchange();
+  const restore = ids.get('mc-backup-preview');
+  assert.match(restore.innerHTML, /Yedekte olmayan kayıtlar silinecek/);
+  assert.match(restore.innerHTML, /&lt;test&gt;/);
+  assert(!calls.some(([url]) => url.endsWith('/import')));
+  restore.querySelector('[data-action="accept"]').onclick();
+  await new Promise(setImmediate);
+  const sent = calls.filter(([url]) => url.endsWith('/import'));
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0][1].headers['X-Meirchat-Confirm'], 'proof');
+  assert.equal(sent[0][1].body, full.files[0]);
+  assert.match(html, /Tam yedek geri yüklendi/);
+  console.log('PASS: listing, download, preview, cancellation, duplicates, escaping and confirmation');
+}
+test().catch(e => { console.error(e); process.exitCode = 1; });
