@@ -75701,7 +75701,17 @@
         "transactions": []
       },
       "shop": {
-        "cart": [],
+        "cart": [
+          {
+            "id": "shop-l4",
+            "name": "İsviçre Mekanik Kol Saati",
+            "category": "Lüks",
+            "price": 2430.0,
+            "emoji": "💎",
+            "desc": "Safir cam, otomatik mekanizma",
+            "is_outfit": true
+          }
+        ],
         "inventory": [],
         "custom_catalog": []
       },
