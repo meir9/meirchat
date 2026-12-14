@@ -37015,7 +37015,7 @@
                 "delta": 3
               },
               "bank-usd": {
-                "value": 50000.0
+                "value": 47570.0
               },
               "btc-balance": {
                 "value": 37853
@@ -53673,7 +53673,7 @@
             "delta": 3
           },
           "bank-usd": {
-            "value": 50000.0
+            "value": 47570.0
           },
           "btc-balance": {
             "value": 37853
@@ -54829,6 +54829,25 @@
         "reason": null,
         "corrected": false,
         "createdAt": 1797215850794,
+        "is_last_id": false
+      },
+      {
+        "id": "mem-711be4b4-5ed3-4eb3-ada6-0505786e853c",
+        "conversation_id": "conv-27782e7f-7333-4dc2-96ff-3a40953a83be",
+        "content": "Anya Petrova, telefondaki alışveriş uygulamasından İsviçre Mekanik Kol Saati satın aldı (2430 $).",
+        "category": "event",
+        "known_by": [
+          "Anya Petrova"
+        ],
+        "owners": [
+          "Anya Petrova"
+        ],
+        "is_pinned": false,
+        "memory_type": "auto",
+        "rating": null,
+        "reason": null,
+        "corrected": false,
+        "createdAt": 1797258253273,
         "is_last_id": false
       }
     ]
@@ -75666,6 +75685,18 @@
             "vape.vape-nonnegative": 17
           }
         }
+      },
+      {
+        "ts": 1797258253272,
+        "reason": "iPhone: Alışveriş: İsviçre Mekanik Kol Saati",
+        "before_snapshot": null,
+        "changes": [
+          {
+            "meter": "Banka Hesabı ($)",
+            "before": 50000.0,
+            "after": 47570.0
+          }
+        ]
       }
     ]
   },
@@ -75698,21 +75729,36 @@
         "currency": "$",
         "card_last4": "6751",
         "iban": "TR86 0006 2000 0014 6751 0048 11",
-        "transactions": []
+        "transactions": [
+          {
+            "id": "tx-46bbe27a32",
+            "kind": "shop",
+            "title": "Alışveriş: İsviçre Mekanik Kol Saati",
+            "party": "MeirShop",
+            "amount": -2430.0,
+            "currency": "$",
+            "balance_after": 47570.0,
+            "ts": 1797258253272,
+            "story_time": "22:54"
+          }
+        ]
       },
       "shop": {
-        "cart": [
+        "cart": [],
+        "inventory": [
           {
-            "id": "shop-l4",
+            "inv_id": "inv-6763473662",
             "name": "İsviçre Mekanik Kol Saati",
             "category": "Lüks",
             "price": 2430.0,
+            "currency": "$",
             "emoji": "💎",
-            "desc": "Safir cam, otomatik mekanizma",
-            "is_outfit": true
+            "is_outfit": true,
+            "equipped": false,
+            "bought_at": 1797258253272,
+            "story_time": "22:54"
           }
         ],
-        "inventory": [],
         "custom_catalog": []
       },
       "chrome": {
