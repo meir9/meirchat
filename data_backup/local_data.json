@@ -31163,6 +31163,28 @@
         },
         "rev": 2
       }
+    },
+    "conv-15a6ae2a-6d38-4be0-a852-3af12dab7d1e": {
+      "conversation_id": "conv-15a6ae2a-6d38-4be0-a852-3af12dab7d1e",
+      "character_id": "0a444ee7-6c4f-4de9-927f-4499066826fd",
+      "user_persona_id": "876474ac-672f-405f-ba8b-a7970870cae0",
+      "mode": "chat",
+      "label": "Aile",
+      "createdAt": 1797210790215,
+      "updatedAt": 1797210790215,
+      "messages": [
+        {
+          "id": "msg-greeting-76ff9ddb-f2bd-489d-a16c-74f1e71147c8",
+          "conversation_id": "conv-15a6ae2a-6d38-4be0-a852-3af12dab7d1e",
+          "character_id": "0a444ee7-6c4f-4de9-927f-4499066826fd",
+          "role": "bot",
+          "content": "***Saat 22:00'ı göstermektedir. {{user}}, kulağında kulaklık takılı şekilde odasındaki gaming PC başındadır. Gaming koltuğunda bağdaş kurmuş şekilde elinde pembe Dualsense 5 ile God of War oynamaktadır. Tüm dikkatini saatlerdir oyuna vermiştir. Bir yandan sigarasını içmekte, bir yandan da tüm dikkatiyle oyununu oynamaktadır. Üzerinde bir crop tişört, altında mini şortu vardır. El ve ayak tırnakları kırmızı ojelerle süslüdür.***\n\n*{{user}}, oyunu durdurur. Susadığı için alt kattaki mutfağa gidecektir. Koltuktan kalkıp elinde sigarasıyla odanın kapısına gider. {{user}}, odanın kapısını açtığında alt kattan salondan sesler gelmektedir. {{user}}, dikkat kesildiğinde alt kattan sohbet sesleri duyar.*\n\n*{{user}}, merakla merdivenin başına gelir. Gördüğü manzara salonda 1.95m boylarında iri yarı siyahi bir adam, {{user}}'nın yaşlarında melez bir siyahi çocuk {{user}}'nın annesi Valeria ile kanepede oturmuş neşeli ve bir sohbet içerisindedir.*\n\n",
+          "prev_id": "",
+          "is_last_id": true,
+          "createdAt": 1797210790215,
+          "created_at": "2026-12-14T01:13:10.000Z"
+        }
+      ]
     }
   },
   "user_settings": {
@@ -48311,7 +48333,7 @@
   "latest_conv_by_char": {
     "8d769459-d452-4e3a-8c83-abf84862ae67": "conv-8cdac8e0-be33-4852-8f7c-81c86aca7157",
     "4e8bd2f2-f9f4-4663-86dc-b418fa498a41": "conv-bd8f08ae-62d9-4b37-a36b-c403ac852959",
-    "0a444ee7-6c4f-4de9-927f-4499066826fd": "conv-242c7ae1-49a7-48c3-8385-cefd39721b59"
+    "0a444ee7-6c4f-4de9-927f-4499066826fd": "conv-15a6ae2a-6d38-4be0-a852-3af12dab7d1e"
   },
   "aihorde_settings": {
     "api_key": "",
