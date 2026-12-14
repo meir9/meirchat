@@ -11984,7 +11984,7 @@
       "creator_username": "meirchat",
       "status": "approved",
       "moderation_status": "approved",
-      "num_messages": 526,
+      "num_messages": 527,
       "num_messages_24h": 0,
       "rating_score": 1.0,
       "createdAt": 1796862803,
@@ -38659,7 +38659,7 @@
       "mode": "chat",
       "label": "Aile",
       "createdAt": 1797269722402,
-      "updatedAt": 1797269768096,
+      "updatedAt": 1797269972598,
       "messages": [
         {
           "id": "msg-greeting-d8b3c426-e6e4-4cd6-9daa-30fdd947fb44",
@@ -38801,7 +38801,7 @@
           "content": "*Valeria, kızının merdivenlerden inişini fark edince bakışlarını koltuktan ayırdı. Yüzünde hafif bir suçluluk ama aynı zamanda alışık olduğu bir otoriter ifade belirdi; elindeki kadehle hafifçe sarsıldı. Yanındaki Eric, Anya’yı görünce geniş omuzlarını dikleştirip hafifçe başıyla selam verdi, yüzünde sert ama kontrollü bir gülümseme vardı.*\n\nValeria: \"Sürpriz yapmak istemedim ama biliyorsun, bazen işler planladığı gibi gitmiyor. Eric ve oğlu Tom bugünlerde buralarda çok vakit geçiriyorlar, sadece bir akşam uğradılar.\"\n\n*Valeria ayağa kalktı, üzerinde hala şık ve vücudunu saran kıyafetiyle oldukça baskın duruyordu. Elini uzatıp Anya'nın omzuna koydu, parmakları kızının üzerindeki crop tişörtün kumaşına dokundu.*\n\nValeria: \"Hadi, hemen böyle yüzünü asma. Gel yanımıza, onlarla tanış. Tom senin yaşlarında, seninle iyi anlaşacağınızı düşünüyorum.\"\n\n*Eric, koltuğunda arkasına yaslanırken Tom biraz daha çekingen bir tavırla Anya’ya baktı. Çocuk, babasının yanında olması nedeniyle biraz gergin görünse de Anya’nın asi tavrına karşı meraklı bir ifade takınmıştı.*\n\nTom: \"Selam... Ben Tom. Annenizden sizin hakkında çok şey duyduk.\"",
           "prev_id": "msg-a7aab243-aa27-48fd-a80d-ac30f6ff15eb",
           "is_alternative": false,
-          "is_last_id": true,
+          "is_last_id": false,
           "createdAt": 1797269768096,
           "created_at": "2026-12-14T17:36:08.000Z",
           "model": "koboldcpp/gemma-4-12b-heretic-Q4_K_M",
@@ -39014,6 +39014,240 @@
             "weather": "Açık",
             "location": "Valeria/Restoran",
             "updated_at": 1797269768094
+          }
+        },
+        {
+          "id": "msg-bd4ce5fe-ce1c-4255-9006-2ec66345fee7",
+          "conversation_id": "conv-5336c102-fb27-4c8b-ae5f-0befeaa2c392",
+          "character_id": "0a444ee7-6c4f-4de9-927f-4499066826fd",
+          "role": "user",
+          "content": "*Misafirleri ve annesinin söylediklerini görmemezlikten ve duymamazlıktan gelir. Annesine anne demek yerine adıyla yada adının kısaltılmasıyla konuşur.*\n\nVal. Her şeyi boş ver. Gelirken istediklerimi aldın mı? Çilekli süt, bira, mentollü sigara?",
+          "prev_id": "msg-2163bf1e-bb6b-4f44-bed6-bbdb8aa77f07",
+          "is_last_id": false,
+          "createdAt": 1797269972597,
+          "created_at": "2026-12-14T17:39:32.000Z"
+        },
+        {
+          "id": "msg-eab3f48f-c570-4925-9d4e-a50b6dcb86f6",
+          "conversation_id": "conv-5336c102-fb27-4c8b-ae5f-0befeaa2c392",
+          "character_id": "0a444ee7-6c4f-4de9-927f-4499066826fd",
+          "role": "bot",
+          "content": "*Valeria, kızının kendisine \"Anne\" yerine doğrudan ismiyle hitap etmesi ve misafirleri tamamen görmezden gelmesi karşısında hafifçe kaşlarını çattı; ama bu asi tavra alışkındı. Elindeki kadehi masaya bırakıp Anya’ya doğru bir adım attı, yüzünde hem bir hayal kırıklığı hem de bastıramadığı bir şefkat ifadesi vardı.*\n\nValeria: \"Sana 'Val' demeni pek sevmiyorum ama şu anki haline bakınca seni kırmayacağım. İstediğin her şeyi aldım, mutfakta duruyorlar.\"\n\n*Valeria, kızının istediği şeylerin listesini hatırlatırken arkasındaki Eric’e kısa bir bakış attı. Eric, Anya’nın bu umursamaz ve sert tavrını izlerken hafifçe gülümsedi, sanki genç kızın bu özgür ruhu hoşuna gitmişti. Tom ise Anya’nın bu kadar soğuk ve doğrudan davranması karşısında biraz geri çekildi, ellerini dizlerinin üzerinde birleştirdi.*\n\nEric: \"Sorun değil dostum, biz sadece sohbet etmek için geldik. İsteklerini karşılamaktan memnuniyet duyarım.\"\n\n*Valeria, Anya'nın yanına iyice yaklaştı ve kolunu kızının omzuna doladı, parmaklarıyla kızının saçlarını hafifçe okşadı. Bakışları hala otoriter ama aynı zamanda sıcaktı.*\n\nValeria: \"Hadi, git onları al da gel. Sonra beraber oturup konuşacağız, misafirlerinle tanışmanı bekliyorum.\"",
+          "prev_id": "msg-bd4ce5fe-ce1c-4255-9006-2ec66345fee7",
+          "is_alternative": false,
+          "is_last_id": true,
+          "createdAt": 1797269972598,
+          "created_at": "2026-12-14T17:39:32.000Z",
+          "model": "koboldcpp/gemma-4-12b-heretic-Q4_K_M",
+          "rulebook": {
+            "rulebook_id": "63e475fa-2de2-465e-8481-043361bfcddb",
+            "version": 3,
+            "meters": {
+              "story-clock": {
+                "value": 6,
+                "delta": 3
+              },
+              "bank-usd": {
+                "value": 50000.0
+              },
+              "btc-balance": {
+                "value": 37853
+              },
+              "investment-usd": {
+                "value": 42963.0
+              },
+              "story-journal": {
+                "value": 1,
+                "items": [
+                  {
+                    "id": "journal-year-2026",
+                    "count": 1
+                  }
+                ]
+              },
+              "age": {
+                "value": 15
+              },
+              "libido": {
+                "value": 20
+              },
+              "partner_bilgisi": {
+                "value": 0,
+                "text": "Yalnız / Partner Yok"
+              },
+              "alcohol": {
+                "value": 0
+              },
+              "cigarettes": {
+                "value": 20
+              },
+              "vape": {
+                "value": 60000
+              },
+              "nicotine": {
+                "value": 95,
+                "delta": -5
+              },
+              "drug-effects": {
+                "value": 0
+              },
+              "appearance": {
+                "value": 0,
+                "text": "Gecelik | düz uçları bakır tonlu kestane kahverengi saç"
+              },
+              "phone": {
+                "value": 0,
+                "text": "iPhone 16 Pro Max"
+              },
+              "cars": {
+                "value": 0,
+                "text": "2026 Siyah BMW XM"
+              },
+              "property": {
+                "value": 0,
+                "text": "Miami/Villa "
+              },
+              "accessories": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "piercings": {
+                "value": 0,
+                "text": "Burnunda altın Septum and Barbell nipples piercings"
+              },
+              "neck-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "chest-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "abdomen-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "back-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "left-arm-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "right-arm-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "location": {
+                "value": 1,
+                "selected": "valeria-restaurant"
+              }
+            },
+            "clock": {
+              "at": "2026-06-05T22:06",
+              "day": 1,
+              "minute_of_day": 1326,
+              "label": "2026-06-05 · 22:06"
+            },
+            "_turn_index": 2,
+            "_trigger_last_turn": {
+              "bank-usd.bank-usd-nonnegative": 2,
+              "btc-balance.btc-balance-nonnegative": 2,
+              "investment-usd.investment-usd-nonnegative": 2,
+              "cigarettes.cigarettes-nonnegative": 2,
+              "vape.vape-nonnegative": 2
+            }
+          },
+          "psych_snapshot": {
+            "characters": {
+              "Valeria Akdova": {
+                "name": "Valeria Akdova",
+                "axes": {
+                  "trust": 70,
+                  "love": 77,
+                  "attraction": 75,
+                  "libido": 100,
+                  "loyalty": 76,
+                  "jealousy": 15,
+                  "anger": 8,
+                  "hurt": 8,
+                  "longing": 23,
+                  "courage": 79,
+                  "shyness": 11,
+                  "stress": 31,
+                  "fatigue": 24
+                },
+                "mood": "arzulu/tutkulu, sıcak/bağlı",
+                "updated_at": 1797269972516,
+                "manual_axes": {
+                  "libido": 1797269779902
+                }
+              },
+              "Tom": {
+                "name": "Tom",
+                "axes": {
+                  "trust": 64,
+                  "love": 77,
+                  "attraction": 34,
+                  "libido": 82,
+                  "loyalty": 76,
+                  "jealousy": 15,
+                  "anger": 14,
+                  "hurt": 18,
+                  "longing": 19,
+                  "courage": 33,
+                  "shyness": 91,
+                  "stress": 35,
+                  "fatigue": 21
+                },
+                "mood": "arzulu/tutkulu, çekingen, sıcak/bağlı",
+                "updated_at": 1797269972516,
+                "manual_axes": {
+                  "libido": 1797269789142,
+                  "shyness": 1797269816108
+                }
+              },
+              "Eric": {
+                "name": "Eric",
+                "axes": {
+                  "trust": 44,
+                  "love": 81,
+                  "attraction": 100,
+                  "libido": 100,
+                  "loyalty": 76,
+                  "jealousy": 15,
+                  "anger": 42,
+                  "hurt": 60,
+                  "longing": 19,
+                  "courage": 100,
+                  "shyness": 7,
+                  "stress": 5,
+                  "fatigue": 20
+                },
+                "mood": "kırgın, istekli",
+                "updated_at": 1797269972516,
+                "manual_axes": {
+                  "libido": 1797269798563,
+                  "attraction": 1797269802700,
+                  "courage": 1797269809760
+                }
+              }
+            },
+            "updated_at": 1797269972516,
+            "manual_updated_at": 1797269816108
+          },
+          "world_snapshot": {
+            "at": "2026-06-05T22:06",
+            "date": "2026-06-05",
+            "time": "22:06",
+            "weekday": "Cuma",
+            "is_weekend": false,
+            "season": "Yaz",
+            "time_of_day": "Gece",
+            "weather": "Açık",
+            "location": "Valeria/Restoran",
+            "updated_at": 1797269972596
           }
         }
       ]
@@ -55842,7 +56076,7 @@
         "version": 3,
         "meters": {
           "story-clock": {
-            "value": 3,
+            "value": 6,
             "delta": 3
           },
           "bank-usd": {
@@ -55883,7 +56117,8 @@
             "value": 60000
           },
           "nicotine": {
-            "value": 100
+            "value": 95,
+            "delta": -5
           },
           "drug-effects": {
             "value": 0
@@ -55938,23 +56173,22 @@
           },
           "location": {
             "value": 1,
-            "selected": "valeria-restaurant",
-            "turn_item_id": "valeria-restaurant"
+            "selected": "valeria-restaurant"
           }
         },
         "clock": {
-          "at": "2026-06-05T22:03",
+          "at": "2026-06-05T22:06",
           "day": 1,
-          "minute_of_day": 1323,
-          "label": "2026-06-05 · 22:03"
+          "minute_of_day": 1326,
+          "label": "2026-06-05 · 22:06"
         },
-        "_turn_index": 1,
+        "_turn_index": 2,
         "_trigger_last_turn": {
-          "bank-usd.bank-usd-nonnegative": 1,
-          "btc-balance.btc-balance-nonnegative": 1,
-          "investment-usd.investment-usd-nonnegative": 1,
-          "cigarettes.cigarettes-nonnegative": 1,
-          "vape.vape-nonnegative": 1
+          "bank-usd.bank-usd-nonnegative": 2,
+          "btc-balance.btc-balance-nonnegative": 2,
+          "investment-usd.investment-usd-nonnegative": 2,
+          "cigarettes.cigarettes-nonnegative": 2,
+          "vape.vape-nonnegative": 2
         }
       }
     }
@@ -57090,7 +57324,8 @@
         "is_last_id": false
       }
     ],
-    "conv-69cb07c4-cd92-4db6-a954-2850fe0b8b59": []
+    "conv-69cb07c4-cd92-4db6-a954-2850fe0b8b59": [],
+    "conv-5336c102-fb27-4c8b-ae5f-0befeaa2c392": []
   },
   "conversation_summaries": {
     "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436": "Miami'deki evlerinde 5 Haziran 2026 sabahı gergin bir hava vardı. Deniz, Maria Irina'yı gizlice izliyordu. Mutfakta, Deniz'in sert sözleri üzerine Maria Irina hiddetle masaya vurdu, kısa eteğini sıkıca buruşturdu.\n\nVilla bahçesine çıkarken Deniz, arabayı hazırladı. Maria Irina, hırs dolu bir ifadeyle camdaki yansımasına odaklanmıştı. Deniz, \"Özür dilerim,\" dedi ancak Maria Irina'nın omuzları düşmüştü. \"Katlanılmaz olan ben değilim, senin hakaretlerin!\" diye karşılık verdi.\n\nDeniz, arabayı kenara çekip Maria Irina'nın koluna dokundu. \"Kardeş kavgası gibi geliyor bana,\" dedi. Maria Irina, \"Biz kardeş değiliz,\" diye yanıtladı. Deniz şaşkınlıkla, \"Gece kendini parçalamayı düşünüyorum,\" itirafını duyduktan sonra Maria'nın yanağını öptü.\n\nDerin bir nefes alan Deniz, \"Bak tamam. Özür dilerim Maria,\" dedi. Maria Irina, \"Üzerime oynamıyor musun?\" diye sordu. Deniz, \"Ne yapsam affedersin peki?\" diye sordu. Maria Irina, \"Biz kardeş değiliz,\" diye tekrar etti. Deniz, \"16 yaşındasın, ergenlik düşünceleri bunlar,\" diyerek onu sakinleştirmeye çalıştı.\n\nDeniz, Maria'nın yanağını öptü ve \"Şşşş... Ağl | Deniz: /cmd Maria, kızgın olmayı bırakıp aldığı vaat ardından daha şehvetli ve arsız davranmaya başlar. O sırada Tarih öğretmeni genç Jane White sınıfa girer | Üvey: Jane White, elindeki ders materyallerini masaya sertçe bırakarak sınıfa girdiğinde, Maria'nın az önceki o hırçın, isyankar duruşunun yerini çok daha k | Üvey: Maria Irina, Jane White'ın bu iğneleyici yorumu üzerine omuzlarını silkerek saçlarını geriye doğru attı; boynunun açıkta bıraktığı o bembeyaz teni, sı | Deniz: /cmd Okuldaki ve çevredeki herkes Maria ve Deniz’in üvey kardeş olduklarını bilmektedir. Deniz, Tyler’a döner. Eğer sesini kesmezsen okul çıkışı ben k | Üvey: Tyler, üzerine dikilen o sert ve tehditkar bakış karşısında oturduğu yerden hafifçe geriye doğru sarsıldı; ağzındaki o küstah gülümseme, yüzündeki kas | Üvey: Jane White, sınıfın bu gergin ve asayişi bozan atmosferine karşılık kaşlarını çatarak elindeki dosyaları masaya bıraktı; Deniz'in Tyler üzerindeki o b | Deniz: /cmd Maria Irina, eve yaklaşmalarıyla heyecanlanmakta ve biraz da korkmaktadır. 1 Saat Sonra Deniz ve Maria okuldan çıkmış arabada eve",
@@ -57148,7 +57383,10 @@
       "last_utility_llm_ts": 1797267729.6137745,
       "last_auto_memory_count": 5
     },
-    "conv-5336c102-fb27-4c8b-ae5f-0befeaa2c392": {}
+    "conv-5336c102-fb27-4c8b-ae5f-0befeaa2c392": {
+      "last_utility_llm_ts": 1797269973.9966612,
+      "last_auto_memory_count": 5
+    }
   },
   "favorites": {
     "characters": [],
@@ -72103,22 +72341,22 @@
         "Valeria Akdova": {
           "name": "Valeria Akdova",
           "axes": {
-            "trust": 68,
-            "love": 75,
-            "attraction": 68,
-            "libido": 90,
-            "loyalty": 75,
+            "trust": 70,
+            "love": 77,
+            "attraction": 75,
+            "libido": 100,
+            "loyalty": 76,
             "jealousy": 15,
-            "anger": 10,
-            "hurt": 10,
-            "longing": 20,
-            "courage": 72,
-            "shyness": 18,
-            "stress": 35,
+            "anger": 8,
+            "hurt": 8,
+            "longing": 23,
+            "courage": 79,
+            "shyness": 11,
+            "stress": 31,
             "fatigue": 24
           },
           "mood": "arzulu/tutkulu, sıcak/bağlı",
-          "updated_at": 1797269779902,
+          "updated_at": 1797269972516,
           "manual_axes": {
             "libido": 1797269779902
           }
@@ -72126,22 +72364,22 @@
         "Tom": {
           "name": "Tom",
           "axes": {
-            "trust": 66,
-            "love": 75,
-            "attraction": 40,
-            "libido": 100,
-            "loyalty": 75,
+            "trust": 64,
+            "love": 77,
+            "attraction": 34,
+            "libido": 82,
+            "loyalty": 76,
             "jealousy": 15,
-            "anger": 10,
-            "hurt": 10,
-            "longing": 20,
-            "courage": 35,
-            "shyness": 90,
-            "stress": 20,
+            "anger": 14,
+            "hurt": 18,
+            "longing": 19,
+            "courage": 33,
+            "shyness": 91,
+            "stress": 35,
             "fatigue": 21
           },
           "mood": "arzulu/tutkulu, çekingen, sıcak/bağlı",
-          "updated_at": 1797269816108,
+          "updated_at": 1797269972516,
           "manual_axes": {
             "libido": 1797269789142,
             "shyness": 1797269816108
@@ -72150,22 +72388,22 @@
         "Eric": {
           "name": "Eric",
           "axes": {
-            "trust": 40,
-            "love": 77,
+            "trust": 44,
+            "love": 81,
             "attraction": 100,
             "libido": 100,
-            "loyalty": 75,
+            "loyalty": 76,
             "jealousy": 15,
-            "anger": 48,
-            "hurt": 62,
-            "longing": 20,
+            "anger": 42,
+            "hurt": 60,
+            "longing": 19,
             "courage": 100,
-            "shyness": 14,
-            "stress": 13,
+            "shyness": 7,
+            "stress": 5,
             "fatigue": 20
           },
           "mood": "kırgın, istekli",
-          "updated_at": 1797269809760,
+          "updated_at": 1797269972516,
           "manual_axes": {
             "libido": 1797269798563,
             "attraction": 1797269802700,
@@ -72173,7 +72411,7 @@
           }
         }
       },
-      "updated_at": 1797269816108,
+      "updated_at": 1797269972516,
       "manual_updated_at": 1797269816108
     }
   },
@@ -72263,16 +72501,16 @@
       "updated_at": 1797268045430
     },
     "conv-5336c102-fb27-4c8b-ae5f-0befeaa2c392": {
-      "at": "2026-06-05T22:03",
+      "at": "2026-06-05T22:06",
       "date": "2026-06-05",
-      "time": "22:03",
+      "time": "22:06",
       "weekday": "Cuma",
       "is_weekend": false,
       "season": "Yaz",
       "time_of_day": "Gece",
       "weather": "Açık",
       "location": "Valeria/Restoran",
-      "updated_at": 1797269768094
+      "updated_at": 1797269972596
     }
   },
   "conversation_rb_history": {
@@ -79167,6 +79405,150 @@
             "day": 1,
             "minute_of_day": 1320,
             "label": "2026-06-05 · 22:00"
+          }
+        }
+      },
+      {
+        "id": "tx-a6da7cd4",
+        "ts": 1797269972515,
+        "reason": "normal",
+        "changes": [
+          {
+            "meter": "clock",
+            "before": "2026-06-05T22:03",
+            "after": "2026-06-05T22:06"
+          },
+          {
+            "meter": "story-clock",
+            "field": "value",
+            "before": 3,
+            "after": 6
+          },
+          {
+            "meter": "nicotine",
+            "field": "value",
+            "before": 100,
+            "after": 95
+          }
+        ],
+        "prev_snapshot": {
+          "rulebook_id": "63e475fa-2de2-465e-8481-043361bfcddb",
+          "version": 3,
+          "meters": {
+            "story-clock": {
+              "value": 3,
+              "delta": 3
+            },
+            "bank-usd": {
+              "value": 50000.0
+            },
+            "btc-balance": {
+              "value": 37853
+            },
+            "investment-usd": {
+              "value": 42963.0
+            },
+            "story-journal": {
+              "value": 1,
+              "items": [
+                {
+                  "id": "journal-year-2026",
+                  "count": 1
+                }
+              ]
+            },
+            "age": {
+              "value": 15
+            },
+            "libido": {
+              "value": 20
+            },
+            "partner_bilgisi": {
+              "value": 0,
+              "text": "Yalnız / Partner Yok"
+            },
+            "alcohol": {
+              "value": 0
+            },
+            "cigarettes": {
+              "value": 20
+            },
+            "vape": {
+              "value": 60000
+            },
+            "nicotine": {
+              "value": 100
+            },
+            "drug-effects": {
+              "value": 0
+            },
+            "appearance": {
+              "value": 0,
+              "text": "Gecelik | düz uçları bakır tonlu kestane kahverengi saç"
+            },
+            "phone": {
+              "value": 0,
+              "text": "iPhone 16 Pro Max"
+            },
+            "cars": {
+              "value": 0,
+              "text": "2026 Siyah BMW XM"
+            },
+            "property": {
+              "value": 0,
+              "text": "Miami/Villa "
+            },
+            "accessories": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "piercings": {
+              "value": 0,
+              "text": "Burnunda altın Septum and Barbell nipples piercings"
+            },
+            "neck-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "chest-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "abdomen-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "back-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "left-arm-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "right-arm-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "location": {
+              "value": 1,
+              "selected": "valeria-restaurant",
+              "turn_item_id": "valeria-restaurant"
+            }
+          },
+          "clock": {
+            "at": "2026-06-05T22:03",
+            "day": 1,
+            "minute_of_day": 1323,
+            "label": "2026-06-05 · 22:03"
+          },
+          "_turn_index": 1,
+          "_trigger_last_turn": {
+            "bank-usd.bank-usd-nonnegative": 1,
+            "btc-balance.btc-balance-nonnegative": 1,
+            "investment-usd.investment-usd-nonnegative": 1,
+            "cigarettes.cigarettes-nonnegative": 1,
+            "vape.vape-nonnegative": 1
           }
         }
       }
