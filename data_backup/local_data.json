@@ -205,9 +205,9 @@
     {
       "id": "8a54aee9-9405-49bf-ae03-875413e39f0e",
       "lorebook_id": "8a54aee9-9405-49bf-ae03-875413e39f0e",
-      "name": "Trans (Kopya)",
-      "description": "Trans",
-      "avatar_url": "_local/uploads/7ca2d9f7120c46e093b18dfca9dc4879.jpg",
+      "name": "Anya",
+      "description": "aaaa",
+      "avatar_url": "_local/uploads/8d3c8e4fe69745af8bba9704e5d2cefe.jpg",
       "visibility": "private",
       "status": "active",
       "tags": [],
@@ -246,7 +246,7 @@
       "creator_user_id": "kp_local_user_001",
       "creator_username": "meirchat",
       "created_at": 1797210090,
-      "updated_at": 1797210499,
+      "updated_at": 1797210536,
       "createdAt": 1796634468000,
       "updatedAt": 1796634468000
     }
