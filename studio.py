@@ -9,6 +9,7 @@ from datetime import datetime
 
 import world as sim
 import phone_os
+import dating
 from world import Problem, check, ident, text, num, fold, event, npc
 
 app = None  # assigned by server during startup
@@ -130,7 +131,9 @@ def setup(db,c):
     w["primary"]=rid if primary else ""
     w["day0"]=sim.iso(sim.dt(at))
     w["frozen"]=bool(db.get("conversation_rulebooks",{}).get(cid,{}).get("frozen"))
-    w["facts"]=copy.deepcopy(db.get("conversation_memories",{}).get(cid,[]))
+    # Phone memories have explicit participants. Never grant them to the default speaker.
+    w["facts"]=copy.deepcopy([m for m in db.get("conversation_memories",{}).get(cid,[])
+                              if not m.get("phone_private")])
     for fact in w["facts"]:
         fact.setdefault("known", [w["speaker"]])
         fact.setdefault("weight", 3 if fact.get("is_pinned") else 2)
@@ -152,7 +155,9 @@ def sync(db,c):
     cid=c["conversation_id"]
     s=c["studio"]
     w=s["live"]
-    db.setdefault("conversation_memories",{})[cid]=copy.deepcopy(w["facts"])
+    memories=db.setdefault("conversation_memories",{})
+    private=[m for m in memories.get(cid,[]) if m.get("phone_private")]
+    memories[cid]=copy.deepcopy(w["facts"])+private
     db.setdefault("conversation_summaries",{})[cid]=w.get("summary","")
     db.setdefault("conversation_memory_meta",{})[cid]={"studio_rev":s["rev"]}
     cfg=db.setdefault("conversation_rulebooks",{}).setdefault(cid,{})
@@ -506,7 +511,9 @@ def turn(db,c,b):
         speaker=copy.deepcopy(find(db["custom_characters"],p["character_id"]) or speaker)
     # The real provider remains the user's existing selection. No simulation advances on an error.
     phone = db.get("conversation_phone", {}).get(c["conversation_id"])
-    phone_context = phone_os.story_assets(phone, norm, preview)
+    phone_context = "\n".join(filter(None, [phone_os.story_assets(phone, norm, preview),
+                                             phone_os.format_recent_calls_context(phone),
+                                             dating.context(phone, raw, history)]))
     gen=app.LMS_BRIDGE.generate_chat_reply(character=speaker,persona=user,history_messages=history,
         user_message=raw,memories=memories,rolling_summary=w["summary"] if w["summary_owner"]==p["id"] and len(w["people"])==1 else "",
         mode="continue" if mode=="continue" else "normal",story_mode=c.get("mode")=="story",
@@ -819,7 +826,8 @@ def dispatch(b):
             if not adjust(db,c,b): return {"unchanged":True}
         token=copy.deepcopy(original)
         if op=="send":
-            bank_before=copy.deepcopy(db.get("conversation_phone",{}).get(c["conversation_id"],{}).get("bank"))
+            phone_before=copy.deepcopy(db.get("conversation_phone",{}).get(c["conversation_id"],{}))
+            bank_before=phone_before.get("bank")
     if op=="send":
         turn(db,c,b)
     with app.STORE_LOCK:
@@ -852,6 +860,8 @@ def dispatch(b):
             cid=c["conversation_id"]
             current=proposed.get("conversation_phone",{}).get(cid,{})
             check(current.get("bank")==bank_before,"Hesap hareketleri değişti. Yeniden dene.")
+            check(all(current.get(k)==phone_before.get(k) for k in ("dating","threads","calls")),
+                  "Telefon bilgileri değişti. Yeniden dene.")
             portfolio=db.get("conversation_phone",{}).get(cid)
             if portfolio and portfolio.get("bank",{}).get("market_turn")==c["messages"][-1]["id"]:
                 phone_os.get_or_init_phone(proposed,cid)["bank"]=portfolio["bank"]

@@ -11,6 +11,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import chat_transfer as tr
+import dating
 import phone_os
 import verify_chat_transfer as fixtures
 
@@ -153,6 +154,7 @@ class PhoneOSUnit(unittest.TestCase):
     def test_chat_transfer_preserves_phone_state(self):
         ex = fixtures.example()
         ex["conversation_phone"] = {fixtures.CID: {"contacts": [{"name": "Mert", "role": "Dost"}], "threads": {"Mert": [{"from": "user", "text": "Naber"}]}, "bank": {"balance": 3200, "currency": "₺", "transactions": []}, "shop": {"cart": [], "inventory": [], "custom_catalog": []}, "chrome": {"story_history": [], "web_history": []}}}
+        dating.choose(ex, fixtures.CID, ex["conversation_phone"][fixtures.CID], "Deniz", [], "0", "like", "12:10")
         import tempfile
         with tempfile.TemporaryDirectory() as td:
             src = Path(td) / "src"
@@ -166,6 +168,9 @@ class PhoneOSUnit(unittest.TestCase):
             self.assertEqual(info["mode"], "new")
             tr.commit(target, copy.deepcopy(target), data, files, lambda s: None)
             self.assertEqual(target["conversation_phone"][fixtures.CID]["bank"]["balance"], 3200)
+            ph = target["conversation_phone"][fixtures.CID]
+            self.assertEqual(ph["dating"]["decisions"]["0"], "match")
+            self.assertTrue(dating.matched(ph, "Aylin Erden"))
 
     def test_multi_account_priority_virman_and_rulebook_live_context(self):
         # Mirrors the exact user Rulebook layout: Yatırım comes BEFORE Banka in meter order!
@@ -236,6 +241,66 @@ class PhoneOSHTTP(unittest.TestCase):
 
     def setUp(self):
         fixtures.LocalHTTP.setUp(self)
+
+    def test_dating_choices_and_private_story(self):
+        cid = fixtures.CID
+        db = self.app.LOCAL_STORE
+        path = "/__local_phone/dating/choose"
+
+        def choose(key, action="like", code=200):
+            return self.request(path, dict(conv_id=cid, id=key, action=action), code=code)
+
+        def state():
+            return self.request(f"/__local_phone/state?conv_id={cid}")["dating"]
+
+        cards = state()["cards"]
+        self.assertEqual(len({p["id"] for p in cards}), 48)
+        self.assertEqual(len({p["name"] for p in cards}), 48)
+        for p in cards:
+            self.assertTrue(p["age"] >= 18 and len(p["interests"]) >= 3)
+            sheet = ROOT / "meirchat" / f"dating-{int(p['id']) // 16}.png"
+            self.assertTrue(sheet.is_file())
+        hidden = dating.state({}, "Deniz", [{"name": "Aylin"}])
+        self.assertNotIn(cards[0], hidden["cards"])
+        choose("99", code=400)
+        self.assertEqual(choose("2", "pass")["outcome"], "pass")
+        self.assertEqual(state()["passed"], 1)
+        choose("", "revisit")
+        self.assertEqual(len(state()["cards"]), 48)
+        self.assertEqual(choose("4")["outcome"], "like")
+        self.assertEqual(state()["likes"][0]["id"], "4")
+        self.assertEqual(choose("0")["outcome"], "match")
+        choose("0", code=400)
+        self.assertEqual(state()["matches"], [cards[0]])
+        ph = db["conversation_phone"][cid]
+        self.assertEqual([c["dating_id"] for c in ph["contacts"] if "dating_id" in c], ["0"])
+        name = cards[0]["name"]
+        self.assertEqual(len(db["conversation_psych"][cid]["characters"][name]["axes"]), 13)
+        memory = db["conversation_memories"][cid][-1]
+        self.assertEqual(memory["known_by"], ["Deniz", name])
+        self.assertTrue(memory["phone_private"])
+        with patch.object(self.app.LMS_BRIDGE, "_complete_utility_llm",
+                          return_value=(True, "Yarın saat üçte buluşalım mı?")) as llm:
+            self.request("/__local_phone/sms/send", dict(conv_id=cid, contact=name, text="Kahve içelim mi?"))
+            self.assertIn("Seramik", llm.call_args.args[1])
+            self.assertEqual(choose("1")["outcome"], "match")
+            self.request("/__local_phone/sms/send", dict(conv_id=cid, contact="İpek Soylu", text="Selam!"))
+            self.assertNotIn("saat üçte", llm.call_args.args[1])
+            self.assertNotIn("Aylin", llm.call_args.args[1])
+            self.request("/__local_phone/call/start", dict(conv_id=cid, contact=name))
+            self.assertIn("Seramik", llm.call_args.args[1])
+            self.assertIn("saat üçte", llm.call_args.args[1])
+            self.assertNotIn("İpek Soylu", llm.call_args.args[1])
+            self.request("/__local_phone/call/end", dict(conv_id=cid))
+        with patch.object(self.app.LMS_BRIDGE, "generate_chat_reply", return_value={
+                "ok": True, "content": "Saatime baktım."}) as generate, patch.object(
+                self.app.LMS_BRIDGE, "schedule_auto_memory_and_summary"):
+            self.request("/__local_api/v2/chat", dict(character_id=fixtures.CHAR, conversation_id=cid,
+                                                     message="Aylin'in mesajını tekrar okuyorum."))
+            story = generate.call_args.kwargs["phone_context"]
+            self.assertIn("Seramik", story)
+            self.assertIn("saat üçte", story)
+            self.assertIn("narrator only", story)
 
     def test_market_hours_and_once_per_turn(self):
         ph = phone_os.get_or_init_phone({}, "c")

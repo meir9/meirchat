@@ -9,6 +9,7 @@ Working In-Story iPhone with:
 """
 import copy
 import datetime
+import dating
 import html as html_lib
 import ipaddress
 import json
@@ -573,6 +574,10 @@ def discover_contacts(phone: dict, ch: dict = None, attached_lbs: list = None, p
             if re.search(r"\b(yaş|yas|kadın|kadin|erkek|kız|kiz|anne|baba|kardeş|kardes|sevgili|arkadaş|arkadas|komşu|komsu|patron|doktor|hoca|oyuncu|saç|sac|göz|goz|kişilik|kisilik|karakter)\b", c_low):
                 _add(enm, role="Lorebook Kişisi", emoji="📖", bio=econt[:600])
 
+    for contact in phone.get("contacts", []):
+        if isinstance(contact, dict) and contact.get("dating_id") in dating.PROFILES:
+            _add(contact["name"], role=contact["role"], emoji="💗", bio=contact["bio"], custom=True)
+
     # 3. NPCs tracked in Meirchat 2.0 Psychology Engine
     if isinstance(psych_state, dict):
         for npc_nm, npc_obj in (psych_state.get("characters") or {}).items():
@@ -1122,7 +1127,7 @@ def sync_shop_items_to_rulebook_inventory(
     return changed
 
 
-def append_story_memory(store: dict, conv_id: str, content: str, owners: list, is_pinned: bool = False, bank_tx_id: str = ""):
+def append_story_memory(store: dict, conv_id: str, content: str, owners: list, is_pinned: bool = False, bank_tx_id: str = "", private: bool = False):
     mems = store.setdefault("conversation_memories", {}).setdefault(conv_id, [])
     if not isinstance(mems, list):
         mems = []
@@ -1133,7 +1138,8 @@ def append_story_memory(store: dict, conv_id: str, content: str, owners: list, i
         "conversation_id": conv_id,
         "bank_tx_id": bank_tx_id,
         "content": str(content)[:420],
-        "category": MemoryV2Engine.classify_category(content),
+        "phone_private": private,
+        "category": "secret" if private else MemoryV2Engine.classify_category(content),
         "known_by": list(clean_owners),
         "owners": list(clean_owners),
         "is_pinned": bool(is_pinned),
@@ -1156,6 +1162,15 @@ def _contact_memory(conv, memories, name, user_name):
     other = [m for m in visible if not m.get("npc_name")]
     other.sort(key=lambda m: (bool(m.get("is_pinned")), name in m.get("owners", [])))
     return ([{"content": profiles}] if profiles else []) + other[-7:]
+
+
+def _match_history(conv, memories, name):
+    """Only shared facts from the current branch may follow a match across SMS and calls."""
+    ids = {m.get("id") for m in conv.get("messages", []) if m.get("id")}
+    active = MemoryV2Engine.filter_active_branch_memories(memories, ids)
+    shared = [str(m["content"]) for m in active
+              if m.get("content") and name in (m.get("known_by") or [])]
+    return "\n".join(shared[-6:])[-1400:]
 
 
 def send_sms_message(
@@ -1186,7 +1201,8 @@ def send_sms_message(
     resolved_nm = CharacterPsychEngine.resolve_canonical_name(target, c_names)
     c_info = next((c for c in contacts if _tr_lower(c["name"]) == _tr_lower(resolved_nm)), None)
     canonical_name = c_info["name"] if c_info else resolved_nm
-    npc_bio = (c_info or {}).get("bio") or ""
+    match = dating.matched(phone, canonical_name)
+    npc_bio = (match or c_info or {}).get("bio") or ""
 
     threads = phone.setdefault("threads", {})
     thread = threads.setdefault(canonical_name, [])
@@ -1249,6 +1265,16 @@ def send_sms_message(
         f"Write ONLY {canonical_name}'s immediate Turkish SMS reply:"
     )
 
+    if match:
+        # Strangers on the app cannot see the player's persona, location, or unrelated scenes.
+        sys_p += ("You met on Tinder. Respond in your own voice, grounded in your profile. "
+                  "Interest is not intimacy. Accept, decline or suggest alternatives naturally. "
+                  "Never claim you met in person without evidence.\n")
+        private = _match_history(conv, all_mems, canonical_name)
+        usr_p = (f"Your profile: {npc_bio}\nStory date/time: {(world_state or {}).get('date', '')} {story_time}\n"
+                 f"Your psychology: {psych_str}\nShared history: " + private +
+                 "\nConversation:\n" + "\n".join(recent_sms))
+
     ok_llm, raw_reply = lms_bridge._complete_utility_llm(
         sys_p, usr_p, max_tokens=200, temperature=0.82, allow_horde=True, allow_colab=True
     )
@@ -1278,13 +1304,15 @@ def send_sms_message(
         del thread[:-80]
 
     # Save private SMS exchange into conversation memories with STRICT epistemic ownership [user_name, canonical_name]
-    if ok_llm and len(msg_txt) >= 6:
+    if match:
+        phone["dating"]["active"] = canonical_name
+        phone["dating"]["last"] = f"{story_time} · {canonical_name} ile mesajlaşma"
+    if ok_llm and (match or len(msg_txt) >= 6):
         append_story_memory(
             store,
             cid,
             f"Gizli telefon mesajı ({user_name} ↔ {canonical_name}): {user_name} '{msg_txt[:110]}' yazdı, {canonical_name} '{reply_txt[:110]}' diye yanıt verdi.",
-            owners=[user_name, canonical_name],
-            is_pinned=False,
+            owners=[user_name, canonical_name], private=True,
         )
 
     # Dynamically evolve this NPC's 13 psychology & libido axes from the SMS exchange!
@@ -1784,6 +1812,11 @@ def _build_call_llm_context(
         f"Caller: {user_name} ({str((persona or {}).get('description') or '')[:220]})",
         f"Callee (YOU PLAY THIS PERSON ON THE PHONE): {target['name']} ({target['role']})",
     ]
+    match = dating.matched(store.get("conversation_phone", {}).get(cid), target["name"])
+    if match:
+        recent_lines = []
+        parts = [f"You met {user_name} on Tinder. Speak as {target['name']}. Time: {story_time} {world_day}."]
+        mem_lines = _match_history(conv, raw_mems, target["name"])
     if target.get("bio"):
         parts.append(f"Callee Bio/Role: {target['bio'][:500]}")
     if npc_psych_blk:
@@ -1869,6 +1902,9 @@ def start_phone_call(
         ],
     }
     phone.setdefault("calls", {})["active"] = call_obj
+    if dating.matched(phone, target["name"]):
+        phone["dating"]["active"] = target["name"]
+        phone["dating"]["last"] = f"{story_time} · {target['name']} arandı"
 
     # For emergency calls (155 / 112 / Security), record immediate live memory so main story reacts even mid-call!
     cid = conv.get("conversation_id") or ""
@@ -1960,6 +1996,8 @@ def send_phone_call_turn(
     if not reply_txt or len(reply_txt) < 3:
         if target["is_emergency"]:
             reply_txt = '*Telsizden anons geçti.* "Bilgilerinizi aldım, en yakın ekipleri derhal adresinize yönlendirdim. Güvenli bir noktada kalın, hat açık."'
+        elif dating.matched(phone, target["name"]):
+            reply_txt = '"Sesin kesiliyor, sonra konuşalım mı?"'
         else:
             reply_txt = f'"Anladım {user_name}, şu an tam duyuyorum. Birazdan yanına geliyorum, haberleşiriz."'
 
@@ -2044,8 +2082,7 @@ def end_phone_call(store: dict, conv: dict, phone: dict, persona: dict, story_ti
         append_story_memory(
             store, cid,
             f"Telefon Görüşmesi ({user_name} ↔ {ended['contact']}, {story_time or ended.get('story_time') or ''}): {summary[:260]}",
-            owners=owners,
-            is_pinned=False,
+            owners=owners, private=bool(dating.matched(phone, ended["contact"])),
         )
 
     return {"ok": True, "ended_call": ended, "history": hist[-25:]}

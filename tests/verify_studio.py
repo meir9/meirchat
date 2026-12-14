@@ -54,6 +54,18 @@ class Studio(unittest.TestCase):
         self.do("settings",city="İzmir",location="Ev",currency="₺",salary=4000,
             bills=500,payday=1,balance=100,debt=0,auto=auto,auto_lore=True)
 
+    def test_tinder_stays_private_across_studio_sync(self):
+        cid = fixtures.CID
+        self.request("/__local_phone/dating/choose", dict(conv_id=cid, id="0", action="like"))
+        self.load(cid)
+        with patch.object(self.app.LMS_BRIDGE, "generate_chat_reply", return_value={
+                "ok": True, "content": "Biraz bekledim."}) as generate:
+            self.do("send", message="Telefonumu kontrol ediyorum.")
+        self.assertIn("Aylin Erden", generate.call_args.kwargs["phone_context"])
+        self.assertFalse(any(m.get("phone_private") for m in self.w["facts"]))
+        private = [m for m in self.app.LOCAL_STORE["conversation_memories"][cid] if m.get("phone_private")]
+        self.assertEqual([m["known_by"] for m in private], [["Deniz", "Aylin Erden"]])
+
     def test_phone_edits_reach_studio_turn(self):
         self.settings()
         cid = fixtures.CID

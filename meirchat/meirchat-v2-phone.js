@@ -340,7 +340,7 @@
   }
 
   async function postJson(url, payload) {
-    const scoped = /^\/__local_phone\/(bank|shop|sms|call|chrome)\//.test(url)
+    const scoped = /^\/__local_phone\/(bank|shop|sms|call|chrome|dating)\//.test(url)
       || /^\/__local_lms\/v2\/(world|rulebook\/undo)\//.test(url);
     const cid = selectedConvId;
     const route = window.location.pathname + window.location.search;
@@ -461,6 +461,7 @@
         throw new Error("Telefon ve sohbet farklı konuşmalara bağlı.");
       }
       if (phoneState?.conversation_id !== ph?.conversation_id) {
+        datingSelected = ""; datingTab = "cards"; datingReturn = false; activeSmsContact = "";
         shopCategory = "Tümü"; shopQuery = ""; shopSearchResults = null;
       }
       v2State = v2;
@@ -578,7 +579,7 @@
 
   function openApp(appId) {
     activeApp = appId;
-    if (appId !== "sms") activeSmsContact = "";
+    if (appId !== "sms") { activeSmsContact = ""; datingReturn = false; }
     if (appId !== "chrome") chromeReaderPage = null;
     render();
   }
@@ -596,7 +597,8 @@
     if (back) {
       back.addEventListener("click", () => {
         const tgt = back.getAttribute("data-back") || "home";
-        if (tgt === "sms-list") { activeSmsContact = ""; render(); }
+        if (tgt === "dating") openApp("dating");
+        else if (tgt === "sms-list") { activeSmsContact = ""; render(); }
         else if (tgt === "chrome-results") { chromeReaderPage = null; render(); }
         else openApp("home");
       });
@@ -656,6 +658,7 @@
   }
 
   const glyphs = {
+    dating: '<path fill="white" d="M27 6c2 10-6 15-8 16 0-4-3-7-4-8-2 10-8 13-6 22 4 18 34 19 38-1C49 23 40 12 27 6Z"/><path fill="#ff426d" d="M28 42C9 30 23 23 28 30 34 23 47 30 28 42"/>',
     call: '<path fill="white" d="M14 8q4-1 5 2l4 10q1 3-5 6 4 9 12 12 4-6 6-5l10 4q4 2 0 8-3 6-12 3C21 44 10 33 7 19Q5 11 14 8"/>',
     sms: '<path fill="white" d="M15 40C-5 26 11 7 28 8c28 0 31 35 0 36l-6-1-12 5Z"/>',
     bank: '<rect x="7" y="13" width="42" height="30" rx="6" fill="#fff"/><path stroke="#096a55" stroke-width="6" d="M7 23h42"/><path stroke="#096a55" stroke-width="3" d="M13 35h11"/>',
@@ -689,7 +692,8 @@
       </div>
       <div class="mc-ios-grid">
         ${app("world","Dünya")}${app("psych","İlişkiler")}${app("notes","Notlar")}${app("settings","Ayarlar")}
-        ${app("shop","Alışveriş",ph.shop?.cart?.length)}${app("assets","Ev & Araç")}${app("inventory","Envanter")}${app("wallpaper","Duvar Kâğıdı")}
+        ${app("shop","Alışveriş",ph.shop?.cart?.length)}${app("assets","Ev & Araç")}${app("inventory","Envanter")}${app("dating","Tinder")}
+        ${app("wallpaper","Duvar Kâğıdı")}
       </div></div>
       <div class="mc-ios-dock">${app("call","Telefon",ph.calls?.active ? "●" : "")}${app("sms","Mesajlar",ph.unread_total)}
         ${app("chrome","Chrome")}${app("bank","Banka")}</div>`;
@@ -974,7 +978,8 @@
         ? contacts.map((c) => {
             let avSrc = String(c.avatar_url || "").trim();
             if (avSrc && !/^https?:\/\/|^\//i.test(avSrc)) avSrc = "/" + avSrc.replace(/^\/+/, "");
-            const av = avSrc ? '<img src="' + esc(avSrc) + '" alt="" onerror="this.remove()">' : esc(c.emoji || "👤");
+            const match = phoneState.dating?.matches.find(p => p.name === c.name);
+            const av = match ? datingPhoto(match) : avSrc ? '<img src="' + esc(avSrc) + '" alt="" onerror="this.remove()">' : esc(c.emoji || "👤");
             return '<div class="mc-call-contact-row">' +
               '<div class="mc-sms-av">' + av + '</div>' +
               '<div class="mc-sms-info">' +
@@ -1057,6 +1062,152 @@
     });
   }
 
+  /* ==================== Tinder ==================== */
+  // Portrait ID = sheet × 16 + row × 4 + column. All portraits are fictional adults.
+  function datingPhoto(card) {
+    const i = Number(card.id);
+    return `<span class="mc-date-photo" role="img" aria-label="${esc(card.name)}"
+      style="background-image:url('/meirchat/dating-${Math.floor(i/16)}.png');background-position:${(i%4)*100/3}% ${(Math.floor(i/4)%4)*100/3}%"></span>`;
+  }
+
+  let datingTab = "cards", datingSelected = "", datingBusy = false;
+  let datingFilter = {gender:"", min:18, max:65};
+  let datingReturn = false;
+
+  function renderDating(screen) {
+    const data = phoneState?.dating;
+    if (!data) {
+      screen.innerHTML = appBarHtml("Tinder") + '<div class="mc-v2-body">Önce bir sohbet aç.</div>';
+      bindAppBar(screen);
+      return;
+    }
+    const {gender, min, max} = datingFilter;
+    const deck = data.cards.filter(c => (!gender || c.gender === gender) && c.age >= min && c.age <= max);
+    const matched = data.matches.find(p => p.id === datingSelected);
+    const waiting = data.likes.find(p => p.id === datingSelected);
+    const card = matched || waiting || deck[0];
+    const tabs = [["cards","Keşfet"],["likes",`Beğeni · ${data.likes.length}`],["matches",`Eşleşme · ${data.matches.length}`]];
+    const filters = `<form class="mc-date-filters"><label>Göster
+      <select name="gender">${[["","Herkes"],["F","Kadınlar"],["M","Erkekler"]].map(([k,v]) =>
+        `<option value="${k}" ${gender===k?"selected":""}>${v}</option>`).join("")}</select></label>
+      <label>En az<input name="min" type="number" required value="${min}" min="18" max="65"></label>
+      <label>En çok<input name="max" type="number" required value="${max}" min="18" max="65"></label>
+      <button>Uygula</button></form>`;
+    let body;
+    if (!matched && !waiting && datingTab !== "cards") {
+      body = data[datingTab].map(c => {
+        const last = phoneState.threads[c.name]?.at(-1);
+        return `<button class="mc-date-person" type="button" data-person="${c.id}">
+          <span>${datingPhoto(c)}</span><span><b>${esc(c.name)}, ${c.age}</b>
+          <small>${esc(last?.text || c.interests.join(" · "))}</small></span><i>›</i></button>`;
+      }).join("") || `<p class="mc-date-empty">${datingTab === "likes" ?
+        "Tek taraflı beğenilerin burada görünür." : "İkiniz de birbirinizi beğendiğinizde burada mesajlaşabilirsiniz."}</p>`;
+    } else if (!card) {
+      body = `<p class="mc-date-empty">Bu filtrelerde başka profil kalmadı.</p>
+        <button type="button" data-reset>Filtreleri temizle</button>
+        ${data.passed ? `<button type="button" data-vote="revisit">Geçtiklerimi yeniden göster (${data.passed})</button>` : ""}`;
+    } else {
+      body = `<article class="mc-date-card">
+        <div class="mc-date-hero">${datingPhoto(card)}
+          <span class="mc-date-note">${matched ? "♥ Eşleştiniz" : waiting ? "Beğendin" : "AI portre"}</span>
+          <div><h3>${esc(card.name)} <span>${card.age}</span></h3>${esc(card.job)}</div>
+        </div>
+        <div class="mc-date-bio"><p>${esc(card.bio)}</p>
+          <div>${card.interests.map(t => `<span>${esc(t)}</span>`).join("")}</div>
+        </div>
+      </article>
+      <div class="mc-date-choices">${waiting ? '<button type="button" data-dtab="likes">Beğenilerime dön</button>' : matched ?
+        `<button type="button" data-message>Mesaj yaz</button><button type="button" data-invite>Buluşma öner</button>
+         <button type="button" data-call>Ara</button>` :
+        `<button type="button" data-vote="pass" aria-label="Geç">✕</button>
+        <small>${deck.length} profil</small>
+        <button type="button" data-vote="like" aria-label="Beğen">♥</button>`}</div>`;
+    }
+    screen.innerHTML = appBarHtml("Tinder", '<button type="button" class="mc-ios-appact" data-filters>Filtre</button>') +
+      `<div class="mc-date"><nav>${tabs.map(([k,v]) =>
+        `<button type="button" data-dtab="${k}" aria-pressed="${!matched && datingTab===k}">${v}</button>`).join("")}</nav>
+        <div class="mc-date-body">${filters}${body}</div></div>`;
+    bindAppBar(screen);
+    const find = sel => screen.querySelector(sel);
+    const form = find(".mc-date-filters");
+    find("[data-filters]").onclick = () => {
+      form.classList.toggle("show");
+      find(".mc-date-body").scrollTop = 0;
+    };
+    form.onsubmit = ev => {
+      ev.preventDefault();
+      const f = new FormData(form);
+      if (+f.get("min") > +f.get("max")) return toast("Yaş aralığını kontrol et.");
+      datingFilter = {min:+f.get("min"), max:+f.get("max"), gender:f.get("gender")};
+      datingTab = "cards"; datingSelected = ""; render();
+    };
+    if (find("[data-reset]")) find("[data-reset]").onclick = () => {
+      datingFilter = {gender:"", min:18, max:65}; render();
+    };
+    screen.querySelectorAll("[data-dtab]").forEach(b => b.onclick = () => {
+      datingTab = b.dataset.dtab; datingSelected = ""; render();
+    });
+    screen.querySelectorAll("[data-person]").forEach(b => b.onclick = () => {
+      datingSelected = b.dataset.person; render();
+    });
+    if (waiting) return;
+    if (matched) {
+      const write = invite => {
+        datingReturn = true;
+        activeSmsContact = matched.name;
+        openApp("sms");
+        const input = find("#mc-sms-input");
+        if (invite) input.value = "İlk buluşmamız için kahve içelim mi? ";
+        input.focus();
+      };
+      find("[data-message]").onclick = () => write(false);
+      find("[data-invite]").onclick = () => write(true);
+      find("[data-call]").onclick = () => initiateWrittenCall(matched.name, "");
+      return;
+    }
+    const vote = async action => {
+      if (datingBusy || !selectedConvId) return;
+      datingBusy = true;
+      const cid = selectedConvId;
+      const hero = find(".mc-date-card");
+      try {
+        if (hero) hero.dataset.exit = action;
+        const res = await postJson("/__local_phone/dating/choose", {conv_id:cid, action, id:card?.id});
+        if (cid !== selectedConvId) return;
+        if (!res.ok) toast(res.error || "Tekrar dene.");
+        else if (res.outcome === "match" && activeApp === "dating" && datingTab === "cards") {
+          datingSelected = card.id;
+        } else if (res.outcome === "like") toast("Beğeni gönderildi.");
+        await loadAllData(false);
+      } catch { toast("Bağlantı kesildi. Tinder’ı yenile."); }
+      finally {
+        if (hero) delete hero.dataset.exit;
+        datingBusy = false;
+      }
+    };
+    screen.querySelectorAll("[data-vote]").forEach(b => b.onclick = () => vote(b.dataset.vote));
+    const hero = find(".mc-date-card");
+    if (!hero) return;
+    let start = null;
+    hero.onpointerdown = ev => {
+      if (!ev.isPrimary || ev.button !== 0 || datingBusy) return;
+      start = ev.clientX;
+      hero.setPointerCapture(ev.pointerId);
+    };
+    hero.onpointermove = ev => {
+      if (start === null || !ev.isPrimary) return;
+      const dx = ev.clientX - start;
+      hero.style.transform = `translateX(${dx}px) rotate(${dx/18}deg)`;
+    };
+    hero.onpointerup = hero.onpointercancel = ev => {
+      if (start === null || !ev.isPrimary) return;
+      const dx = ev.clientX - start;
+      start = null;
+      hero.style.transform = "";
+      if (ev.type === "pointerup" && Math.abs(dx) > 65) vote(dx > 0 ? "like" : "pass");
+    };
+  }
+
   /* ==================== APP 1: MESAJLAR (iMessage) ==================== */
   function renderSmsApp(screen) {
     const contacts = (phoneState && phoneState.contacts) || [];
@@ -1079,7 +1230,8 @@
         ? contacts.map((c) => {
             let avSrc = String(c.avatar_url || "").trim();
             if (avSrc && !/^https?:\/\/|^\//i.test(avSrc)) avSrc = "/" + avSrc.replace(/^\/+/, "");
-            const av = avSrc
+            const match = phoneState.dating?.matches.find(p => p.name === c.name);
+            const av = match ? datingPhoto(match) : avSrc
               ? '<img src="' + esc(avSrc) + '" alt="" onerror="this.remove()">'
               : esc(c.emoji || "👤");
             const badge = c.unread ? '<span class="mc-v2-badge good">' + c.unread + '</span>' : '';
@@ -1143,8 +1295,8 @@
     screen.innerHTML = appBarHtml(
       activeSmsContact,
       '<button type="button" class="mc-ios-appact" id="mc-sms-to-chat" title="Son mesajı ana hikâyeye aktar">↩ Hikâye</button>',
-      "Kişiler",
-      "sms-list"
+      datingReturn ? "Tinder" : "Kişiler",
+      datingReturn ? "dating" : "sms-list"
     ) +
       '<div class="mc-sms-thread" id="mc-sms-thread">' + bubblesHtml + typingHtml + '</div>' +
       '<div class="mc-sms-composer">' +
@@ -2153,7 +2305,7 @@
     const clk = (v2State && v2State.rulebook_clock) || {};
     const tStr = (phoneState && phoneState.story_time) || (clk.at ? String(clk.at).slice(11, 16) : (w.time || "19:30"));
     dr.querySelector("#mc-v2-clock-lbl").textContent = tStr;
-    const appTitles = { home: "iPhone", assets: "Ev & Araç", wallpaper: "Duvar Kâğıdı", call: "Telefon", sms: "Mesajlar", bank: "MeirBank", shop: "MeirShop", chrome: "Chrome", world: "Dünya", psych: "İlişkiler", notes: "Notlar", settings: "Ayarlar" };
+    const appTitles = { dating: "Tinder", home: "iPhone", assets: "Ev & Araç", wallpaper: "Duvar Kâğıdı", call: "Telefon", sms: "Mesajlar", bank: "MeirBank", shop: "MeirShop", chrome: "Chrome", world: "Dünya", psych: "İlişkiler", notes: "Notlar", settings: "Ayarlar" };
     const hasLiveCall = Boolean(phoneState && phoneState.calls && phoneState.calls.active);
     const islandEl = dr.querySelector("#mc-ios-island");
     if (islandEl) islandEl.classList.toggle("is-on-call", hasLiveCall);
@@ -2166,6 +2318,7 @@
     else if (activeApp === "assets") renderAssets(screen);
     else if (activeApp === "wallpaper") renderWallpaper(screen);
     else if (activeApp === "call") renderCallApp(screen);
+    else if (activeApp === "dating") renderDating(screen);
     else if (activeApp === "sms") renderSmsApp(screen);
     else if (activeApp === "bank") renderBankApp(screen);
     else if (activeApp === "shop") renderShopApp(screen);

@@ -29,6 +29,7 @@ except Exception:
 
 import chat_transfer
 import phone_os
+import dating
 import studio
 studio.app = sys.modules[__name__]
 import lmstudio_bridge
@@ -3321,9 +3322,9 @@ RUNTIME_SHIM = rb"""<meta name="apple-mobile-web-app-capable" content="yes">
 })();
 </script>
 <link rel="stylesheet" href="/meirchat/lmstudio-ui.css?v=39">
-<link rel="stylesheet" href="/meirchat/meirchat-v2-phone.css?v=10">
+<link rel="stylesheet" href="/meirchat/meirchat-v2-phone.css?v=11">
 <script defer src="/meirchat/lmstudio-ui.js?v=39"></script>
-<script defer src="/meirchat/meirchat-v2-phone.js?v=14"></script>"""
+<script defer src="/meirchat/meirchat-v2-phone.js?v=15"></script>"""
 
 
 def run_typesense_search(search_req):
@@ -4346,6 +4347,22 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 self._send_json({"ok": False, "error": "Mesaj değişti. Telefonu yenileyin."}, 409)
                 return True
 
+            if ph_path == "/dating/choose" and method == "POST":
+                user = str((per_x or {}).get("name") or "Deniz").strip()
+                contacts = phone_os.discover_contacts(ph_x, ch_x, lbs_x, psych_x, user_name=user, conv=target_c)
+                stamp = f"{live_ctx_x['story_date']} {story_time_x}".strip()
+                try:
+                    if not req_cid:
+                        raise ValueError("Önce bir sohbet seç.")
+                    outcome = dating.choose(LOCAL_STORE, cid_x, ph_x, user, contacts,
+                                            str(body_ph.get("id")), body_ph.get("action"), stamp)
+                except ValueError as err:
+                    self._send_json({"ok": False, "error": str(err)}, 400)
+                    return True
+                save_local_store()
+                self._send_json({"ok": True, "outcome": outcome})
+                return True
+
             if method == "POST" and ph_path in ("/bank/open", "/shop/product"):
                 state = phone_os.resolve_bank_state(ph_x, norm_rb_x, rb_snap_x)
                 try:
@@ -4387,6 +4404,7 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                     "story_outfit": live_ctx_x["story_outfit"],
                     "story_weather": live_ctx_x["weather"],
                     "contacts": contacts_st,
+                    "dating": dating.state(ph_x, user_nm, contacts_st),
                     "threads": ph_x.get("threads") or {},
                     "unread_total": unread_tot,
                     "calls": {
@@ -6324,6 +6342,9 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
 
             current_phone = (LOCAL_STORE.get("conversation_phone") or {}).get(conv["conversation_id"])
             transactions_before = list((current_phone or {}).get("bank", {}).get("transactions", []))
+            dating_before = dating.context(current_phone, user_text, history_msgs)
+            if dating_before:
+                phone_call_ctx = (phone_call_ctx + "\n" + dating_before).strip()
             assets_before = phone_os.story_assets(current_phone, norm_rb, current_snap)
             if assets_before:
                 phone_call_ctx = (phone_call_ctx + "\n" + assets_before).strip()
@@ -6389,8 +6410,9 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
             latest_world = (LOCAL_STORE.get("conversation_world") or {}).get(conv["conversation_id"])
             live_phone = (LOCAL_STORE.get("conversation_phone") or {}).get(conv["conversation_id"])
             if (latest_settings != (settings_before or {}) or latest_world != world_before
+                    or dating.context(live_phone, user_text, history_msgs) != dating_before
                     or (live_phone or {}).get("bank", {}).get("transactions", []) != transactions_before):
-                self._send_json({"error": "Yanıt hazırlanırken Rulebook veya dünya değişti. Tekrar deneyin.",
+                self._send_json({"error": "Yanıt hazırlanırken telefon, Rulebook veya dünya değişti. Tekrar deneyin.",
                                  "errorCode": "RULEBOOK_STATE_CHANGED"}, 409)
                 return True
 
@@ -7546,7 +7568,7 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
         # Model generation, network searches and phone calls never hold this lock.
         path = urllib.parse.urlsplit(self.path).path
         if path.startswith(("/__local_phone/bank/", "/__local_lms/v2/rulebook/undo/")) or path in (
-                "/__local_phone/shop/product", "/__local_phone/shop/checkout", "/__local_phone/shop/cart"):
+                "/__local_phone/dating/choose", "/__local_phone/shop/product", "/__local_phone/shop/checkout", "/__local_phone/shop/cart"):
             with STORE_LOCK:
                 if self._handle_local_api("POST"):
                     return

@@ -1135,3 +1135,59 @@ body.mc-v2-scroll-lock {
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
   cursor: grab;
 }
+
+/* Tinder in the story phone. A single square always maps to the same portrait. */
+.mc-ios-grid .ico-dating { background:linear-gradient(155deg,#ff8551,#fa206c 80%); }
+.mc-date { display:flex; flex:1; flex-direction:column; min-height:0; background:linear-gradient(#17131d,#0b0c12); }
+.mc-date button, .mc-date select, .mc-date input {
+  font:inherit; color:inherit; border:none; border-radius:14px; padding:10px;
+  cursor:pointer; background:#2a2936; min-width:0; min-height:40px;
+}
+.mc-date button:active { opacity:.75; }
+.mc-date nav { display:flex; gap:4px; padding:8px 12px; }
+.mc-date nav button { flex:auto; font-size:12px; background:none; font-weight:600; color:#c4becd; padding:6px; }
+.mc-date nav [aria-pressed=true], .mc-date [data-message], .mc-date-filters button {
+  background:linear-gradient(120deg,#ff6951,#ed246e); color:white;
+}
+.mc-date-body { overflow:auto; overflow-x:hidden; padding:5px 13px 16px; overscroll-behavior:contain; font-size:14px; }
+.mc-date-card { background:#21212c; border-radius:24px; overflow:hidden; touch-action:pan-y; user-select:none; -webkit-user-select:none; }
+.mc-date-card[data-exit] { opacity:.45; transition:opacity .15s; }
+.mc-date-hero { position:relative; overflow:hidden; aspect-ratio:1; }
+.mc-date-photo { display:block; width:100%; height:100%; background-size:400% 400%; transform:scale(1.016); background-color:#37364a; }
+.mc-date-hero > div {
+  position:absolute; bottom:0; left:0; right:0; padding:65px 18px 16px;
+  background:linear-gradient(transparent,#0a0912e8); color:white; font-size:14px;
+}
+.mc-date-hero h3 { font:700 26px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; color:white; margin:0 0 3px; }
+.mc-date-hero h3 span { font-weight:400; }
+.mc-date-note { position:absolute; top:14px; left:14px; background:#14131caa; padding:6px 11px; border-radius:20px; font-size:12px; color:white; }
+.mc-date-bio { padding:14px 16px 17px; }
+.mc-date-bio p { margin:0 0 12px; line-height:1.45; font-size:15px; color:#f9f7fe; }
+.mc-date-bio > div { display:flex; gap:6px; flex-wrap:wrap; }
+.mc-date-bio span { border:1px solid #545261; border-radius:20px; padding:5px 9px; font-size:12px; }
+.mc-date-choices { display:flex; gap:8px; align-items:center; justify-content:center; padding:14px 0 4px; }
+.mc-date-choices small { color:#abaabd; width:80px; text-align:center; }
+.mc-date-choices [data-vote] { border-radius:50%; width:58px; height:58px; font-size:32px; font-weight:600; line-height:1; }
+.mc-date-choices [data-vote=pass] { color:#ff6581; }
+.mc-date-choices [data-vote=like] { color:#35efc3; font-size:36px; }
+.mc-date-choices button { font-weight:600; font-size:13px; }
+.mc-date .mc-date-person { display:flex; width:100%; align-items:center; gap:12px; text-align:left; margin-bottom:8px; }
+.mc-date-person > span:first-child { flex:none; height:62px; width:62px; overflow:hidden; border-radius:50%; }
+.mc-date-person > span:nth-child(2) { flex:1; min-width:0; }
+.mc-date-person small { display:block; margin-top:5px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; color:#bdbacb; }
+.mc-date-person i { font-size:22px; color:#ff7291; }
+.mc-date-filters { display:none; grid-template-columns:1.5fr 1fr 1fr; gap:8px; margin-bottom:15px; }
+.mc-date-filters.show { display:grid; }
+.mc-date-filters label { min-width:0; font-size:12px; }
+.mc-date-filters :is(input,select) { width:100%; display:block; margin-top:6px; }
+.mc-date-filters button { grid-column:1/-1; }
+.mc-date-empty { color:#c5c2d3; margin:34px 0 18px; }
+.mc-date-body > button:not(.mc-date-person) { width:100%; margin-bottom:8px; }
+@media(max-height:720px) {
+  .mc-date-hero { max-height:38dvh; width:100%; }
+  .mc-date-hero .mc-date-photo { position:absolute; aspect-ratio:1; height:auto; top:45%; transform:translateY(-45%) scale(1.016); }
+  .mc-date-bio { padding:10px 12px; }
+  .mc-date-bio p { font-size:13px; margin-bottom:8px; }
+  .mc-date-choices { padding-top:8px; }
+  .mc-date-choices [data-vote] { height:48px; width:48px; padding:4px; }
+}
