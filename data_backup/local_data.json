@@ -40616,11 +40616,12 @@
           "conversation_id": "conv-9794f65f-ceec-49ce-a5f9-8b9dbb0ed1c1",
           "character_id": "0a444ee7-6c4f-4de9-927f-4499066826fd",
           "role": "user",
-          "content": "*Tom'a bakıp umursamaz bir ifadeyle konuşur.*\n\nHı hı. Bende memnun oldum. Sayılır...\n\n*Kimseyi umursamadan mutfağa gider. Bir şişe bira ve sigara paketlerini alıp mutfaktan çıkar. Merdivene doğru yönelir. Şımarık bir sesle konuşur.*\n\nOdamda film izliyorum bennnn...",
+          "content": "*Tom'a bakıp umursamaz bir ifadeyle konuşur.*\n\nHı hı. Bende memnun oldum. Sayılır...\n\n*Kimseyi umursamadan mutfağa gider. Bir şişe bira ve sigara paketlerini alıp mutfaktan çıkar. Merdivene doğru yönelir. Şımarık bir sesle konuşur.*\n\nOdamda film izliyorum bennnn...\n\n/cmd {{user}}, evde bir baba figürü olmadığı için bu kadar asi ve şımarık davranmaktadır. Valeria'nın otoritesini de yok saymaktadır. Ayrıca ergenlik psikolojisiyle hareket eder.\n",
           "prev_id": "msg-f75a8e50-1bc1-4e91-b920-d24658d79888",
           "is_last_id": false,
           "createdAt": 1797290459462,
-          "created_at": "2026-12-14T23:20:59.000Z"
+          "created_at": "2026-12-14T23:20:59.000Z",
+          "updatedAt": 1797291279000
         },
         {
           "id": "msg-3d934975-c1f4-4e80-b31a-5b032708a2d2",
