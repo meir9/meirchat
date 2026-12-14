@@ -578,6 +578,12 @@ def discover_contacts(phone: dict, ch: dict = None, attached_lbs: list = None, p
         if isinstance(contact, dict) and contact.get("dating_id") in dating.PROFILES:
             _add(contact["name"], role=contact["role"], emoji="💗", bio=contact["bio"], custom=True)
 
+            # Keep legacy numbers. The original name checksum collides for international names.
+            key = int(contact["dating_id"])
+            if key >= 48 and contact["name"] in index_by_canon:
+                entry = out[index_by_canon[contact["name"]]]
+                entry["phone_number"] = f"0555 {key:03d} {entry['phone_number'][-5:]}"
+
     # 3. NPCs tracked in Meirchat 2.0 Psychology Engine
     if isinstance(psych_state, dict):
         for npc_nm, npc_obj in (psych_state.get("characters") or {}).items():
@@ -1269,7 +1275,7 @@ def send_sms_message(
         # Strangers on the app cannot see the player's persona, location, or unrelated scenes.
         sys_p += ("You met on Tinder. Respond in your own voice, grounded in your profile. "
                   "Interest is not intimacy. Accept, decline or suggest alternatives naturally. "
-                  "Never claim you met in person without evidence.\n")
+                  "Preserve names. Hometown is not current location. Never assume a meeting or agreement.\n")
         private = _match_history(conv, all_mems, canonical_name)
         usr_p = (f"Your profile: {npc_bio}\nStory date/time: {(world_state or {}).get('date', '')} {story_time}\n"
                  f"Your psychology: {psych_str}\nShared history: " + private +

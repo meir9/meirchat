@@ -3322,9 +3322,9 @@ RUNTIME_SHIM = rb"""<meta name="apple-mobile-web-app-capable" content="yes">
 })();
 </script>
 <link rel="stylesheet" href="/meirchat/lmstudio-ui.css?v=39">
-<link rel="stylesheet" href="/meirchat/meirchat-v2-phone.css?v=11">
+<link rel="stylesheet" href="/meirchat/meirchat-v2-phone.css?v=12">
 <script defer src="/meirchat/lmstudio-ui.js?v=39"></script>
-<script defer src="/meirchat/meirchat-v2-phone.js?v=15"></script>"""
+<script defer src="/meirchat/meirchat-v2-phone.js?v=16"></script>"""
 
 
 def run_typesense_search(search_req):
@@ -4404,7 +4404,7 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                     "story_outfit": live_ctx_x["story_outfit"],
                     "story_weather": live_ctx_x["weather"],
                     "contacts": contacts_st,
-                    "dating": dating.state(ph_x, user_nm, contacts_st),
+                    "dating": dating.state(ph_x, user_nm, contacts_st, cid_x),
                     "threads": ph_x.get("threads") or {},
                     "unread_total": unread_tot,
                     "calls": {

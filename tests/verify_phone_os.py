@@ -242,6 +242,27 @@ class PhoneOSHTTP(unittest.TestCase):
     def setUp(self):
         fixtures.LocalHTTP.setUp(self)
 
+    def test_international_dating_identity(self):
+        contacts = [dict(name=p["name"], role="Tinder", dating_id=p["id"], bio=dating.description(p))
+                    for p in dating.PROFILES.values()]
+        book = phone_os.discover_contacts({"contacts": contacts}, user_name="Deniz")
+        self.assertEqual(len({c["phone_number"] for c in book}), 300)
+        self.assertEqual({c["name"] for c in book}, {c["name"] for c in contacts})
+        cid = fixtures.CID
+        match = self.request("/__local_phone/dating/choose", dict(conv_id=cid, id="204", action="like"))
+        self.assertEqual(match["outcome"], "match")
+        with patch.object(self.app.LMS_BRIDGE, "_complete_utility_llm",
+                          return_value=(True, "Tabii, dinliyorum.")) as llm:
+            self.request("/__local_phone/sms/send", dict(conv_id=cid, contact="Inês Rocha", text="Selam"))
+            prompt = llm.call_args.args[1]
+            for fact in ("Inês Rocha", "trans kadın", "Lizbon, Portekiz", "Fado"):
+                self.assertIn(fact, prompt)
+        state = self.request(f"/__local_phone/state?conv_id={cid}")
+        profile = state["dating"]["matches"][0]
+        self.assertEqual(profile["gender"], "TW")
+        self.assertNotIn(profile, state["dating"]["cards"])
+        self.assertEqual([m["name"] for m in state["contacts"]].count("Inês Rocha"), 1)
+
     def test_dating_choices_and_private_story(self):
         cid = fixtures.CID
         db = self.app.LOCAL_STORE
@@ -254,27 +275,35 @@ class PhoneOSHTTP(unittest.TestCase):
             return self.request(f"/__local_phone/state?conv_id={cid}")["dating"]
 
         cards = state()["cards"]
-        self.assertEqual(len({p["id"] for p in cards}), 48)
-        self.assertEqual(len({p["name"] for p in cards}), 48)
+        self.assertEqual({int(p["id"]) for p in cards}, set(range(300)))
+        self.assertEqual(len({p["name"] for p in cards}), 300)
+        self.assertEqual(len({p["bio"] for p in cards}), 300)
+        self.assertGreater(len({p["country"] for p in cards}), 60)
+        for gender in ("F", "M", "TW"):
+            group = [p for p in cards if p["gender"] == gender]
+            self.assertEqual(len(group), 100)
+            self.assertEqual({p["age"] for p in group}, set(range(18, 51)))
         for p in cards:
-            self.assertTrue(p["age"] >= 18 and len(p["interests"]) >= 3)
-            sheet = ROOT / "meirchat" / f"dating-{int(p['id']) // 16}.png"
-            self.assertTrue(sheet.is_file())
+            self.assertTrue(p["city"] and p["country"] and p["job"] and len(set(p["interests"])) >= 3)
+            i = int(p["id"])
+            sheet = i // 16 if i < 48 else 3 + (i - 48) // 36
+            self.assertTrue((ROOT / "meirchat" / f"dating-{sheet}.png").is_file())
+        aylin = next(c for c in cards if c["id"] == "0")
         hidden = dating.state({}, "Deniz", [{"name": "Aylin"}])
-        self.assertNotIn(cards[0], hidden["cards"])
-        choose("99", code=400)
+        self.assertNotIn(aylin, hidden["cards"])
+        choose("300", code=400)
         self.assertEqual(choose("2", "pass")["outcome"], "pass")
         self.assertEqual(state()["passed"], 1)
         choose("", "revisit")
-        self.assertEqual(len(state()["cards"]), 48)
+        self.assertEqual(len(state()["cards"]), 300)
         self.assertEqual(choose("4")["outcome"], "like")
         self.assertEqual(state()["likes"][0]["id"], "4")
         self.assertEqual(choose("0")["outcome"], "match")
         choose("0", code=400)
-        self.assertEqual(state()["matches"], [cards[0]])
+        self.assertEqual(state()["matches"], [aylin])
         ph = db["conversation_phone"][cid]
         self.assertEqual([c["dating_id"] for c in ph["contacts"] if "dating_id" in c], ["0"])
-        name = cards[0]["name"]
+        name = aylin["name"]
         self.assertEqual(len(db["conversation_psych"][cid]["characters"][name]["axes"]), 13)
         memory = db["conversation_memories"][cid][-1]
         self.assertEqual(memory["known_by"], ["Deniz", name])

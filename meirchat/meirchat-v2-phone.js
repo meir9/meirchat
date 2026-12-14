@@ -461,7 +461,7 @@
         throw new Error("Telefon ve sohbet farklı konuşmalara bağlı.");
       }
       if (phoneState?.conversation_id !== ph?.conversation_id) {
-        datingSelected = ""; datingTab = "cards"; datingReturn = false; activeSmsContact = "";
+        datingSelected = ""; datingTab = "cards"; datingReturn = false; activeSmsContact = ""; datingFilter = allProfiles;
         shopCategory = "Tümü"; shopQuery = ""; shopSearchResults = null;
       }
       v2State = v2;
@@ -1063,15 +1063,22 @@
   }
 
   /* ==================== Tinder ==================== */
-  // Portrait ID = sheet × 16 + row × 4 + column. All portraits are fictional adults.
+  // Keep the original 48 portraits in place when reading older conversations.
   function datingPhoto(card) {
-    const i = Number(card.id);
+    const id = Number(card.id);
+    const side = id < 48 ? 4 : 6;
+    const index = id < 48 ? id : id - 48;
+    const sheet = (id < 48 ? 0 : 3) + Math.floor(index / (side * side));
+    const col = index % side, row = Math.floor(index / side) % side;
+    const step = 100 / (side - 1);
     return `<span class="mc-date-photo" role="img" aria-label="${esc(card.name)}"
-      style="background-image:url('/meirchat/dating-${Math.floor(i/16)}.png');background-position:${(i%4)*100/3}% ${(Math.floor(i/4)%4)*100/3}%"></span>`;
+      style="background-image:url('/meirchat/dating-${sheet}.png');background-size:${side*100}% ${side*100}%;background-position:${col*step}% ${row*step}%"></span>`;
   }
 
   let datingTab = "cards", datingSelected = "", datingBusy = false;
-  let datingFilter = {gender:"", min:18, max:65};
+  const datingGenders = {F:"Kadın", M:"Erkek", TW:"Trans kadın"};
+  const allProfiles = {gender:"", country:"", min:18, max:50};
+  let datingFilter = allProfiles;
   let datingReturn = false;
 
   function renderDating(screen) {
@@ -1081,17 +1088,24 @@
       bindAppBar(screen);
       return;
     }
-    const {gender, min, max} = datingFilter;
-    const deck = data.cards.filter(c => (!gender || c.gender === gender) && c.age >= min && c.age <= max);
+    const {gender, country, min, max} = datingFilter;
+    const countries = Array.from(new Set(data.cards.map(c => c.country).concat(country).filter(Boolean)))
+      .sort((a,b) => a.localeCompare(b,"tr"));
+    const deck = data.cards.filter(c => (!gender || c.gender === gender) &&
+      (!country || c.country === country) && c.age >= min && c.age <= max);
     const matched = data.matches.find(p => p.id === datingSelected);
     const waiting = data.likes.find(p => p.id === datingSelected);
     const card = matched || waiting || deck[0];
     const tabs = [["cards","Keşfet"],["likes",`Beğeni · ${data.likes.length}`],["matches",`Eşleşme · ${data.matches.length}`]];
     const filters = `<form class="mc-date-filters"><label>Göster
-      <select name="gender">${[["","Herkes"],["F","Kadınlar"],["M","Erkekler"]].map(([k,v]) =>
+      <select name="gender">${[["","Herkes"],["F","Kadınlar"],["M","Erkekler"],["TW","Trans kadınlar"]].map(([k,v]) =>
         `<option value="${k}" ${gender===k?"selected":""}>${v}</option>`).join("")}</select></label>
-      <label>En az<input name="min" type="number" required value="${min}" min="18" max="65"></label>
-      <label>En çok<input name="max" type="number" required value="${max}" min="18" max="65"></label>
+      <label>En az<input name="min" type="number" required value="${min}" min="18" max="50"></label>
+      <label>En çok<input name="max" type="number" required value="${max}" min="18" max="50"></label>
+      <label class="mc-date-country">Ülke
+        <select name="country"><option value="">Tüm ülkeler</option>${countries.map(c =>
+          `<option value="${esc(c)}" ${country===c?"selected":""}>${esc(c)}</option>`).join("")}</select>
+      </label>
       <button>Uygula</button></form>`;
     let body;
     if (!matched && !waiting && datingTab !== "cards") {
@@ -1110,7 +1124,9 @@
       body = `<article class="mc-date-card">
         <div class="mc-date-hero">${datingPhoto(card)}
           <span class="mc-date-note">${matched ? "♥ Eşleştiniz" : waiting ? "Beğendin" : "AI portre"}</span>
-          <div><h3>${esc(card.name)} <span>${card.age}</span></h3>${esc(card.job)}</div>
+          <div><h3>${esc(card.name)} <span>${card.age}</span></h3>${esc(card.job)} · ${esc(datingGenders[card.gender])}
+            <div class="mc-date-origin">${esc(card.city)}, ${esc(card.country)}</div>
+          </div>
         </div>
         <div class="mc-date-bio"><p>${esc(card.bio)}</p>
           <div>${card.interests.map(t => `<span>${esc(t)}</span>`).join("")}</div>
@@ -1138,11 +1154,11 @@
       ev.preventDefault();
       const f = new FormData(form);
       if (+f.get("min") > +f.get("max")) return toast("Yaş aralığını kontrol et.");
-      datingFilter = {min:+f.get("min"), max:+f.get("max"), gender:f.get("gender")};
+      datingFilter = {min:+f.get("min"), max:+f.get("max"), gender:f.get("gender"), country:f.get("country")};
       datingTab = "cards"; datingSelected = ""; render();
     };
     if (find("[data-reset]")) find("[data-reset]").onclick = () => {
-      datingFilter = {gender:"", min:18, max:65}; render();
+      datingFilter = allProfiles; render();
     };
     screen.querySelectorAll("[data-dtab]").forEach(b => b.onclick = () => {
       datingTab = b.dataset.dtab; datingSelected = ""; render();

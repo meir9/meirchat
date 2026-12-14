@@ -1,0 +1,301 @@
+id;name;age;gender;city;country;job;interests;bio
+0;Aylin Erden;27;F;İstanbul;Türkiye;Seramik sanatçısı;Seramik|Caz|Kahve;Çamura şekil verirken saatleri unutuyorum. İlk kahveyi ben ısmarlarım.
+1;İpek Soylu;26;F;İzmir;Türkiye;Şehir plancısı;Vapur|Mimari|Bisiklet;En sevdiğim rota iki iskele arası. Martılara simit ayırırım.
+2;Lara Verdi;29;F;Ankara;Türkiye;Bitki bilimci;Bahçecilik|Kamp|Fotoğraf;Evde kırk saksı var. Birine daha yer bulurum.
+3;Sedef Acar;31;F;Antalya;Türkiye;Editör;Sahaf|Polisiye|Satranç;Kitap sonlarını asla söylemem. Satrançta biraz hırslıyım.
+4;Duru Yücel;25;F;Bursa;Türkiye;Yelken eğitmeni;Yelken|Stand-up|Tost;Güvertede ciddiyim, karada pek sayılmaz.
+5;Nisa Polat;28;F;Eskişehir;Türkiye;Tekstil tasarımcısı;Desen|Müze|Çay;Eski çinilerden desen topluyorum. Kalabalıkta biraz sessizim.
+6;Selin Keskin;30;F;Muğla;Türkiye;Dalış rehberi;Dalış|Yüzme|Rock;Su altında çektiğim ilk fotoğrafta sadece kendi paletim var.
+7;Melis Tunalı;28;F;Çanakkale;Türkiye;Oyuncu;Tiyatro|Karaoke|Teraslar;Prova çıkışı çorba içmeye gidenlerdenim. Mikrofonu paylaşırım.
+8;Ekin Sayar;31;F;İstanbul;Türkiye;Veteriner;Köpekler|Piknik|Koşu;Pazar günleri parkta koşarım, çoğu zaman bir köpeğin peşinden.
+9;Ceren Mutlu;32;F;İzmir;Türkiye;Çevirmen;İtalyanca|Sinema|Espresso;Filmi sessiz izler, çıkışta iki saat tartışırım.
+10;Yasemin Sarp;29;F;Ankara;Türkiye;Ses teknisyeni;Plak|Punk|Gece yürüyüşü;Konsere erken giderim. En iyi grup bazen ilk çıkandır.
+11;Mina Sezer;28;F;Antalya;Türkiye;Pastacı;Tatlı|Kıyı yürüyüşü|Piyano;Sabah beşte fırındayım. Akşamları deniz kenarı iyi geliyor.
+12;Bade Ural;27;F;Bursa;Türkiye;Kostüm tasarımcısı;Vintage|Moda|Çizim;Bit pazarında her ceketin bir hikâyesi olduğuna inanıyorum.
+13;İdil Aral;30;F;Eskişehir;Türkiye;Dans eğitmeni;Salsa|Gün batımı|Seyahat;Ritmi kaçırmak sorun değil. Birlikte gülmek yeter.
+14;Pelin Erel;26;F;Muğla;Türkiye;Grafik tasarımcı;Çizgi roman|Sokak sanatı|Oyun;Çantamda hep bir eskiz defteri ve iki kişilik kart oyunu var.
+15;Nil İleri;29;F;Çanakkale;Türkiye;Peyzaj mimarı;Doğa|Şiir|Yürüyüş;İlk buluşma için ağaçlı bir sokak ve uzun bir sohbet yeter.
+16;Aysu Çınar;34;F;İstanbul;Türkiye;Mimar;Tasarım|Tırmanış|Klasik müzik;Binaların en çok merdivenlerini fotoğraflıyorum. Sebebini ben de bilmiyorum.
+17;Defne Solak;32;F;İzmir;Türkiye;Radyocu;Podcast|Dans|Soul;Radyoda çok konuşuyorum. Masada senin hikâyeni dinlemek isterim.
+18;Suna Olgun;37;F;Ankara;Türkiye;Restoratör;Tarih|Antika|Seyahat;Gittiğim şehirden magnet yerine eski bir kartpostal alırım.
+19;Jale Denizel;39;F;Antalya;Türkiye;Rehber;Trekking|Harita|Kuşlar;Dağ yollarını iyi bilirim, şehirde kaybolmayı severim.
+20;Beliz Ergin;33;F;Bursa;Türkiye;Yazılımcı;Bilim kurgu|Masa oyunları|Kedi;Kedim açık sekmelerimi kapatıyor. Strateji oyunlarında takım arkadaşı arıyorum.
+21;Nora Aksoy;35;F;Eskişehir;Türkiye;Belgeselci;Seyahat|Kamera|Sokak lezzetleri;Küçük lokantalar, uzun tren yolculukları ve plansız bir gün.
+22;Beste Eren;36;F;Muğla;Türkiye;Çellist;Konser|Opera|Makarna;Bir sonat kadar iyi bir makarna sosu da sabır ister.
+23;Aslı Özen;34;F;Çanakkale;Türkiye;Fizyoterapist;Pilates|Dağ bisikleti|Kahvaltı;Erken kalkarım ama kahvaltıyı aceleye getirmem.
+24;Derya Çolak;38;F;İstanbul;Türkiye;Avukat;Kürek|Tiyatro|Bulmaca;Hafta sonu telefonumu sessize alırım. Bulmacanın son kelimesi senin.
+25;Güneş Tan;31;F;İzmir;Türkiye;İllüstratör;Suluboya|Animasyon|Lo-fi;Masamdaki kahveyle fırça suyunu hâlâ karıştırıyorum.
+26;Elvan Kayra;36;F;Ankara;Türkiye;Şef;Baharat|Pazar|Blues;Birlikte pazardan üç malzeme seçelim, gerisini doğaçlarız.
+27;Rana Bulut;33;F;Antalya;Türkiye;Fotoğrafçı;Analog film|Müze|Kamp;Bir ruloda 36 kare. En güzeli hep sonuncusu çıkıyor.
+28;Sibel Oran;40;F;Bursa;Türkiye;Yayıncı;Öykü|Yüzme|Klasikler;Sabah yüzerim. Akşam kitap kulübüm var. Öğlen kahve?
+29;Zehra Ata;34;F;Eskişehir;Türkiye;Takı tasarımcısı;El işi|Gezi|Kediler;Küçük atölyemin kapısı sokağın kedilerine her zaman açık.
+30;Eylül Karaca;32;F;Muğla;Türkiye;Sahne amiri;Dans|Canlı müzik|Bisiklet;Pazartesi tatil yapanlardanım. Boş bir sinema salonuna ne dersin?
+31;Leyla Uslu;37;F;Çanakkale;Türkiye;Arkeolog;Kazı|Mitoloji|Deniz;Bir hikâyenin kaç farklı şekilde anlatılabileceğini merak ederim.
+32;Aras Ilgaz;29;M;İstanbul;Türkiye;Endüstriyel tasarımcı;Ahşap|Caz|Koşu;Kendi yaptığım sandalyenin bir ayağı kısa. İkincisi daha iyi olacak.
+33;Emir Kağan;32;M;İzmir;Türkiye;Spor muhabiri;Basketbol|Podcast|Satranç;Maç anlatmayı severim ama ilk buluşmada skora bakmam.
+34;Bora Uçar;35;M;Ankara;Türkiye;Pilot;Havacılık|Dalış|Yemek;Yeni şehirde ilk işim simit benzeri bir şey bulmak.
+35;Mert İnan;28;M;Antalya;Türkiye;Müzisyen;Bas gitar|Funk|Film;Şarkıların baslarını dinlerim. Arabada listeyi sırayla seçelim.
+36;Kaan Sevim;30;M;Bursa;Türkiye;Oyun geliştirici;Oyun|Tırmanış|Kahve;İş dışında ekrana ara verip tırmanış salonuna kaçıyorum.
+37;Barış Koral;38;M;Eskişehir;Türkiye;Öğretmen;Tarih|Bisiklet|Sahaf;Bir raf eski dergi, bir bisiklet ve uzun pazar sabahları.
+38;Efe Kurt;27;M;Muğla;Türkiye;Barista;Kahve|Kaykay|Grafiti;Latte üstüne kedi çizebiliyorum. Bazen ayıya benziyor.
+39;Kerem Bilge;36;M;Çanakkale;Türkiye;Doktor;Yüzme|Piyano|Bilim kurgu;Nöbet çıkışı en güzel plan, sessiz bir kahvaltı.
+40;Alper Kılıç;33;M;İstanbul;Türkiye;Mühendis;Robotik|Yelken|Kamp;Tamir etmeyi severim. Çadırın kazıklarını bu kez unutmayacağım.
+41;Ozan Tekin;31;M;İzmir;Türkiye;Aşçı;Balık|Rock|Mutfak;İyi sofra uzun sürer. En sevdiğin ev yemeği hangisi?
+42;Atlas Ekinci;29;M;Ankara;Türkiye;Tırmanış antrenörü;Dağcılık|Yoga|Fotoğraf;Manzarayı kaçırmayalım diye molaları uzun tutarım.
+43;Caner Baysal;34;M;Antalya;Türkiye;Reklam yazarı;Stand-up|Reklam|Bowling;Kötü kelime oyunlarına fazlaca gülerim. Önceden söyleyeyim.
+44;Cem Yalın;40;M;Bursa;Türkiye;Mimar;Mimari|Gastronomi|Sinema;Bir mahalleyi tanımak için önce fırınına girerim.
+45;Rüzgar Altay;28;M;Eskişehir;Türkiye;Sörf eğitmeni;Sörf|Reggae|Seyahat;Rüzgâr varsa denizdeyim. Yoksa tavla oynayabiliriz.
+46;Eren Aydın;35;M;Muğla;Türkiye;Ses mühendisi;Konser|Synth|Bisiklet;Şehrin seslerini kaydediyorum. En sevdiğim, sabah ilk vapur.
+47;Onur Çelik;37;M;Çanakkale;Türkiye;Kitapçı;Roman|Doğa|Satranç;Dükkânda kendi kitaplarını seçen bir kedim var. Çok seçici.
+48;Hina Mori;18;F;Tokyo;Japonya;Sanat öğrencisi;Çizim|Parklar|Fantastik roman;Defterimin arkasında yarım kalmış bir çizgi roman var.
+49;Zuri Kamau;19;F;Nairobi;Kenya;İletişim öğrencisi;Keman|Balık tutma|Koşu;İlk konserimde yayı düşürdüm. Artık buna gülebiliyorum.
+50;Valeria Ríos;20;F;Meksiko;Meksika;Barista;Vapur|Indie pop|Kamp;Vapurda hep dışarıda otururum, rüzgâr saçımı dağıtsa da.
+51;Kavya Mehta;21;F;Mumbai;Hindistan;Tiyatro öğrencisi;Tırmanış|Koşu|Filtre kahve;Yükseklik korkumu duvarda bıraktım.
+52;Elsa Lind;22;F;Stockholm;İsveç;Mağaza çalışanı;Tahıllı ekmek|Kediler|Kitaplar;Ekşi mayamın adı Feride.
+53;Liza Santos;23;F;Manila;Filipinler;Kitapçı çalışanı;Rock|Deniz|Mimari;Konserde en öne geçmek için erkenden gelirim.
+54;Yuna Han;24;F;Seul;Güney Kore;Dalgıç;Kakao|Çay|Sokak sanatı;Bitter çikolatayı kahveme batırıyorum, garip mi?
+55;Ama Boateng;25;F;Akra;Gana;İç mimar;Doğaçlama|Çikolata|Seramik;Sahnede çok rahatım, ilk mesajda biraz tutuk.
+56;Alma Ortega;26;F;Buenos Aires;Arjantin;Okutman;Desen|Fantastik roman|Astronomi;Eski apartmanların yer karolarını fotoğraflıyorum.
+57;Ishita Rao;27;F;Delhi;Hindistan;Biyolog;Kaykay|Yoga|Bulmaca;Düşmeyi de öğretiyorlar, iyi ki öğretiyorlar.
+58;Frida Berg;28;F;Oslo;Norveç;Gazeteci;Belgesel|Kısa film|Yüzme;Bir ara üç hafta sadece okyanus belgeseli izledim.
+59;Mali Wongsa;29;F;Bangkok;Tayland;Takı tasarımcısı;Kamp|Gün batımı|Keman;Çadırı ben kurarım, kahvaltıyı sen hazırlar mısın?
+60;Xia Lin;30;F;Şanghay;Çin;Kütüphaneci;Tango|Voleybol|Rock;Bir dansa kaldırmak için göz göze gelmemiz yeter.
+61;Adaeze Obi;31;F;Lagos;Nijerya;Video editörü;Gün batımı|Bilimkurgu|Sinema;En iyi manzarayı otoparkın terasında buldum.
+62;Mariana Luz;32;F;São Paulo;Brezilya;Etkinlik koordinatörü;Kahvaltı|Macera oyunları|Gün batımı;Pazarları limonlu krep yapıyorum, ilkini hep yakarım.
+63;Anika Thapa;33;F;Katmandu;Nepal;Peyzaj mimarı;Atölye|Belgesel|Çay;Elime geçen ahşap parçaları küçük raflara dönüşüyor.
+64;Signe Holm;34;F;Kopenhag;Danimarka;Tasarımcı;Mimari|Sinema|Balık tutma;Binaların kapı tokmaklarına kadar bakarım.
+65;Linh Pham;35;F;Hanoi;Vietnam;Şehir plancısı;Bahçe|Satranç|Nostalji;Balkonumda iki sandalye ve on yedi saksı var.
+66;Meilin Wu;36;F;Taipei;Tayvan;Arkeolog;Bisiklet|Doğaçlama|Eski filmler;Yokuş çıkarken konuşamasam da seni dinlerim.
+67;Awa Diop;37;F;Dakar;Senegal;Fizyoterapist;Radyo|Müzikaller|Pasta;Pazar sabahı evde eski radyoları kurcalarım.
+68;Camila Reyes;38;F;Bogotá;Kolombiya;Psikolog;Buz pateni|Hayvanlar|Dünya mutfağı;Buz pistinde elimi tutman gerekebilir.
+69;Nisha Silva;39;F;Kolombo;Sri Lanka;Ses teknisyeni;İspanyolca|Rock|Piyano;Buenos Aires için para biriktiriyorum.
+70;Aino Laine;40;F;Helsinki;Finlandiya;Kabin memuru;Çiçek|Hentbol|Müzeler;Sümbül kokusu beni direkt çocukluğuma götürüyor.
+71;Ayu Putri;41;F;Cakarta;Endonezya;Pazarlama uzmanı;Plak|Moda|Köpekler;Annemin plaklarını tek tek temizledim.
+72;Akiko Sato;42;F;Osaka;Japonya;Mühendis;Kano|Kahvaltı|Gerilim filmleri;Gölün sabah sessizliğini paylaşacak birini arıyorum.
+73;Naledi Dube;43;F;Cape Town;Güney Afrika;Kostüm tasarımcısı;Fırın|Piknik|Tarihi yerler;Pazar sabahı ekmeğimi fırından sıcak sıcak alırım.
+74;Lucía Vargas;44;F;Lima;Peru;İllüstratör;Sinema|Keman|Kahvaltı;Film bitince ışıklar yanana kadar kalkmam.
+75;Saira Malik;45;F;Lahor;Pakistan;Aşçı;Yelken|Tasarım|Müzikaller;Rüzgârlı günlere sevinenlerdenim.
+76;Katrín Eiríks;46;F;Reykjavik;İzlanda;Grafiker;Dokuma|Spor|Macera oyunları;Kilim desenlerinin hikâyelerini topluyorum.
+77;Clara Lim;47;F;Singapur;Singapur;Çiçekçi;Türküler|Tarihi yerler|Yoga;Ben söylerim, sen nakaratta girersin.
+78;Sohee Lee;48;F;Busan;Güney Kore;Otel yöneticisi;Fotoğraf|Çizim|Kediler;Yıllardır aynı ağacın her mevsim fotoğrafını çekiyorum.
+79;Selam Bekele;49;F;Addis Ababa;Etiyopya;Fotoğrafçı;Kıyı yürüyüşü|Yüzme|Tiyatro;Sahilde bir tur daha atalım diyen taraf benim.
+80;Paula Torres;50;F;Santiago;Şili;Uçuş görevlisi;Geziler|Doğa|Masa oyunları;Aynı şehri iki kere gezmeyi severim, ikincisinde acelem olmaz.
+81;Tara Joshi;23;F;Goa;Hindistan;Müzik öğrencisi;Festival|Dans|Yürüyüş;Kısa film festivaline iki biletim var.
+82;Anouk Visser;34;F;Amsterdam;Hollanda;Heykeltıraş;Heykel|Gerilim filmleri|Klasik müzik;Taş tozu içinde bile kahvemi aksatmam.
+83;Farah Aziz;42;F;Kuala Lumpur;Malezya;Editör;Mantı|Karaoke|Plaj;Küçük hamur bohçaları yaparken içini hep biraz fazla doldururum.
+84;Lou Morel;18;F;Paris;Fransa;Stajyer;Manga|Bulmaca|Dans;Kütüphanenin manga bölümünde bana rastlayabilirsin.
+85;Bianca Sarti;19;F;Roma;İtalya;Tarih öğrencisi;Gitar|Caz|Spor;Dört akor öğrendim, yaklaşık yüz şarkı çalabiliyorum.
+86;Nour Zaki;20;F;Kahire;Mısır;Pastacı çırağı;Eskrim|Bisiklet|Moda;Maskeyi çıkarınca epey güler yüzlüyüm.
+87;Erin Walsh;21;F;Dublin;İrlanda;Yarı zamanlı garson;Keşif|Köpekler|Doğaçlama;Otobüsten gelişigüzel bir durakta inip çevreyi geziyorum.
+88;Amira Bennis;22;F;Kazablanka;Fas;Grafik tasarım öğrencisi;Yüzme|Şiir|Bilimkurgu;İlk kulaca kadar üşüyorum, sonra çıkmak istemiyorum.
+89;Jule Wolf;23;F;Berlin;Almanya;Kafe çalışanı;El işleri|Astronomi|Fantastik roman;Arkadaşlarıma doğum günlerinde bez çanta boyuyorum.
+90;Riley Bennett;24;F;New York;ABD;Turizm danışmanı;Makro çekim|Sergiler|Koşu;Çiçekten çok üstündeki uğur böceğini çekmişim.
+91;Leonor Maia;25;F;Lizbon;Portekiz;Radyocu;Kutu oyunu|Yürüyüş|Kamp;Kural kitapçığını ben okurum, gerisini birlikte çözeriz.
+92;Vega Molina;26;F;Madrid;İspanya;Antrenör;Bale|Müzeler|Filtre kahve;Yıllar sonra yeniden bale derslerine başladım.
+93;Maeve Grant;27;F;Toronto;Kanada;Sosyal hizmet uzmanı;Sokak lezzetleri|Bahçecilik|Kitaplar;Şehrin en iyi sokak lezzetlerini bir defterde topluyorum.
+94;Hala Nader;28;F;Beyrut;Lübnan;Deniz biyoloğu;Seramik|Mimari|Masa oyunları;İlk yaptığım fincan yamuk ama hiç sızdırmıyor.
+95;Daisy Finch;29;F;Londra;Birleşik Krallık;Diş hekimi;Doğa yürüyüşü|Vegan yemekler|Sokak sanatı;Patikada tabelaya bakan benim, yine de bazen kayboluruz.
+96;Manon Vidal;30;F;Lyon;Fransa;Restoran işletmecisi;Caz|Konserler|Seramik;Kontrbası duyabilmek için hep sahnenin soluna geçiyorum.
+97;Eleni Kalas;31;F;Atina;Yunanistan;Barista;Tiyatro|Piyano|Astronomi;Aynı oyunu başka bir kadroyla yeniden izlerim.
+98;Sara Haddad;32;F;Dubai;BAE;Seslendirme sanatçısı;Dalış|Klasik müzik|Bulmaca;Suyun altında zaman algım tamamen değişiyor.
+99;Isla Murray;33;F;Edinburgh;Birleşik Krallık;Yazılım geliştirici;Satranç|Sokak sanatı|Yüzme;Açılışlarım iddialı, oyun sonlarım biraz telaşlı.
+100;Yasmine Jaziri;34;F;Tunus;Tunus;Kuaför;Motosiklet|Polisiye|Keman;Kısa bir sahil turu deyip kilometrelerce gidebilirim.
+101;Zofia Wrona;35;F;Varşova;Polonya;Kitapçı;Kediler|Ata binme|Rock;Apartmandaki üç kedi de beni kendi insanı sanıyor.
+102;Tereza Kral;36;F;Prag;Çekya;Araştırmacı;Antika|Dünya mutfağı|Sinema;Bitpazarında eski teneke kutulara bakmadan geçemem.
+103;Chiara Ferri;37;F;Napoli;İtalya;Müzisyen;Kahve|Tenis|Gün batımı;Bana en çok közde pişen kahve yakışıyor.
+104;Lina Mansour;38;F;Amman;Ürdün;Öğretmen;Klasik müzik|Mimari|Çay;İlk buluşma için oda müziği konseri nasıl fikir?
+105;Elise Renard;39;F;Brüksel;Belçika;Moda tasarımcısı;İtalyanca|Tren gezileri|Balık tutma;Sipariş verecek kadar öğrendim, sıra sohbet etmekte.
+106;Hana Begic;40;F;Saraybosna;Bosna Hersek;Saat ustası;Roman|Futbol|Nostalji;Bazen bir karaktere kızıp kitabı bir günlüğüne kapatırım.
+107;Diana Cole;41;F;Chicago;ABD;Aşçı yardımcısı;Kuş gözlemi|Pasta|Eski filmler;Evden çıkarken dürbünü çantama atarım.
+108;Irina Stan;42;F;Bükreş;Romanya;Dans eğitmeni;Piyano|Fotoğraf|Pasta;Ev sessizken notaları daha iyi duyuyorum.
+109;Silvia Conti;43;F;Milano;İtalya;Oyun tasarımcısı;Şiir|Kitaplar|Dünya mutfağı;Bir dizeyi günlerce içimden tekrarladığım olur.
+110;Anahit Avak;44;F;Erivan;Ermenistan;Ürün tasarımcısı;Piknik|Seyahat|Piyano;Termosa çay doldurdum, örtüyü sen getir.
+111;Alice West;45;F;Sidney;Avustralya;Mimar;Gezi yazıları|Sörf|Müzeler;Gittiğim şehirden kendime kartpostal yollarım.
+112;Laman Alizade;46;F;Bakü;Azerbaycan;Ressam;Deniz|Eski filmler|Köpekler;Denizin en güzel zamanı bence eylül sonu.
+113;Ursula Kern;47;F;Viyana;Avusturya;Finans analisti;Minyatür|Dalış|Gerilim filmleri;Avucumun içine sığan bir mahalle yaptım.
+114;Heidi Frei;48;F;Zürih;İsviçre;Eczacı;Koro|Filtre kahve|Tarihi yerler;Çarşamba akşamları prova var, perşembe buluşabiliriz.
+115;Ivana Novak;49;F;Zagreb;Hırvatistan;Veteriner hekim;Bulmaca|Masa oyunları|Kahvaltı;Kahvaltıda gazeteyi tersinden, bulmacadan açarım.
+116;Otto Baum;50;M;Berlin;Almanya;Hemşire;Balıkçılık|Plaj|Müzikaller;Sabah beşte iskeledeki çay ocağını ben açtırıyorum.
+117;Lachlan Reid;23;M;Sidney;Avustralya;Sanat öğrencisi;Dans|Nostalji|Plaj;Ritim duyguma güveniyorum, ayaklarıma o kadar değil.
+118;Ronan Keane;34;M;Dublin;İrlanda;Müşteri temsilcisi;Pasta|Buz pateni|Indie pop;Mumları üflemeden önce fotoğrafı çekelim, krema eriyor.
+119;Gavin Cole;42;M;Toronto;Kanada;Satış danışmanı;Ahşap|Kamp|Hayvanlar;Kendi yaptığım masada dostlarla saatlerce otururum.
+120;Kofi Asare;18;M;Akra;Gana;Tiyatro öğrencisi;Basketbol|Tiyatro|Futbol;Üçlüğü atana kadar hava kararıyor.
+121;Ren Ito;19;M;Osaka;Japonya;Mağaza çalışanı;Oyun|Parklar|Ata binme;İki kişilik oyunlarda takım arkadaşıma asla bağırmam.
+122;Caio Porto;20;M;São Paulo;Brezilya;Kitapçı çalışanı;Fotoğraf|Balık tutma|Konserler;Analog makinemde üç poz kaldı, nereye gitsek?
+123;Aarav Basu;21;M;Mumbai;Hindistan;Üniversite öğrencisi;Rap|Indie pop|Yürüyüş;Kenara yazdığım kafiyelerden bir şarkı çıkacak yakında.
+124;Sander Vik;22;M;Oslo;Norveç;Çeviri öğrencisi;Dağ bisikleti|Koşu|Bisiklet;Çamurlu dönüşler en güzel günlerin işareti.
+125;Niran Suri;23;M;Bangkok;Tayland;Dil öğrencisi;Animasyon|Kediler|Dans;İlk kısa filmim on iki saniye, yapması üç ay sürdü.
+126;Juma Odhiambo;24;M;Nairobi;Kenya;Takı tasarımcısı;Voleybol|Deniz|Spor;Sahilde iki kişilik takım kuracak birini arıyorum.
+127;Jisung Park;25;M;Seul;Güney Kore;Kütüphaneci;Koşu|Çay|Moda;İlk beş kilometremi dün bitirdim.
+128;Gael Salas;26;M;Meksiko;Meksika;Video editörü;Kamp|Çikolata|Doğaçlama;Ateş başında anlatacağım çok kötü bir fıkra var.
+129;Rohan Khanna;27;M;Delhi;Hindistan;Etkinlik koordinatörü;Yemek|Fantastik roman|Bilimkurgu;Dolabı açıp eldeki malzemelerle tarif uydururum.
+130;Emil Nybo;28;M;Kopenhag;Danimarka;Peyzaj mimarı;Karaoke|Yoga|Fantastik roman;Nakarat gelince çekingenliğim tamamen geçer.
+131;Carlo Aquino;29;M;Manila;Filipinler;Tasarımcı;Otostop|Kısa film|Koşu;En güzel yol arkadaşım bir kavun üreticisiydi.
+132;Sipho Mokoena;30;M;Cape Town;Güney Afrika;Şehir plancısı;Caz|Gün batımı|Kamp;Trompet çalışırken komşularla saat konusunda anlaştık.
+133;Wei Zhang;31;M;Şanghay;Çin;Arkeolog;Yelken|Voleybol|Filtre kahve;Düğüm atmayı öğretebilirim, çözmek biraz daha zor.
+134;Matías Ruiz;32;M;Santiago;Şili;Fizyoterapist;Kürek|Bilimkurgu|Kitaplar;Gün doğmadan suya çıkınca gün uzun geliyor.
+135;Rafi Hasan;33;M;Dakka;Bangladeş;Psikolog;Elektronik|Macera oyunları|Mimari;Eski oyun konsollarını tamir ediyorum.
+136;Axel Lund;34;M;Stockholm;İsveç;Ses teknisyeni;Pilates|Belgesel|Sokak sanatı;İlk dersten sonra hiç bilmediğim kaslarımı keşfettim.
+137;Minh Le;35;M;Hanoi;Vietnam;Kabin memuru;Gastronomi|Sinema|Seramik;Kendi acı sosumu yapıyorum, ilk tadımı ben yaparım.
+138;Chidi Eze;36;M;Lagos;Nijerya;Pazarlama uzmanı;Gece yürüyüşü|Satranç|Astronomi;Sokak lambaları yanınca şehri gezmek hoşuma gidiyor.
+139;Kaito Ueda;37;M;Tokyo;Japonya;Mühendis;Bateri|Doğaçlama|Bulmaca;Farkında olmadan masada ritim tutuyorum.
+140;Pablo Varela;38;M;Buenos Aires;Arjantin;Kostüm tasarımcısı;Gitar|Müzikaller|Yüzme;Dedemin gitarını yeniden çalınır hâle getirdim.
+141;Naveen Perera;39;M;Kolombo;Sri Lanka;İllüstratör;Tarih|Hayvanlar|Keman;Eski haritaları bugünkü sokaklarla kıyaslıyorum.
+142;Olli Niemi;40;M;Helsinki;Finlandiya;Aşçı;Çay|Rock|Caz;Çayı koydum mu demini alana kadar acele etmem.
+143;Adi Wijaya;41;M;Cakarta;Endonezya;Grafiker;Sörf|Hentbol|Sinema;Rüzgâr çıkınca pencereden denize bakıp plan değiştiririm.
+144;Malick Fall;42;M;Dakar;Senegal;Çiçekçi;Bahçe|Moda|Gün batımı;Bahçede biber ektim, bütün sokağa dağıttım.
+145;Jian Huang;43;M;Taipei;Tayvan;Otel yöneticisi;Kısa film|Kahvaltı|Çay;Jenerikte adımı ilk kez geçen sene gördüm.
+146;Andrés Paz;44;M;Lima;Peru;Fotoğrafçı;Klasik otomobil|Piknik|Balık tutma;Hafta sonu eski arabamla kıyı yollarına düşerim.
+147;Ravi Gurung;45;M;Katmandu;Nepal;Uçuş görevlisi;Oryantiring|Keman|Nostalji;Pusulayla aram telefondaki haritadan daha iyi.
+148;Björn Arnar;46;M;Reykjavik;İzlanda;Laboratuvar teknisyeni;Barbekü|Tasarım|Eski filmler;Kalabalık sofralarda ateşin başına gönüllü geçerim.
+149;Julian Tan;47;M;Singapur;Singapur;Heykeltıraş;Piyano|Spor|Pasta;İş dönüşü yarım saat tuşların başına otururum.
+150;Moses Kato;48;M;Kampala;Uganda;Editör;Köpekler|Tarihi yerler|Dünya mutfağı;Sabah yürüyüşümü biri kısa biri uzun kulaklı iki dostla yaparım.
+151;Daniel Chan;49;M;Hong Kong;Çin;Rehber;Bilimkurgu|Çizim|Piyano;Uzay gemisine ilk alacağın üç şey ne olurdu?
+152;Santiago Rojas;50;M;Bogotá;Kolombiya;Avukat;Tavla|Yüzme|Müzeler;Her akşam babamla rövanş oynuyoruz.
+153;Zain Shah;23;M;Lahor;Pakistan;Stajyer;Koleksiyon|Doğa|Hayvanlar;Çocukluğumun misketlerini hâlâ cam kavanozda tutuyorum.
+154;Jonas Vogt;34;M;Hamburg;Almanya;Çevirmen;Tekno|Dans|Tasarım;Müzik hemen başlamasın, önce biraz sohbet edelim.
+155;Hakim Idris;42;M;Kuala Lumpur;Malezya;Serbest yazar;Kahve|Gerilim filmleri|Bahçecilik;Bir çekirdek için üç farklı demleme deniyorum.
+156;Thijs Bakker;18;M;Amsterdam;Hollanda;Yarı zamanlı garson;Yamaç paraşütü|Karaoke|Kısa film;İlk uçuşumda ayakkabımın tekini tarlada bıraktım.
+157;Iker Ramos;19;M;Madrid;İspanya;Grafik tasarım öğrencisi;Masa tenisi|Bulmaca|Deniz;Raketi çantamdan hiç çıkarmıyorum.
+158;Luka Dvali;20;M;Tiflis;Gürcistan;Kafe çalışanı;Eskiz|Caz|Parklar;Beklerken insanların ayakkabılarını çizerim.
+159;Callum Kerr;21;M;Edinburgh;Birleşik Krallık;Tıp öğrencisi;Kısa öykü|Bisiklet|Plaj;Öykülerime isim bulmakta zorlanıyorum.
+160;Theo Hart;22;M;Londra;Birleşik Krallık;Hukuk öğrencisi;Kayak|Köpekler|Sörf;Kar haberlerini yazdan takip ediyorum.
+161;Bryce Hall;23;M;Chicago;ABD;Aşçılık öğrencisi;Elektronik müzik|Şiir|Futbol;Odamın bir köşesi küçük bir kayıt stüdyosu.
+162;Felix Dubois;24;M;Brüksel;Belçika;Diş hekimi;Gönüllülük|Astronomi|Ata binme;Hafta sonları sahil temizliğine katılıyorum.
+163;Matteo Galli;25;M;Milano;İtalya;Restoran işletmecisi;Sokak sanatı|Sergiler|Konserler;Duvar resimlerini işaretlediğim bir haritam var.
+164;Arben Kola;26;M;Tiran;Arnavutluk;Barista;Müzik|Yürüyüş|Deniz;Bana son kaydettiğin şarkıyı yollar mısın?
+165;Miles Brooks;27;M;New York;ABD;Seslendirme sanatçısı;Tenis|Müzeler|Bisiklet;Hafta içi kort bulursam mesai bitince oradayım.
+166;Oliver Hill;28;M;Auckland;Yeni Zelanda;Yazılım geliştirici;Sinema|Bahçecilik|Dans;Korku filminde en çok ben irkilirim.
+167;Jakub Hora;29;M;Prag;Çekya;Kuaför;Fırın|Seramik|Spor;Evde pizza taşım var, hamuru bir gece dinlendiriyorum.
+168;Rasmus Tamm;30;M;Tallinn;Estonya;Kitapçı;Karavan|Vegan yemekler|Moda;Küçük bir minibüsü kendi ellerimle eve çevirdim.
+169;Tiago Neves;31;M;Lizbon;Portekiz;Araştırmacı;Bisiklet|Konserler|Doğaçlama;Bisikletimin sepetinde genelde bir ekmek ve bir kitap var.
+170;Arman Vaziri;32;M;Tahran;İran;Müzisyen;Sahaf|Piyano|Bilimkurgu;Kitapların arasından çıkan eski notları saklıyorum.
+171;Owen Carter;33;M;Los Angeles;ABD;Öğretmen;Yüzme|Klasik müzik|Fantastik roman;Yazın her sabah aynı koyda yüzerim.
+172;Louis Marchal;34;M;Paris;Fransa;Moda tasarımcısı;İllüzyon|Sokak sanatı|Koşu;Bir deste kartla akşamı kurtarabilirim.
+173;Nikola Vasic;35;M;Belgrad;Sırbistan;Saat ustası;Klasik gitar|Polisiye|Kamp;İlk öğrendiğim parçayı hâlâ her gün çalıyorum.
+174;Edgars Liepa;36;M;Riga;Letonya;Aşçı yardımcısı;Boks|Ata binme|Filtre kahve;Antrenmandan sonra en iyi ödül bol limonlu çorba.
+175;Nikos Pappas;37;M;Atina;Yunanistan;Dans eğitmeni;Türk kahvesi|Dünya mutfağı|Kitaplar;Fincanı kapatırsan uydurma bir fal anlatabilirim.
+176;Karim Daher;38;M;Beyrut;Lübnan;Oyun tasarımcısı;Festival|Tenis|Mimari;Açık hava konserine giderken katlanır taburemi alırım.
+177;Georg Vogel;39;M;Viyana;Avusturya;Ürün tasarımcısı;Bilardo|Mimari|Sokak sanatı;İlk vuruşu sana bırakıyorum, devamı bende.
+178;Marek Zajac;40;M;Varşova;Polonya;Mimar;Akustik müzik|Tren gezileri|Seramik;Kalabalık mekânda bile gitar sesini hemen duyarım.
+179;Urs Weber;41;M;Zürih;İsviçre;Ressam;Yolculuk|Futbol|Astronomi;Trene binerken yanıma mutlaka mandalina alırım.
+180;Hugh Fraser;42;M;Melbourne;Avustralya;Finans analisti;Dil öğrenme|Pasta|Bulmaca;Yeni bir dilde önce mutfak kelimelerini öğreniyorum.
+181;Marco Costa;43;M;Napoli;İtalya;Eczacı;Balkon tarımı|Fotoğraf|Yüzme;Yazın kendi domatesimle kahvaltı ediyorum.
+182;Omar Nabil;44;M;Kahire;Mısır;Veteriner hekim;Tırmanış|Kitaplar|Keman;Zirvedeki sandviçin tadı başka oluyor.
+183;Luc Tremblay;45;M;Montreal;Kanada;Hemşire;Latin dansı|Seyahat|Rock;İki sol ayakla başladım, şimdi ders kaçırmıyorum.
+184;Anton Petrov;46;M;Moskova;Rusya;Müze görevlisi;Mozaik|Sörf|Sinema;Kırık tabaklardan balkonum için mozaik yaptım.
+185;Petar Iliev;47;M;Sofya;Bulgaristan;Müşteri temsilcisi;Manzara|Eski filmler|Gün batımı;En sevdiğim tepeyi navigasyon bile bilmiyor.
+186;Tomas Kazlauskas;48;M;Vilnius;Litvanya;Satış danışmanı;Balık yemekleri|Dalış|Çay;İyi bir balıkçıda önce salatanın tadına bakarım.
+187;Duarte Lopes;49;M;Porto;Portekiz;Pastacı;Radyo|Filtre kahve|Balık tutma;Araba kullanırken gece yayınlarını dinlerim.
+188;Samir Faris;50;M;Amman;Ürdün;Dalgıç;Kuşlar|Masa oyunları|Nostalji;Her bahar pencerenin önünde aynı kırlangıcı beklerim.
+189;Danylo Koval;23;M;Kyiv;Ukrayna;Tiyatro öğrencisi;Vapur|Plaj|Bahçecilik;Sabah vapurunun en arka sırasını seviyorum.
+190;Timur Aral;34;M;Almatı;Kazakistan;Okutman;Yoga|Nostalji|Polisiye;Sabah esneme rutinime kedim de katıldı.
+191;Gabor Farkas;42;M;Budapeşte;Macaristan;Biyolog;Şehir tarihi|Buz pateni|Polisiye;Eski sinemaların bugünkü hâllerini araştırıyorum.
+192;Enzo Villa;18;M;Roma;İtalya;Üniversite öğrencisi;Gitar|Kamp|Karaoke;İlk gitarımı ikinci el aldım, bir türlü satamadım.
+193;Ivan Juric;19;M;Zagreb;Hırvatistan;Çeviri öğrencisi;Spor|Tiyatro|Çizim;Koşarken müzik yerine komedi podcasti dinliyorum.
+194;Jordi Soler;20;M;Barselona;İspanya;Dil öğrencisi;Robotik|Parklar|Piknik;Çizgi izleyen robotum masadan düşmeden tur attı.
+195;Bruno Gil;21;M;Montevideo;Uruguay;Mimarlık öğrencisi;Skeç|Balık tutma|Hayvanlar;Arkadaş grubunda bütün taklitler benden sorulur.
+196;Itai Cohen;22;M;Tel Aviv;İsrail;Müzik öğrencisi;Kahvaltı|Indie pop|Belgesel;Tostun içine ne koyduğumu tahmin edebilir misin?
+197;Yassine Tazi;23;M;Kazablanka;Fas;Mühendislik öğrencisi;Voleybol|Koşu|Kısa film;Maç sonrası limonata içmek de takım geleneğimiz.
+198;Leon Vassos;24;M;Selanik;Yunanistan;Tasarımcı;Kahve|Kediler|Deniz;Buzlu kahvemi kışın da değiştirmem.
+199;Adnan Basic;25;M;Saraybosna;Bosna Hersek;Şehir plancısı;Astronomi|Deniz|Parklar;Ayın kraterlerini kendi teleskobumdan gösterebilirim.
+200;Alba Costa;26;TW;Madrid;İspanya;Arkeolog;Flamenko|Çay|Plaj;Madrid’de pazar günü küçük bir sahnede dans ediyorum.
+201;Pilar Soto;27;TW;Buenos Aires;Arjantin;Fizyoterapist;Kitaplar|Çikolata|Sörf;Okuduğun son kitabın en sevdiğin sayfasını gösterir misin?
+202;Melina Rallis;28;TW;Atina;Yunanistan;Psikolog;Gece gezisi|Fantastik roman|Futbol;Atina’yı en çok sokak çalgıcıları çıktığında seviyorum.
+203;Giorgia Neri;29;TW;Roma;İtalya;Ses teknisyeni;Moda|Yoga|Ata binme;Kırmızı elbiseyi gündüz de giyerim.
+204;Inês Rocha;30;TW;Lizbon;Portekiz;Kabin memuru;Fado|Kısa film|Konserler;Fado dinlerken bana bir dakika sessizlik ver.
+205;Anaïs Perrin;31;TW;Paris;Fransa;Pazarlama uzmanı;Parfüm|Gün batımı|Yürüyüş;Kokuları hatırlıyorum, bazen isimleri unutuyorum.
+206;Rima Salim;32;TW;Beyrut;Lübnan;Mühendis;Kahve|Voleybol|Bisiklet;Kakuleyi biraz fazla kaçırabilirim.
+207;Florencia Vega;33;TW;Montevideo;Uruguay;Kostüm tasarımcısı;Futbol|Bilimkurgu|Dans;Maçta heyecanlanırsam koluna girebilirim.
+208;Maja Pavic;34;TW;Zagreb;Hırvatistan;İllüstratör;Kış sporları|Macera oyunları|Spor;Kardan sonra şömine başında kitap okumak gibisi yok.
+209;Mariem Kefi;35;TW;Tunus;Tunus;Aşçı;El sanatları|Belgesel|Moda;Seramik tabaklarımdaki desenleri annem öğretti.
+210;Iva Todorova;36;TW;Sofya;Bulgaristan;Grafiker;Orman|Sinema|Doğaçlama;Çam kokusu alınca kendimi evimde hissediyorum.
+211;Laia Ortiz;37;TW;Barselona;İspanya;Çiçekçi;Tasarım|Satranç|Bilimkurgu;Renkleri karıştırırım, tarihlere ise çok dikkat ederim.
+212;Salma Adel;38;TW;Kahire;Mısır;Otel yöneticisi;Yelken|Doğaçlama|Fantastik roman;Nil’de akşamüstü tekne gezintisi favorim.
+213;Marcela Cruz;39;TW;Bogotá;Kolombiya;Fotoğrafçı;Takı|Müzikaller|Koşu;Sana hangi renk taşın yakışacağını tahmin edebilirim.
+214;Dafni Mavri;40;TW;Selanik;Yunanistan;Uçuş görevlisi;Uzun sohbet|Hayvanlar|Kamp;Deniz kenarında oturunca saatime bakmayı unutuyorum.
+215;Giulia Russo;41;TW;Napoli;İtalya;Laboratuvar teknisyeni;Pizza|Rock|Filtre kahve;İyi pizzanın kenarını asla bırakmam.
+216;Adriana Limares;42;TW;São Paulo;Brezilya;Heykeltıraş;Samba|Hentbol|Kitaplar;Dans ederken ne kadar yorulduğumu anlamıyorum.
+217;Rania Nassar;43;TW;Amman;Ürdün;Editör;Arkeoloji|Moda|Mimari;Petra’yı ilk gördüğüm gün bütün filmimi bitirdim.
+218;Céline Martin;44;TW;Brüksel;Belçika;Rehber;Çikolata|Kahvaltı|Sokak sanatı;Bittere biraz deniz tuzu, kahveme bol süt.
+219;Milena Ilic;45;TW;Belgrad;Sırbistan;Avukat;Bisiklet|Piknik|Seramik;Nehir kıyısında rüzgâra karşı pedal çevirmeyi özledim.
+220;Yolanda Díaz;46;TW;Havana;Küba;Veri analisti;Müzik|Keman|Astronomi;Eski boleroları dinlerken mutfakta dans ederim.
+221;Nino Tsereteli;47;TW;Tiflis;Gürcistan;Çevirmen;Hamur işleri|Tasarım|Bulmaca;Haçapuriyi sıcak sıcak bölüşmek lazım.
+222;Nadia Karim;48;TW;Kazablanka;Fas;Serbest yazar;Baharat|Spor|Yüzme;En sevdiğim iki koku tarçın ve taze nane.
+223;Rosa Riva;49;TW;Milano;İtalya;Kameraman;Opera|Tarihi yerler|Keman;İlk operamda o kadar heyecanlandım ki erkenden sıraya girdim.
+224;Nigar Aliyeva;50;TW;Bakü;Azerbaycan;Turizm danışmanı;Manzara|Çizim|Rock;Şehrin ışıklarını bir de Hazar kıyısından görmelisin.
+225;Abril Guzmán;23;TW;Meksiko;Meksika;Yarı zamanlı garson;Salsa|Yüzme|Buz pateni;İlk derste adımlar karışırsa beraber güleriz.
+226;Lilit Sarin;34;TW;Erivan;Ermenistan;Antrenör;Doğa|Kediler|Rock;Dağlara bakan masayı hep ben kapıyorum.
+227;Elira Basha;42;TW;Tiran;Arnavutluk;Sosyal hizmet uzmanı;Vintage|Dans|Hentbol;Büyükannemin broşlarını hâlâ ceketlerime takıyorum.
+228;Pim Anan;18;TW;Bangkok;Tayland;Tıp öğrencisi;Sokak modası|Gerilim filmleri|Fotoğraf;Pazardan aldığım kotu renkli ipliklerle baştan işledim.
+229;Airi Kondo;19;TW;Tokyo;Japonya;Hukuk öğrencisi;Karakalem|Karaoke|Tenis;Tokyo trenlerinde insanların ellerini çizerim.
+230;Abena Osei;20;TW;Akra;Gana;Aşçılık öğrencisi;Afrobeat|Bulmaca|Klasik müzik;Ortak çalma listesi yapalım, ilk parça benden.
+231;Ximena López;21;TW;Meksiko;Meksika;Sosyoloji öğrencisi;Eskiz|Caz|Bahçecilik;Sevdiğim insanlara kartpostal çiziyorum.
+232;Anjali Kapoor;22;TW;Delhi;Hindistan;Sanat öğrencisi;Hint sineması|Bisiklet|Şiir;Bir filmdeki dansı öğrenene kadar sahneyi geri sararım.
+233;Freja Dahl;23;TW;Stockholm;İsveç;İletişim öğrencisi;Buz pateni|Köpekler|Karaoke;Kışın en sevdiğim ses buzda kayan patenler.
+234;Mariel Reyes;24;TW;Manila;Filipinler;Kuaför;Ada gezileri|Şiir|Çizim;Tek kişilik tatil planımı ikiye çevirebilirim.
+235;Jiwon Min;25;TW;Seul;Güney Kore;Kitapçı;Kozmetik|Astronomi|Piknik;Kırmızı rujumu sürmem beş dakika, seçmem yarım saat.
+236;Ifeoma Okafor;26;TW;Lagos;Nijerya;Araştırmacı;Moda çekimi|Sergiler|Hayvanlar;Kamera karşısında rahatım, iltifattan utanırım.
+237;Sol Medina;27;TW;Buenos Aires;Arjantin;Müzisyen;Tango|Yürüyüş|Belgesel;Bir şarkı boyunca hiç konuşmadan anlaşabilir miyiz?
+238;Riya Desai;28;TW;Mumbai;Hindistan;Öğretmen;Yemek|Müzeler|Kısa film;Baharat karışımım aile sırrı, tadına bakabilirsin.
+239;Ingrid Solheim;29;TW;Oslo;Norveç;Moda tasarımcısı;Fotoğraf|Bahçecilik|Deniz;Kuzey ışıklarını fotoğraflamaya gidip eldivenimi unutmuştum.
+240;Thao Mai;30;TW;Hanoi;Vietnam;Saat ustası;Kahve|Seramik|Parklar;Yumurtalı kahveyi denemeden karar verme.
+241;Jia Chen;31;TW;Taipei;Tayvan;Aşçı yardımcısı;Sergi|Vegan yemekler|Plaj;Bir tablonun önünde uzun süre durup renkleri sayarım.
+242;Zola Nkosi;32;TW;Cape Town;Güney Afrika;Dans eğitmeni;Tiyatro|Konserler|Sörf;İki kişilik bir oyunun metnini yazıyorum.
+243;Beatriz Melo;33;TW;Rio de Janeiro;Brezilya;Oyun tasarımcısı;Plaj|Piyano|Futbol;Gün doğmadan kumlarda yürüyenlerdenim.
+244;Priya Nair;34;TW;Goa;Hindistan;Ürün tasarımcısı;Gitar|Klasik müzik|Ata binme;Otel lobisinde dinlediğim melodiyi hâlâ çıkaramadım.
+245;Elina Aalto;35;TW;Helsinki;Finlandiya;Mimar;Tasarım|Sokak sanatı|Konserler;Eski sandalyelere renkli kumaşlar seçmeyi seviyorum.
+246;Dewi Lestari;36;TW;Cakarta;Endonezya;Ressam;Batik boyama|Polisiye|Yürüyüş;Çalışma masamda her zaman biraz boya izi kalır.
+247;Yoko Arai;37;TW;Kyoto;Japonya;Finans analisti;Bahçe|Ata binme|Bisiklet;Yosun bahçelerinde sessizce yürümek bana iyi geliyor.
+248;Wanjiku Kariuki;38;TW;Nairobi;Kenya;Eczacı;Safari|Dünya mutfağı|Dans;Kameramda en çok sabah sisinin fotoğrafı var.
+249;Carmen Flores;39;TW;Lima;Peru;Veteriner hekim;Dans|Tenis|Spor;Valsin ilk adımını babam öğretmişti.
+250;Maya Shrestha;40;TW;Katmandu;Nepal;Hemşire;Trekking|Mimari|Moda;Çantamda kuru kayısı varsa yol ne kadar uzun olursa olsun yürürüm.
+251;Mette Lind;41;TW;Kopenhag;Danimarka;Müze görevlisi;Bisiklet|Tren gezileri|Doğaçlama;Rıhtıma kadar yarışalım, kaybeden tatlı ısmarlar.
+252;Rachel Chua;42;TW;Singapur;Singapur;Müşteri temsilcisi;Mimari|Futbol|Bilimkurgu;Gökdelenlerin gece ışıkları hâlâ beni şaşırtıyor.
+253;Vivian Lau;43;TW;Hong Kong;Çin;Satış danışmanı;Sinema|Pasta|Fantastik roman;Eski Hong Kong filmlerinin renklerine bayılırım.
+254;Aminata Ba;44;TW;Dakar;Senegal;Pastacı;Kumaş|Fotoğraf|Koşu;Kendime diktiğim ilk ceketin cepleri kocaman.
+255;Teresa Silva;45;TW;Santiago;Şili;Dalgıç;Şarap kültürü|Kitaplar|Kamp;Bağ gezisinde en çok hasat hikâyelerini sevdim.
+256;Ayesha Mir;46;TW;Lahor;Pakistan;İç mimar;Şiir|Seyahat|Filtre kahve;Urduca kısa bir şiiri Türkçeye çevirmeyi deniyorum.
+257;Helga Jóns;47;TW;Reykjavik;İzlanda;Okutman;Kaplıca|Sörf|Kitaplar;Soğuk havada sıcak suya girmek bütün yorgunluğumu alıyor.
+258;Yasmin Lee;48;TW;Kuala Lumpur;Malezya;Biyolog;Çay|Eski filmler|Mimari;Çay bahçelerinde yağmurun kokusu bambaşka.
+259;Hyejin Oh;49;TW;Busan;Güney Kore;Gazeteci;Yüzme|Dalış|Sokak sanatı;Sabah denize girip kahvaltıya öyle giderim.
+260;Esther Namuli;50;TW;Kampala;Uganda;Takı tasarımcısı;Koro|Filtre kahve|Seramik;Sahneye çıkarken birbirimizin elini sıkmak uğur getirir.
+261;Daniela Ortiz;23;TW;Bogotá;Kolombiya;Üniversite öğrencisi;Çiçekçilik|Masa oyunları|Hentbol;Masamda orkideye her zaman yer var.
+262;Kavindi Dias;34;TW;Kolombo;Sri Lanka;Video editörü;Tren|Plaj|Tarihi yerler;Trende pencereyi paylaşabilirim, son kurabiyeyi zor.
+263;Fenna Smit;42;TW;Amsterdam;Hollanda;Etkinlik koordinatörü;Kanal gezisi|Nostalji|Vegan yemekler;Şehri sudan görmenin başka bir havası var.
+264;Ruby Ward;18;TW;Sidney;Avustralya;Mimarlık öğrencisi;Gün batımı|Buz pateni|Voleybol;Limanı turuncuya boyayan o on dakikaya yetişmeye çalışırım.
+265;Skyler Lane;19;TW;New York;ABD;Müzik öğrencisi;Caz|Kamp|Çikolata;Küçük bir kulüpte saksafon dinlerken saat duruyor.
+266;Lena Mazur;20;TW;Varşova;Polonya;Mühendislik öğrencisi;Kostüm|Tiyatro|Indie pop;Partiler için arkadaşlarıma da kostüm tasarlıyorum.
+267;Tilda Stein;21;TW;Berlin;Almanya;Fotoğraf asistanı;Tekno|Parklar|Buz pateni;Berlin’de ilk sabahımı bir dans pistinde karşıladım.
+268;Aoife Kelly;22;TW;Dublin;İrlanda;Stajyer;Şarkı sözü|Balık tutma|Dalış;Telefonumun notlarında yarım kalmış nakaratlar var.
+269;Brooke Wilson;23;TW;Auckland;Yeni Zelanda;Tarih öğrencisi;Yürüyüş|Indie pop|Fotoğraf;Yanardağın tepesine çıkınca kahvaltımızı açarız.
+270;Audrey Miles;24;TW;Los Angeles;ABD;Ses teknisyeni;Film müziği|Koşu|Tenis;Şarkıyı duyunca filmin hangi sahnesi olduğunu hatırlarım.
+271;Jade Reid;25;TW;Toronto;Kanada;Kabin memuru;Buz hokeyi|Kediler|Klasik müzik;Tribünde yerimde oturmayı bir türlü öğrenemedim.
+272;Harriet Stone;26;TW;Londra;Birleşik Krallık;Pazarlama uzmanı;Kitap kulübü|Deniz|Bahçecilik;Grubun en hararetli tartışmasını bir polisiye başlattı.
+273;Lilla Varga;27;TW;Budapeşte;Macaristan;Mühendis;Hamam|Çay|Şiir;Budapeşte’de yağmurlu günleri termal havuzda geçiririm.
+274;Fiona Blair;28;TW;Edinburgh;Birleşik Krallık;Kostüm tasarımcısı;Folklor|Çikolata|Karaoke;Bir İskoç dansına katılırsan adımları ben fısıldarım.
+275;Katya Orlova;29;TW;Moskova;Rusya;İllüstratör;Bale|Fantastik roman|Çizim;Müzik başlayınca perde açılmadan heyecanlanırım.
+276;Klara Vesela;30;TW;Prag;Çekya;Aşçı;Cam sanatı|Yoga|Piknik;Güneş vurunca salonumdaki renkli camlar duvara yansıyor.
+277;Ebba Strand;31;TW;Stockholm;İsveç;Grafiker;Kano|Kısa film|Hayvanlar;Adaların arasında küçük bir koy buldum.
+278;Quinn Moss;32;TW;San Francisco;ABD;Çiçekçi;Canlı müzik|Gün batımı|Belgesel;Büyük sahnelerden çok mahalle konserleri ilgimi çekiyor.
+279;Marlene Bauer;33;TW;Viyana;Avusturya;Otel yöneticisi;Vals|Voleybol|Kısa film;Dans ayakkabılarım hep arabanın bagajında.
+280;Greta Hahn;34;TW;Hamburg;Almanya;Fotoğrafçı;Yelken|Bilimkurgu|Deniz;Limandan ayrılan gemilerin nereye gittiğini merak ederim.
+281;Oksana Bondar;35;TW;Kyiv;Ukrayna;Uçuş görevlisi;Nakış|Macera oyunları|Parklar;Ceketimin koluna küçücük bir ayçiçeği işledim.
+282;Chloé Roy;36;TW;Montreal;Kanada;Laboratuvar teknisyeni;Kış festivali|Belgesel|Plaj;Karda dans edince soğuk pek hissedilmiyor.
+283;Petra Meier;37;TW;Zürih;İsviçre;Heykeltıraş;Dağ evi|Sinema|Sörf;Hafta sonları pencere kenarında sıcak çikolata içiyorum.
+284;Liv Hagen;38;TW;Oslo;Norveç;Editör;Fotoğraf|Satranç|Futbol;Kışın mavi saatini yakalamak için erkenden çıkarım.
+285;Juliette Fabre;39;TW;Lyon;Fransa;Rehber;Pastacılık|Doğaçlama|Ata binme;Tatlıyı ortaya söyleyelim ama iki kaşık isteyelim.
+286;Sorina Marin;40;TW;Bükreş;Romanya;Avukat;Tarih|Müzikaller|Konserler;Kalelerin gizli geçitleriyle ilgili ne varsa okurum.
+287;Kaisa Korpi;41;TW;Helsinki;Finlandiya;Veri analisti;Sauna|Hayvanlar|Yürüyüş;Göl kenarında tahta bir kulübe en sevdiğim kaçış noktası.
+288;Hazel Cook;42;TW;Melbourne;Avustralya;Çevirmen;Tenis|Rock|Bisiklet;Çiftlerde takım arkadaşıma hep moral veririm.
+289;Maarja Saar;43;TW;Tallinn;Estonya;Serbest yazar;Orta Çağ|Hentbol|Dans;Eski şehrin dar sokaklarında hâlâ yeni kapılar keşfediyorum.
+290;Ilze Ozola;44;TW;Riga;Letonya;Kameraman;Klasik müzik|Moda|Spor;Orkestrada ilk önce viyolonseli ararım.
+291;Valerie Reed;45;TW;Chicago;ABD;Turizm danışmanı;Blues|Kahvaltı|Moda;Bir gitar solosu için şehrin öbür ucuna giderim.
+292;Sophie Legrand;46;TW;Brüksel;Belçika;Radyocu;Çizgi roman|Piknik|Doğaçlama;Çocukluk koleksiyonumu nihayet tamamladım.
+293;Edda Finns;47;TW;Reykjavik;İzlanda;Antrenör;Kuşlar|Keman|Bilimkurgu;Yazın deniz papağanlarını gözlemlemeye gidiyorum.
+294;Saskia Bosch;48;TW;Amsterdam;Hollanda;Sosyal hizmet uzmanı;Çiçek|Tasarım|Fantastik roman;Lale mevsimini takvimde önceden işaretlerim.
+295;Kirsten Bach;49;TW;Berlin;Almanya;Deniz biyoloğu;Kabare|Spor|Koşu;Şakada zamanlama benim için her şey.
+296;Siobhan Moore;50;TW;Dublin;İrlanda;Diş hekimi;Keman|Tarihi yerler|Kamp;Dublin’de bir akşam birden kendimi sahnede buldum.
+297;Rasa Balys;23;TW;Vilnius;Litvanya;Tıp öğrencisi;Keten|Çizim|Vegan yemekler;Sade bir elbiseyi rengârenk küpelerle tamamlarım.
+298;Evelyn Woods;34;TW;Londra;Birleşik Krallık;Barista;Sahne|Yüzme|Dünya mutfağı;İlk buluşma için küçük bir komedi kulübü seçerdim.
+299;Morgan Lake;42;TW;Toronto;Kanada;Seslendirme sanatçısı;Kamp|Doğa|Tiyatro;Kamp ateşinin son kıvılcımına kadar oturmayı seviyorum.
