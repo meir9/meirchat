@@ -40986,13 +40986,16 @@
                   "anger": 8,
                   "hurt": 8,
                   "longing": 18,
-                  "courage": 81,
+                  "courage": 100,
                   "shyness": 15,
                   "stress": 20,
                   "fatigue": 20
                 },
                 "mood": "sıcak/bağlı",
-                "updated_at": 1797290960713
+                "updated_at": 1797290966321,
+                "manual_axes": {
+                  "courage": 1797290966321
+                }
               },
               "Tom": {
                 "name": "Tom",
@@ -41038,8 +41041,8 @@
                 "updated_at": 1797290960713
               }
             },
-            "updated_at": 1797290961176,
-            "manual_updated_at": 1797290961176
+            "updated_at": 1797290966321,
+            "manual_updated_at": 1797290966321
           },
           "world_snapshot": {
             "at": "2026-06-05T22:09",
@@ -74599,13 +74602,16 @@
             "anger": 8,
             "hurt": 8,
             "longing": 18,
-            "courage": 81,
+            "courage": 100,
             "shyness": 15,
             "stress": 20,
             "fatigue": 20
           },
           "mood": "sıcak/bağlı",
-          "updated_at": 1797290960713
+          "updated_at": 1797290966321,
+          "manual_axes": {
+            "courage": 1797290966321
+          }
         },
         "Tom": {
           "name": "Tom",
@@ -74651,8 +74657,8 @@
           "updated_at": 1797290960713
         }
       },
-      "updated_at": 1797290961176,
-      "manual_updated_at": 1797290961176
+      "updated_at": 1797290966321,
+      "manual_updated_at": 1797290966321
     }
   },
   "conversation_world": {
