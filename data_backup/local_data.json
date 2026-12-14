@@ -39271,7 +39271,8 @@
                 "delta": 3
               },
               "bank-usd": {
-                "value": 50000.0
+                "value": 49995.0,
+                "_user_modified": true
               },
               "btc-balance": {
                 "value": 37853
@@ -56303,7 +56304,8 @@
             "delta": 3
           },
           "bank-usd": {
-            "value": 50000.0
+            "value": 49995.0,
+            "_user_modified": true
           },
           "btc-balance": {
             "value": 37853
@@ -56413,7 +56415,8 @@
           "cigarettes.cigarettes-nonnegative": 2,
           "vape.vape-nonnegative": 2
         }
-      }
+      },
+      "rulebook_id": "63e475fa-2de2-465e-8481-043361bfcddb"
     }
   },
   "conversation_memories": {
@@ -57548,7 +57551,29 @@
       }
     ],
     "conv-69cb07c4-cd92-4db6-a954-2850fe0b8b59": [],
-    "conv-5336c102-fb27-4c8b-ae5f-0befeaa2c392": []
+    "conv-5336c102-fb27-4c8b-ae5f-0befeaa2c392": [
+      {
+        "id": "mem-18091324-5eca-4228-888b-a0c50361e72c",
+        "conversation_id": "conv-5336c102-fb27-4c8b-ae5f-0befeaa2c392",
+        "content": "Anya Petrova, banka uygulamasından Valeria Akdova hesabına 5 $ gönderdi.",
+        "category": "event",
+        "known_by": [
+          "Anya Petrova",
+          "Valeria Akdova"
+        ],
+        "owners": [
+          "Anya Petrova",
+          "Valeria Akdova"
+        ],
+        "is_pinned": false,
+        "memory_type": "auto",
+        "rating": null,
+        "reason": null,
+        "corrected": false,
+        "createdAt": 1797285796784,
+        "is_last_id": false
+      }
+    ]
   },
   "conversation_summaries": {
     "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436": "Miami'deki evlerinde 5 Haziran 2026 sabahı gergin bir hava vardı. Deniz, Maria Irina'yı gizlice izliyordu. Mutfakta, Deniz'in sert sözleri üzerine Maria Irina hiddetle masaya vurdu, kısa eteğini sıkıca buruşturdu.\n\nVilla bahçesine çıkarken Deniz, arabayı hazırladı. Maria Irina, hırs dolu bir ifadeyle camdaki yansımasına odaklanmıştı. Deniz, \"Özür dilerim,\" dedi ancak Maria Irina'nın omuzları düşmüştü. \"Katlanılmaz olan ben değilim, senin hakaretlerin!\" diye karşılık verdi.\n\nDeniz, arabayı kenara çekip Maria Irina'nın koluna dokundu. \"Kardeş kavgası gibi geliyor bana,\" dedi. Maria Irina, \"Biz kardeş değiliz,\" diye yanıtladı. Deniz şaşkınlıkla, \"Gece kendini parçalamayı düşünüyorum,\" itirafını duyduktan sonra Maria'nın yanağını öptü.\n\nDerin bir nefes alan Deniz, \"Bak tamam. Özür dilerim Maria,\" dedi. Maria Irina, \"Üzerime oynamıyor musun?\" diye sordu. Deniz, \"Ne yapsam affedersin peki?\" diye sordu. Maria Irina, \"Biz kardeş değiliz,\" diye tekrar etti. Deniz, \"16 yaşındasın, ergenlik düşünceleri bunlar,\" diyerek onu sakinleştirmeye çalıştı.\n\nDeniz, Maria'nın yanağını öptü ve \"Şşşş... Ağl | Deniz: /cmd Maria, kızgın olmayı bırakıp aldığı vaat ardından daha şehvetli ve arsız davranmaya başlar. O sırada Tarih öğretmeni genç Jane White sınıfa girer | Üvey: Jane White, elindeki ders materyallerini masaya sertçe bırakarak sınıfa girdiğinde, Maria'nın az önceki o hırçın, isyankar duruşunun yerini çok daha k | Üvey: Maria Irina, Jane White'ın bu iğneleyici yorumu üzerine omuzlarını silkerek saçlarını geriye doğru attı; boynunun açıkta bıraktığı o bembeyaz teni, sı | Deniz: /cmd Okuldaki ve çevredeki herkes Maria ve Deniz’in üvey kardeş olduklarını bilmektedir. Deniz, Tyler’a döner. Eğer sesini kesmezsen okul çıkışı ben k | Üvey: Tyler, üzerine dikilen o sert ve tehditkar bakış karşısında oturduğu yerden hafifçe geriye doğru sarsıldı; ağzındaki o küstah gülümseme, yüzündeki kas | Üvey: Jane White, sınıfın bu gergin ve asayişi bozan atmosferine karşılık kaşlarını çatarak elindeki dosyaları masaya bıraktı; Deniz'in Tyler üzerindeki o b | Deniz: /cmd Maria Irina, eve yaklaşmalarıyla heyecanlanmakta ve biraz da korkmaktadır. 1 Saat Sonra Deniz ve Maria okuldan çıkmış arabada eve",
@@ -79918,6 +79943,257 @@
             "vape.vape-nonnegative": 1
           }
         }
+      },
+      {
+        "ts": 1797285796784,
+        "reason": "iPhone: Havale: Valeria Akdova",
+        "prev_snapshot": {
+          "rulebook_id": "63e475fa-2de2-465e-8481-043361bfcddb",
+          "version": 3,
+          "meters": {
+            "story-clock": {
+              "value": 6,
+              "delta": 3
+            },
+            "bank-usd": {
+              "value": 50000.0
+            },
+            "btc-balance": {
+              "value": 37853
+            },
+            "investment-usd": {
+              "value": 42963.0
+            },
+            "story-journal": {
+              "value": 1,
+              "items": [
+                {
+                  "id": "journal-year-2026",
+                  "count": 1
+                }
+              ]
+            },
+            "age": {
+              "value": 15
+            },
+            "libido": {
+              "value": 20
+            },
+            "partner_bilgisi": {
+              "value": 0,
+              "text": "Yalnız / Partner Yok"
+            },
+            "alcohol": {
+              "value": 0
+            },
+            "cigarettes": {
+              "value": 20
+            },
+            "vape": {
+              "value": 60000
+            },
+            "nicotine": {
+              "value": 95,
+              "delta": -5
+            },
+            "drug-effects": {
+              "value": 0
+            },
+            "appearance": {
+              "value": 0,
+              "text": "Gecelik | düz uçları bakır tonlu kestane kahverengi saç"
+            },
+            "phone": {
+              "value": 0,
+              "text": "iPhone 16 Pro Max"
+            },
+            "cars": {
+              "value": 0,
+              "text": "2026 Siyah BMW XM"
+            },
+            "property": {
+              "value": 0,
+              "text": "Miami/Villa "
+            },
+            "accessories": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "piercings": {
+              "value": 0,
+              "text": "Burnunda altın Septum and Barbell nipples piercings"
+            },
+            "neck-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "chest-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "abdomen-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "back-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "left-arm-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "right-arm-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "location": {
+              "value": 1,
+              "selected": "valeria-restaurant"
+            }
+          },
+          "clock": {
+            "at": "2026-06-05T22:06",
+            "day": 1,
+            "minute_of_day": 1326,
+            "label": "2026-06-05 · 22:06"
+          },
+          "_turn_index": 2,
+          "_trigger_last_turn": {
+            "bank-usd.bank-usd-nonnegative": 2,
+            "btc-balance.btc-balance-nonnegative": 2,
+            "investment-usd.investment-usd-nonnegative": 2,
+            "cigarettes.cigarettes-nonnegative": 2,
+            "vape.vape-nonnegative": 2
+          }
+        },
+        "before_snapshot": {
+          "rulebook_id": "63e475fa-2de2-465e-8481-043361bfcddb",
+          "version": 3,
+          "meters": {
+            "story-clock": {
+              "value": 6,
+              "delta": 3
+            },
+            "bank-usd": {
+              "value": 50000.0
+            },
+            "btc-balance": {
+              "value": 37853
+            },
+            "investment-usd": {
+              "value": 42963.0
+            },
+            "story-journal": {
+              "value": 1,
+              "items": [
+                {
+                  "id": "journal-year-2026",
+                  "count": 1
+                }
+              ]
+            },
+            "age": {
+              "value": 15
+            },
+            "libido": {
+              "value": 20
+            },
+            "partner_bilgisi": {
+              "value": 0,
+              "text": "Yalnız / Partner Yok"
+            },
+            "alcohol": {
+              "value": 0
+            },
+            "cigarettes": {
+              "value": 20
+            },
+            "vape": {
+              "value": 60000
+            },
+            "nicotine": {
+              "value": 95,
+              "delta": -5
+            },
+            "drug-effects": {
+              "value": 0
+            },
+            "appearance": {
+              "value": 0,
+              "text": "Gecelik | düz uçları bakır tonlu kestane kahverengi saç"
+            },
+            "phone": {
+              "value": 0,
+              "text": "iPhone 16 Pro Max"
+            },
+            "cars": {
+              "value": 0,
+              "text": "2026 Siyah BMW XM"
+            },
+            "property": {
+              "value": 0,
+              "text": "Miami/Villa "
+            },
+            "accessories": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "piercings": {
+              "value": 0,
+              "text": "Burnunda altın Septum and Barbell nipples piercings"
+            },
+            "neck-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "chest-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "abdomen-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "back-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "left-arm-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "right-arm-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "location": {
+              "value": 1,
+              "selected": "valeria-restaurant"
+            }
+          },
+          "clock": {
+            "at": "2026-06-05T22:06",
+            "day": 1,
+            "minute_of_day": 1326,
+            "label": "2026-06-05 · 22:06"
+          },
+          "_turn_index": 2,
+          "_trigger_last_turn": {
+            "bank-usd.bank-usd-nonnegative": 2,
+            "btc-balance.btc-balance-nonnegative": 2,
+            "investment-usd.investment-usd-nonnegative": 2,
+            "cigarettes.cigarettes-nonnegative": 2,
+            "vape.vape-nonnegative": 2
+          }
+        },
+        "changes": [
+          {
+            "meter": "Banka Hesabı ($)",
+            "before": 50000.0,
+            "after": 49995.0
+          }
+        ]
       }
     ]
   },
@@ -80165,7 +80441,21 @@
         "currency": "$",
         "card_last4": "9578",
         "iban": "TR65 0006 2000 0014 9578 0048 48",
-        "transactions": []
+        "transactions": [
+          {
+            "id": "tx-d1de1e49be",
+            "kind": "transfer",
+            "title": "Havale: Valeria Akdova",
+            "party": "Valeria Akdova",
+            "account": "Banka Hesabı ($)",
+            "meter_id": "bank-usd",
+            "amount": -5.0,
+            "currency": "$",
+            "balance_after": 49995.0,
+            "ts": 1797285796784,
+            "story_time": "22:06"
+          }
+        ]
       },
       "shop": {
         "cart": [],
