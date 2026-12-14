@@ -41010,15 +41010,15 @@
                   "hurt": 13,
                   "longing": 20,
                   "courage": 39,
-                  "shyness": 80,
+                  "shyness": 0,
                   "stress": 16,
                   "fatigue": 20
                 },
-                "mood": "arzulu/tutkulu, çekingen, sıcak/bağlı",
-                "updated_at": 1797290979910,
+                "mood": "arzulu/tutkulu, sıcak/bağlı",
+                "updated_at": 1797290986758,
                 "manual_axes": {
                   "libido": 1797290961176,
-                  "shyness": 1797290979910
+                  "shyness": 1797290986758
                 }
               },
               "Eric": {
@@ -41042,8 +41042,8 @@
                 "updated_at": 1797290960713
               }
             },
-            "updated_at": 1797290979910,
-            "manual_updated_at": 1797290979910
+            "updated_at": 1797290986758,
+            "manual_updated_at": 1797290986758
           },
           "world_snapshot": {
             "at": "2026-06-05T22:09",
@@ -74627,15 +74627,15 @@
             "hurt": 13,
             "longing": 20,
             "courage": 39,
-            "shyness": 80,
+            "shyness": 0,
             "stress": 16,
             "fatigue": 20
           },
-          "mood": "arzulu/tutkulu, çekingen, sıcak/bağlı",
-          "updated_at": 1797290979910,
+          "mood": "arzulu/tutkulu, sıcak/bağlı",
+          "updated_at": 1797290986758,
           "manual_axes": {
             "libido": 1797290961176,
-            "shyness": 1797290979910
+            "shyness": 1797290986758
           }
         },
         "Eric": {
@@ -74659,8 +74659,8 @@
           "updated_at": 1797290960713
         }
       },
-      "updated_at": 1797290979910,
-      "manual_updated_at": 1797290979910
+      "updated_at": 1797290986758,
+      "manual_updated_at": 1797290986758
     }
   },
   "conversation_world": {
