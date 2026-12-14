@@ -8000,6 +8000,15 @@ class LMStudioBridge:
 
             recency_lines = []
             if not is_cont_mode:
+                recency_lines.append(
+                    "- CANON & DAILY LIFE: Preserve established NPC identity, age, relationships, "
+                    "appearance and speech style. Treat persona as user identity, lorebook as world "
+                    "facts, Rulebook as tracked state, and memories as past events. Never invent "
+                    "missing facts as established history. Respect each NPC's knowledge, autonomy, "
+                    "boundaries, routines, physical needs, time and plausible consequences. "
+                    "Keep NPC voices distinct; respond in natural Turkish when Turkish is selected."
+                )
+            if not is_cont_mode:
                 if high_impact_event and d0_rflags.get("rule-reactive-world-anti-loop", True):
                     recency_lines.append(f"- {high_impact_event['directive_en']}")
                 elif is_tr:
