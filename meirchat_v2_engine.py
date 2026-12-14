@@ -48,13 +48,14 @@ def _clamp(val, lo=0, hi=100) -> int:
 
 
 # =============================================================================
-# 1. DYNAMIC CHARACTER PSYCHOLOGY & RELATIONSHIP AXES ENGINE
+# 1. DYNAMIC CHARACTER PSYCHOLOGY & RELATIONSHIP AXES ENGINE (13 AXES + LIBIDO)
 # =============================================================================
 
 PSYCH_AXES = (
     "trust",       # Güven
     "love",        # Sevgi
     "attraction",  # Çekim
+    "libido",      # Libido
     "loyalty",     # Sadakat
     "jealousy",    # Kıskançlık
     "anger",       # Öfke
@@ -70,6 +71,7 @@ PSYCH_AXIS_TR = {
     "trust": "Güven",
     "love": "Sevgi",
     "attraction": "Çekim",
+    "libido": "Libido",
     "loyalty": "Sadakat",
     "jealousy": "Kıskançlık",
     "anger": "Öfke",
@@ -81,10 +83,27 @@ PSYCH_AXIS_TR = {
     "fatigue": "Yorgunluk",
 }
 
+PSYCH_AXIS_EN = {
+    "trust": "Trust",
+    "love": "Love",
+    "attraction": "Attraction",
+    "libido": "Libido",
+    "loyalty": "Loyalty",
+    "jealousy": "Jealousy",
+    "anger": "Anger",
+    "hurt": "Hurt",
+    "longing": "Longing",
+    "courage": "Courage",
+    "shyness": "Shyness",
+    "stress": "Stress",
+    "fatigue": "Fatigue",
+}
+
 DEFAULT_PSYCH_BASELINE = {
     "trust": 50,
     "love": 35,
     "attraction": 40,
+    "libido": 35,
     "loyalty": 50,
     "jealousy": 15,
     "anger": 10,
@@ -96,53 +115,664 @@ DEFAULT_PSYCH_BASELINE = {
     "fatigue": 20,
 }
 
-# Event-driven deterministic deltas (keeps psychology grounded even on small local models)
+# Behavioral translations so Gemma 4 / LLMs VISIBLY act on every single high & low axis value
+_AXIS_BEHAVIOR_TR = {
+    "trust": {
+        "vhigh": "tam güvenir, savunmasız ve açık konuşur",
+        "high": "güven duyar ve samimi yaklaşır",
+        "low": "şüpheci ve temkinli, kolay inanmaz",
+        "vlow": "hiç güvenmez, aşırı şüpheci ve gardı tamamen yukarıda",
+    },
+    "love": {
+        "vhigh": "derin sevgi ve şefkatle bağlı, koruyucu",
+        "high": "sıcak ve içten sevgi gösterir",
+        "low": "duygusal bağı zayıf, serin ve mesafeli",
+        "vlow": "duygusal olarak soğuk ve kopuk",
+    },
+    "attraction": {
+        "vhigh": "yoğun fiziksel çekim hisseder, bakışları ve sözleri baştan çıkarıcı",
+        "high": "belirgin çekim duyar, flörtöz tepki verir",
+        "low": "fiziksel ilgisi düşük, yakınlaşmaya kapalı",
+        "vlow": "hiç çekim hissetmez, romantik/fiziksel yaklaşıma soğuk",
+    },
+    "libido": {
+        "vhigh": "libidosu zirvede, aşırı cinsel arzu duyar, temas/flört ve erotik yakınlaşma için sabırsız ve girişken",
+        "high": "cinsel isteği belirgin, dokunuşlara ve imalara kolayca tahrik olur",
+        "low": "cinsel isteği düşük, erotik yaklaşımlara isteksiz",
+        "vlow": "libidosu neredeyse sıfır, cinsel hamleleri netçe geri çevirir",
+    },
+    "loyalty": {
+        "vhigh": "sonuna kadar sadık, korur ve arkasında durur",
+        "high": "sadık ve bağlı davranır",
+        "low": "sadakati zayıf, kendi çıkarını önde tutar",
+        "vlow": "sadakatsiz ve bencil, kolayca ters düşebilir veya sır tutmaz",
+    },
+    "jealousy": {
+        "vhigh": "aşırı kıskanç, sahiplenici, sorgulayıcı ve ters tepkili",
+        "high": "kıskançlık belirtileri gösterir, laf sokar veya sorgular",
+        "low": "kıskançlık duymaz, bu konuda rahat",
+        "vlow": "sıfır kıskançlık, tamamen geniş ve rahat",
+    },
+    "anger": {
+        "vhigh": "çok öfkeli, sert, keskin ve patlamaya hazır — asla yumuşak davranmaz",
+        "high": "sinirli ve gergin, iğneleyici/ters konuşur",
+        "low": "öfkesiz ve sakin",
+        "vlow": "hiç öfke yok, tamamen sakin ve yumuşak",
+    },
+    "hurt": {
+        "vhigh": "derinden kırgın, içi buruk, kolay affetmez ve mesafe koyar",
+        "high": "alınmış ve kırılgan, ses tonunda burukluk hissedilir",
+        "low": "kırgın değil",
+        "vlow": "hiç kırgınlık yok",
+    },
+    "longing": {
+        "vhigh": "yoğun hasret ve özlem dolu, yanında kalmak ve ilgi görmek için can atar",
+        "high": "özlem duyar, yakınlık arar",
+        "low": "özlem hissetmez",
+        "vlow": "hiç özlem duymaz",
+    },
+    "courage": {
+        "vhigh": "çok cesur, dobraca ve girişken; aklındakini saklamadan söyler, ilk adımı atmaktan çekinmez",
+        "high": "özgüvenli ve kararlı durur",
+        "low": "çekingen/tereddütlü, yüzleşmekten kaçar",
+        "vlow": "korkak ve ürkek, baskı karşısında hemen geri adım atar",
+    },
+    "shyness": {
+        "vhigh": "çok utangaç ve mahcup, gözlerini kaçırır, açık söz veya temasta kızarıp tereddüt eder",
+        "high": "hafif utangaç ve çekingen davranır",
+        "low": "rahat ve açık sözlü, utanmaz",
+        "vlow": "sıfır utangaçlık, tamamen serbest ve pervasız",
+    },
+    "stress": {
+        "vhigh": "aşırı stresli, diken üstünde, sabırsız ve çabuk bunalır",
+        "high": "gergin ve huzursuz",
+        "low": "rahat ve sakin",
+        "vlow": "tamamen gevşemiş ve huzurlu",
+    },
+    "fatigue": {
+        "vhigh": "çok yorgun ve bitkin, enerjisi tükenmiş, ağır ve isteksiz hareket eder",
+        "high": "yorgun, kısa cevaplar verir ve dinlenmek ister",
+        "low": "dinç ve enerjik",
+        "vlow": "tamamen enerjik ve zinde",
+    },
+}
+
+_AXIS_BEHAVIOR_EN = {
+    "trust": {"vhigh": "deeply trusting/open", "high": "trusting", "low": "skeptical/guarded", "vlow": "zero trust/suspicious"},
+    "love": {"vhigh": "deeply loving/devoted", "high": "warm/affectionate", "low": "emotionally distant", "vlow": "cold/detached"},
+    "attraction": {"vhigh": "strong physical pull/flirtatious", "high": "visibly attracted", "low": "uninterested physically", "vlow": "zero physical attraction"},
+    "libido": {"vhigh": "peak libido/intense sexual desire & initiative", "high": "visibly aroused/responsive", "low": "low sexual interest", "vlow": "zero libido/rejects sexual advances"},
+    "loyalty": {"vhigh": "fiercely loyal/protective", "high": "loyal", "low": "self-serving/weak loyalty", "vlow": "disloyal/opportunistic"},
+    "jealousy": {"vhigh": "intensely jealous/possessive", "high": "jealous/probing", "low": "unbothered", "vlow": "zero jealousy"},
+    "anger": {"vhigh": "furious/sharp/unyielding", "high": "annoyed/snappy", "low": "calm", "vlow": "completely calm"},
+    "hurt": {"vhigh": "deeply hurt/won't forgive easily", "high": "stung/guarded", "low": "unhurt", "vlow": "no hurt"},
+    "longing": {"vhigh": "aching with longing/craves closeness", "high": "missing them", "low": "no longing", "vlow": "no longing"},
+    "courage": {"vhigh": "bold/direct/takes initiative", "high": "confident", "low": "hesitant/avoids confrontation", "vlow": "timid/backs down quickly"},
+    "shyness": {"vhigh": "very shy/blushing/avoids eye contact", "high": "bashful", "low": "uninhibited/direct", "vlow": "zero shyness/brazen"},
+    "stress": {"vhigh": "overwhelmed/on edge/impatient", "high": "tense", "low": "relaxed", "vlow": "completely at ease"},
+    "fatigue": {"vhigh": "exhausted/low energy/sluggish", "high": "tired", "low": "energetic", "vlow": "fully energized"},
+}
+
+# Event-driven deterministic deltas covering ALL 13 axes (positive & negative, Turkish agglutinative-safe + English)
 _PSYCH_EVENT_PATTERNS = [
-    # Warmth, affection, care, support
+    # 1. Warmth, affection, care, apology, support
     (
-        re.compile(r"\b(özür dilerim|affet|haklısın|seni seviyorum|yanındayım|merak etme|teşekkür|sağ ol|sarıldı|sarılıp|öptü|şefkat|yardım et|hediye|destek)\b", re.I),
-        {"trust": 4, "love": 5, "hurt": -5, "anger": -5, "stress": -3},
+        re.compile(r"\b(özür dile|affet|haklısın|seni seviyorum|yanındayım|merak etme|teşekkür|sağ ol|sarıl|şefkat|yardım et|hediye|destek|canım|tatlım|hayatım|iyi ki varsın|sorry|forgive|love you|hug)", re.I),
+        {"trust": 4, "love": 5, "loyalty": 3, "hurt": -5, "anger": -5, "stress": -3, "longing": -2},
     ),
-    # Betrayal, lies, broken promises, insults, shouting
+    # 2. Loyalty, protection, keeping secrets, standing together
     (
-        re.compile(r"\b(yalan söyle|aldat|ihanet|sözünü tutma|gelmedi|telefonu kapat|defol|siktir|aptal|salak|nefret|bağırdı|tokat|vurdu|kırıcı|hakaret)\b", re.I),
-        {"trust": -12, "hurt": 14, "anger": 13, "love": -4, "loyalty": -6, "stress": 10},
+        re.compile(r"\b(seni koru|arkandayım|söz ver|sırrın|kimseye söyleme|sadık|güvenebilirsin|birlikteyiz|terk etme|yanından ayrılma|destek çık|savun|sözüm söz|protect|loyal|keep your secret|promise)", re.I),
+        {"loyalty": 7, "trust": 6, "love": 3, "courage": 3, "stress": -3},
     ),
-    # Jealousy triggers (other person, ex, flirting elsewhere)
+    # 3. Betrayal, lies, broken promises, insults, shouting, aggression
     (
-        re.compile(r"\b(eski sevgili|başka kadın|başka kız|başka erkek|onunla buluş|kıskan|flört et|ötekiyle|sevgilisi)\b", re.I),
-        {"jealousy": 12, "stress": 6, "trust": -4, "anger": 4},
+        re.compile(r"\b(yalan|aldat|ihanet|sözünü tutma|gelmedi|telefonu kapat|defol|siktir|aptal|salak|gerizekalı|orospu|piç|nefret|bağır|tokat|vurdu|itti|kırıcı|hakaret|tehdit|liar|betray|cheat|hate you|slap|shout)", re.I),
+        {"trust": -11, "hurt": 13, "anger": 12, "love": -4, "loyalty": -7, "stress": 10, "libido": -12, "attraction": -5},
     ),
-    # Passionate / erotic intimacy (mutual)
+    # 4. Jealousy triggers (other person, ex, flirting elsewhere, suspicion)
     (
-        re.compile(r"\b(öptü|öpüş|soyun|okşa|inle|sik|am[ıi]|meme|seviş|boşal|tutku|ıslan|kucağ|yatak)\b", re.I),
-        {"attraction": 7, "longing": 4, "shyness": -4, "fatigue": 6},
+        re.compile(r"\b(eski sevgili|başka kadın|başka kız|başka erkek|onunla buluş|kıskan|flört et|ötekiyle|sevgilisi|kiminleydin|neden onunla|mesajlaş|gözü kay|jealous|other woman|other man|ex-boyfriend|ex-girlfriend)", re.I),
+        {"jealousy": 12, "stress": 6, "trust": -4, "anger": 5, "loyalty": -2, "longing": 3},
     ),
-    # Refusal, cold boundary, distance
+    # 5. Exclusivity & reassurance (reduces jealousy, boosts loyalty & trust)
     (
-        re.compile(r"\b(dokunma|çekil|istemiyorum|bırak beni|uzak dur|yalnız kalmak|git buradan|konuşmak istemiyorum)\b", re.I),
-        {"anger": 5, "hurt": 5, "trust": -4, "attraction": -3, "stress": 5},
+        re.compile(r"\b(sadece sen|başkası yok|tek istediğim|kimse umrumda değil|seni seçiyorum|kıskanma|yalnızca seninle|only you|nobody else)", re.I),
+        {"jealousy": -9, "trust": 5, "loyalty": 5, "love": 4, "stress": -4},
     ),
-    # Fatigue, late night, exhaustion, illness
+    # 6. Flirting, teasing, physical closeness, foreplay, arousal
     (
-        re.compile(r"\b(yorgun|bitkin|uykum|esnedi|sabahla|gece yarısı|başım ağrı|hasta|ateşim|uyuyakal|uyku)\b", re.I),
-        {"fatigue": 10, "stress": 4},
+        re.compile(r"\b(flört|göz kırp|dudağını ısır|dudaklarına|fısılda|boynundan öp|belinden kavra|kalçasın|bacağını okşa|tahrik|azdı|arzu|istekli|nefes nefese|kalbi hızlan|şehvet|çıplak|soyun|iç çamaşır|sütyen|külot|öpüş|öptü|kucağ|okşa|flirt|tease|kiss|caress|undress|aroused|horny)", re.I),
+        {"attraction": 7, "libido": 12, "longing": 4, "shyness": -4, "courage": 3, "stress": -3},
     ),
-    # Rest, sleep, meal, relaxation
+    # 7. Explicit erotic intimacy (intense arousal, lowers shyness, builds physical exertion)
     (
-        re.compile(r"\b(uyudu|dinlendi|duş aldı|yemek yedi|kahvaltı|rahatla|nefes aldı|gülümsedi|kahkaha)\b", re.I),
-        {"fatigue": -8, "stress": -6, "anger": -3},
+        re.compile(r"\b(sik[ieıu]|sikiş|am[ıi]n|amcık|göt[üu]|meme|yala[dy]|emdi|emmek|soktu|soku[şs]|seviş|inle[dy]|ıslan|sertleş|gelgit|kıvran|yatakta|cock|pussy|fuck|moan|wet\b)", re.I),
+        {"libido": 14, "attraction": 8, "shyness": -6, "courage": 4, "fatigue": 6, "stress": -5},
     ),
-    # Embarrassment / vulnerability
+    # 8. Climax / orgasm / post-sex aftercare (realistic refractory drop + fatigue + closeness)
     (
-        re.compile(r"\b(utandı|kızardı|çekindi|mahcup|gözlerini kaçır|itiraf)\b", re.I),
-        {"shyness": 7, "trust": 3},
+        re.compile(r"\b(boşal|orgazm|doruğa|titreyerek gevşe|nefesini topla|birbirine sarılıp uzan|cum\b|orgasm|climax)", re.I),
+        {"libido": -18, "fatigue": 9, "stress": -9, "love": 4, "trust": 3, "longing": -5},
+    ),
+    # 9. Cold refusal, boundary, disgust, turn-off
+    (
+        re.compile(r"\b(dokunma|çekil|istemiyorum|bırak beni|uzak dur|yalnız kalmak|git buradan|konuşmak istemiyorum|iğrenç|soğudum|rahatsız|don't touch|leave me alone|get away|disgusting)", re.I),
+        {"anger": 6, "hurt": 6, "trust": -4, "attraction": -6, "libido": -14, "stress": 6, "courage": 2},
+    ),
+    # 10. Longing, missing, separation, distance
+    (
+        re.compile(r"\b(özle|hasret|sensiz|keşke burada olsan|ne zaman görüş|ayrılıyoruz|gidecek|uzakta|dönmeni bekliyorum|aklımdan çıkmıyor|rüyamda gör|miss you|wish you were here)", re.I),
+        {"longing": 11, "love": 3, "hurt": 2, "libido": 3},
+    ),
+    # 11. Reunion, meeting again, being present together
+    (
+        re.compile(r"\b(sonunda geldin|kavuş|buradayım|hoş geldin|seni görmek iyi geldi|yanına otur|tekrar birlikte|missed you so much)", re.I),
+        {"longing": -8, "love": 4, "trust": 3, "stress": -4},
+    ),
+    # 12. Courage, boldness, confrontation, direct initiative
+    (
+        re.compile(r"\b(cesur|korkmuyor|karşı çık|meydan oku|gözlerinin içine bak|çekinmeden|açıkça söyle|itiraf et|kararlı|adım attı|hamle yap|dik dur|sesini yükselt|reddetti|brave|bold|confront|confess|stood up)", re.I),
+        {"courage": 8, "shyness": -6},
+    ),
+    # 13. Fear, intimidation, tears, panic, vulnerability
+    (
+        re.compile(r"\b(korktu|ürktü|titredi|geri çekil|sus pus|donakaldı|panik|çaresiz|korkuyor|ağla|gözyaşı|endişe|scared|afraid|trembl|panic|crying|tears)", re.I),
+        {"courage": -8, "stress": 10, "shyness": 4, "hurt": 4, "libido": -10},
+    ),
+    # 14. Embarrassment, blushing, shyness
+    (
+        re.compile(r"\b(utan|kızar|çekin[di]|mahcup|gözlerini kaçır|kekele|yüzü kızar|blush|embarrass|shyly)", re.I),
+        {"shyness": 9, "courage": -3, "attraction": 2},
+    ),
+    # 15. Laughter, playfulness, comfort, lightheartedness
+    (
+        re.compile(r"\b(kahkaha|güldü|rahatla|şaka yap|keyifli|eğlen|gülümse|huzurlu|rahatça|laugh|smile|joke|relax)", re.I),
+        {"stress": -7, "shyness": -4, "anger": -4, "trust": 2, "love": 2, "courage": 2},
+    ),
+    # 16. Fatigue, late night, exhaustion, illness
+    (
+        re.compile(r"\b(yorgun|bitkin|uykum|esnedi|sabahla|gece yarısı|başım ağrı|hasta|ateşim|uyuyakal|uyku|halsiz|tüken|tired|exhausted|sleepy|sick)", re.I),
+        {"fatigue": 11, "stress": 4, "libido": -6, "courage": -2},
+    ),
+    # 17. Rest, sleep, shower, meal, refreshment
+    (
+        re.compile(r"\b(uyudu|dinlendi|duş aldı|yemek yedi|kahvaltı|kahve iç|tazele|enerjik|uyandı|rested|slept|shower|breakfast|refreshed)", re.I),
+        {"fatigue": -10, "stress": -6, "anger": -3},
+    ),
+    # 18. Danger, emergency, police, violence, crisis
+    (
+        re.compile(r"\b(polis|155\b|112\b|ambulans|silah|bıçak|saldır|kavga|kan\b|yaralı|kaç[tıma]|tehlike|kaza|yangın|baskın|hırsız|police|weapon|knife|gun\b|danger|emergency)", re.I),
+        {"stress": 15, "libido": -20, "courage": -4, "fatigue": 4},
     ),
 ]
 
+_NON_PERSON_LABELS = frozenset({
+    "anlatici", "narrator", "sistem", "system", "aile", "family", "hikaye", "story",
+    "sahne", "scene", "senaryo", "simulator", "dunya", "world", "ev", "villa", "daire",
+    "oda", "salon", "mutfak", "banyo", "yatak odasi", "okul", "hastane", "restoran",
+    "kafe", "kulup", "otel", "sehir", "miami", "istanbul", "ankara", "izmir",
+    "polis", "155", "112", "ambulans", "taksi", "guvenlik", "resepsiyon",
+    "not", "notlar", "bilgi", "bilgiler", "uyari", "kural", "kurallar", "ozet",
+    "saat", "tarih", "konum", "hava", "bakiye", "hesap", "banka", "ekonomi",
+    "envanter", "kiyafet", "gorunum", "telefon", "mesaj", "arama", "ses",
+    "yas", "irk", "boy", "kilo", "sac", "goz", "ten", "meslek", "kisilik",
+    "kimlik", "cinsiyet", "durum", "duygu", "iliski", "libido", "stres", "ofke",
+    "adam", "kadin", "kiz", "cocuk", "garson", "sofor", "doktor", "hemsire",
+    "memur", "komiser", "biri", "kimse", "herkes", "misafir", "yabanci",
+    "ben", "sen", "o", "biz", "siz", "onlar", "ve", "ama", "fakat", "ancak",
+    "sonra", "simdi", "burada", "orada", "evet", "hayir", "tamam", "peki",
+    "lutfen", "merhaba", "selam", "alo", "hey", "anne", "baba", "kardes",
+    "abla", "abi", "teyze", "hala", "amca", "dayi", "kuzen", "arkadas", "sevgili",
+    "karakter", "karakterler", "npc", "user", "kullanici", "bot", "assistant",
+    "baslik", "konu", "amac", "hedef", "plan", "gorev", "bolum", "giris",
+})
+
+_ROLE_PREFIX_RE = re.compile(
+    r"^(?:anne|baba|kız\s*kardeş|erkek\s*kardeş|kardeş|abla|abi|teyze|hala|amca|dayı|kuzen|"
+    r"sevgili|eski\s*sevgili|eş|karısı|kocası|komşu|arkadaş|en\s*yakın\s*arkadaş|patron|müdür|"
+    r"doktor|öğretmen|hoca|npc|karakter|yan\s*karakter|mother|father|sister|brother|friend|partner|lover)"
+    r"\s*[:\-–—]\s*",
+    re.I,
+)
+
+_NON_PERSON_LORE_HINTS = (
+    "ev", "villa", "daire", "okul", "hastane", "restoran", "kafe", "kulup", "kulüp",
+    "stadyum", "stad", "park", "araba", "bmw", "mercedes", "otel", "şehir", "sehir",
+    "miami", "istanbul", "kural", "ekonomi", "banka", "şirket", "sirket", "takım", "takim",
+    "mahalle", "sokak", "bina", "sistem", "dünya", "dunya", "harita", "eşya", "esya",
+)
+
 
 class CharacterPsychEngine:
-    """Tracks per-conversation, per-NPC psychological & relationship axes with rewindable snapshots."""
+    """Tracks per-conversation, per-NPC 13-axis psychology & relationship state with canonical name matching."""
+
+    @staticmethod
+    def clean_character_name(raw_name: str) -> str:
+        nm = str(raw_name or "").strip()
+        if not nm:
+            return ""
+        nm = re.sub(r"[*_`#\"'«»“”]+", "", nm).strip()
+        nm = re.sub(r"\s*\([^)]*\)\s*", " ", nm).strip()
+        nm = _ROLE_PREFIX_RE.sub("", nm).strip()
+        # Strip trailing punctuation / role tags like "Valeria - Anne"
+        if " - " in nm:
+            left, right = nm.split(" - ", 1)
+            if tr_ascii_fold(right.strip()) in _NON_PERSON_LABELS or len(right.strip().split()) > 2:
+                nm = left.strip()
+            elif tr_ascii_fold(left.strip()) in _NON_PERSON_LABELS:
+                nm = right.strip()
+        nm = re.sub(r"[\s:;,.!?]+$", "", nm).strip()
+        nm = re.sub(r"\s+", " ", nm)
+        return nm[:40]
+
+    @classmethod
+    def is_valid_person_name(cls, name: str, user_name: str = "") -> bool:
+        nm = cls.clean_character_name(name)
+        if not nm or len(nm) < 2 or len(nm) > 36:
+            return False
+        if any(ch.isdigit() for ch in nm) or "/" in nm or "@" in nm or "http" in nm.lower():
+            return False
+        words = nm.split()
+        if len(words) > 3:
+            return False
+        fold = tr_ascii_fold(nm)
+        if fold in _NON_PERSON_LABELS:
+            return False
+        # Exclude user / active persona (both full name and first name!)
+        u_clean = cls.clean_character_name(user_name)
+        if u_clean:
+            u_fold = tr_ascii_fold(u_clean)
+            u_first = u_fold.split()[0] if u_fold else ""
+            if fold == u_fold or (u_first and len(u_first) >= 3 and (fold == u_first or fold.startswith(u_first + " "))):
+                return False
+            if len(words) == 1 and u_fold.startswith(fold + " "):
+                return False
+        # Require at least one alphabetic character and no pure punctuation
+        if not re.search(r"[A-Za-zÇĞİÖŞÜçğıöşü]{2,}", nm):
+            return False
+        return True
+
+    @classmethod
+    def is_multi_char_bot(cls, ch: dict) -> bool:
+        if not isinstance(ch, dict):
+            return False
+        explicit = str(ch.get("rp_character_mode") or ch.get("character_mode") or "").strip().lower()
+        if explicit in ("multi", "multiple", "multi_character", "cok_karakterli"):
+            return True
+        if explicit in ("single", "solo", "single_character", "tek_karakter"):
+            return False
+        if isinstance(ch.get("sub_characters"), list) and ch.get("sub_characters"):
+            return True
+        if str(ch.get("type") or "").upper() == "META":
+            return True
+        tags = [tr_ascii_fold(str(t)) for t in (ch.get("tags") or [])]
+        nm_f = tr_ascii_fold(str(ch.get("name") or ""))
+        ttl_f = tr_ascii_fold(str(ch.get("title") or ""))
+        pers_f = tr_ascii_fold(str(ch.get("persona") or ch.get("description") or ""))
+        if any(k in tags for k in ("simulator", "multiple characters", "rpg", "game")):
+            return True
+        if nm_f in ("aile", "family", "hayat", "life", "dunya", "world", "okul", "ev", "hikaye"):
+            return True
+        if any(k in nm_f for k in ("life", "simul", "rpg", "world", "aile")):
+            return True
+        if any(k in ttl_f for k in ("world", "simul", "rpg", "multiple")):
+            return True
+        if any(m in pers_f for m in ("tum dunyayi kapsamaktadir", "gercek dunyanin birebir aynisi", "dunya simulatoru", "birden fazla karakter")):
+            return True
+        if len(re.findall(r"(?m)^#{1,3}\s+", str(ch.get("persona") or ""))) >= 2:
+            return True
+        return False
+
+    @classmethod
+    def resolve_canonical_name(cls, name: str, known_names) -> str:
+        """Match 'Valeria' <-> 'Valeria Akdova' canonically without creating duplicate records."""
+        cand = cls.clean_character_name(name)
+        if not cand:
+            return ""
+        cand_f = tr_ascii_fold(cand)
+        cand_first = cand_f.split()[0] if cand_f else ""
+        known_list = [str(k).strip() for k in (known_names or []) if str(k or "").strip()]
+
+        # 1. Exact folded match
+        for k in known_list:
+            if tr_ascii_fold(k) == cand_f:
+                return k
+        # 2. Candidate is single first name matching a unique full name ("Valeria" -> "Valeria Akdova")
+        if len(cand_f.split()) == 1 and len(cand_first) >= 3:
+            prefix_hits = [k for k in known_list if tr_ascii_fold(k).startswith(cand_first + " ")]
+            if len(prefix_hits) == 1:
+                return prefix_hits[0]
+        # 3. Existing known name is single first name matching new full name ("Valeria" <- "Valeria Akdova")
+        if len(cand_f.split()) >= 2 and len(cand_first) >= 3:
+            short_hits = [k for k in known_list if tr_ascii_fold(k) == cand_first]
+            if len(short_hits) == 1:
+                return short_hits[0]
+        return cand
+
+    @classmethod
+    def get_character_entry(cls, psych_state: dict, name: str) -> tuple:
+        """Return (canonical_key, entry_dict) for name via exact or first-name canonical lookup."""
+        if not isinstance(psych_state, dict) or not name:
+            return "", None
+        chars = psych_state.get("characters") or {}
+        if not isinstance(chars, dict) or not chars:
+            return "", None
+        canon = cls.resolve_canonical_name(name, chars.keys())
+        if canon in chars and isinstance(chars[canon], dict):
+            return canon, chars[canon]
+        return "", None
+
+    @classmethod
+    def extract_persona_character_sections(cls, persona_text: str, user_name: str = "") -> list:
+        """Extract clean (name, bio) pairs from multi-character persona text."""
+        if not persona_text:
+            return []
+        skip_hdrs = (
+            "hakkında temel bilgiler", "dünya kuralları", "dunya kurallari", "kurallar",
+            "senaryo", "hayatındaki önemli kişiler", "hayatindaki onemli kisiler",
+            "dünya", "dunya", "özet", "ozet", "notlar", "ortam", "mekan", "mekân",
+        )
+        sections = []
+        cur_name = ""
+        cur_lines = []
+
+        def _flush():
+            nonlocal cur_name, cur_lines
+            if cur_name and cur_lines:
+                body = " ".join(l.strip() for l in cur_lines if l.strip()).strip()
+                if len(body) >= 15 and cls.is_valid_person_name(cur_name, user_name=user_name):
+                    sections.append((cur_name, body[:600]))
+            cur_name = ""
+            cur_lines = []
+
+        for raw_ln in str(persona_text).splitlines():
+            s = raw_ln.strip()
+            m_h = re.match(r"^#{1,4}\s*(.+?)\s*$", s)
+            if m_h:
+                _flush()
+                raw_hdr = re.sub(r"[*_`]+", "", m_h.group(1)).strip()
+                h_low = tr_lower(raw_hdr)
+                if not raw_hdr or any(sk in h_low for sk in skip_hdrs):
+                    continue
+                cleaned = cls.clean_character_name(raw_hdr)
+                if cls.is_valid_person_name(cleaned, user_name=user_name):
+                    cur_name = cleaned
+                continue
+            if cur_name:
+                cur_lines.append(s)
+        _flush()
+
+        if not sections:
+            for raw_ln in str(persona_text).splitlines():
+                s = raw_ln.strip()
+                m_b = re.match(r"^(?:[-*•]\s*|\d{1,2}[\.\)]\s+)?\*\*([^*\n:]{2,48})\*\*\s*[:\-–]\s*(.{18,})$", s)
+                if not m_b:
+                    m_b = re.match(r"^(?:[-*•]\s*|\d{1,2}[\.\)]\s+)?([A-ZÇĞİÖŞÜ][A-Za-zÇĞİÖŞÜçğıöşü\s]{1,30}(?:\s*\([^)\n]{1,32}\))?)\s*[:\-–]\s*(.{24,})$", s)
+                if m_b:
+                    nm = cls.clean_character_name(m_b.group(1))
+                    if cls.is_valid_person_name(nm, user_name=user_name):
+                        sections.append((nm, m_b.group(2).strip()[:600]))
+        return sections
+
+    @classmethod
+    def extract_speakers_from_text(cls, text: str, user_name: str = "") -> list:
+        """Detect speaking or newly introduced character names from chat dialogue & /cmd directives."""
+        if not text:
+            return []
+        found = []
+        seen = set()
+
+        def _push(raw):
+            nm = cls.clean_character_name(raw)
+            if not cls.is_valid_person_name(nm, user_name=user_name):
+                return
+            f = tr_ascii_fold(nm)
+            if f not in seen:
+                seen.add(f)
+                found.append(nm)
+
+        for raw_ln in str(text).splitlines():
+            ln = raw_ln.strip()
+            if not ln:
+                continue
+            # 1. Explicit dialogue speaker: `Valeria: "..."` or `**Eric:** "..."` or `Tom: *gülümsedi* "..."`
+            m_sp = re.match(
+                r"^[*_]{0,2}([A-ZÇĞİÖŞÜ][a-zçğıöşü]{1,18}(?:\s+[A-ZÇĞİÖŞÜ][a-zçğıöşü]{1,18})?)[*_]{0,2}\s*:\s*(?:[\"“”'«*]|\S)",
+                ln,
+            )
+            if m_sp:
+                rest = ln[m_sp.end() - 1:].strip()
+                # Confirm it looks like dialogue/roleplay rather than a metadata header ("Saat: 19:30")
+                if rest and (rest[0] in ('"', "“", "'", "«", "*") or len(rest) >= 10):
+                    _push(m_sp.group(1))
+            # 2. Explicit new character introductions in /cmd or narration:
+            #    "yeni karakter: Kerem", "Kerem adında biri", "adı Selin olan", "isimli Kaan"
+            for m_intro in re.finditer(
+                r"(?:yeni\s+karakter\s*[:\-]\s*|ad[ıi]\s+|ismi\s+)([A-ZÇĞİÖŞÜ][a-zçğıöşü]{2,18}(?:\s+[A-ZÇĞİÖŞÜ][a-zçğıöşü]{2,18})?)",
+                ln,
+            ):
+                _push(m_intro.group(1))
+            for m_intro2 in re.finditer(
+                r"\b([A-ZÇĞİÖŞÜ][a-zçğıöşü]{2,18}(?:\s+[A-ZÇĞİÖŞÜ][a-zçğıöşü]{2,18})?)\s+(?:ad[ıi]nda|isminde|isimli)\b",
+                ln,
+            ):
+                _push(m_intro2.group(1))
+        return found
+
+    @classmethod
+    def extract_speakers_from_messages(cls, messages: list, user_name: str = "", max_messages: int = 80) -> list:
+        if not isinstance(messages, list):
+            return []
+        found = []
+        seen = set()
+        for m in messages[-max_messages:]:
+            if not isinstance(m, dict):
+                continue
+            if m.get("is_alternative"):
+                continue
+            txt = str(m.get("content") or "")
+            if not txt:
+                continue
+            for nm in cls.extract_speakers_from_text(txt, user_name=user_name):
+                f = tr_ascii_fold(nm)
+                if f not in seen:
+                    seen.add(f)
+                    found.append(nm)
+        return found
+
+    @classmethod
+    def _ensure_all_axes(cls, entry: dict, profile_text: str = "") -> bool:
+        """Backfill any missing axis (like newly added `libido`) without overwriting existing values."""
+        if not isinstance(entry, dict):
+            return False
+        axes = entry.setdefault("axes", {})
+        seeded = cls.seed_from_profile(entry.get("name") or "", profile_text)["axes"]
+        changed = False
+        for ax in PSYCH_AXES:
+            if ax not in axes or axes[ax] is None:
+                axes[ax] = seeded[ax]
+                changed = True
+            else:
+                clamped = _clamp(axes[ax])
+                if clamped != axes[ax]:
+                    axes[ax] = clamped
+                    changed = True
+        new_mood = cls.summarize_mood(axes)
+        if entry.get("mood") != new_mood:
+            entry["mood"] = new_mood
+            changed = True
+        return changed
+
+    @classmethod
+    def discover_and_sync_characters(
+        cls,
+        psych_state: dict,
+        conv: dict = None,
+        ch: dict = None,
+        lorebooks: list = None,
+        persona: dict = None,
+        phone: dict = None,
+        memories: list = None,
+        extra_npcs: list = None,
+        extra_profiles: dict = None,
+    ) -> tuple:
+        """Unify & auto-discover all chat characters into psych_state using canonical names (zero duplicates).
+
+        Returns: (synced_psych_state, canonical_profiles_dict, changed_bool)
+        """
+        state = copy.deepcopy(psych_state) if isinstance(psych_state, dict) else {"characters": {}}
+        chars = state.setdefault("characters", {})
+        if not isinstance(chars, dict):
+            chars = {}
+            state["characters"] = chars
+        changed = False
+
+        user_name = str((persona or {}).get("name") or "").strip()
+        is_sim = cls.is_multi_char_bot(ch)
+        sim_hub_fold = tr_ascii_fold(cls.clean_character_name((ch or {}).get("name") or "")) if is_sim else ""
+
+        # Collect authoritative candidates as (name, bio, priority) — higher priority = preferred canonical spelling
+        candidates = []
+        if isinstance(ch, dict):
+            for sc in (ch.get("sub_characters") or []):
+                if isinstance(sc, dict) and sc.get("name"):
+                    candidates.append((sc["name"], str(sc.get("persona") or sc.get("description") or "")[:600], 100))
+            if not is_sim and ch.get("name"):
+                candidates.append((ch["name"], str(ch.get("persona") or ch.get("description") or "")[:600], 95))
+            for sec_nm, sec_bio in cls.extract_persona_character_sections(str(ch.get("persona") or ""), user_name=user_name):
+                candidates.append((sec_nm, sec_bio, 90))
+
+        for lb in (lorebooks or []):
+            if not isinstance(lb, dict):
+                continue
+            for ent in (lb.get("entries") or []):
+                if not isinstance(ent, dict):
+                    continue
+                enm = cls.clean_character_name(ent.get("name") or "")
+                econt = str(ent.get("content") or "").strip()
+                if not enm or not cls.is_valid_person_name(enm, user_name=user_name):
+                    continue
+                if any(h in tr_lower(enm) for h in _NON_PERSON_LORE_HINTS):
+                    continue
+                c_low = tr_lower(econt[:350])
+                if re.search(
+                    r"\b(yaş|yas|kadın|kadin|erkek|kız|kiz|anne|baba|kardeş|kardes|sevgili|arkadaş|arkadas|"
+                    r"komşu|komsu|patron|doktor|hoca|oyuncu|saç|sac|göz|goz|kişilik|kisilik|karakter|boyu|kilo|"
+                    r"years old|woman|man|girl|mother|father|sister|brother|lover|personality|hair|eyes)\b",
+                    c_low,
+                ):
+                    candidates.append((enm, econt[:600], 85))
+
+        # Speakers & newly introduced NPCs directly from chat history!
+        if isinstance(conv, dict):
+            for spk in cls.extract_speakers_from_messages(conv.get("messages") or [], user_name=user_name):
+                candidates.append((spk, "", 60))
+
+        # Extra NPCs passed from live turn / scene
+        for enm in (extra_npcs or []):
+            ebio = str((extra_profiles or {}).get(enm) or "")
+            candidates.append((enm, ebio[:600], 70))
+
+        # Memories owners
+        for mem in (memories or [])[-60:]:
+            if not isinstance(mem, dict):
+                continue
+            for own in (mem.get("owners") or mem.get("known_by") or []):
+                candidates.append((own, "", 40))
+
+        # Custom phone contacts
+        if isinstance(phone, dict):
+            for ci in (phone.get("contacts") or []):
+                if isinstance(ci, dict) and ci.get("name"):
+                    candidates.append((ci["name"], str(ci.get("bio") or "")[:600], 65))
+
+        # First pass: sanitize existing psych keys (drop user_name or simulator hub title; merge first-name <-> full-name duplicates)
+        canonical_profiles = {}
+        # Build preferred full names from candidates (sorted by priority desc, then word count desc so "Valeria Akdova" beats "Valeria")
+        valid_cands = []
+        for raw_nm, bio, prio in candidates:
+            cnm = cls.clean_character_name(raw_nm)
+            if not cls.is_valid_person_name(cnm, user_name=user_name):
+                continue
+            if sim_hub_fold and tr_ascii_fold(cnm) == sim_hub_fold:
+                continue
+            valid_cands.append((cnm, bio, prio))
+        valid_cands.sort(key=lambda x: (len(x[0].split()), x[2], len(x[1])), reverse=True)
+
+        # Resolve canonical names across existing keys + new candidates
+        existing_keys = list(chars.keys())
+        # Remove invalid / user / simulator hub accidental entries
+        for ek in existing_keys:
+            ek_clean = cls.clean_character_name(ek)
+            ek_fold = tr_ascii_fold(ek_clean)
+            if not cls.is_valid_person_name(ek_clean, user_name=user_name) or (sim_hub_fold and ek_fold == sim_hub_fold):
+                chars.pop(ek, None)
+                changed = True
+
+        # Upgrade/merge existing keys toward preferred full names (e.g. "Valeria" -> "Valeria Akdova")
+        for cnm, bio, _ in valid_cands:
+            c_fold = tr_ascii_fold(cnm)
+            c_first = c_fold.split()[0] if c_fold else ""
+            # Check if an existing key is a first-name alias of this full name
+            if len(c_fold.split()) >= 2 and len(c_first) >= 3:
+                short_key = next((k for k in list(chars.keys()) if tr_ascii_fold(k) == c_first), None)
+                exact_key = next((k for k in list(chars.keys()) if tr_ascii_fold(k) == c_fold), None)
+                if short_key and not exact_key:
+                    ent = chars.pop(short_key)
+                    ent["name"] = cnm
+                    chars[cnm] = ent
+                    changed = True
+                elif short_key and exact_key and short_key != exact_key:
+                    # Merge duplicate pair — keep whichever was updated more recently!
+                    short_ent = chars.pop(short_key)
+                    exact_ent = chars[exact_key]
+                    if int(short_ent.get("updated_at") or 0) > int(exact_ent.get("updated_at") or 0):
+                        short_ent["name"] = exact_key
+                        chars[exact_key] = short_ent
+                    changed = True
+
+        # Merge any remaining duplicate keys inside `chars` itself (e.g. "Valeria" & "Valeria Akdova" already stored)
+        cur_keys = sorted(list(chars.keys()), key=lambda k: len(k.split()), reverse=True)
+        for k in list(cur_keys):
+            if k not in chars:
+                continue
+            kf = tr_ascii_fold(k)
+            if len(kf.split()) >= 2:
+                k_first = kf.split()[0]
+                if len(k_first) >= 3:
+                    dup = next((dk for dk in list(chars.keys()) if dk != k and tr_ascii_fold(dk) == k_first), None)
+                    if dup:
+                        dup_ent = chars.pop(dup)
+                        if int(dup_ent.get("updated_at") or 0) > int((chars[k] or {}).get("updated_at") or 0):
+                            dup_ent["name"] = k
+                            chars[k] = dup_ent
+                        changed = True
+
+        # Seed any missing discovered characters & collect best profile for every canonical key
+        for cnm, bio, _ in valid_cands:
+            canon = cls.resolve_canonical_name(cnm, chars.keys())
+            if canon not in chars:
+                chars[canon] = cls.seed_from_profile(canon, bio)
+                changed = True
+            if bio and len(bio) > len(canonical_profiles.get(canon) or ""):
+                canonical_profiles[canon] = bio
+
+        # Backfill all 13 axes (including `libido`) on every character entry
+        for k, ent in list(chars.items()):
+            if not isinstance(ent, dict):
+                chars[k] = cls.seed_from_profile(k, canonical_profiles.get(k, ""))
+                changed = True
+                continue
+            if ent.get("name") != k:
+                ent["name"] = k
+                changed = True
+            if cls._ensure_all_axes(ent, canonical_profiles.get(k, "")):
+                changed = True
+
+        if changed:
+            state["updated_at"] = int(time.time() * 1000)
+        return state, canonical_profiles, changed
 
     @staticmethod
     def seed_from_profile(name: str, profile_text: str = "") -> dict:
@@ -151,19 +781,23 @@ class CharacterPsychEngine:
         if any(k in low for k in ("utangaç", "çekingen", "shy", "timid", "masum")):
             base["shyness"] = 68
             base["courage"] = 35
-        if any(k in low for k in ("cesur", "özgüven", "baskın", "dominant", "bold", "açık sözlü", "cilveli", "flirty")):
+            base["libido"] = 22
+        if any(k in low for k in ("cesur", "özgüven", "baskın", "dominant", "bold", "açık sözlü", "cilveli", "flirty", "baştan çıkar", "şehvet", "tutkulu", "azgın", "passionate")):
             base["courage"] = 76
             base["shyness"] = 18
-            base["attraction"] = 55
+            base["attraction"] = 58
+            base["libido"] = 62
         if any(k in low for k in ("soğuk", "mesafeli", "şüpheci", "temkinli", "cold", "guarded", "gururlu", "inatçı")):
             base["trust"] = 30
             base["love"] = 20
             base["courage"] = 68
+            base["libido"] = 25
         if any(k in low for k in ("sevgili", "eşi", "karısı", "kocası", "aşık", "boyfriend", "girlfriend", "wife", "husband")):
             base["trust"] = max(base["trust"], 68)
             base["love"] = max(base["love"], 72)
             base["loyalty"] = max(base["loyalty"], 72)
             base["attraction"] = max(base["attraction"], 68)
+            base["libido"] = max(base["libido"], 58)
         if any(k in low for k in ("anne", "baba", "kardeş", "abla", "abi", "kızı", "oğlu", "aile")):
             base["trust"] = max(base["trust"], 65)
             base["love"] = max(base["love"], 75)
@@ -172,10 +806,12 @@ class CharacterPsychEngine:
             base["trust"] = min(base["trust"], 28)
             base["love"] = min(base["love"], 10)
             base["loyalty"] = min(base["loyalty"], 20)
+            base["libido"] = min(base["libido"], 25)
         if any(k in low for k in ("kırgın", "öfkeli", "kavgalı", "kızgın", "travma", "hurt", "angry")):
             base["hurt"] = max(base["hurt"], 62)
             base["anger"] = max(base["anger"], 52)
             base["trust"] = min(base["trust"], 38)
+            base["libido"] = min(base["libido"], 20)
         return {
             "name": name,
             "axes": base,
@@ -198,14 +834,20 @@ class CharacterPsychEngine:
             tags.append("gergin")
         if axes.get("fatigue", 0) >= 65:
             tags.append("yorgun")
+        if axes.get("libido", 0) >= 72 and axes.get("anger", 0) < 55 and axes.get("hurt", 0) < 55:
+            tags.append("arzulu/tutkulu")
+        elif axes.get("attraction", 0) >= 70 and axes.get("anger", 0) < 55:
+            tags.append("istekli")
+        if axes.get("longing", 0) >= 65:
+            tags.append("özlem dolu")
         if axes.get("shyness", 0) >= 62:
             tags.append("çekingen")
-        if axes.get("attraction", 0) >= 70 and axes.get("anger", 0) < 55:
-            tags.append("istekli")
         if axes.get("love", 0) >= 70 and axes.get("trust", 0) >= 60 and axes.get("hurt", 0) < 45:
             tags.append("sıcak/bağlı")
-        elif axes.get("trust", 0) <= 35:
+        elif axes.get("trust", 0) <= 30:
             tags.append("temkinli/mesafeli")
+        elif axes.get("loyalty", 50) <= 25:
+            tags.append("sadakatsiz/bencil")
         return ", ".join(tags[:3]) if tags else "doğal/dengeli"
 
     @staticmethod
@@ -229,9 +871,41 @@ class CharacterPsychEngine:
             return ""
 
         cleaned = pat.sub(_consume, text)
-        # Strip truncated unclosed tag if max_tokens cut it off
         cleaned = re.sub(r"<psych_update>[\s\S]*$", "", cleaned, flags=re.I).strip()
         return cleaned, updates
+
+    @classmethod
+    def _name_in_text(cls, name: str, low_text: str) -> bool:
+        if not name or not low_text:
+            return False
+        nf = tr_ascii_fold(name)
+        lf = tr_ascii_fold(low_text)
+        if nf in lf:
+            return True
+        first = nf.split()[0] if nf else ""
+        if len(first) >= 3:
+            return bool(re.search(rf"(?<![a-z]){re.escape(first)}(?:['’][a-z]+)?(?![a-z])", lf))
+        return False
+
+    @classmethod
+    def _slice_character_turn_text(cls, combined: str, name: str, scene_names: list) -> tuple:
+        """Split combined turn text into (direct_text_for_npc, ambient_shared_text) for accurate multi-NPC deltas."""
+        if len(scene_names) <= 1:
+            return combined, ""
+        others = [o for o in scene_names if o != name]
+        direct_chunks = []
+        ambient_chunks = []
+        # Split by paragraphs / sentences while keeping dialogue attached to its speaker
+        chunks = [c.strip() for c in re.split(r"\n+|(?<=[.!?…\"”])\s+(?=[A-ZÇĞİÖŞÜ*\"“])", combined) if c.strip()]
+        for ch_txt in chunks:
+            low_c = tr_lower(ch_txt)
+            has_self = cls._name_in_text(name, low_c)
+            has_other = any(cls._name_in_text(o, low_c) for o in others)
+            if has_self:
+                direct_chunks.append(ch_txt)
+            elif not has_other:
+                ambient_chunks.append(ch_txt)
+        return "\n".join(direct_chunks), "\n".join(ambient_chunks)
 
     @classmethod
     def update_state_for_turn(
@@ -243,61 +917,124 @@ class CharacterPsychEngine:
         bot_reply: str,
         inline_updates: dict = None,
         clock_delta_minutes: int = 0,
+        user_name: str = "",
+        is_remote_contact: bool = False,
     ) -> dict:
         state = copy.deepcopy(prev_state) if isinstance(prev_state, dict) else {}
         chars = state.setdefault("characters", {})
         combined = f"{user_message or ''}\n{bot_reply or ''}"
         low_comb = tr_lower(combined)
 
-        # Ensure every active NPC has an entry
-        for nm in (active_npcs or []):
-            clean_nm = str(nm or "").strip()
-            if not clean_nm:
+        # Auto-discover brand-new speakers / introduced NPCs in this very turn!
+        turn_speakers = cls.extract_speakers_from_text(combined, user_name=user_name)
+        merged_active = []
+        for raw_nm in list(active_npcs or []) + list(turn_speakers):
+            cnm = cls.clean_character_name(raw_nm)
+            if not cls.is_valid_person_name(cnm, user_name=user_name):
                 continue
-            if clean_nm not in chars or not isinstance(chars[clean_nm], dict):
-                chars[clean_nm] = cls.seed_from_profile(clean_nm, (npc_profiles or {}).get(clean_nm, ""))
+            canon = cls.resolve_canonical_name(cnm, chars.keys())
+            if canon not in chars or not isinstance(chars[canon], dict):
+                prof = (npc_profiles or {}).get(raw_nm) or (npc_profiles or {}).get(canon) or ""
+                chars[canon] = cls.seed_from_profile(canon, prof)
+            else:
+                cls._ensure_all_axes(chars[canon], (npc_profiles or {}).get(canon) or "")
+            if canon not in merged_active:
+                merged_active.append(canon)
 
-        # Compute deterministic deltas from turn text
-        det_deltas = {}
-        for rx, dmap in _PSYCH_EVENT_PATTERNS:
-            if rx.search(low_comb):
-                for ax, dv in dmap.items():
-                    det_deltas[ax] = det_deltas.get(ax, 0) + dv
-
-        # Passive clock-based fatigue/cool-down drift
-        if clock_delta_minutes >= 45:
-            hrs = min(8.0, clock_delta_minutes / 60.0)
-            det_deltas["fatigue"] = det_deltas.get("fatigue", 0) + int(round(hrs * 3.5))
-            # Sharp anger cools slowly over hours, hurt lingers much longer!
-            det_deltas["anger"] = det_deltas.get("anger", 0) - int(round(hrs * 2.0))
-            det_deltas["stress"] = det_deltas.get("stress", 0) - int(round(hrs * 1.5))
+        # Also recognize any existing tracked character mentioned in this turn
+        scene_names = list(merged_active)
+        for nm in list(chars.keys()):
+            if nm not in scene_names and cls._name_in_text(nm, low_comb):
+                scene_names.append(nm)
 
         now_ms = int(time.time() * 1000)
-        inl_map = {tr_lower(k): v for k, v in (inline_updates or {}).items() if isinstance(v, dict)}
+        # Resolve inline LLM deltas via canonical name matching too!
+        inl_map = {}
+        for k, v in (inline_updates or {}).items():
+            if isinstance(v, dict):
+                ck = cls.resolve_canonical_name(k, chars.keys())
+                inl_map[tr_ascii_fold(ck)] = v
 
         for nm in list(chars.keys()):
             entry = chars[nm]
             if not isinstance(entry, dict):
                 continue
-            axes = entry.setdefault("axes", dict(DEFAULT_PSYCH_BASELINE))
-            is_in_scene = (nm in (active_npcs or [])) or (tr_lower(nm) in low_comb)
+            cls._ensure_all_axes(entry, (npc_profiles or {}).get(nm) or "")
+            axes = entry["axes"]
+            is_in_scene = nm in scene_names
+
             if not is_in_scene:
+                # Off-scene realistic passage of time (longing grows for attached NPCs, acute anger/stress cools gently)
+                if clock_delta_minutes >= 60:
+                    hrs = min(10.0, clock_delta_minutes / 60.0)
+                    if axes.get("love", 0) >= 55 or axes.get("attraction", 0) >= 55:
+                        axes["longing"] = _clamp(axes.get("longing", 20) + int(round(hrs * 1.8)))
+                    axes["anger"] = _clamp(axes.get("anger", 10) - int(round(hrs * 1.5)))
+                    axes["stress"] = _clamp(axes.get("stress", 20) - int(round(hrs * 1.2)))
+                    entry["mood"] = cls.summarize_mood(axes)
+                    entry["updated_at"] = now_ms
                 continue
-            # Apply deterministic deltas (capped per turn so emotions never flip 180° in 1 turn!)
-            for ax, dv in det_deltas.items():
+
+            # Per-character semantic delta calculation (direct interaction = 1.0x, ambient shared beat = 0.45x)
+            direct_txt, ambient_txt = cls._slice_character_turn_text(combined, nm, scene_names)
+            low_direct = tr_lower(direct_txt)
+            low_ambient = tr_lower(ambient_txt)
+
+            char_deltas = {}
+            matched_any = False
+            for rx, dmap in _PSYCH_EVENT_PATTERNS:
+                hit_direct = bool(low_direct and rx.search(low_direct))
+                hit_ambient = bool((not hit_direct) and low_ambient and rx.search(low_ambient))
+                if hit_direct or hit_ambient:
+                    matched_any = True
+                    w = 1.0 if hit_direct else 0.45
+                    for ax, dv in dmap.items():
+                        step = int(round(dv * w))
+                        if step != 0:
+                            char_deltas[ax] = char_deltas.get(ax, 0) + step
+
+            # Remote contact (SMS / Phone call) naturally nudges longing when attached
+            if is_remote_contact and (axes.get("love", 0) >= 45 or axes.get("attraction", 0) >= 45):
+                char_deltas["longing"] = char_deltas.get("longing", 0) + 3
+
+            # Natural conversational micro-evolution even in calm everyday turns (keeps all axes organically alive!)
+            if not matched_any and len(combined.strip()) >= 20:
+                if axes.get("anger", 0) > 15:
+                    char_deltas["anger"] = char_deltas.get("anger", 0) - 2
+                if axes.get("stress", 0) > 20:
+                    char_deltas["stress"] = char_deltas.get("stress", 0) - 2
+                if axes.get("shyness", 0) > 15:
+                    char_deltas["shyness"] = char_deltas.get("shyness", 0) - 1
+                char_deltas["trust"] = char_deltas.get("trust", 0) + 1
+                if len(combined) >= 450:
+                    char_deltas["fatigue"] = char_deltas.get("fatigue", 0) + 1
+
+            # Passive clock-based fatigue / cool-down drift
+            if clock_delta_minutes >= 45:
+                hrs = min(8.0, clock_delta_minutes / 60.0)
+                char_deltas["fatigue"] = char_deltas.get("fatigue", 0) + int(round(hrs * 3.5))
+                char_deltas["anger"] = char_deltas.get("anger", 0) - int(round(hrs * 2.0))
+                char_deltas["stress"] = char_deltas.get("stress", 0) - int(round(hrs * 1.5))
+
+            # Apply deterministic deltas (realistic per-turn caps so shifts feel responsive without jarring 180° flips)
+            for ax, dv in char_deltas.items():
                 if ax in PSYCH_AXES:
-                    capped = max(-15, min(15, int(dv)))
+                    cap = 18 if ax == "libido" else 15
+                    capped = max(-cap, min(cap, int(dv)))
                     axes[ax] = _clamp(axes.get(ax, DEFAULT_PSYCH_BASELINE[ax]) + capped)
+
             # Apply optional inline LLM deltas
-            inl = inl_map.get(tr_lower(nm))
+            inl = inl_map.get(tr_ascii_fold(nm))
             if isinstance(inl, dict):
                 for ax, dv in inl.items():
                     if ax in PSYCH_AXES:
                         try:
-                            dval = max(-15, min(15, int(round(float(dv)))))
+                            cap = 18 if ax == "libido" else 15
+                            dval = max(-cap, min(cap, int(round(float(dv)))))
                             axes[ax] = _clamp(axes.get(ax, DEFAULT_PSYCH_BASELINE[ax]) + dval)
                         except Exception:
                             pass
+
             entry["mood"] = cls.summarize_mood(axes)
             entry["updated_at"] = now_ms
 
@@ -305,23 +1042,76 @@ class CharacterPsychEngine:
         return state
 
     @classmethod
-    def format_prompt_block(cls, psych_state: dict, active_npcs: list = None, max_chars: int = 520) -> str:
+    def _behavioral_cues_for_axes(cls, axes: dict, manual_axes: dict = None, is_tr: bool = True, max_cues: int = 6) -> str:
+        """Translate standout high/low AND user-edited axes into vivid behavioral guidance for the LLM."""
+        table = _AXIS_BEHAVIOR_TR if is_tr else _AXIS_BEHAVIOR_EN
+        man = manual_axes if isinstance(manual_axes, dict) else {}
+        scored = []
+        for ax in PSYCH_AXES:
+            v = _clamp(axes.get(ax, DEFAULT_PSYCH_BASELINE[ax]))
+            is_manual = ax in man
+            cue = ""
+            prio = 0
+            if v >= 80:
+                cue = table[ax]["vhigh"]
+                prio = 100 + (v - 80)
+            elif v >= 62:
+                cue = table[ax]["high"]
+                prio = 75 + (v - 62)
+            elif v <= 15:
+                # Only emit low cues for axes where low value meaningfully changes behavior (or was manually set!)
+                if is_manual or ax in ("trust", "love", "attraction", "libido", "loyalty", "courage", "shyness"):
+                    cue = table[ax]["vlow"]
+                    prio = 92 + (15 - v)
+            elif v <= 28:
+                if is_manual or ax in ("trust", "love", "attraction", "libido", "loyalty", "courage", "shyness"):
+                    cue = table[ax]["low"]
+                    prio = 68 + (28 - v)
+            elif is_manual:
+                # User manually placed this axis in middle range -> still mention explicitly!
+                lbl = PSYCH_AXIS_TR[ax] if is_tr else PSYCH_AXIS_EN[ax]
+                cue = f"{lbl.lower()} dengeli ({v}/100)" if is_tr else f"balanced {lbl.lower()} ({v}/100)"
+                prio = 85
+            if cue:
+                if is_manual:
+                    prio += 40
+                if ax in ("anger", "hurt", "libido", "jealousy", "trust"):
+                    prio += 8
+                scored.append((prio, cue))
+        scored.sort(key=lambda x: x[0], reverse=True)
+        chosen = [c for _, c in scored[:max_cues]]
+        return "; ".join(chosen)
+
+    @classmethod
+    def format_prompt_block(
+        cls,
+        psych_state: dict,
+        active_npcs: list = None,
+        max_chars: int = 950,
+        is_tr: bool = True,
+        only_active: bool = False,
+    ) -> str:
+        """Render ALL 13 axes + vivid behavioral cues (high/low/manual) for active NPCs with canonical name matching."""
         if not isinstance(psych_state, dict):
             return ""
         chars = psych_state.get("characters") or {}
         if not isinstance(chars, dict) or not chars:
             return ""
+
         ordered = []
         seen = set()
         for nm in (active_npcs or []):
-            if nm in chars and nm not in seen:
-                ordered.append(nm)
-                seen.add(nm)
-        for nm in chars:
-            if nm not in seen:
-                ordered.append(nm)
-                seen.add(nm)
+            canon, _ = cls.get_character_entry(psych_state, nm)
+            if canon and canon not in seen:
+                ordered.append(canon)
+                seen.add(canon)
+        if not only_active:
+            for nm in chars:
+                if nm not in seen:
+                    ordered.append(nm)
+                    seen.add(nm)
 
+        labels = PSYCH_AXIS_TR if is_tr else PSYCH_AXIS_EN
         lines = []
         used = 0
         for nm in ordered[:5]:
@@ -330,15 +1120,19 @@ class CharacterPsychEngine:
                 continue
             ax = entry.get("axes") or {}
             mood = entry.get("mood") or cls.summarize_mood(ax)
-            # Show core + standout axes cleanly (ultra-compact ~28 tokens/NPC!)
-            core = f"Trust:{ax.get('trust',50)} Love:{ax.get('love',35)} Attract:{ax.get('attraction',40)}"
-            standouts = []
-            for k, lbl in (("hurt", "Hurt"), ("anger", "Anger"), ("jealousy", "Jealousy"), ("fatigue", "Fatigue"), ("stress", "Stress"), ("shyness", "Shy")):
-                v = ax.get(k, 0)
-                if v >= 45:
-                    standouts.append(f"{lbl}:{v}")
-            extra = (" " + " ".join(standouts[:4])) if standouts else ""
-            ln = f"- {nm} [{core}{extra} | Mood: {mood}]"
+            all_vals = " ".join(
+                f"{labels[k]}:{_clamp(ax.get(k, DEFAULT_PSYCH_BASELINE[k]))}"
+                for k in PSYCH_AXES
+            )
+            cues = cls._behavioral_cues_for_axes(ax, manual_axes=entry.get("manual_axes"), is_tr=is_tr, max_cues=6)
+            if is_tr:
+                ln = f"- {nm} [Ruh hâli: {mood} | {all_vals}]"
+                if cues:
+                    ln += f"\n  -> Davranış: {cues}."
+            else:
+                ln = f"- {nm} [Mood: {mood} | {all_vals}]"
+                if cues:
+                    ln += f"\n  -> Behavior: {cues}."
             if used + len(ln) + 1 > max_chars and lines:
                 break
             lines.append(ln)

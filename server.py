@@ -38,7 +38,7 @@ from colab_bridge import ColabLLMBridge
 from custom_openai_bridge import CustomOpenAIBridge
 from groq_bridge import GroqBridge
 from lmstudio_bridge import LMStudioBridge
-from meirchat_v2_engine import CharacterPsychEngine, MemoryV2Engine, WorldStateEngine
+from meirchat_v2_engine import CharacterPsychEngine, MemoryV2Engine, PSYCH_AXES, WorldStateEngine
 from nvidia_bridge import NvidiaBridge
 from oneai_bridge import OneAIBridge
 from openrouter_bridge import OpenRouterBridge
@@ -3306,7 +3306,7 @@ RUNTIME_SHIM = rb"""<meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="/meirchat/lmstudio-ui.css?v=39">
 <link rel="stylesheet" href="/meirchat/meirchat-v2-phone.css?v=9">
 <script defer src="/meirchat/lmstudio-ui.js?v=39"></script>
-<script defer src="/meirchat/meirchat-v2-phone.js?v=11"></script>"""
+<script defer src="/meirchat/meirchat-v2-phone.js?v=12"></script>"""
 
 
 def run_typesense_search(search_req):
@@ -4288,13 +4288,28 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                             seen_lb.add(cl_obj["id"])
                             lbs_x.append(normalize_lorebook(cl_obj))
                 world_x = (LOCAL_STORE.get("conversation_world") or {}).get(cid_x) or {}
-                psych_x = (LOCAL_STORE.get("conversation_psych") or {}).get(cid_x) or {"characters": {}}
+                raw_psych_x = (LOCAL_STORE.get("conversation_psych") or {}).get(cid_x) or {"characters": {}}
                 live_ctx_x = phone_os.extract_rulebook_live_context(norm_rb_x, rb_snap_x, world_x)
                 story_time_x = live_ctx_x["story_time"]
                 money_entries = phone_os.find_all_money_meters(norm_rb_x) if norm_rb_x else []
                 primary_mdef = money_entries[0]["meter"] if money_entries else None
                 cur_sym = phone_os.detect_currency_from_meter(primary_mdef, norm_rb_x) if norm_rb_x else "₺"
                 ph_x = phone_os.get_or_init_phone(LOCAL_STORE, cid_x, currency=cur_sym) if cid_x else None
+                psych_x = raw_psych_x
+                if cid_x:
+                    mems_x = (LOCAL_STORE.get("conversation_memories") or {}).get(cid_x) or []
+                    psych_x, _, psych_x_changed = CharacterPsychEngine.discover_and_sync_characters(
+                        psych_state=raw_psych_x,
+                        conv=target_c,
+                        ch=ch_x,
+                        lorebooks=lbs_x,
+                        persona=per_x,
+                        phone=ph_x,
+                        memories=mems_x,
+                    )
+                    if psych_x_changed:
+                        LOCAL_STORE.setdefault("conversation_psych", {})[cid_x] = psych_x
+                        save_local_store()
                 return target_c, cid_x, ch_x, per_x, norm_rb_x, rb_snap_x, active_mid_x, lbs_x, world_x, psych_x, live_ctx_x, story_time_x, ph_x
 
             target_c, cid_x, ch_x, per_x, norm_rb_x, rb_snap_x, active_mid_x, lbs_x, world_x, psych_x, live_ctx_x, story_time_x, ph_x = _resolve_phone_ctx()
@@ -4313,7 +4328,7 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
             if ph_path == "/state":
                 user_nm = str((per_x or {}).get("name") or "Deniz").strip()
                 bank_st = phone_os.resolve_bank_state(ph_x, norm_rb_x, rb_snap_x)
-                contacts_st = phone_os.discover_contacts(ph_x, ch_x, lbs_x, psych_x, user_name=user_nm)
+                contacts_st = phone_os.discover_contacts(ph_x, ch_x, lbs_x, psych_x, user_name=user_nm, conv=target_c)
                 unread_tot = sum(c.get("unread", 0) for c in contacts_st)
                 calls_st = ph_x.get("calls") or {"active": None, "history": []}
                 self._send_json({
@@ -4421,6 +4436,19 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 existing_cs = ph_x.setdefault("contacts", [])
                 if not any(phone_os._tr_lower(x.get("name", "")) == phone_os._tr_lower(nm) for x in existing_cs if isinstance(x, dict)):
                     existing_cs.append({"name": nm, "role": role, "emoji": emoji, "bio": bio, "custom": True})
+                    # Immediately sync newly added contact into conversation psychology too!
+                    if cid_x:
+                        synced_p, _, _ = CharacterPsychEngine.discover_and_sync_characters(
+                            psych_state=(LOCAL_STORE.get("conversation_psych") or {}).get(cid_x) or {"characters": {}},
+                            conv=target_c,
+                            ch=ch_x,
+                            lorebooks=lbs_x,
+                            persona=per_x,
+                            phone=ph_x,
+                            extra_npcs=[nm],
+                            extra_profiles={nm: bio},
+                        )
+                        LOCAL_STORE.setdefault("conversation_psych", {})[cid_x] = synced_p
                     save_local_store()
                 self._send_json({"ok": True, "name": nm})
                 return True
@@ -4765,13 +4793,43 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                     if isinstance(mm, dict) and not mm.get("category"):
                         mm["category"] = MemoryV2Engine.classify_category(mm.get("content") or "")
                 mems_v2.sort(key=lambda x: (0 if (isinstance(x, dict) and x.get("is_pinned")) else 1, -(int((x or {}).get("createdAt") or 0))))
+
+                # Sync & auto-discover all chat characters (canonical names + newly added + Libido axis!)
+                psych_v2 = (LOCAL_STORE.get("conversation_psych") or {}).get(cid_v2) or {"characters": {}}
+                if cid_v2:
+                    lbs_v2 = []
+                    seen_lb_v2 = set()
+                    all_lbs_v2 = LOCAL_STORE.get("lorebooks") or []
+                    for src_lb in list((ch_v2 or {}).get("lorebooks") or []) + list((per_v2 or {}).get("lorebooks") or []):
+                        if isinstance(src_lb, dict) and src_lb.get("id") and src_lb["id"] not in seen_lb_v2:
+                            seen_lb_v2.add(src_lb["id"])
+                            lbs_v2.append(src_lb)
+                    for clid in _resolve_attached_lorebook_ids(f"conversation:{cid_v2}", target_conv or {}):
+                        cl_obj = next((l for l in all_lbs_v2 if l.get("id") == clid or l.get("lorebook_id") == clid), None)
+                        if cl_obj and cl_obj.get("id") not in seen_lb_v2:
+                            seen_lb_v2.add(cl_obj["id"])
+                            lbs_v2.append(normalize_lorebook(cl_obj))
+                    ph_v2 = (LOCAL_STORE.get("conversation_phone") or {}).get(cid_v2)
+                    psych_v2, _, p_v2_changed = CharacterPsychEngine.discover_and_sync_characters(
+                        psych_state=psych_v2,
+                        conv=target_conv,
+                        ch=ch_v2,
+                        lorebooks=lbs_v2,
+                        persona=per_v2,
+                        phone=ph_v2,
+                        memories=mems_v2,
+                    )
+                    if p_v2_changed:
+                        LOCAL_STORE.setdefault("conversation_psych", {})[cid_v2] = psych_v2
+                        save_local_store()
+
                 self._send_json({
                     "ok": True,
                     "conversation_id": cid_v2,
                     "character_id": (target_conv.get("character_id") if isinstance(target_conv, dict) else ""),
                     "character_name": (ch_v2 or {}).get("name") or "",
                     "user_name": (per_v2 or {}).get("name") or "Deniz",
-                    "psych": (LOCAL_STORE.get("conversation_psych") or {}).get(cid_v2) or {"characters": {}},
+                    "psych": psych_v2,
                     "world": (LOCAL_STORE.get("conversation_world") or {}).get(cid_v2) or {},
                     "rulebook_clock": (rb_snap_v2 or {}).get("clock") if isinstance(rb_snap_v2, dict) else None,
                     "rulebook_meters": rb_meters_out,
@@ -4795,27 +4853,37 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
             if lms_path.startswith("/v2/psych/") and method in ("POST", "PUT", "PATCH"):
                 cid_p = urllib.parse.unquote(lms_path[len("/v2/psych/"):].strip("/"))
                 body = self._read_json(raw_body)
-                npc_nm = str(body.get("name") or "").strip()
-                if not cid_p or not npc_nm:
+                npc_nm_raw = str(body.get("name") or "").strip()
+                if not cid_p or not npc_nm_raw:
                     self._send_json({"ok": False, "error": "conv_id ve karakter adi gerekli."}, 400)
                     return True
                 ps_map = LOCAL_STORE.setdefault("conversation_psych", {})
                 cur_ps = ps_map.get(cid_p) if isinstance(ps_map.get(cid_p), dict) else {"characters": {}}
                 chars_p = cur_ps.setdefault("characters", {})
+                # Canonicalize name so editing "Valeria" updates "Valeria Akdova" without creating a duplicate!
+                npc_nm = CharacterPsychEngine.resolve_canonical_name(npc_nm_raw, chars_p.keys()) or npc_nm_raw
+                now_p_ms = int(time.time() * 1000)
                 if body.get("reset"):
                     chars_p[npc_nm] = CharacterPsychEngine.seed_from_profile(npc_nm, "")
+                    chars_p[npc_nm]["manual_axes"] = {}
                 else:
                     ent = chars_p.get(npc_nm) if isinstance(chars_p.get(npc_nm), dict) else CharacterPsychEngine.seed_from_profile(npc_nm, "")
+                    CharacterPsychEngine._ensure_all_axes(ent)
                     axes = ent.setdefault("axes", {})
+                    manual_ax = ent.setdefault("manual_axes", {})
                     for ax, val in (body.get("axes") or {}).items():
-                        if ax in ("trust", "love", "attraction", "loyalty", "jealousy", "anger", "hurt", "longing", "courage", "shyness", "stress", "fatigue"):
+                        if ax in PSYCH_AXES:
                             try:
                                 axes[ax] = max(0, min(100, int(round(float(val)))))
+                                manual_ax[ax] = now_p_ms
                             except Exception:
                                 pass
+                    ent["name"] = npc_nm
                     ent["mood"] = CharacterPsychEngine.summarize_mood(axes)
-                    ent["updated_at"] = int(time.time() * 1000)
+                    ent["updated_at"] = now_p_ms
                     chars_p[npc_nm] = ent
+                cur_ps["updated_at"] = now_p_ms
+                cur_ps["manual_updated_at"] = now_p_ms
                 ps_map[cid_p] = cur_ps
                 # Also mirror into latest active bot message so Regenerate keeps user's manual slider adjustments!
                 conv_p = get_conversation_by_id(cid_p)
@@ -4824,7 +4892,7 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                     if isinstance(act_b, dict):
                         act_b["psych_snapshot"] = copy.deepcopy(cur_ps)
                 save_local_store()
-                self._send_json({"ok": True, "psych": cur_ps})
+                self._send_json({"ok": True, "name": npc_nm, "psych": cur_ps})
                 return True
             if lms_path.startswith("/v2/world/") and method in ("POST", "PUT", "PATCH"):
                 cid_w = urllib.parse.unquote(lms_path[len("/v2/world/"):].strip("/"))
@@ -6130,11 +6198,15 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
             cur_world_state = copy.deepcopy((LOCAL_STORE.get("conversation_world") or {}).get(conv["conversation_id"]) or {})
             cur_rb_history = copy.deepcopy((LOCAL_STORE.get("conversation_rb_history") or {}).get(conv["conversation_id"]) or [])
 
-            # If regenerating/swiping, restore psych & world snapshots from the parent linear history tail!
+            # If regenerating/swiping, restore psych & world snapshots from the parent linear history tail
+            # UNLESS the user just manually adjusted psychology sliders in the iPhone!
             if chat_mode == "regenerate" and history_msgs:
                 prior_psych = [m.get("psych_snapshot") for m in history_msgs if isinstance(m, dict) and m.get("role") == "bot" and isinstance(m.get("psych_snapshot"), dict)]
                 if prior_psych:
-                    cur_psych_state = copy.deepcopy(prior_psych[-1])
+                    man_ts = int(cur_psych_state.get("manual_updated_at") or 0)
+                    prior_ts = int(prior_psych[-1].get("updated_at") or 0)
+                    if man_ts <= prior_ts:
+                        cur_psych_state = copy.deepcopy(prior_psych[-1])
                 prior_world = [m.get("world_snapshot") for m in history_msgs if isinstance(m, dict) and m.get("role") == "bot" and isinstance(m.get("world_snapshot"), dict)]
                 if prior_world:
                     cur_world_state = copy.deepcopy(prior_world[-1])

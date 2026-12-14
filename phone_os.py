@@ -19,7 +19,7 @@ import urllib.parse
 import urllib.request
 import uuid
 
-from meirchat_v2_engine import MemoryV2Engine
+from meirchat_v2_engine import CharacterPsychEngine, MemoryV2Engine
 
 _TR_LOWER_MAP = str.maketrans("IİÇĞÖŞÜ", "ıiçğöşü")
 
@@ -441,24 +441,46 @@ SERVICE_LINES = [
 ]
 
 
-def discover_contacts(phone: dict, ch: dict = None, attached_lbs: list = None, psych_state: dict = None, user_name: str = "") -> list:
-    """Build deduplicated contact list from character, sub_characters, Lorebook, psychology, and custom contacts."""
+def discover_contacts(phone: dict, ch: dict = None, attached_lbs: list = None, psych_state: dict = None, user_name: str = "", conv: dict = None) -> list:
+    """Build canonically deduplicated contact list matching chat characters, sub_characters, Lorebook, psychology, speakers, and custom contacts."""
     out = []
-    seen = set()
-    user_low = _tr_lower(user_name).strip()
+    index_by_canon = {}
+    is_sim = CharacterPsychEngine.is_multi_char_bot(ch)
+    sim_hub_fold = _tr_lower(CharacterPsychEngine.clean_character_name((ch or {}).get("name") or "")) if is_sim else ""
 
     def _add(name, role="", avatar_url="", emoji="👤", bio="", custom=False):
-        nm = str(name or "").strip()
-        if not nm or len(nm) < 2:
+        nm = CharacterPsychEngine.clean_character_name(name)
+        if not CharacterPsychEngine.is_valid_person_name(nm, user_name=user_name):
             return
-        low = _tr_lower(nm)
-        if low == user_low or low in seen:
+        if sim_hub_fold and _tr_lower(nm) == sim_hub_fold:
             return
-        seen.add(low)
+        # Canonically match existing contact ("Valeria" <-> "Valeria Akdova") without duplicating!
+        canon = CharacterPsychEngine.resolve_canonical_name(nm, index_by_canon.keys())
+        if canon in index_by_canon:
+            ex = out[index_by_canon[canon]]
+            # Upgrade short key to full name if newly discovered full name matches
+            if len(nm.split()) > len(ex["name"].split()) and _tr_lower(nm).startswith(_tr_lower(ex["name"]) + " "):
+                old_nm = ex["name"]
+                ex["name"] = nm
+                ex["phone_number"] = _deterministic_phone_number(nm)
+                index_by_canon[nm] = index_by_canon.pop(old_nm)
+            if bio and len(str(bio)) > len(ex.get("bio") or ""):
+                ex["bio"] = str(bio)[:600]
+            if avatar_url and not ex.get("avatar_url"):
+                ex["avatar_url"] = str(avatar_url)
+            if role and (not ex.get("role") or ex["role"] in ("Kişi", "Hikâye Karakteri", "Mesaj Geçmişi")):
+                ex["role"] = str(role)[:60]
+            return
         threads = phone.get("threads") or {}
-        msgs = threads.get(nm) or next((v for k, v in threads.items() if _tr_lower(k) == low), [])
+        low = _tr_lower(nm)
+        first = low.split()[0] if low else ""
+        msgs = threads.get(nm) or next(
+            (v for k, v in threads.items() if _tr_lower(k) == low or (len(first) >= 3 and _tr_lower(k) == first)),
+            [],
+        )
         last_msg = msgs[-1] if msgs else None
         unread = sum(1 for m in msgs if m.get("from") == "npc" and not m.get("read"))
+        index_by_canon[nm] = len(out)
         out.append({
             "name": nm,
             "role": str(role or "")[:60],
@@ -473,7 +495,7 @@ def discover_contacts(phone: dict, ch: dict = None, attached_lbs: list = None, p
             "last_ts": (last_msg.get("ts") or 0) if isinstance(last_msg, dict) else 0,
         })
 
-    # 1. Sub-characters first (multi-character / group bots)
+    # 1. Sub-characters & persona sections (multi-character / group bots) or main single character
     if isinstance(ch, dict):
         subs = ch.get("sub_characters") or []
         for sc in subs:
@@ -485,9 +507,8 @@ def discover_contacts(phone: dict, ch: dict = None, attached_lbs: list = None, p
                     emoji="💬",
                     bio=sc.get("persona") or sc.get("description") or "",
                 )
-        # Main character (if not purely a generic world/family hub, or if no sub_characters)
         main_nm = str(ch.get("name") or "").strip()
-        if main_nm and (not subs or len(subs) == 0):
+        if main_nm and not is_sim and not subs:
             _add(
                 main_nm,
                 role=ch.get("title") or "Ana Karakter",
@@ -495,14 +516,10 @@ def discover_contacts(phone: dict, ch: dict = None, attached_lbs: list = None, p
                 emoji="⭐",
                 bio=ch.get("persona") or ch.get("description") or "",
             )
+        for sec_nm, sec_bio in CharacterPsychEngine.extract_persona_character_sections(str(ch.get("persona") or ""), user_name=user_name):
+            _add(sec_nm, role="Hikâye Karakteri", emoji="👤", bio=sec_bio)
 
-    # 2. NPCs already tracked in Meirchat 2.0 Psychology Engine
-    if isinstance(psych_state, dict):
-        for npc_nm, npc_obj in (psych_state.get("characters") or {}).items():
-            mood = (npc_obj or {}).get("mood") or ""
-            _add(npc_nm, role=f"Ruh hâli: {mood}" if mood else "Hikâye Karakteri", emoji="❤️")
-
-    # 3. Lorebook character entries (heuristic: person entries with human-like names or relationship keywords)
+    # 2. Lorebook character entries (before short names so full names like "Valeria Akdova" win canonical spelling!)
     _NON_PERSON_HINTS = (
         "ev", "villa", "daire", "okul", "hastane", "restoran", "kafe", "kulup", "kulüp",
         "stadyum", "stad", "park", "araba", "bmw", "mercedes", "otel", "şehir", "sehir",
@@ -512,19 +529,29 @@ def discover_contacts(phone: dict, ch: dict = None, attached_lbs: list = None, p
         for ent in ((lb or {}).get("entries") or []):
             if not isinstance(ent, dict):
                 continue
-            enm = str(ent.get("name") or "").strip()
+            enm = CharacterPsychEngine.clean_character_name(ent.get("name") or "")
             econt = str(ent.get("content") or "").strip()
-            if not enm or len(enm) > 36 or len(enm.split()) > 3:
+            if not enm or not CharacterPsychEngine.is_valid_person_name(enm, user_name=user_name):
                 continue
             enm_low = _tr_lower(enm)
             if any(np in enm_low for np in _NON_PERSON_HINTS):
                 continue
-            # Check if content describes a person (age, gender, kinship, physical traits)
             c_low = _tr_lower(econt[:300])
-            if re.search(r"\b(yaş|yas|kadın|kadin|erkek|kız|kiz|anne|baba|kardeş|kardes|sevgili|arkadaş|arkadas|komşu|komsu|patron|doktor|hoca|oyuncu|saç|sac|göz|goz|kişilik|kisilik)\b", c_low):
+            if re.search(r"\b(yaş|yas|kadın|kadin|erkek|kız|kiz|anne|baba|kardeş|kardes|sevgili|arkadaş|arkadas|komşu|komsu|patron|doktor|hoca|oyuncu|saç|sac|göz|goz|kişilik|kisilik|karakter)\b", c_low):
                 _add(enm, role="Lorebook Kişisi", emoji="📖", bio=econt[:600])
 
-    # 4. User custom contacts & any existing thread keys
+    # 3. NPCs tracked in Meirchat 2.0 Psychology Engine
+    if isinstance(psych_state, dict):
+        for npc_nm, npc_obj in (psych_state.get("characters") or {}).items():
+            mood = (npc_obj or {}).get("mood") or ""
+            _add(npc_nm, role=f"Ruh hâli: {mood}" if mood else "Hikâye Karakteri", emoji="❤️")
+
+    # 4. Newly introduced speakers in chat history!
+    if isinstance(conv, dict):
+        for spk in CharacterPsychEngine.extract_speakers_from_messages(conv.get("messages") or [], user_name=user_name):
+            _add(spk, role="Sohbet Karakteri", emoji="💬")
+
+    # 5. User custom contacts & existing SMS thread keys
     for c_item in (phone.get("contacts") or []):
         if isinstance(c_item, dict) and c_item.get("name"):
             _add(
@@ -964,10 +991,12 @@ def send_sms_message(
     if not target or not msg_txt:
         return {"ok": False, "error": "Kişi ve mesaj metni gerekli."}
 
-    # Ensure contact bio is available
-    contacts = discover_contacts(phone, ch, attached_lbs, psych_state, user_name=user_name)
-    c_info = next((c for c in contacts if _tr_lower(c["name"]) == _tr_lower(target)), None)
-    canonical_name = c_info["name"] if c_info else target
+    # Ensure canonical contact & bio are matched cleanly ("Valeria" <-> "Valeria Akdova")
+    contacts = discover_contacts(phone, ch, attached_lbs, psych_state, user_name=user_name, conv=conv)
+    c_names = [c["name"] for c in contacts]
+    resolved_nm = CharacterPsychEngine.resolve_canonical_name(target, c_names)
+    c_info = next((c for c in contacts if _tr_lower(c["name"]) == _tr_lower(resolved_nm)), None)
+    canonical_name = c_info["name"] if c_info else resolved_nm
     npc_bio = (c_info or {}).get("bio") or ""
 
     threads = phone.setdefault("threads", {})
@@ -996,15 +1025,10 @@ def send_sms_message(
     )
     mem_lines = [f"- {m.get('content', '')}" for m in visible_mems[-10:] if isinstance(m, dict) and m.get("content")]
 
-    npc_psych = ((psych_state or {}).get("characters") or {}).get(canonical_name) or {}
-    psych_str = ""
-    if isinstance(npc_psych, dict) and npc_psych.get("axes"):
-        ax = npc_psych["axes"]
-        psych_str = (
-            f"Mood: {npc_psych.get('mood', 'dengeli')} | "
-            f"Trust:{ax.get('trust', 50)} Love:{ax.get('love', 30)} Attraction:{ax.get('attraction', 30)} "
-            f"Anger:{ax.get('anger', 5)} Jealousy:{ax.get('jealousy', 10)} Stress:{ax.get('stress', 20)}"
-        )
+    # Inject ALL 13 psychology & libido axes + vivid Turkish behavioral cues via canonical lookup!
+    psych_str = CharacterPsychEngine.format_prompt_block(
+        psych_state, active_npcs=[canonical_name], max_chars=480, is_tr=True, only_active=True
+    )
 
     recent_chat = []
     for cm in (conv.get("messages") or [])[-4:]:
@@ -1023,7 +1047,7 @@ def send_sms_message(
         f"You are roleplaying strictly as **{canonical_name}** replying to a private SMS / WhatsApp text from **{user_name}**.\n"
         "OUTPUT RULES:\n"
         "- Write 100% natural, colloquial, realistic TURKISH phone text message (1 to 3 short sentences max).\n"
-        "- Stay 100% faithful to the character's personality, mood, age, relationship, and boundaries (can refuse, tease, get annoyed, flirt, be busy, or be explicit/uncensored if the scene warrants it).\n"
+        "- Stay 100% faithful to the character's personality, 13-axis psychology & libido state (tone, warmth, anger, hurt, jealousy, loyalty, shyness, courage, desire), age, relationship, and boundaries (can refuse, tease, get annoyed, flirt, be busy, or be explicit/uncensored if the scene and libido warrant it). NEVER print psychology numbers.\n"
         "- NEVER write narrator stage directions, asterisks, quotes around the whole message, or speaker prefix (just the exact SMS text!).\n"
         "- ONLY know what this character has witnessed, heard, or texted before — NEVER leak secrets they don't know.\n"
     )
@@ -1031,7 +1055,7 @@ def send_sms_message(
         f"Character Profile ({canonical_name}): {npc_bio or 'Story character'}\n"
         f"User Profile ({user_name}): {str((persona or {}).get('description') or '')[:350]}\n"
         f"Current Story Time/Place: {story_time or 'Now'} | {w_loc} {w_weather}\n"
-        + (f"Character Psychology: {psych_str}\n" if psych_str else "")
+        + (f"Character 13-Axis Psychology & Libido (OBEY IN TONE, DO NOT PRINT NUMBERS):\n{psych_str}\n" if psych_str else "")
         + ("Known Memories:\n" + "\n".join(mem_lines) + "\n" if mem_lines else "")
         + ("Recent Story Scene:\n" + "\n".join(recent_chat) + "\n" if recent_chat else "")
         + "SMS Thread:\n" + "\n".join(recent_sms) + "\n\n"
@@ -1076,12 +1100,33 @@ def send_sms_message(
             is_pinned=False,
         )
 
+    # Dynamically evolve this NPC's 13 psychology & libido axes from the SMS exchange!
+    updated_psych = psych_state
+    if cid:
+        try:
+            updated_psych = CharacterPsychEngine.update_state_for_turn(
+                prev_state=(psych_state if isinstance(psych_state, dict) else {"characters": {}}),
+                active_npcs=[canonical_name],
+                npc_profiles={canonical_name: npc_bio},
+                user_message=msg_txt,
+                bot_reply=reply_txt,
+                user_name=user_name,
+                is_remote_contact=True,
+            )
+            store.setdefault("conversation_psych", {})[cid] = updated_psych
+            act_b = get_active_bot_message(conv)
+            if isinstance(act_b, dict):
+                act_b["psych_snapshot"] = copy.deepcopy(updated_psych)
+        except Exception:
+            pass
+
     return {
         "ok": True,
         "contact": canonical_name,
         "user_message": user_bubble,
         "reply": npc_bubble,
         "thread": thread[-40:],
+        "psych": updated_psych,
     }
 
 
@@ -1449,7 +1494,7 @@ def chrome_real_web_read(raw_url: str) -> dict:
 
 # ==================== TEXT-BASED PHONE CALL ENGINE (NO VOICE — WRITTEN CONVERSATION) ====================
 
-def _resolve_call_target(phone: dict, target_name: str, target_number: str, ch: dict, attached_lbs: list, psych_state: dict, user_name: str) -> dict:
+def _resolve_call_target(phone: dict, target_name: str, target_number: str, ch: dict, attached_lbs: list, psych_state: dict, user_name: str, conv: dict = None) -> dict:
     """Resolve who is being called by name or dialed keypad number (supports 155/112/911, service lines, story contacts & unknown numbers)."""
     raw_nm = str(target_name or "").strip()[:60]
     raw_num = str(target_number or "").strip()[:32]
@@ -1474,11 +1519,12 @@ def _resolve_call_target(phone: dict, target_name: str, target_number: str, ch: 
                 "fallback_greeting": svc["fallback_greeting"],
             }
 
-    # 2. Match story contacts by name or phone number
-    contacts = discover_contacts(phone, ch, attached_lbs, psych_state, user_name=user_name)
+    # 2. Match story contacts by canonical name or phone number
+    contacts = discover_contacts(phone, ch, attached_lbs, psych_state, user_name=user_name, conv=conv)
+    resolved_nm = CharacterPsychEngine.resolve_canonical_name(raw_nm, [c["name"] for c in contacts]) if raw_nm else ""
     for c in contacts:
         c_digits = re.sub(r"\D+", "", c.get("phone_number") or "")
-        if (raw_nm and _tr_lower(c["name"]) == _tr_lower(raw_nm)) or (digits and c_digits and digits == c_digits):
+        if (resolved_nm and _tr_lower(c["name"]) == _tr_lower(resolved_nm)) or (digits and c_digits and digits == c_digits):
             return {
                 "name": c["name"],
                 "role": c.get("role") or "Hikâye Karakteri",
@@ -1527,16 +1573,16 @@ def _build_call_llm_context(
     if target.get("is_service"):
         mem_lines = ""
     else:
-        iso_mems = MemoryV2Engine.apply_epistemic_isolation(
+        iso_mems, _ = MemoryV2Engine.apply_epistemic_isolation(
             raw_mems, scene_npcs=[target["name"]], user_name=user_name, char_name=target["name"]
         )
         mem_lines = "\n".join(f"- {m.get('content')}" for m in iso_mems[-6:] if isinstance(m, dict) and m.get("content"))
 
-    npc_mood = ""
+    npc_psych_blk = ""
     if not target.get("is_service") and isinstance(psych_state, dict):
-        p_ent = (psych_state.get("characters") or {}).get(target["name"])
-        if isinstance(p_ent, dict):
-            npc_mood = str(p_ent.get("mood") or "")
+        npc_psych_blk = CharacterPsychEngine.format_prompt_block(
+            psych_state, active_npcs=[target["name"]], max_chars=480, is_tr=True, only_active=True
+        )
 
     # Recent story snippet for ambient realism (only when calling a story character, or location context for service lines)
     recent_lines = []
@@ -1553,8 +1599,8 @@ def _build_call_llm_context(
     ]
     if target.get("bio"):
         parts.append(f"Callee Bio/Role: {target['bio'][:500]}")
-    if npc_mood:
-        parts.append(f"Current Emotional State: {npc_mood}")
+    if npc_psych_blk:
+        parts.append(f"Callee 13-Axis Psychology & Libido (OBEY IN VOICE TONE & REACTION, NEVER PRINT NUMBERS):\n{npc_psych_blk}")
     if mem_lines:
         parts.append(f"What {target['name']} actually knows:\n{mem_lines}")
     if recent_lines:
@@ -1585,7 +1631,7 @@ def start_phone_call(
     if isinstance(phone.get("calls", {}).get("active"), dict):
         end_phone_call(store, conv, phone, persona, story_time)
 
-    target = _resolve_call_target(phone, target_name, target_number, ch, attached_lbs, psych_state, user_name)
+    target = _resolve_call_target(phone, target_name, target_number, ch, attached_lbs, psych_state, user_name, conv=conv)
     ctx = _build_call_llm_context(store, conv, target, ch, persona, psych_state, world_state, story_time)
 
     sys_p = (
@@ -1594,7 +1640,7 @@ def start_phone_call(
         "- This is a WRITTEN phone conversation transcript (NO voice/TTS, NO OOC/meta notes).\n"
         "- Write 100% natural, living, uncensored Turkish.\n"
         "- Format: optional 1 ultra-short phone cue in *italics* (e.g. *hat açıldı, arka planda müzik sesi var*) + natural spoken phone greeting inside \"double quotes\" (1-2 crisp sentences).\n"
-        "- Stay 100% true to callee's personality, current mood, time of day, and epistemic limits (never know secrets you weren't told).\n"
+        "- Stay 100% true to callee's personality, 13-axis psychology & libido state (tone, warmth, anger, hurt, jealousy, shyness, courage, desire — never print numbers), time of day, and epistemic limits (never know secrets you weren't told).\n"
         "- NEVER write or speak for the caller."
     )
     usr_p = (
@@ -1708,6 +1754,7 @@ def send_phone_call_turn(
         "- Reply 100% in natural, living, uncensored Turkish (ZERO English, ZERO OOC/meta).\n"
         "- Directly react to EVERY detail, threat, emergency, or question the caller just said on the line — NEVER ignore it or repeat previous lines!\n"
         "- Keep it crisp and phone-natural: optional short *audio/tone cue* + 1-3 vivid spoken sentences in \"double quotes\".\n"
+        "- Visibly reflect callee's 13-axis psychology & libido state (anger, hurt, trust, love, jealousy, shyness, courage, fatigue, libido) in their voice tone and choices; NEVER print raw numbers.\n"
         + extra_emerg
         + f"- NEVER speak, act, or narrate for {user_name}."
     )
@@ -1749,7 +1796,27 @@ def send_phone_call_turn(
             is_pinned=False,
         )
 
-    return {"ok": True, "call": active, "user_turn": user_turn, "reply": npc_turn}
+    # Dynamically evolve callee's 13 psychology & libido axes during non-service character phone calls!
+    updated_psych = psych_state
+    if cid and not target.get("is_service"):
+        try:
+            updated_psych = CharacterPsychEngine.update_state_for_turn(
+                prev_state=(psych_state if isinstance(psych_state, dict) else {"characters": {}}),
+                active_npcs=[target["name"]],
+                npc_profiles={target["name"]: target.get("bio") or ""},
+                user_message=said,
+                bot_reply=reply_txt,
+                user_name=user_name,
+                is_remote_contact=True,
+            )
+            store.setdefault("conversation_psych", {})[cid] = updated_psych
+            act_b = get_active_bot_message(conv)
+            if isinstance(act_b, dict):
+                act_b["psych_snapshot"] = copy.deepcopy(updated_psych)
+        except Exception:
+            pass
+
+    return {"ok": True, "call": active, "user_turn": user_turn, "reply": npc_turn, "psych": updated_psych}
 
 
 def end_phone_call(store: dict, conv: dict, phone: dict, persona: dict, story_time: str = "") -> dict:

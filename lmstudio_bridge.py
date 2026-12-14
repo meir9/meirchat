@@ -7310,17 +7310,52 @@ class LMStudioBridge:
         if image_key and mode != "autopilot":
             current_img_desc = self.get_or_analyze_chat_image(image_key, language=("tr" if is_tr else "en"))
 
-        # Identify active NPCs in the immediate scene for Code-Level Epistemic Isolation & Semantic Lorebook V2
+        # Sync character registry & identify active NPCs in the immediate scene (canonical names, zero duplicates!)
         _v2_scene_blob = "\n".join(
-            [str(m.get("content") or "") for m in (history_messages or [])[-4:]]
+            [str(m.get("content") or "") for m in (history_messages or [])[-6:]]
             + [str(user_message or ""), str(current_img_desc or "")]
         )
         _v2_scene_low = self._tr_lower(_v2_scene_blob)
+        if isinstance(psych_state, dict):
+            psych_state, _v2_synced_profiles, _ = CharacterPsychEngine.discover_and_sync_characters(
+                psych_state=psych_state,
+                conv={"messages": history_messages or []},
+                ch=character,
+                lorebooks=lorebooks,
+                persona=persona,
+                memories=memories,
+            )
+        else:
+            psych_state, _v2_synced_profiles, _ = CharacterPsychEngine.discover_and_sync_characters(
+                psych_state={"characters": {}},
+                conv={"messages": history_messages or []},
+                ch=character,
+                lorebooks=lorebooks,
+                persona=persona,
+                memories=memories,
+            )
+
+        _known_psych_keys = list((psych_state.get("characters") or {}).keys())
         _v2_scene_npcs = []
-        _v2_npc_profiles = {}
+        _v2_npc_profiles = dict(_v2_synced_profiles)
+
+        def _add_scene_npc(raw_n, prof_txt=""):
+            cn = CharacterPsychEngine.clean_character_name(raw_n)
+            if not CharacterPsychEngine.is_valid_person_name(cn, user_name=user_name):
+                return
+            canon = CharacterPsychEngine.resolve_canonical_name(cn, _known_psych_keys or _v2_scene_npcs)
+            if canon not in _v2_scene_npcs:
+                _v2_scene_npcs.append(canon)
+            if prof_txt and len(prof_txt) > len(_v2_npc_profiles.get(canon) or ""):
+                _v2_npc_profiles[canon] = str(prof_txt)[:600]
+
         if not is_simulator and char_name:
-            _v2_scene_npcs.append(char_name)
-            _v2_npc_profiles[char_name] = c_persona[:600]
+            _add_scene_npc(char_name, c_persona[:600])
+        for _sc_i in ((character or {}).get("sub_characters") or []):
+            if isinstance(_sc_i, dict) and _sc_i.get("name"):
+                _sn_i = str(_sc_i["name"]).strip()
+                if CharacterPsychEngine._name_in_text(_sn_i, _v2_scene_low):
+                    _add_scene_npc(_sn_i, str(_sc_i.get("persona") or _sc_i.get("description") or "")[:600])
         for _lb_item in (lorebooks or []):
             if not isinstance(_lb_item, dict):
                 continue
@@ -7328,21 +7363,21 @@ class LMStudioBridge:
                 if not isinstance(_ent_i, dict):
                     continue
                 _en = str(_ent_i.get("name") or "").strip()
-                if not _en or self._tr_lower(_en) == self._tr_lower(user_name):
+                if not _en or not CharacterPsychEngine.is_valid_person_name(_en, user_name=user_name):
                     continue
-                _first_w = _en.split()[0]
-                if (self._tr_lower(_en) in _v2_scene_low or (len(_first_w) >= 3 and self._tr_lower(_first_w) in _v2_scene_low)):
-                    if _en not in _v2_scene_npcs:
-                        _v2_scene_npcs.append(_en)
-                    _v2_npc_profiles[_en] = str(_ent_i.get("content") or "")[:500]
+                if CharacterPsychEngine._name_in_text(_en, _v2_scene_low):
+                    _add_scene_npc(_en, str(_ent_i.get("content") or "")[:500])
         for _sec_n, _sec_b in self._extract_persona_character_sections(c_persona, user_name=user_name):
-            _sn = str(_sec_n or "").strip()
-            if _sn and self._tr_lower(_sn) != self._tr_lower(user_name):
-                _fw = _sn.split()[0]
-                if (self._tr_lower(_sn) in _v2_scene_low or (len(_fw) >= 3 and self._tr_lower(_fw) in _v2_scene_low)):
-                    if _sn not in _v2_scene_npcs:
-                        _v2_scene_npcs.append(_sn)
-                    _v2_npc_profiles.setdefault(_sn, str(_sec_b or "")[:500])
+            _sn = CharacterPsychEngine.clean_character_name(_sec_n)
+            if _sn and CharacterPsychEngine.is_valid_person_name(_sn, user_name=user_name):
+                if CharacterPsychEngine._name_in_text(_sn, _v2_scene_low):
+                    _add_scene_npc(_sn, str(_sec_b or "")[:500])
+        # Also catch any tracked or newly introduced speaker in recent turns & /cmd!
+        for _spk_n in CharacterPsychEngine.extract_speakers_from_text(_v2_scene_blob, user_name=user_name):
+            _add_scene_npc(_spk_n)
+        for _kn in _known_psych_keys:
+            if _kn not in _v2_scene_npcs and CharacterPsychEngine._name_in_text(_kn, _v2_scene_low):
+                _add_scene_npc(_kn)
 
         # Code-level Epistemic Isolation: withhold secret memories when NO present NPC knows them!
         _v2_active_memories, _v2_withheld_secrets = MemoryV2Engine.apply_epistemic_isolation(
@@ -7830,6 +7865,17 @@ class LMStudioBridge:
                 else ""
             )
 
+            _v2_psych_blk = (
+                CharacterPsychEngine.format_prompt_block(
+                    psych_state,
+                    active_npcs=_v2_scene_npcs,
+                    max_chars=(720 if is_cont_mode else 950),
+                    is_tr=is_tr,
+                )
+                if isinstance(psych_state, dict)
+                else ""
+            )
+
             if is_cont_mode:
                 cont_mem_d0 = (
                     self._build_memory_depth0_anchor(
@@ -7862,6 +7908,12 @@ class LMStudioBridge:
                     cont_lines.append("- IDENTITY, KINSHIP & APPEARANCE FIDELITY: Preserve exact age, race, appearance, kinship/address-forms (NO fake 'anne/baba/kızım/oğlum'), personality & Saved Memories for ALL NPCs and active user persona!")
                 if rb_d0_block:
                     cont_lines.append(rb_d0_block)
+                if _v2_psych_blk:
+                    cont_lines.append(
+                        f"- AKTİF KARAKTER PSİKOLOJİSİ & LİBİDO (GİZLİ — TONU/TEPKİYİ BİREBİR YANSIT, SAYI YAZMA):\n{_v2_psych_blk}"
+                        if is_tr
+                        else f"- ACTIVE NPC PSYCHOLOGY & LIBIDO (INTERNAL — REFLECT IN TONE/ACTIONS, NEVER ECHO NUMBERS):\n{_v2_psych_blk}"
+                    )
                 if cont_mem_d0:
                     cont_lines.append(cont_mem_d0)
                 if persistent_director_cmds:
@@ -7878,9 +7930,9 @@ class LMStudioBridge:
                     cont_lines.append(tr_out_lock)
                 ooc_note = "\n\n[CONTINUE LOCK:\n" + "\n".join(cont_lines) + "\n]"
             elif depth0_lock:
-                # ULTRA-LEAN GEMMA-4 SWA CONTEXT HEADER (~250-350 tokens TOTAL instead of 2,100 tokens!)
+                # ULTRA-LEAN GEMMA-4 SWA CONTEXT HEADER (~300-450 tokens TOTAL!)
                 # Keeps the last 3-4 full story turns INSIDE Gemma 4's 2,176-token Sliding-Window Attention
-                # while keeping ALL 12 written rules razor-sharp in System Prompt + compact Turn Lock below!
+                # while injecting ALL 13 psychology/libido axes + behavioral cues cleanly!
                 lock_lines = []
                 if rb_d0_block:
                     lock_lines.append(rb_d0_block)
@@ -7889,9 +7941,12 @@ class LMStudioBridge:
                 _v2_world_line = WorldStateEngine.format_prompt_line(world_state) if isinstance(world_state, dict) else ""
                 if _v2_world_line and not rb_d0_block:
                     lock_lines.append(f"- WORLD STATE: {_v2_world_line}")
-                _v2_psych_blk = CharacterPsychEngine.format_prompt_block(psych_state, active_npcs=_v2_scene_npcs, max_chars=300) if isinstance(psych_state, dict) else ""
                 if _v2_psych_blk:
-                    lock_lines.append(f"- NPC MOOD/AXES (INTERNAL ONLY):\n{_v2_psych_blk}")
+                    lock_lines.append(
+                        f"- AKTİF KARAKTER PSİKOLOJİSİ & LİBİDO (GİZLİ — DAVRANIŞ VE TONU BUNA GÖRE AYARLA, SAYI YAZMA):\n{_v2_psych_blk}"
+                        if is_tr
+                        else f"- ACTIVE NPC PSYCHOLOGY & LIBIDO (INTERNAL — SHAPE TONE & REACTIONS ACCORDINGLY, NEVER ECHO NUMBERS):\n{_v2_psych_blk}"
+                    )
                 if mem_d0_block:
                     lock_lines.append(mem_d0_block[:750])
                 if persistent_director_cmds:
@@ -7914,6 +7969,12 @@ class LMStudioBridge:
                     mini_lines.append(rb_d0_block)
                 if phone_context:
                     mini_lines.append(f"- ACTIVE / RECENT IPHONE CALLS:\n{phone_context}")
+                if _v2_psych_blk:
+                    mini_lines.append(
+                        f"- KARAKTER PSİKOLOJİSİ & LİBİDO (GİZLİ — TONU BUNA GÖRE AYARLA):\n{_v2_psych_blk[:620]}"
+                        if is_tr
+                        else f"- NPC PSYCHOLOGY & LIBIDO (INTERNAL — OBEY IN TONE/BEHAVIOR):\n{_v2_psych_blk[:620]}"
+                    )
                 if mem_d0_block:
                     mini_lines.append(mem_d0_block[:650])
                 if active_has_image:
@@ -7993,6 +8054,10 @@ class LMStudioBridge:
                         tr_bits.append(f'yalnızca yeni önemli olayda sona `<memory_add>[{{"text":"...","owners":["{user_name}","NPC"]}}]</memory_add>` ekle')
                     if tr_bits:
                         recency_lines.append("- KURALLAR: " + " | ".join(tr_bits) + ".")
+                    if _v2_psych_blk:
+                        recency_lines.append(
+                            "- PSİKOLOJİ & LİBİDO UYUMU (ZORUNLU): Karakterlerin yukarıdaki 13 eksenli psikoloji ve libido durumunu ses tonuna, mimiklerine, sınırlarına, girişkenliğine ve erotik isteğine birebir yansıt (yüksek öfkede yumuşama, düşük güvende temkinli ol, yüksek libidoda istekli ve cesur ol); sayı/puan asla yazma!"
+                        )
                     if dial_ratio_v in d0_ratio_tr:
                         recency_lines.append(d0_ratio_tr[dial_ratio_v])
                     recency_lines.append(
@@ -8015,6 +8080,10 @@ class LMStudioBridge:
                         rule_bits.append(f'append `<memory_add>[{{"text":"...","owners":["{user_name}","NPC"]}}]</memory_add>` only on major new facts')
                     if rule_bits:
                         recency_lines.append("- WRITTEN RULES LOCK (OBEY 100%): " + " | ".join(rule_bits) + ".")
+                    if _v2_psych_blk:
+                        recency_lines.append(
+                            "- PSYCHOLOGY & LIBIDO FIDELITY (MANDATORY): Visibly shape each NPC's voice, body language, boundaries, initiative, and sexual desire from their 13-axis psychology & libido cues above; NEVER print raw numbers."
+                        )
                     recency_lines.append(f"- {self._build_length_directive(user_target_toks, is_tr=is_tr, has_rb_tag=(use_rb and rb_auto_upd), dialogue_ratio=dial_ratio_v)}")
                     if dial_ratio_v in d0_ratio_en:
                         recency_lines.append(d0_ratio_en[dial_ratio_v])
@@ -8528,6 +8597,7 @@ class LMStudioBridge:
                     bot_reply=cleaned,
                     inline_updates=inline_psych_deltas,
                     clock_delta_minutes=rb_clock_delta_min,
+                    user_name=user_name,
                 )
             except Exception:
                 new_psych_state = psych_state

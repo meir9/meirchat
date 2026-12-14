@@ -8,11 +8,12 @@
     trust: ["Güven", "#10b981"],
     love: ["Sevgi", "#ec4899"],
     attraction: ["Çekim", "#f43f5e"],
+    libido: ["Libido", "#d946ef"],
     loyalty: ["Sadakat", "#3b82f6"],
     jealousy: ["Kıskançlık", "#f59e0b"],
     anger: ["Öfke", "#ef4444"],
     hurt: ["Kırgınlık", "#fb7185"],
-    longing: ["Özlem", "#a855f7"],
+    longing: ["Özlem", "#8b5cf6"],
     courage: ["Cesaret", "#06b6d4"],
     shyness: ["Utangaçlık", "#c084fc"],
     stress: ["Stres", "#f97316"],
@@ -81,6 +82,7 @@
   let suppressReduxRefreshUntil = 0;
   let syncRefreshTimer = null;
   let syncInFlight = false;
+  let isDraggingPsych = false;
 
   function findReduxStore() {
     if (cachedReduxStore && typeof cachedReduxStore.getState === "function" && typeof cachedReduxStore.dispatch === "function") {
@@ -228,7 +230,7 @@
     if (syncRefreshTimer) clearTimeout(syncRefreshTimer);
     syncRefreshTimer = setTimeout(() => {
       syncRefreshTimer = null;
-      if (!isOpen || !isChatRoute() || syncInFlight || smsSending || chromeBusy || callDialing || callSending) return;
+      if (!isOpen || !isChatRoute() || syncInFlight || smsSending || chromeBusy || callDialing || callSending || isDraggingPsych) return;
       loadAllData(false);
     }, delayMs || 220);
   }
@@ -742,6 +744,7 @@
           callSending = false;
           if (res && res.ok && res.call) {
             phoneState.calls.active = res.call;
+            if (v2State && res.psych) v2State.psych = res.psych;
             render();
             loadAllData(false);
           } else {
@@ -1058,6 +1061,7 @@
         });
         smsSending = false;
         if (res && res.ok) {
+          if (v2State && res.psych) v2State.psych = res.psych;
           await loadAllData(false);
         } else {
           toast((res && res.error) || "Mesaj gönderilemedi.");
@@ -1676,7 +1680,7 @@
             '  <button type="button" class="mc-v2-btn secondary mc-v2-psych-reset" data-npc="' + esc(nm) + '">↺ Sıfırla</button>' +
             '</div></div>';
         }).join("")
-      : '<div class="mc-v2-card"><h4>❤️ Karakter Psikolojisi</h4><p class="mc-v2-muted">Hikâyede yeni bir mesaj gönderdiğinde aktif karakterlerin 12 eksenli gizli ilişki ve psikoloji değerleri burada otomatik oluşur; ya da aşağıdan karakter ekleyip değerleri kendin ayarlayabilirsin.</p></div>';
+      : '<div class="mc-v2-card"><h4>❤️ Karakter Psikolojisi & Libido</h4><p class="mc-v2-muted">Sohbetteki tüm karakterler (ve yeni eklenenler) burada otomatik eşleşir; 13 eksenli psikoloji ve libido değerleri sohbete göre canlı değişir ve istediğin zaman sürükleyerek ayarlayabilirsin.</p></div>';
 
     const addCharCard =
       '<div class="mc-v2-card">' +
@@ -1701,8 +1705,13 @@
         const lbl = screen.querySelector('[data-vfor="' + cIdx + '-' + axis + '"]');
         if (lbl) lbl.textContent = v + "/100";
       };
+      inp.addEventListener("pointerdown", () => { isDraggingPsych = true; });
+      inp.addEventListener("touchstart", () => { isDraggingPsych = true; }, { passive: true });
+      inp.addEventListener("pointerup", () => { setTimeout(() => { isDraggingPsych = false; }, 120); });
+      inp.addEventListener("touchend", () => { setTimeout(() => { isDraggingPsych = false; }, 120); });
       inp.addEventListener("input", updateVisual);
       inp.addEventListener("change", async () => {
+        isDraggingPsych = false;
         updateVisual();
         const npc = inp.getAttribute("data-npc");
         const axis = inp.getAttribute("data-axis");
@@ -1715,11 +1724,12 @@
           const res = await postJson("/__local_lms/v2/psych/" + encodeURIComponent(selectedConvId), payload);
           if (res && res.ok && res.psych) {
             if (v2State) v2State.psych = res.psych;
-            const ent = (res.psych.characters || {})[npc];
+            const canonNm = res.name || npc;
+            const ent = (res.psych.characters || {})[canonNm] || (res.psych.characters || {})[npc];
             const mb = screen.querySelector('[data-mood-for="' + cIdx + '"]');
             if (mb && ent && ent.mood) mb.textContent = ent.mood;
             const axLbl = (AXIS_LABELS[axis] && AXIS_LABELS[axis][0]) || axis;
-            toast(npc + " · " + axLbl + ": " + v + "/100");
+            toast(canonNm + " · " + axLbl + ": " + v + "/100");
           } else {
             toast((res && res.error) || "Kaydedilemedi.");
           }
@@ -1745,7 +1755,7 @@
         if (!nm || !selectedConvId) { toast("Karakter adı girin."); return; }
         const res = await postJson("/__local_lms/v2/psych/" + encodeURIComponent(selectedConvId), { name: nm, axes: {} });
         if (res && res.ok) {
-          toast(nm + " eklendi!");
+          toast((res.name || nm) + " eklendi!");
           loadAllData(false);
         } else toast((res && res.error) || "Eklenemedi.");
       });
