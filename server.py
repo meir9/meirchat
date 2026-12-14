@@ -3304,9 +3304,9 @@ RUNTIME_SHIM = rb"""<meta name="apple-mobile-web-app-capable" content="yes">
 })();
 </script>
 <link rel="stylesheet" href="/meirchat/lmstudio-ui.css?v=39">
-<link rel="stylesheet" href="/meirchat/meirchat-v2-phone.css?v=8">
+<link rel="stylesheet" href="/meirchat/meirchat-v2-phone.css?v=9">
 <script defer src="/meirchat/lmstudio-ui.js?v=39"></script>
-<script defer src="/meirchat/meirchat-v2-phone.js?v=10"></script>"""
+<script defer src="/meirchat/meirchat-v2-phone.js?v=11"></script>"""
 
 
 def run_typesense_search(search_req):
@@ -4817,6 +4817,12 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                     ent["updated_at"] = int(time.time() * 1000)
                     chars_p[npc_nm] = ent
                 ps_map[cid_p] = cur_ps
+                # Also mirror into latest active bot message so Regenerate keeps user's manual slider adjustments!
+                conv_p = get_conversation_by_id(cid_p)
+                if isinstance(conv_p, dict):
+                    act_b = phone_os.get_active_bot_message(conv_p)
+                    if isinstance(act_b, dict):
+                        act_b["psych_snapshot"] = copy.deepcopy(cur_ps)
                 save_local_store()
                 self._send_json({"ok": True, "psych": cur_ps})
                 return True

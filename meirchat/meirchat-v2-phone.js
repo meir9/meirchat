@@ -1649,27 +1649,86 @@
     });
   }
 
-  /* ==================== APP 6: İLİŞKİLER / PSİKOLOJİ ==================== */
+  /* ==================== APP 6: İLİŞKİLER / PSİKOLOJİ (INTERACTIVE SLIDERS) ==================== */
   function renderPsychApp(screen) {
     const chars = (v2State && v2State.psych && v2State.psych.characters) || {};
     const names = Object.keys(chars);
     const cardsHtml = names.length
-      ? names.map((nm) => {
+      ? names.map((nm, cIdx) => {
           const c = chars[nm] || {};
           const ax = c.axes || {};
           const bars = Object.keys(AXIS_LABELS).map((k) => {
-            const val = ax[k] != null ? ax[k] : 0;
+            const val = Math.max(0, Math.min(100, Math.round(Number(ax[k] != null ? ax[k] : 0))));
             const [lbl, col] = AXIS_LABELS[k];
-            return '<div class="mc-v2-bar-wrap"><div class="mc-v2-bar-head"><span>' + lbl + '</span><span>' + val + '/100</span></div>' +
-              '<div class="mc-v2-bar-track"><div class="mc-v2-bar-fill" style="width:' + val + '%;background:' + col + '"></div></div></div>';
+            const trackBg = "linear-gradient(to right," + col + " 0%," + col + " " + val + "%,rgba(255,255,255,0.12) " + val + "%,rgba(255,255,255,0.12) 100%)";
+            return '<div class="mc-v2-bar-wrap mc-psych-slider-wrap">' +
+              '<div class="mc-v2-bar-head"><span>' + lbl + '</span><span class="mc-psych-val-lbl" data-vfor="' + cIdx + '-' + k + '">' + val + '/100</span></div>' +
+              '<input type="range" min="0" max="100" step="1" value="' + val + '" ' +
+              'class="mc-psych-range" data-npc="' + esc(nm) + '" data-axis="' + k + '" data-col="' + col + '" data-cidx="' + cIdx + '" ' +
+              'aria-label="' + esc(nm + " " + lbl) + '" ' +
+              'style="--ax-col:' + col + ';background:' + trackBg + '">' +
+              '</div>';
           }).join("");
-          return '<div class="mc-v2-card"><h4>👤 ' + esc(nm) + ' <span class="mc-v2-badge">' + esc(c.mood || "dengeli") + '</span></h4>' + bars +
-            '<div class="mc-v2-btn-row" style="margin-top:8px"><button type="button" class="mc-v2-btn secondary mc-v2-psych-reset" data-npc="' + esc(nm) + '">↺ Sıfırla</button></div></div>';
+          return '<div class="mc-v2-card" data-psych-card="' + cIdx + '">' +
+            '<h4>👤 ' + esc(nm) + ' <span class="mc-v2-badge mc-psych-mood-badge" data-mood-for="' + cIdx + '">' + esc(c.mood || "dengeli") + '</span></h4>' +
+            bars +
+            '<div class="mc-v2-btn-row" style="margin-top:10px">' +
+            '  <button type="button" class="mc-v2-btn secondary mc-v2-psych-reset" data-npc="' + esc(nm) + '">↺ Sıfırla</button>' +
+            '</div></div>';
         }).join("")
-      : '<div class="mc-v2-card"><h4>❤️ Karakter Psikolojisi</h4><p class="mc-v2-muted">Hikâyede yeni bir mesaj gönderdiğinde aktif karakterlerin 12 eksenli gizli ilişki ve psikoloji değerleri burada otomatik oluşur.</p></div>';
+      : '<div class="mc-v2-card"><h4>❤️ Karakter Psikolojisi</h4><p class="mc-v2-muted">Hikâyede yeni bir mesaj gönderdiğinde aktif karakterlerin 12 eksenli gizli ilişki ve psikoloji değerleri burada otomatik oluşur; ya da aşağıdan karakter ekleyip değerleri kendin ayarlayabilirsin.</p></div>';
 
-    screen.innerHTML = appBarHtml("İlişkiler & Psikoloji") + '<div class="mc-v2-body">' + cardsHtml + '</div>';
+    const addCharCard =
+      '<div class="mc-v2-card">' +
+      '  <h4>➕ Karakter Psikolojisi Ekle</h4>' +
+      '  <div style="display:flex;gap:6px">' +
+      '    <input class="mc-v2-input" id="mc-psych-add-name" style="margin:0;flex:1" placeholder="Karakter adı (ör. Valeria)">' +
+      '    <button type="button" class="mc-v2-btn good" id="mc-psych-add-btn">Ekle</button>' +
+      '  </div>' +
+      '</div>';
+
+    screen.innerHTML = appBarHtml("İlişkiler & Psikoloji") + '<div class="mc-v2-body">' + cardsHtml + addCharCard + '</div>';
     bindAppBar(screen);
+
+    // Live 60fps drag feedback + instant save on release (works seamlessly on desktop mouse & iPhone touch!)
+    screen.querySelectorAll(".mc-psych-range").forEach((inp) => {
+      const updateVisual = () => {
+        const v = Math.max(0, Math.min(100, Math.round(Number(inp.value || 0))));
+        const col = inp.getAttribute("data-col") || "#10b981";
+        const cIdx = inp.getAttribute("data-cidx");
+        const axis = inp.getAttribute("data-axis");
+        inp.style.background = "linear-gradient(to right," + col + " 0%," + col + " " + v + "%,rgba(255,255,255,0.12) " + v + "%,rgba(255,255,255,0.12) 100%)";
+        const lbl = screen.querySelector('[data-vfor="' + cIdx + '-' + axis + '"]');
+        if (lbl) lbl.textContent = v + "/100";
+      };
+      inp.addEventListener("input", updateVisual);
+      inp.addEventListener("change", async () => {
+        updateVisual();
+        const npc = inp.getAttribute("data-npc");
+        const axis = inp.getAttribute("data-axis");
+        const cIdx = inp.getAttribute("data-cidx");
+        const v = Math.max(0, Math.min(100, Math.round(Number(inp.value || 0))));
+        if (!selectedConvId || !npc || !axis) return;
+        const payload = { name: npc, axes: {} };
+        payload.axes[axis] = v;
+        try {
+          const res = await postJson("/__local_lms/v2/psych/" + encodeURIComponent(selectedConvId), payload);
+          if (res && res.ok && res.psych) {
+            if (v2State) v2State.psych = res.psych;
+            const ent = (res.psych.characters || {})[npc];
+            const mb = screen.querySelector('[data-mood-for="' + cIdx + '"]');
+            if (mb && ent && ent.mood) mb.textContent = ent.mood;
+            const axLbl = (AXIS_LABELS[axis] && AXIS_LABELS[axis][0]) || axis;
+            toast(npc + " · " + axLbl + ": " + v + "/100");
+          } else {
+            toast((res && res.error) || "Kaydedilemedi.");
+          }
+        } catch (e) {
+          toast("Kaydetme hatası: " + e.message);
+        }
+      });
+    });
+
     screen.querySelectorAll(".mc-v2-psych-reset").forEach((btn) => {
       btn.addEventListener("click", async () => {
         const npc = btn.getAttribute("data-npc");
@@ -1678,6 +1737,19 @@
         loadAllData(false);
       });
     });
+
+    const addBtn = screen.querySelector("#mc-psych-add-btn");
+    if (addBtn) {
+      addBtn.addEventListener("click", async () => {
+        const nm = (screen.querySelector("#mc-psych-add-name").value || "").trim();
+        if (!nm || !selectedConvId) { toast("Karakter adı girin."); return; }
+        const res = await postJson("/__local_lms/v2/psych/" + encodeURIComponent(selectedConvId), { name: nm, axes: {} });
+        if (res && res.ok) {
+          toast(nm + " eklendi!");
+          loadAllData(false);
+        } else toast((res && res.error) || "Eklenemedi.");
+      });
+    }
   }
 
   /* ==================== APP 7: NOTLAR / TAM HAFIZA YÖNETİCİSİ ==================== */
