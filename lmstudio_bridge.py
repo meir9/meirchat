@@ -6032,9 +6032,7 @@ class LMStudioBridge:
         use_reactive_law = r_flags.get("rule-reactive-world-anti-loop", True)
         use_img_law = has_image and r_flags.get("rule-chat-image-vision", True)
 
-        # Always issue system instructions in crisp, authoritative ENGLISH (highest LLM instruction-following accuracy & ~40% lower token overhead!),
         parts_policy = story_life.instructions(r_flags)
-        # while locking output language strictly to 100% natural living Turkish when `is_tr=True` (with Turkish vocabulary & Turkish few-shot templates!).
         mandate_hdr = (
             "### [IRONCLAD SYSTEM PROTOCOL — ZERO EXCEPTIONS]"
             if strictness == "ironclad"
@@ -6202,7 +6200,7 @@ class LMStudioBridge:
             f"4. {ratio_law}",
             f"5. {dial_law}",
             f"6. {style_law}",
-            f"7. {emo_law}",
+            f"7. {emo_law}" if r_flags.get("rule-3rd-emotion", True) else "7. Follow the selected perspective.",
             f"8. {pacing_law}",
         ]
         idx_n = 9
@@ -7986,7 +7984,7 @@ class LMStudioBridge:
             # Preserve the live turn at the end of the prompt for sliding attention.
             anchors = [phone_context, cast[:640]]
             if not is_cont_mode:
-                anchors.extend([user_anchor[:320], char_anchor[:380]])
+                anchors.extend([(user_anchor or "")[:320], (char_anchor or "")[:380]])
             if any(anchors):
                 ooc_note = "\n".join(a for a in [*anchors, ooc_note] if a)
 
@@ -7999,7 +7997,7 @@ class LMStudioBridge:
                         f"- STORY FLOW & DIRECT REACTION (CRITICAL): Continue seamlessly from the previous turn AND directly address EVERY concrete action, question, or change in {user_name}'s message above with logical consequences — NEVER ignore it or invent unstated facts!"
                     )
             if overused_phrases:
-                recency_lines.append("- Do not repeat: " + ", ".join(overused_phrases))
+                recency_lines.append("- BANNED OVERUSED PHRASES/GESTURES (NEVER REUSE): " + ", ".join(overused_phrases))
             if active_story_beats:
                 beat_lines = "\n".join(f"  * {b}" for b in active_story_beats)
                 recency_lines.append("- Move directly to the requested time and place:\n" + beat_lines)
@@ -8458,7 +8456,7 @@ class LMStudioBridge:
                         bot_reply=cleaned,
                         char_name=char_name,
                         user_name=user_name,
-                        existing_memories=memories,
+                        existing_memories=_v2_active_memories,
                         is_tr=is_tr,
                     )
                 except Exception as exc:

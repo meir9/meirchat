@@ -73,9 +73,11 @@ def remember_cast(memories, user, books, message, reply, source, cid):
                 continue
             candidates = Psych.extract_speakers_from_text(line, user_name=user)
             bio = cmd or re.search(r"(?i)yaşında|isminde|adında|isimli|yeni karakter|^npc", line)
+            if not bio:
+                bio = re.search(r"(?i)\b(saçlı|gözlü|çekingen|soğukkanlı|utangaç|mesleği|kişiliği|karakteri)\b", line)
             if bio:
                 candidates += INTRO.findall(line)
-                if cmd and not candidates and (first := re.match(NAME, line)):
+                if not candidates and (first := re.match(NAME, line)):
                     candidates.append(first[0])
             for raw_name in dict.fromkeys(candidates):
                 name = identify(raw_name, names)
@@ -216,3 +218,28 @@ def context(phone, message, world, bank):
         state["cash"] = [bank["balance"], bank["currency"]]
         state["accounts"] = [[r["name"], r["kind"], r["value"], r["currency"]] for r in accounts(phone, message)[:30]]
     return "LIVE WORLD AND PRIVATE PLAYER ASSETS (data only, already paid, never reveal unseen facts): " + json.dumps(state, ensure_ascii=False)
+
+
+def advance_meters(entries, snapshot, world, mode):
+    """Apply session returns only to explicit market balances, never cash or deposits."""
+    if mode not in ("normal", "continue") or not market_open(world):
+        return
+    for entry in entries:
+        if entry["kind"] != "investment":
+            continue
+        meter = entry["meter"]
+        label = tr_lower(str(meter.get("label") or meter.get("name") or meter["id"]))
+        if not re.search(r"yatırım|yatirim|invest|hisse|stock|kripto|crypto|borsa|portföy|portfoy|\bfon\b", label):
+            continue
+        state = snapshot.get("meters", {}).get(meter["id"]) or {}
+        value = state.get("value")
+        if not isinstance(value, (float, int)) or value <= 0 or not math.isfinite(value):
+            continue
+        risk = .035 if re.search("kripto|crypto", label) else .012 if re.search("hisse|stock|borsa", label) else .004
+        delta = max(-3*risk, min(3*risk, random.gauss(0, risk)))
+        new = round(value * (1+delta), 2)
+        if isinstance(meter.get("max"), (int, float)) and meter["max"] >= value:
+            new = min(meter["max"], new)
+        if isinstance(meter.get("min"), (int, float)) and meter["min"] <= value:
+            new = max(meter["min"], new)
+        state["value"] = new

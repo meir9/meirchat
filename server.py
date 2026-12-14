@@ -6399,7 +6399,9 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
 
             latest_settings = (LOCAL_STORE.get("conversation_rulebooks") or {}).get(conv["conversation_id"]) or {}
             latest_world = (LOCAL_STORE.get("conversation_world") or {}).get(conv["conversation_id"])
-            if portfolio_before != (phone or {}).get("portfolio") or latest_settings != (settings_before or {}) or latest_world != world_before:
+            live_phone = (LOCAL_STORE.get("conversation_phone") or {}).get(conv["conversation_id"]) or {}
+            if (portfolio_before != live_phone.get("portfolio") or latest_settings != (settings_before or {})
+                    or latest_world != world_before):
                 self._send_json({"error": "Yanıt hazırlanırken Rulebook veya dünya değişti. Tekrar deneyin.",
                                  "errorCode": "RULEBOOK_STATE_CHANGED"}, 409)
                 return True
@@ -6463,6 +6465,9 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 "model": gen.get("model") or "",
             }
             if gen.get("rulebook_snapshot"):
+                if norm_rb and not rb_is_frozen and not conv.get("studio"):
+                    session_world = _world_view(gen.get("world_state") or cur_world_state, norm_rb, gen["rulebook_snapshot"])
+                    story_life.advance_meters(phone_os.find_all_money_meters(norm_rb), gen["rulebook_snapshot"], session_world, chat_mode)
                 bot_msg["rulebook"] = gen["rulebook_snapshot"]
                 conv_rb_store = LOCAL_STORE.setdefault("conversation_rulebooks", {})
                 c_set = conv_rb_store.get(conv["conversation_id"])
