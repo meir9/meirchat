@@ -59487,6 +59487,24 @@
         "phone_private": true,
         "is_pinned": false,
         "createdAt": 1797291432624
+      },
+      {
+        "id": "mem-5ed40fd6-e29e-4692-8d8f-7d621026054c",
+        "conversation_id": "conv-9794f65f-ceec-49ce-a5f9-8b9dbb0ed1c1",
+        "memory_type": "auto",
+        "content": "2026-06-05 22:12 · Anya Petrova ve Eren Aydın Tinder’da eşleşti. Eren Aydın, 35 yaşında, erkek. Ses mühendisi. Zevkleri: Konser, Synth, Bisiklet. Profilinde şöyle yazıyor: Şehrin seslerini kaydediyorum. En sevdiğim, sabah ilk vapur.",
+        "known_by": [
+          "Anya Petrova",
+          "Eren Aydın"
+        ],
+        "owners": [
+          "Anya Petrova",
+          "Eren Aydın"
+        ],
+        "category": "secret",
+        "phone_private": true,
+        "is_pinned": false,
+        "createdAt": 1797292359959
       }
     ]
   },
@@ -74738,6 +74756,26 @@
           },
           "mood": "doğal/dengeli",
           "updated_at": 1797291650616
+        },
+        "Eren Aydın": {
+          "name": "Eren Aydın",
+          "axes": {
+            "trust": 50,
+            "love": 35,
+            "attraction": 40,
+            "libido": 35,
+            "loyalty": 50,
+            "jealousy": 15,
+            "anger": 10,
+            "hurt": 10,
+            "longing": 20,
+            "courage": 55,
+            "shyness": 30,
+            "stress": 20,
+            "fatigue": 20
+          },
+          "mood": "doğal/dengeli",
+          "updated_at": 1797292359959
         }
       },
       "updated_at": 1797291687273,
@@ -84296,6 +84334,13 @@
           "bio": "Aylin Erden, 27 yaşında, kadın. Seramik sanatçısı. Zevkleri: Seramik, Caz, Kahve. Profilinde şöyle yazıyor: Çamura şekil verirken saatleri unutuyorum. İlk kahveyi ben ısmarlarım.",
           "dating_id": "0",
           "emoji": "💗"
+        },
+        {
+          "name": "Eren Aydın",
+          "role": "Tinder eşleşmesi",
+          "bio": "Eren Aydın, 35 yaşında, erkek. Ses mühendisi. Zevkleri: Konser, Synth, Bisiklet. Profilinde şöyle yazıyor: Şehrin seslerini kaydediyorum. En sevdiğim, sabah ilk vapur.",
+          "dating_id": "46",
+          "emoji": "💗"
         }
       ],
       "threads": {},
@@ -84335,10 +84380,11 @@
           "42": "pass",
           "43": "pass",
           "44": "pass",
-          "45": "pass"
+          "45": "pass",
+          "46": "match"
         },
-        "last": "2026-06-05 22:12 · Rüzgar Altay · profili geçti",
-        "active": "Aylin Erden"
+        "last": "2026-06-05 22:12 · Eren Aydın · karşılıklı eşleşti",
+        "active": "Eren Aydın"
       }
     }
   },
