@@ -75668,5 +75668,47 @@
         }
       }
     ]
+  },
+  "conversation_phone": {
+    "conv-27782e7f-7333-4dc2-96ff-3a40953a83be": {
+      "contacts": [],
+      "threads": {
+        "Valeria Akdova": [
+          {
+            "id": "sms-b7180f19cc",
+            "from": "user",
+            "text": "sürtük",
+            "ts": 1797258117446,
+            "story_time": "22:54",
+            "read": true
+          },
+          {
+            "id": "sms-88c30e1b4f",
+            "from": "npc",
+            "text": "Şu an müsait değilim, birazdan döneceğim. (Aktif AI bağlantısı kapalıysa Bağlantı sekmesinden bir model seç.)",
+            "ts": 1797258117946,
+            "story_time": "22:54",
+            "read": true,
+            "ai_generated": false
+          }
+        ]
+      },
+      "bank": {
+        "balance": 145.0,
+        "currency": "$",
+        "card_last4": "6751",
+        "iban": "TR86 0006 2000 0014 6751 0048 11",
+        "transactions": []
+      },
+      "shop": {
+        "cart": [],
+        "inventory": [],
+        "custom_catalog": []
+      },
+      "chrome": {
+        "story_history": [],
+        "web_history": []
+      }
+    }
   }
 }
