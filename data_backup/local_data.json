@@ -38956,7 +38956,7 @@
                   "trust": 66,
                   "love": 75,
                   "attraction": 40,
-                  "libido": 22,
+                  "libido": 100,
                   "loyalty": 75,
                   "jealousy": 15,
                   "anger": 10,
@@ -38967,8 +38967,11 @@
                   "stress": 20,
                   "fatigue": 21
                 },
-                "mood": "çekingen, sıcak/bağlı",
-                "updated_at": 1797269768005
+                "mood": "arzulu/tutkulu, çekingen, sıcak/bağlı",
+                "updated_at": 1797269789142,
+                "manual_axes": {
+                  "libido": 1797269789142
+                }
               },
               "Eric": {
                 "name": "Eric",
@@ -38991,8 +38994,8 @@
                 "updated_at": 1797269768005
               }
             },
-            "updated_at": 1797269779902,
-            "manual_updated_at": 1797269779902
+            "updated_at": 1797269789142,
+            "manual_updated_at": 1797269789142
           },
           "world_snapshot": {
             "at": "2026-06-05T22:03",
@@ -72120,7 +72123,7 @@
             "trust": 66,
             "love": 75,
             "attraction": 40,
-            "libido": 22,
+            "libido": 100,
             "loyalty": 75,
             "jealousy": 15,
             "anger": 10,
@@ -72131,8 +72134,11 @@
             "stress": 20,
             "fatigue": 21
           },
-          "mood": "çekingen, sıcak/bağlı",
-          "updated_at": 1797269768005
+          "mood": "arzulu/tutkulu, çekingen, sıcak/bağlı",
+          "updated_at": 1797269789142,
+          "manual_axes": {
+            "libido": 1797269789142
+          }
         },
         "Eric": {
           "name": "Eric",
@@ -72155,8 +72161,8 @@
           "updated_at": 1797269768005
         }
       },
-      "updated_at": 1797269779902,
-      "manual_updated_at": 1797269779902
+      "updated_at": 1797269789142,
+      "manual_updated_at": 1797269789142
     }
   },
   "conversation_world": {
