@@ -8,6 +8,7 @@ Working In-Story iPhone with:
     2) Gerçek Web (Live DuckDuckGo search + SSRF-hardened Reader View)
 """
 import copy
+import datetime
 import html as html_lib
 import ipaddress
 import json
@@ -48,15 +49,34 @@ def _extract_json_block(raw: str):
         return None
 
 
-_MONEY_KEYS = (
-    "para", "bakiye", "banka", "nakit", "cuzdan", "cüzdan",
-    "hesap", "wallet", "money", "cash", "balance", "bank", "butce", "bütçe",
+_PRIMARY_MONEY_KEYS = (
+    "banka", "bank", "vadesiz", "checking", "ana hesap", "ana_hesap",
+    "para", "bakiye", "nakit", "cuzdan", "cüzdan", "wallet", "money", "cash", "balance", "butce", "bütçe",
 )
+_INVEST_KEYS = (
+    "yatirim", "yatırım", "invest", "hisse", "stock", "kripto", "crypto", "borsa",
+    "birikim", "savings", "fon", "fund", "vadeli", "mevduat", "altin", "altın", "doviz", "döviz", "portfoy", "portföy",
+)
+_MONEY_KEYS = _PRIMARY_MONEY_KEYS + ("hesap", "account") + _INVEST_KEYS
 _DEBT_KEYS = ("borc", "borç", "debt", "kredi", "loan")
+_NON_MONEY_KEYS = (
+    "abone", "takipci", "takipçi", "follower", "sub", "subscriber", "like", "begeni", "beğeni",
+    "izlenme", "view", "yas", "yaş", "age", "journal", "gunluk", "günlük", "libido", "enerji",
+    "saglik", "sağlık", "aclik", "açlık", "uyku", "yorgunluk", "sarhos", "sarhoş", "sigara",
+    "unluluk", "ünlülük", "skandal", "sakatlik", "sakatlık", "kadro", "baskinlik", "baskınlık",
+    "seviye", "level", "puan", "score", "xp", "day", "gun", "gün", "saat", "clock", "tarih",
+)
 _OUTFIT_KEYS = (
     "gorunum", "görünüm", "kiyafet", "kıyafet", "giyim", "giysi",
     "outfit", "clothes", "appearance", "stil",
 )
+_LOCATION_KEYS = (
+    "lokasyon", "konum", "mekan", "mekân", "yer", "location", "place", "where", "bulundugu", "bulunduğu",
+)
+_INVENTORY_KEYS = (
+    "envanter", "inventory", "canta", "çanta", "esya", "eşya", "items", "bag",
+)
+_TR_WEEKDAYS = ("Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar")
 
 # Curated base catalog priced in TRY (automatically scaled cleanly for EUR/USD/GBP!)
 BASE_SHOP_CATALOG = [
@@ -91,10 +111,9 @@ BASE_SHOP_CATALOG = [
 ]
 
 
-def detect_currency_from_meter(meter_def: dict) -> str:
-    if not isinstance(meter_def, dict):
-        return "₺"
-    raw = f"{meter_def.get('unit') or ''} {meter_def.get('label') or ''} {meter_def.get('name') or ''}"
+def _detect_currency_in_text(raw: str) -> str:
+    if not raw:
+        return ""
     if "€" in raw or re.search(r"\beur\b|\beuro\b", raw, re.I):
         return "€"
     if "$" in raw or re.search(r"\busd\b|\bdolar\b|\bdollar\b", raw, re.I):
@@ -103,6 +122,31 @@ def detect_currency_from_meter(meter_def: dict) -> str:
         return "£"
     if "₺" in raw or re.search(r"\btl\b|\btry\b", raw, re.I):
         return "₺"
+    return ""
+
+
+def detect_currency_from_meter(meter_def: dict, norm_rb: dict = None) -> str:
+    if isinstance(meter_def, dict):
+        raw = " ".join(
+            str(meter_def.get(k) or "")
+            for k in ("unit", "prefix", "suffix", "format", "label", "name", "tells_users", "description")
+        )
+        found = _detect_currency_in_text(raw)
+        if found:
+            return found
+    # Fallback: check sibling money/debt meters or rulebook description for currency symbol
+    if isinstance(norm_rb, dict):
+        for m in (norm_rb.get("meters") or []):
+            if not isinstance(m, dict):
+                continue
+            m_raw = " ".join(str(m.get(k) or "") for k in ("unit", "prefix", "suffix", "format"))
+            found = _detect_currency_in_text(m_raw)
+            if found:
+                return found
+        rb_desc = f"{norm_rb.get('name') or ''} {norm_rb.get('description') or ''}"
+        found_rb = _detect_currency_in_text(rb_desc)
+        if found_rb:
+            return found_rb
     return "₺"
 
 
@@ -169,6 +213,126 @@ def find_rulebook_meter(norm_rb: dict, keywords: tuple, exclude_keywords: tuple 
             best = m
             break
     return best
+
+
+def find_all_money_meters(norm_rb: dict) -> list:
+    """Return all financial account meters in priority order: primary bank/cash first, investment accounts after."""
+    if not isinstance(norm_rb, dict):
+        return []
+    scored = []
+    for idx, m in enumerate(norm_rb.get("meters") or []):
+        if not isinstance(m, dict):
+            continue
+        mtype = str(m.get("type") or "").lower()
+        if mtype not in ("number", "bar", "currency", ""):
+            continue
+        hay = _tr_lower(f"{m.get('id') or ''} {m.get('label') or ''} {m.get('name') or ''}")
+        unit_raw = str(m.get("unit") or m.get("prefix") or m.get("suffix") or "")
+        has_cur = bool(_detect_currency_in_text(unit_raw))
+        if any(dk in hay for dk in _DEBT_KEYS):
+            continue
+        if any(nk in hay for nk in _NON_MONEY_KEYS) and not has_cur:
+            continue
+        is_invest = any(ik in hay for ik in _INVEST_KEYS)
+        is_primary_kw = any(pk in hay for pk in _PRIMARY_MONEY_KEYS)
+        is_account_kw = ("hesap" in hay or "account" in hay)
+        if not (is_primary_kw or is_invest or is_account_kw or has_cur or m.get("spendable")):
+            continue
+        score = 0
+        if "banka" in hay or "bank" in hay or "vadesiz" in hay or "checking" in hay:
+            score += 120
+        if any(k in hay for k in ("para", "bakiye", "money", "balance", "nakit", "cash", "cuzdan", "cüzdan", "wallet", "butce", "bütçe")):
+            score += 95
+        if is_account_kw:
+            score += 35
+        if m.get("spendable"):
+            score += 45
+        if has_cur:
+            score += 30
+        if mtype == "number":
+            score += 20
+        if is_invest:
+            score -= 80
+        kind = "investment" if is_invest else ("primary" if score >= 80 else "secondary")
+        scored.append((score, -idx, kind, m))
+    scored.sort(key=lambda x: (x[0], x[1]), reverse=True)
+    out = []
+    for pos, (_, _, kind, m) in enumerate(scored):
+        out.append({"meter": m, "kind": "primary" if pos == 0 and kind != "investment" else kind})
+    return out
+
+
+def extract_rulebook_live_context(norm_rb: dict = None, rb_snap: dict = None, world_state: dict = None) -> dict:
+    """Authoritative live time, weekday, date, location & outfit directly from Rulebook snapshot (world_state fallback)."""
+    w = world_state if isinstance(world_state, dict) else {}
+    story_time = ""
+    story_date = ""
+    story_weekday = ""
+    story_day = 0
+
+    clk = (rb_snap or {}).get("clock") if isinstance(rb_snap, dict) else None
+    if isinstance(clk, dict) and clk.get("at"):
+        at_str = str(clk["at"]).strip()
+        m_dt = re.match(r"^(\d{4}-\d{2}-\d{2})[T\s](\d{2}:\d{2})", at_str)
+        if m_dt:
+            story_date = m_dt.group(1)
+            story_time = m_dt.group(2)
+            try:
+                dt_obj = datetime.datetime.strptime(story_date, "%Y-%m-%d")
+                story_weekday = _TR_WEEKDAYS[dt_obj.weekday()]
+            except Exception:
+                pass
+        elif len(at_str) >= 16:
+            story_time = at_str[11:16]
+        story_day = int(clk.get("day") or 0)
+
+    if not story_time and w.get("time"):
+        story_time = str(w["time"])[:5]
+    if not story_time:
+        story_time = time.strftime("%H:%M")
+    if not story_weekday and w.get("weekday"):
+        story_weekday = str(w["weekday"])
+    if not story_weekday:
+        story_weekday = "Bugün"
+
+    # Resolve location directly from active Rulebook meter (select or text) first!
+    story_location = ""
+    loc_meter = find_rulebook_meter(norm_rb, _LOCATION_KEYS, types=("select", "text", "string", ""))
+    if isinstance(loc_meter, dict) and isinstance(rb_snap, dict):
+        lmid = str(loc_meter.get("id") or "")
+        lmstate = (rb_snap.get("meters") or {}).get(lmid)
+        if isinstance(lmstate, dict):
+            if str(loc_meter.get("type") or "").lower() == "select":
+                sel_id = str(lmstate.get("selected") or "").strip()
+                if sel_id:
+                    item_def = next(
+                        (it for it in (loc_meter.get("items") or []) if isinstance(it, dict) and str(it.get("id") or "") == sel_id),
+                        None,
+                    )
+                    story_location = str((item_def or {}).get("label") or (item_def or {}).get("name") or lmstate.get("text") or sel_id).strip()
+            else:
+                story_location = str(lmstate.get("text") or "").strip()
+    if not story_location and w.get("location"):
+        story_location = str(w["location"]).strip()
+
+    # Resolve outfit/appearance from active Rulebook meter
+    story_outfit = ""
+    out_meter = find_rulebook_meter(norm_rb, _OUTFIT_KEYS, types=("text", "string", "select", ""))
+    if isinstance(out_meter, dict) and isinstance(rb_snap, dict):
+        omid = str(out_meter.get("id") or "")
+        omstate = (rb_snap.get("meters") or {}).get(omid)
+        if isinstance(omstate, dict):
+            story_outfit = str(omstate.get("text") or omstate.get("selected") or "").strip()
+
+    return {
+        "story_time": story_time,
+        "story_date": story_date,
+        "story_weekday": story_weekday,
+        "story_day": story_day,
+        "story_location": story_location,
+        "story_outfit": story_outfit,
+        "weather": str(w.get("weather") or "Açık"),
+    }
 
 
 def get_or_init_phone(store: dict, conv_id: str, currency: str = "₺") -> dict:
@@ -316,12 +480,69 @@ def discover_contacts(phone: dict, ch: dict = None, attached_lbs: list = None, p
     return out
 
 
+def get_active_bot_message(conv: dict, rb_snap: dict = None, active_msg_id: str = ""):
+    """Find the exact bot message currently active on screen (explicit swipe id -> is_last_id -> latest non-alt -> latest bot)."""
+    msgs = [m for m in ((conv or {}).get("messages") or []) if isinstance(m, dict)]
+    if not msgs:
+        return None
+    rb_id = (rb_snap or {}).get("rulebook_id") if isinstance(rb_snap, dict) else None
+
+    if active_msg_id:
+        exact = next((m for m in msgs if str(m.get("id") or "") == str(active_msg_id) and m.get("role") == "bot"), None)
+        if exact is not None:
+            return exact
+
+    def _matches_rb(m):
+        if not rb_id:
+            return True
+        mrb = m.get("rulebook")
+        return isinstance(mrb, dict) and mrb.get("rulebook_id") == rb_id
+
+    # 1. Active tail flagged is_last_id
+    for m in reversed(msgs):
+        if m.get("role") == "bot" and m.get("is_last_id") and _matches_rb(m):
+            return m
+    # 2. Latest non-alternative bot message with matching rulebook
+    for m in reversed(msgs):
+        if m.get("role") == "bot" and not m.get("is_alternative") and _matches_rb(m):
+            return m
+    # 3. Any bot message with matching rulebook
+    for m in reversed(msgs):
+        if m.get("role") == "bot" and _matches_rb(m):
+            return m
+    # 4. Fallback: latest bot message (e.g. turn-0 greeting before rulebook stamped)
+    for m in reversed(msgs):
+        if m.get("role") == "bot" and not m.get("is_alternative"):
+            return m
+    for m in reversed(msgs):
+        if m.get("role") == "bot":
+            return m
+    return None
+
+
+def _mirror_snapshot_to_conv(store: dict, conv: dict, rb_snap: dict, active_msg_id: str = "") -> str:
+    """Persist rb_snap atomically to conversation_rulebooks AND the active bot message so HUD & backend never diverge."""
+    if not isinstance(conv, dict) or not isinstance(rb_snap, dict):
+        return ""
+    cid = conv.get("conversation_id") or ""
+    snap_copy = copy.deepcopy(rb_snap)
+    if cid:
+        rb_store = store.setdefault("conversation_rulebooks", {}).setdefault(cid, {})
+        if rb_snap.get("rulebook_id"):
+            rb_store["rulebook_id"] = rb_snap["rulebook_id"]
+        rb_store["snapshot"] = snap_copy
+
+    target_msg = get_active_bot_message(conv, rb_snap, active_msg_id=active_msg_id)
+    if target_msg is not None:
+        target_msg["rulebook"] = copy.deepcopy(rb_snap)
+        return str(target_msg.get("id") or "")
+    return ""
+
+
 def resolve_bank_state(phone: dict, norm_rb: dict = None, rb_snap: dict = None) -> dict:
-    """Read live balance & currency from active Rulebook if available, else local phone bank."""
+    """Read live primary + secondary/investment balances & currency from active Rulebook if available, else local phone bank."""
     bank = phone["bank"]
-    money_meter = find_rulebook_meter(
-        norm_rb, _MONEY_KEYS, exclude_keywords=_DEBT_KEYS, types=("number", "bar", "currency", "")
-    )
+    money_entries = find_all_money_meters(norm_rb)
     debt_meter = find_rulebook_meter(norm_rb, _DEBT_KEYS, types=("number", "bar", "currency", ""))
 
     linked_rb = False
@@ -330,20 +551,45 @@ def resolve_bank_state(phone: dict, norm_rb: dict = None, rb_snap: dict = None) 
     meter_id = ""
     meter_label = "Ana Hesap"
     debt = 0.0
+    accounts = []
 
-    if isinstance(money_meter, dict) and isinstance(rb_snap, dict):
-        mid = str(money_meter.get("id") or "")
-        mstate = (rb_snap.get("meters") or {}).get(mid)
-        if isinstance(mstate, dict) and mstate.get("value") is not None:
+    if money_entries and isinstance(rb_snap, dict):
+        snap_meters = rb_snap.get("meters") or {}
+        for ent in money_entries:
+            mdef = ent["meter"]
+            mid = str(mdef.get("id") or "")
+            mstate = snap_meters.get(mid)
+            raw_val = None
+            if isinstance(mstate, dict) and mstate.get("value") is not None:
+                raw_val = mstate.get("value")
+            elif mdef.get("default") is not None:
+                raw_val = mdef.get("default")
+            if raw_val is None:
+                continue
             try:
-                balance = float(mstate["value"])
-                currency = detect_currency_from_meter(money_meter)
-                bank["currency"] = currency
-                linked_rb = True
-                meter_id = mid
-                meter_label = str(money_meter.get("label") or money_meter.get("name") or "Bakiye")
+                fval = round(float(raw_val), 2)
             except (TypeError, ValueError):
-                pass
+                continue
+            m_cur = detect_currency_from_meter(mdef, norm_rb)
+            m_lbl = str(mdef.get("label") or mdef.get("name") or mid).strip()
+            accounts.append({
+                "meter_id": mid,
+                "label": m_lbl,
+                "balance": fval,
+                "currency": m_cur,
+                "kind": ent["kind"],
+                "spendable": bool(mdef.get("spendable", ent["kind"] != "investment")),
+                "decimals": int(mdef.get("decimals") or 0),
+            })
+
+        if accounts:
+            primary = accounts[0]
+            balance = primary["balance"]
+            currency = primary["currency"]
+            bank["currency"] = currency
+            linked_rb = True
+            meter_id = primary["meter_id"]
+            meter_label = primary["label"]
 
     if isinstance(debt_meter, dict) and isinstance(rb_snap, dict):
         did = str(debt_meter.get("id") or "")
@@ -354,13 +600,17 @@ def resolve_bank_state(phone: dict, norm_rb: dict = None, rb_snap: dict = None) 
             except (TypeError, ValueError):
                 pass
 
+    total_net_worth = round(sum(a["balance"] for a in accounts) - debt, 2) if accounts else round(balance - debt, 2)
+
     return {
         "balance": round(balance, 2),
         "debt": round(debt, 2),
+        "total_net_worth": total_net_worth,
         "currency": currency,
         "linked_rulebook": linked_rb,
         "meter_id": meter_id,
         "meter_label": meter_label,
+        "accounts": accounts,
         "card_last4": bank.get("card_last4") or "4829",
         "iban": bank.get("iban") or "TR42 0006 2000 0014 8290 0048 29",
         "transactions": list(bank.get("transactions") or [])[-30:],
@@ -379,35 +629,42 @@ def apply_money_change(
     kind: str = "debit",
     story_time: str = "",
     require_sufficient: bool = True,
+    meter_id: str = "",
+    active_msg_id: str = "",
 ) -> tuple:
-    """Apply a debit/credit atomically to live Rulebook (if linked) or local phone bank."""
+    """Apply a debit/credit atomically to live Rulebook (primary or chosen account meter) or local phone bank."""
     b_state = resolve_bank_state(phone, norm_rb, rb_snap)
-    cur_bal = float(b_state["balance"])
-    currency = b_state["currency"]
+    target_acc = None
+    if meter_id and b_state.get("accounts"):
+        target_acc = next((a for a in b_state["accounts"] if a["meter_id"] == meter_id), None)
+    if target_acc is None and b_state.get("accounts"):
+        target_acc = b_state["accounts"][0]
+
+    cur_bal = float(target_acc["balance"] if target_acc else b_state["balance"])
+    currency = (target_acc["currency"] if target_acc else b_state["currency"]) or "₺"
+    acc_label = (target_acc["label"] if target_acc else b_state["meter_label"]) or "Ana Hesap"
+    target_mid = (target_acc["meter_id"] if target_acc else b_state["meter_id"]) or ""
     new_bal = round(cur_bal + float(delta), 2)
 
     if require_sufficient and delta < 0 and new_bal < 0:
-        return False, f"Yetersiz bakiye! Mevcut: {cur_bal:,.2f} {currency}, gerekli: {abs(delta):,.2f} {currency}", b_state
+        return False, f"Yetersiz bakiye ({acc_label})! Mevcut: {cur_bal:,.2f} {currency}, gerekli: {abs(delta):,.2f} {currency}", b_state
 
     cid = conv.get("conversation_id") or ""
-    if b_state["linked_rulebook"] and b_state["meter_id"] and isinstance(rb_snap, dict):
-        mid = b_state["meter_id"]
-        rb_snap.setdefault("meters", {}).setdefault(mid, {})["value"] = new_bal
-        rb_store = store.setdefault("conversation_rulebooks", {}).setdefault(cid, {})
-        rb_store["snapshot"] = copy.deepcopy(rb_snap)
-        # Also mirror into latest bot message snapshot so classic HUD updates immediately on reload!
-        for msg in reversed(conv.get("messages") or []):
-            if isinstance(msg, dict) and msg.get("role") == "bot" and isinstance(msg.get("rulebook"), dict):
-                if msg["rulebook"].get("rulebook_id") == rb_snap.get("rulebook_id"):
-                    msg["rulebook"].setdefault("meters", {}).setdefault(mid, {})["value"] = new_bal
-                    break
-        # Record into Meirchat 2.0 Rulebook history so 1-click Undo also works
+    synced_msg_id = ""
+    if b_state["linked_rulebook"] and target_mid and isinstance(rb_snap, dict):
+        before_snap = copy.deepcopy(rb_snap)
+        m_entry = rb_snap.setdefault("meters", {}).setdefault(target_mid, {})
+        m_entry["value"] = new_bal
+        m_entry["_user_modified"] = True
+        synced_msg_id = _mirror_snapshot_to_conv(store, conv, rb_snap, active_msg_id=active_msg_id)
+        # Record real before_snapshot into Meirchat 2.0 Rulebook history so 1-click Undo restores exact balance!
         hist = store.setdefault("conversation_rb_history", {}).setdefault(cid, [])
         hist.append({
             "ts": int(time.time() * 1000),
             "reason": f"iPhone: {title[:60]}",
-            "before_snapshot": None,
-            "changes": [{"meter": b_state["meter_label"], "before": cur_bal, "after": new_bal}],
+            "prev_snapshot": before_snap,
+            "before_snapshot": before_snap,
+            "changes": [{"meter": acc_label, "before": cur_bal, "after": new_bal}],
         })
         if len(hist) > 40:
             del hist[:-40]
@@ -420,6 +677,8 @@ def apply_money_change(
         "kind": kind,
         "title": str(title)[:90],
         "party": str(party)[:60],
+        "account": acc_label,
+        "meter_id": target_mid,
         "amount": round(float(delta), 2),
         "currency": currency,
         "balance_after": new_bal,
@@ -431,11 +690,98 @@ def apply_money_change(
     if len(txs) > 60:
         del txs[:-60]
 
-    return True, tx, resolve_bank_state(phone, norm_rb, rb_snap)
+    new_bank = resolve_bank_state(phone, norm_rb, rb_snap)
+    if synced_msg_id:
+        new_bank["synced_message_id"] = synced_msg_id
+    return True, tx, new_bank
 
 
-def apply_outfit_to_rulebook(store: dict, conv: dict, norm_rb: dict, rb_snap: dict, outfit_name: str) -> bool:
-    """When user equips a bought outfit from Inventory, sync it to Rulebook outfit meter if present."""
+def apply_internal_transfer(
+    store: dict,
+    conv: dict,
+    phone: dict,
+    norm_rb: dict,
+    rb_snap: dict,
+    from_meter_id: str,
+    to_meter_id: str,
+    amount: float,
+    note: str = "",
+    story_time: str = "",
+    active_msg_id: str = "",
+) -> tuple:
+    """Atomically move money between two linked Rulebook accounts (e.g., Banka Hesabı <-> Yatırım Hesabı)."""
+    b_state = resolve_bank_state(phone, norm_rb, rb_snap)
+    accs = b_state.get("accounts") or []
+    src = next((a for a in accs if a["meter_id"] == from_meter_id), None)
+    dst = next((a for a in accs if a["meter_id"] == to_meter_id), None)
+    if not src or not dst:
+        return False, "Kaynak veya hedef Rulebook hesabı bulunamadı.", b_state
+    if src["meter_id"] == dst["meter_id"]:
+        return False, "Aynı hesaba virman yapılamaz.", b_state
+    amt = round(float(amount or 0), 2)
+    if amt <= 0:
+        return False, "Geçerli bir tutar girin.", b_state
+    if src["balance"] < amt:
+        return False, f"Yetersiz bakiye ({src['label']})! Mevcut: {src['balance']:,.2f} {src['currency']}", b_state
+
+    before_snap = copy.deepcopy(rb_snap)
+    new_src = round(src["balance"] - amt, 2)
+    new_dst = round(dst["balance"] + amt, 2)
+    meters_map = rb_snap.setdefault("meters", {})
+    meters_map.setdefault(src["meter_id"], {})["value"] = new_src
+    meters_map[src["meter_id"]]["_user_modified"] = True
+    meters_map.setdefault(dst["meter_id"], {})["value"] = new_dst
+    meters_map[dst["meter_id"]]["_user_modified"] = True
+
+    synced_msg_id = _mirror_snapshot_to_conv(store, conv, rb_snap, active_msg_id=active_msg_id)
+    cid = conv.get("conversation_id") or ""
+    hist = store.setdefault("conversation_rb_history", {}).setdefault(cid, [])
+    hist.append({
+        "ts": int(time.time() * 1000),
+        "reason": f"iPhone Virman: {src['label']} -> {dst['label']}",
+        "prev_snapshot": before_snap,
+        "before_snapshot": before_snap,
+        "changes": [
+            {"meter": src["label"], "before": src["balance"], "after": new_src},
+            {"meter": dst["label"], "before": dst["balance"], "after": new_dst},
+        ],
+    })
+    if len(hist) > 40:
+        del hist[:-40]
+
+    tx = {
+        "id": f"tx-{uuid.uuid4().hex[:10]}",
+        "kind": "internal",
+        "title": f"Virman: {src['label']} → {dst['label']}" + (f" ({note})" if note else ""),
+        "party": dst["label"],
+        "account": src["label"],
+        "meter_id": src["meter_id"],
+        "amount": -amt,
+        "currency": src["currency"],
+        "balance_after": new_src,
+        "ts": int(time.time() * 1000),
+        "story_time": str(story_time or ""),
+    }
+    txs = phone["bank"].setdefault("transactions", [])
+    txs.append(tx)
+    if len(txs) > 60:
+        del txs[:-60]
+
+    new_bank = resolve_bank_state(phone, norm_rb, rb_snap)
+    if synced_msg_id:
+        new_bank["synced_message_id"] = synced_msg_id
+    return True, tx, new_bank
+
+
+def apply_outfit_to_rulebook(
+    store: dict,
+    conv: dict,
+    norm_rb: dict,
+    rb_snap: dict,
+    outfit_name: str,
+    active_msg_id: str = "",
+) -> bool:
+    """When user equips a bought outfit from Inventory, sync it to Rulebook outfit meter & active bot message."""
     outfit_meter = find_rulebook_meter(norm_rb, _OUTFIT_KEYS, types=("text", "string", "select", ""))
     if not isinstance(outfit_meter, dict) or not isinstance(rb_snap, dict):
         return False
@@ -444,15 +790,71 @@ def apply_outfit_to_rulebook(store: dict, conv: dict, norm_rb: dict, rb_snap: di
     if mtype == "select":
         return False
     cid = conv.get("conversation_id") or ""
-    rb_snap.setdefault("meters", {}).setdefault(mid, {})["text"] = str(outfit_name)[:180]
+    before_snap = copy.deepcopy(rb_snap)
+    prev_txt = str(((rb_snap.get("meters") or {}).get(mid) or {}).get("text") or "")
+    new_txt = str(outfit_name)[:180]
+    rb_snap.setdefault("meters", {}).setdefault(mid, {})["text"] = new_txt
     rb_snap["meters"][mid]["_user_modified"] = True
-    store.setdefault("conversation_rulebooks", {}).setdefault(cid, {})["snapshot"] = copy.deepcopy(rb_snap)
-    for msg in reversed(conv.get("messages") or []):
-        if isinstance(msg, dict) and msg.get("role") == "bot" and isinstance(msg.get("rulebook"), dict):
-            if msg["rulebook"].get("rulebook_id") == rb_snap.get("rulebook_id"):
-                msg["rulebook"].setdefault("meters", {}).setdefault(mid, {})["text"] = str(outfit_name)[:180]
-                break
+    _mirror_snapshot_to_conv(store, conv, rb_snap, active_msg_id=active_msg_id)
+    if cid:
+        hist = store.setdefault("conversation_rb_history", {}).setdefault(cid, [])
+        hist.append({
+            "ts": int(time.time() * 1000),
+            "reason": f"iPhone Kıyafet: {new_txt[:50]}",
+            "prev_snapshot": before_snap,
+            "before_snapshot": before_snap,
+            "changes": [{"meter": str(outfit_meter.get("label") or mid), "before": prev_txt, "after": new_txt}],
+        })
+        if len(hist) > 40:
+            del hist[:-40]
     return True
+
+
+def sync_shop_items_to_rulebook_inventory(
+    store: dict,
+    conv: dict,
+    norm_rb: dict,
+    rb_snap: dict,
+    bought_items: list,
+    active_msg_id: str = "",
+) -> bool:
+    """If the active Rulebook defines a matching item inside an inventory collection meter, increment it."""
+    inv_meter = find_rulebook_meter(norm_rb, _INVENTORY_KEYS, types=("collection",))
+    if not isinstance(inv_meter, dict) or not isinstance(rb_snap, dict) or not bought_items:
+        return False
+    defined_items = [it for it in (inv_meter.get("items") or []) if isinstance(it, dict) and it.get("id")]
+    if not defined_items:
+        return False
+    mid = str(inv_meter.get("id") or "")
+    mstate = rb_snap.setdefault("meters", {}).setdefault(mid, {"value": 0, "items": []})
+    cur_items = mstate.setdefault("items", [])
+    changed = False
+    for bought in bought_items:
+        bname = _tr_lower(str((bought or {}).get("name") or ""))
+        if not bname:
+            continue
+        matched_def = next(
+            (
+                it for it in defined_items
+                if _tr_lower(it.get("label") or it.get("name") or "") in bname
+                or bname in _tr_lower(it.get("label") or it.get("name") or "")
+            ),
+            None,
+        )
+        if not matched_def:
+            continue
+        did = str(matched_def["id"])
+        existing = next((x for x in cur_items if isinstance(x, dict) and str(x.get("id")) == did), None)
+        if existing is not None:
+            existing["count"] = int(existing.get("count") or 1) + 1
+        else:
+            cur_items.append({"id": did, "count": 1})
+        changed = True
+    if changed:
+        mstate["value"] = sum(int(x.get("count") or 1) for x in cur_items if isinstance(x, dict))
+        mstate["_user_modified"] = True
+        _mirror_snapshot_to_conv(store, conv, rb_snap, active_msg_id=active_msg_id)
+    return changed
 
 
 def append_story_memory(store: dict, conv_id: str, content: str, owners: list, is_pinned: bool = False):

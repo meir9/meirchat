@@ -66,6 +66,241 @@
   let lastPathSnapshot = window.location.pathname + window.location.search;
   let mountScheduled = false;
 
+  // Live Two-Way SpicyChat Redux <-> iPhone Sync state
+  let cachedReduxStore = null;
+  let reduxSubscribed = false;
+  let lastReduxRbFingerprint = "";
+  let lastActiveMsgFingerprint = "";
+  let suppressReduxRefreshUntil = 0;
+  let syncRefreshTimer = null;
+  let syncInFlight = false;
+
+  function findReduxStore() {
+    if (cachedReduxStore && typeof cachedReduxStore.getState === "function" && typeof cachedReduxStore.dispatch === "function") {
+      return cachedReduxStore;
+    }
+    try {
+      const seeds = [
+        document.querySelector('[data-testid="ChatPage"]'),
+        document.getElementById("root"),
+        document.getElementById("__next"),
+        document.body && document.body.firstElementChild,
+      ].filter(Boolean);
+      const visited = new Set();
+      const queue = [];
+      for (const el of seeds) {
+        const fk = Object.keys(el).find((k) => k.startsWith("__reactFiber$") || k.startsWith("__reactContainer$"));
+        if (fk && el[fk]) {
+          let node = el[fk];
+          if (node.current) node = node.current;
+          // Walk UP to root first AND queue downward search
+          let up = node;
+          for (let i = 0; i < 80 && up; i++) {
+            if (!visited.has(up)) { visited.add(up); queue.push(up); }
+            up = up.return;
+          }
+        }
+      }
+      let steps = 0;
+      while (queue.length && steps < 600) {
+        const f = queue.shift();
+        steps++;
+        const mp = f.memoizedProps;
+        if (mp && mp.value && mp.value.store && typeof mp.value.store.dispatch === "function" && typeof mp.value.store.getState === "function") {
+          cachedReduxStore = mp.value.store;
+          return cachedReduxStore;
+        }
+        if (f.stateNode && f.stateNode.store && typeof f.stateNode.store.dispatch === "function") {
+          cachedReduxStore = f.stateNode.store;
+          return cachedReduxStore;
+        }
+        if (f.child && !visited.has(f.child)) { visited.add(f.child); queue.push(f.child); }
+        if (f.sibling && !visited.has(f.sibling)) { visited.add(f.sibling); queue.push(f.sibling); }
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  function getActiveBotMessageFromReact() {
+    try {
+      const chatEl = document.querySelector('[data-testid="ChatPage"]') || document.querySelector('[data-testid="RulebookHudChip"]');
+      if (!chatEl) return null;
+      const fk = Object.keys(chatEl).find((k) => k.startsWith("__reactFiber$"));
+      if (!fk || !chatEl[fk]) return null;
+      const visited = new Set();
+      const queue = [chatEl[fk]];
+      visited.add(chatEl[fk]);
+      let up = chatEl[fk].return;
+      for (let i = 0; i < 30 && up; i++) {
+        if (!visited.has(up)) { visited.add(up); queue.push(up); }
+        up = up.return;
+      }
+      let bestBot = null;
+      let steps = 0;
+      while (queue.length && steps < 900) {
+        const f = queue.shift();
+        steps++;
+        const p = f.memoizedProps;
+        if (p && typeof p === "object") {
+          // Direct ChatPage/Rulebook container with conversation + altMsgs + altMsgPosition (exact SpicyChat xwe order!)
+          if (Array.isArray(p.conversation) && p.conversation.length > 0) {
+            const convArr = p.conversation;
+            const altArr = Array.isArray(p.altMsgs) ? p.altMsgs : [];
+            const altPos = typeof p.altMsgPosition === "number" ? p.altMsgPosition : -1;
+            const activeAlt = altArr.length > 0 && altPos >= 0 && altPos < altArr.length ? altArr[altPos] : null;
+            if (activeAlt && activeAlt.role === "bot" && activeAlt.id) {
+              return { id: String(activeAlt.id), rulebook: activeAlt.rulebook || null };
+            }
+            for (let i = convArr.length - 1; i >= 0; i--) {
+              const m = convArr[i];
+              if (m && m.role === "bot" && m.id) {
+                return { id: String(m.id), rulebook: m.rulebook || null };
+              }
+            }
+          }
+          // Individual message bubble component with message + isLastMessage
+          if (p.message && typeof p.message === "object" && p.message.role === "bot" && p.message.id) {
+            if (p.isLastMessage) {
+              return { id: String(p.message.id), rulebook: p.message.rulebook || null };
+            }
+            bestBot = { id: String(p.message.id), rulebook: p.message.rulebook || null };
+          }
+        }
+        if (f.child && !visited.has(f.child)) { visited.add(f.child); queue.push(f.child); }
+        if (f.sibling && !visited.has(f.sibling)) { visited.add(f.sibling); queue.push(f.sibling); }
+      }
+      return bestBot;
+    } catch (e) {}
+    return null;
+  }
+
+  function pushRulebookSnapshotToHud(targetMsgId, newSnapshot) {
+    if (!newSnapshot || typeof newSnapshot !== "object") return false;
+    try {
+      const store = findReduxStore();
+      if (!store) return false;
+      const activeMsg = getActiveBotMessageFromReact();
+      const msgId = (activeMsg && activeMsg.id) || String(targetMsgId || "");
+      if (!msgId) return false;
+
+      // Crucial: SpicyChat checks editedSnapshotByMessageId[msgId].replacedKey === JSON.stringify(msg.rulebook ?? null)
+      let replacedSnap = null;
+      const st = store.getState();
+      const existingEdit = st && st.rulebook && st.rulebook.editedSnapshotByMessageId
+        ? st.rulebook.editedSnapshotByMessageId[msgId]
+        : null;
+      if (activeMsg && activeMsg.id === msgId) {
+        replacedSnap = activeMsg.rulebook !== undefined ? activeMsg.rulebook : null;
+      } else if (existingEdit && typeof existingEdit.replacedKey === "string") {
+        try { replacedSnap = JSON.parse(existingEdit.replacedKey); } catch (e) { replacedSnap = null; }
+      }
+
+      suppressReduxRefreshUntil = Date.now() + 900;
+      store.dispatch({
+        type: "rulebook/updateConversationRulebookMeter/fulfilled",
+        payload: {
+          message_id: msgId,
+          rulebook: JSON.parse(JSON.stringify(newSnapshot)),
+          savedAt: Date.now(),
+        },
+        meta: {
+          arg: {
+            conversationId: selectedConvId || "",
+            replacedSnapshot: replacedSnap,
+          },
+        },
+      });
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function scheduleLiveSyncRefresh(delayMs) {
+    if (!isOpen || !isChatRoute()) return;
+    if (syncRefreshTimer) clearTimeout(syncRefreshTimer);
+    syncRefreshTimer = setTimeout(() => {
+      syncRefreshTimer = null;
+      if (!isOpen || !isChatRoute() || syncInFlight || smsSending || chromeBusy) return;
+      loadAllData(false);
+    }, delayMs || 220);
+  }
+
+  function ensureReduxSubscription() {
+    if (reduxSubscribed) return;
+    const store = findReduxStore();
+    if (!store || typeof store.subscribe !== "function") return;
+    reduxSubscribed = true;
+    try {
+      const snapKey = () => {
+        const rb = (store.getState() || {}).rulebook;
+        if (!rb) return "";
+        return JSON.stringify({
+          ed: rb.editedSnapshotByMessageId || {},
+          st: rb.settingsByConversationId || {},
+          by: Object.keys(rb.byConversationId || {}),
+        });
+      };
+      lastReduxRbFingerprint = snapKey();
+      store.subscribe(() => {
+        try {
+          const cur = snapKey();
+          if (cur !== lastReduxRbFingerprint) {
+            lastReduxRbFingerprint = cur;
+            if (Date.now() > suppressReduxRefreshUntil) {
+              scheduleLiveSyncRefresh(180);
+            }
+          }
+        } catch (e) {}
+      });
+    } catch (e) {}
+  }
+
+  function installFetchSyncObserver() {
+    if (window.__MEIRCHAT_PHONE_FETCH_HOOKED || typeof window.fetch !== "function") return;
+    window.__MEIRCHAT_PHONE_FETCH_HOOKED = true;
+    const origFetch = window.fetch;
+    window.fetch = function (input, init) {
+      const p = origFetch.apply(this, arguments);
+      try {
+        const url = typeof input === "string" ? input : (input && input.url ? String(input.url) : "");
+        const method = String((init && init.method) || (input && input.method) || "GET").toUpperCase();
+        const isOwnPoll = url.indexOf("/__local_phone") !== -1 || url.indexOf("/__local_lms/v2/state") !== -1 || url.indexOf("/__local_lms/trash") !== -1 || url.indexOf("/__local_custom_local") !== -1;
+        const isStoryMutation = !isOwnPoll && method !== "GET" && method !== "HEAD" && (
+          url.indexOf("/conversations") !== -1 ||
+          url.indexOf("/messages") !== -1 ||
+          url.indexOf("/rulebook") !== -1 ||
+          url.indexOf("/chat") !== -1
+        );
+        if (isStoryMutation && p && typeof p.then === "function") {
+          p.then(() => {
+            if (Date.now() > suppressReduxRefreshUntil) {
+              scheduleLiveSyncRefresh(260);
+            }
+          }).catch(() => {});
+        }
+      } catch (e) {}
+      return p;
+    };
+  }
+
+  function checkActiveSwipeOrHudChanged() {
+    if (!isOpen || !isChatRoute()) return;
+    ensureReduxSubscription();
+    try {
+      const act = getActiveBotMessageFromReact();
+      const hudChip = document.querySelector('[data-testid="RulebookHudChip"]');
+      const hudTxt = hudChip ? (hudChip.textContent || "").trim().slice(0, 260) : "";
+      const fp = (act ? act.id : "") + "|" + hudTxt;
+      if (lastActiveMsgFingerprint && fp !== lastActiveMsgFingerprint && Date.now() > suppressReduxRefreshUntil) {
+        lastActiveMsgFingerprint = fp;
+        scheduleLiveSyncRefresh(200);
+      } else {
+        lastActiveMsgFingerprint = fp;
+      }
+    } catch (e) {}
+  }
+
   function esc(s) {
     return String(s == null ? "" : s)
       .replace(/&/g, "&amp;")
@@ -145,7 +380,10 @@
   }
 
   async function loadAllData(forceFromUrl) {
+    if (syncInFlight) return;
+    syncInFlight = true;
     try {
+      ensureReduxSubscription();
       const params = new URLSearchParams();
       if (forceFromUrl) {
         const ctx = detectChatContextFromUrl();
@@ -160,6 +398,10 @@
         }
       } else if (selectedConvId) {
         params.set("conv_id", selectedConvId);
+      }
+      const activeBot = getActiveBotMessageFromReact();
+      if (activeBot && activeBot.id) {
+        params.set("active_msg_id", activeBot.id);
       }
       const q = params.toString() ? ("?" + params.toString()) : "";
       const [v2, ph, tr, cl] = await Promise.all([
@@ -184,6 +426,8 @@
       render();
     } catch (e) {
       toast("Telefon verisi yüklenemedi: " + e.message);
+    } finally {
+      syncInFlight = false;
     }
   }
 
@@ -302,8 +546,10 @@
     const bank = (phoneState && phoneState.bank) || { balance: 0, currency: "₺" };
     const unread = (phoneState && phoneState.unread_total) || 0;
     const cartCount = ((phoneState && phoneState.shop && phoneState.shop.cart) || []).length;
-    const tStr = clk.at ? String(clk.at).slice(11, 16) : (w.time || (phoneState && phoneState.story_time) || "19:30");
-    const charLbl = (phoneState && phoneState.character_name) || (v2State && v2State.character_name) || "Meirchat";
+    const tStr = (phoneState && phoneState.story_time) || (clk.at ? String(clk.at).slice(11, 16) : (w.time || "19:30"));
+    const locStr = (phoneState && phoneState.story_location) || w.location || ((phoneState && phoneState.character_name) || (v2State && v2State.character_name) || "Meirchat");
+    const weatherStr = (phoneState && phoneState.story_weather) || w.weather || "Açık";
+    const weekdayStr = (phoneState && phoneState.story_weekday) || w.weekday || "Bugün";
 
     const appBtn = (id, icoCls, emoji, label, badge) =>
       '<button type="button" class="mc-ios-app-btn" data-open-app="' + id + '">' +
@@ -316,11 +562,11 @@
       '  <div class="mc-ios-widget">',
       '    <div class="mc-ios-widget-top">',
       '      <span class="mc-ios-widget-time">' + esc(tStr) + '</span>',
-      '      <span class="mc-ios-widget-bal" data-open-app="bank" title="Bankayı aç">💳 ' + esc(fmtMoney(bank.balance, bank.currency)) + '</span>',
+      '      <span class="mc-ios-widget-bal" data-open-app="bank" title="' + esc(bank.meter_label || "Bankayı aç") + '">💳 ' + esc(fmtMoney(bank.balance, bank.currency)) + '</span>',
       '    </div>',
       '    <div class="mc-ios-widget-sub">',
-      '      <span>📍 ' + esc(w.location || charLbl) + ' · ' + esc(w.weather || "Açık") + '</span>',
-      '      <span>' + esc(w.weekday || "Bugün") + '</span>',
+      '      <span>📍 ' + esc(locStr) + ' · ' + esc(weatherStr) + '</span>',
+      '      <span>' + esc(weekdayStr) + '</span>',
       '    </div>',
       '  </div>',
       '  <div class="mc-ios-grid">',
@@ -495,47 +741,83 @@
 
   /* ==================== APP 2: BANKA (MeirBank — Live Rulebook Sync) ==================== */
   function renderBankApp(screen) {
-    const bank = (phoneState && phoneState.bank) || { balance: 0, currency: "₺", transactions: [], iban: "" };
+    const bank = (phoneState && phoneState.bank) || { balance: 0, currency: "₺", accounts: [], transactions: [], iban: "" };
+    const accounts = Array.isArray(bank.accounts) ? bank.accounts : [];
     const contacts = (phoneState && phoneState.contacts) || [];
     const uName = (phoneState && phoneState.user_name) || "Deniz";
     const txs = (bank.transactions || []).slice().reverse();
     const rbHist = (v2State && v2State.rb_history) || [];
+    const activeBot = getActiveBotMessageFromReact();
+    const activeMid = (activeBot && activeBot.id) || (phoneState && phoneState.active_message_id) || "";
+
+    const accOptsHtml = accounts.length > 1
+      ? accounts.map((a) =>
+          '<option value="' + esc(a.meter_id) + '">' + esc((a.kind === "investment" ? "📈 " : "🏦 ") + a.label + " (" + fmtMoney(a.balance, a.currency) + ")") + '</option>'
+        ).join("")
+      : "";
 
     let tabBody = "";
     if (bankTab === "transfer") {
       const opts = contacts.map((c) => '<option value="' + esc(c.name) + '">' + esc(c.name) + '</option>').join("");
+      const internalCard = accounts.length > 1
+        ? '<div class="mc-v2-card">' +
+          '  <h4>🔁 Hesaplar Arası Virman (Rulebook)</h4>' +
+          '  <label class="mc-v2-muted" style="font-size:11px">Kaynak Hesap</label>' +
+          '  <select class="mc-v2-select" id="mc-bank-v-from">' + accOptsHtml + '</select>' +
+          '  <label class="mc-v2-muted" style="font-size:11px">Hedef Hesap</label>' +
+          '  <select class="mc-v2-select" id="mc-bank-v-to">' +
+          accounts.map((a, i) => '<option value="' + esc(a.meter_id) + '"' + (i === 1 ? ' selected' : '') + '>' + esc((a.kind === "investment" ? "📈 " : "🏦 ") + a.label + " (" + fmtMoney(a.balance, a.currency) + ")") + '</option>').join("") +
+          '  </select>' +
+          '  <input class="mc-v2-input" id="mc-bank-v-amt" type="number" min="1" step="any" placeholder="Virman Tutarı (' + esc(bank.currency) + ')">' +
+          '  <button type="button" class="mc-v2-btn" id="mc-bank-virman-btn" style="width:100%">🔁 Hesaplar Arası Aktar</button>' +
+          '</div>'
+        : "";
       tabBody = [
         '<div class="mc-v2-card">',
-        '  <h4>💸 Para Gönder (Havale / EFT)</h4>',
+        '  <h4>💸 Kişiye Para Gönder (Havale / EFT)</h4>',
+        (accOptsHtml ? '<select class="mc-v2-select" id="mc-bank-src-acc">' + accOptsHtml + '</select>' : ''),
         (opts ? '<select class="mc-v2-select" id="mc-bank-to-sel"><option value="">Rehberden seç (veya aşağıya yaz)</option>' + opts + '</select>' : ''),
         '  <input class="mc-v2-input" id="mc-bank-to" placeholder="Alıcı adı (ör. Valeria)">',
         '  <input class="mc-v2-input" id="mc-bank-amt" type="number" min="1" step="any" placeholder="Tutar (' + esc(bank.currency) + ')">',
         '  <input class="mc-v2-input" id="mc-bank-note" placeholder="Açıklama (isteğe bağlı)">',
         '  <button type="button" class="mc-v2-btn good" id="mc-bank-send-btn" style="width:100%">💸 Gönder</button>',
         '</div>',
+        internalCard,
       ].join("");
     } else if (bankTab === "deposit") {
       tabBody = [
         '<div class="mc-v2-card">',
         '  <h4>➕ Gelir / Nakit Ekle</h4>',
+        (accOptsHtml ? '<select class="mc-v2-select" id="mc-bank-dep-acc">' + accOptsHtml + '</select>' : ''),
         '  <input class="mc-v2-input" id="mc-bank-dep-title" placeholder="Kaynak (ör. Maaş, Prim, Satış)" value="Maaş / Gelir">',
         '  <input class="mc-v2-input" id="mc-bank-dep-amt" type="number" min="1" step="any" placeholder="Tutar (' + esc(bank.currency) + ')">',
         '  <button type="button" class="mc-v2-btn good" id="mc-bank-dep-btn" style="width:100%">➕ Hesaba Ekle</button>',
         '</div>',
       ].join("");
     } else {
+      const multiAccCard = accounts.length > 1
+        ? '<div class="mc-v2-card">' +
+          '  <h4>📊 Rulebook Hesapların <span class="mc-v2-badge good">Toplam ' + esc(fmtMoney(bank.total_net_worth != null ? bank.total_net_worth : bank.balance, bank.currency)) + '</span></h4>' +
+          accounts.map((a) =>
+            '<div class="mc-bank-acc-row">' +
+            '  <span>' + (a.kind === "investment" ? "📈 " : "🏦 ") + esc(a.label) + (a.kind === "primary" ? ' <span class="mc-v2-badge good" style="font-size:9px">Ana</span>' : '') + '</span>' +
+            '  <strong>' + esc(fmtMoney(a.balance, a.currency)) + '</strong>' +
+            '</div>'
+          ).join("") +
+          '</div>'
+        : "";
       const txHtml = txs.length
         ? txs.slice(0, 15).map((tx) => {
             const isPos = Number(tx.amount) >= 0;
             const sign = isPos ? "+" : "";
             return '<div class="mc-tx-row">' +
               '<div style="min-width:0"><div style="font-weight:600;overflow:hidden;text-overflow:ellipsis">' + esc(tx.title) + '</div>' +
-              '<div class="mc-v2-muted">' + esc(tx.story_time || "") + (tx.party ? ' · ' + esc(tx.party) : '') + '</div></div>' +
+              '<div class="mc-v2-muted">' + esc(tx.story_time || "") + (tx.account ? ' · ' + esc(tx.account) : (tx.party ? ' · ' + esc(tx.party) : '')) + '</div></div>' +
               '<div class="mc-tx-amt ' + (isPos ? 'pos' : 'neg') + '">' + sign + esc(fmtMoney(tx.amount, tx.currency || bank.currency)) + '</div></div>';
           }).join("")
         : '<p class="mc-v2-muted">Henüz hesap hareketi yok. Havale veya alışveriş yaptığında dekontlar burada görünür.</p>';
 
-      tabBody = '<div class="mc-v2-card"><h4>📜 Son Hareketler ' +
+      tabBody = multiAccCard + '<div class="mc-v2-card"><h4>📜 Son Hareketler ' +
         (rbHist.length ? '<button type="button" class="mc-v2-btn secondary" id="mc-v2-rb-undo" style="padding:3px 8px;font-size:11px">↩️ Geri Al</button>' : '') +
         '</h4>' + txHtml + '</div>';
     }
@@ -543,9 +825,9 @@
     screen.innerHTML = appBarHtml("MeirBank") +
       '<div class="mc-v2-body">' +
       '  <div class="mc-bank-card">' +
-      '    <div style="display:flex;justify-content:space-between;align-items:center">' +
+      '    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">' +
       '      <span style="font-size:12px;font-weight:700;color:#a7f3d0">MEIRBANK BLACK</span>' +
-      '      <span class="mc-v2-badge ' + (bank.linked_rulebook ? 'good' : 'warn') + '">' + (bank.linked_rulebook ? '● Rulebook Bağlı' : 'Yerel Hesap') + '</span>' +
+      '      <span class="mc-v2-badge ' + (bank.linked_rulebook ? 'good' : 'warn') + '">' + (bank.linked_rulebook ? ('● ' + esc(bank.meter_label || 'Rulebook')) : 'Yerel Hesap') + '</span>' +
       '    </div>' +
       '    <div class="mc-bank-bal">' + esc(fmtMoney(bank.balance, bank.currency)) + '</div>' +
       (bank.debt > 0 ? '<div style="font-size:11.5px;color:#fca5a5;margin-bottom:8px">Toplam Borç: ' + esc(fmtMoney(bank.debt, bank.currency)) + '</div>' : '') +
@@ -553,8 +835,8 @@
       '    <div class="mc-bank-iban"><span>' + esc(bank.iban) + '</span><button type="button" class="mc-ios-appact" id="mc-copy-iban" style="padding:2px 6px;font-size:10px">Kopyala</button></div>' +
       '  </div>' +
       '  <div class="mc-ios-seg">' +
-      '    <button type="button" data-btab="overview" class="' + (bankTab === "overview" ? "active" : "") + '">📜 Dekontlar</button>' +
-      '    <button type="button" data-btab="transfer" class="' + (bankTab === "transfer" ? "active" : "") + '">💸 Gönder</button>' +
+      '    <button type="button" data-btab="overview" class="' + (bankTab === "overview" ? "active" : "") + '">📜 Hesaplar</button>' +
+      '    <button type="button" data-btab="transfer" class="' + (bankTab === "transfer" ? "active" : "") + '">💸 Transfer</button>' +
       '    <button type="button" data-btab="deposit" class="' + (bankTab === "deposit" ? "active" : "") + '">➕ Gelir</button>' +
       '  </div>' +
       tabBody +
@@ -583,13 +865,38 @@
         const to = (screen.querySelector("#mc-bank-to").value || "").trim();
         const amt = Number(screen.querySelector("#mc-bank-amt").value || 0);
         const note = (screen.querySelector("#mc-bank-note").value || "").trim();
+        const srcAccEl = screen.querySelector("#mc-bank-src-acc");
+        const meterId = srcAccEl ? srcAccEl.value : (bank.meter_id || "");
         if (!to || amt <= 0) { toast("Alıcı ve tutar girin."); return; }
-        const res = await postJson("/__local_phone/bank/transfer", { conv_id: selectedConvId, to, amount: amt, note });
+        const res = await postJson("/__local_phone/bank/transfer", { conv_id: selectedConvId, to, amount: amt, note, meter_id: meterId, active_msg_id: activeMid });
         if (res && res.ok) {
+          if (res.rulebook_snapshot) pushRulebookSnapshotToHud(res.target_message_id || activeMid, res.rulebook_snapshot);
+          if (phoneState && res.bank) phoneState.bank = res.bank;
           toast(to + " hesabına " + fmtMoney(amt, bank.currency) + " gönderildi!");
           bankTab = "overview";
+          render();
           loadAllData(false);
         } else toast((res && res.error) || "Havale başarısız.");
+      });
+    }
+    const virmanBtn = screen.querySelector("#mc-bank-virman-btn");
+    if (virmanBtn) {
+      virmanBtn.addEventListener("click", async () => {
+        const fromId = (screen.querySelector("#mc-bank-v-from").value || "").trim();
+        const toId = (screen.querySelector("#mc-bank-v-to").value || "").trim();
+        const amt = Number(screen.querySelector("#mc-bank-v-amt").value || 0);
+        if (!fromId || !toId || amt <= 0) { toast("Kaynak, hedef ve tutar girin."); return; }
+        const res = await postJson("/__local_phone/bank/internal-transfer", {
+          conv_id: selectedConvId, from_meter_id: fromId, to_meter_id: toId, amount: amt, active_msg_id: activeMid,
+        });
+        if (res && res.ok) {
+          if (res.rulebook_snapshot) pushRulebookSnapshotToHud(res.target_message_id || activeMid, res.rulebook_snapshot);
+          if (phoneState && res.bank) phoneState.bank = res.bank;
+          toast("Hesaplar arası virman tamamlandı!");
+          bankTab = "overview";
+          render();
+          loadAllData(false);
+        } else toast((res && res.error) || "Virman başarısız.");
       });
     }
     const depBtn = screen.querySelector("#mc-bank-dep-btn");
@@ -597,11 +904,16 @@
       depBtn.addEventListener("click", async () => {
         const title = (screen.querySelector("#mc-bank-dep-title").value || "Gelir").trim();
         const amt = Number(screen.querySelector("#mc-bank-dep-amt").value || 0);
+        const dstAccEl = screen.querySelector("#mc-bank-dep-acc");
+        const meterId = dstAccEl ? dstAccEl.value : (bank.meter_id || "");
         if (amt <= 0) { toast("Geçerli tutar girin."); return; }
-        const res = await postJson("/__local_phone/bank/deposit", { conv_id: selectedConvId, title, amount: amt });
+        const res = await postJson("/__local_phone/bank/deposit", { conv_id: selectedConvId, title, amount: amt, meter_id: meterId, active_msg_id: activeMid });
         if (res && res.ok) {
+          if (res.rulebook_snapshot) pushRulebookSnapshotToHud(res.target_message_id || activeMid, res.rulebook_snapshot);
+          if (phoneState && res.bank) phoneState.bank = res.bank;
           toast("Hesaba " + fmtMoney(amt, bank.currency) + " eklendi!");
           bankTab = "overview";
+          render();
           loadAllData(false);
         } else toast((res && res.error) || "İşlem başarısız.");
       });
@@ -609,7 +921,12 @@
     const undoBtn = screen.querySelector("#mc-v2-rb-undo");
     if (undoBtn) {
       undoBtn.addEventListener("click", async () => {
-        const res = await apiJson("/__local_lms/v2/rulebook/undo/" + encodeURIComponent(selectedConvId), { method: "POST" });
+        const res = await postJson("/__local_lms/v2/rulebook/undo/" + encodeURIComponent(selectedConvId), { active_msg_id: activeMid });
+        if (res && res.ok) {
+          if (res.rulebook_snapshot) pushRulebookSnapshotToHud(res.target_message_id || activeMid, res.rulebook_snapshot);
+          if (phoneState && res.bank) phoneState.bank = res.bank;
+          render();
+        }
         toast((res && res.ok) ? "Son Rulebook işlemi geri alındı!" : ((res && res.error) || "Geri alınamadı."));
         loadAllData(false);
       });
@@ -733,13 +1050,19 @@
         loadAllData(false);
       });
     });
+    const activeBotShop = getActiveBotMessageFromReact();
+    const activeMidShop = (activeBotShop && activeBotShop.id) || (phoneState && phoneState.active_message_id) || "";
     screen.querySelectorAll(".mc-shop-buy").forEach((b) => {
       b.addEventListener("click", async () => {
         const item = JSON.parse(b.getAttribute("data-item"));
-        const res = await postJson("/__local_phone/shop/checkout", { conv_id: selectedConvId, item });
+        const res = await postJson("/__local_phone/shop/checkout", { conv_id: selectedConvId, item, active_msg_id: activeMidShop });
         if (res && res.ok) {
+          if (res.rulebook_snapshot) pushRulebookSnapshotToHud(res.target_message_id || activeMidShop, res.rulebook_snapshot);
+          if (phoneState && res.bank) phoneState.bank = res.bank;
+          if (phoneState && phoneState.shop && res.inventory) phoneState.shop.inventory = res.inventory;
           toast("Satın alındı: " + item.name + "!");
           shopTab = "inventory";
+          render();
           loadAllData(false);
         } else toast((res && res.error) || "Satın alınamadı.");
       });
@@ -753,18 +1076,26 @@
     const chk = screen.querySelector("#mc-shop-checkout");
     if (chk) {
       chk.addEventListener("click", async () => {
-        const res = await postJson("/__local_phone/shop/checkout", { conv_id: selectedConvId });
+        const res = await postJson("/__local_phone/shop/checkout", { conv_id: selectedConvId, active_msg_id: activeMidShop });
         if (res && res.ok) {
+          if (res.rulebook_snapshot) pushRulebookSnapshotToHud(res.target_message_id || activeMidShop, res.rulebook_snapshot);
+          if (phoneState && res.bank) phoneState.bank = res.bank;
+          if (phoneState && phoneState.shop) {
+            if (res.inventory) phoneState.shop.inventory = res.inventory;
+            if (res.cart) phoneState.shop.cart = res.cart;
+          }
           toast("Sipariş tamamlandı ve envantere eklendi!");
           shopTab = "inventory";
+          render();
           loadAllData(false);
         } else toast((res && res.error) || "Sipariş tamamlanamadı.");
       });
     }
     screen.querySelectorAll(".mc-inv-equip").forEach((b) => {
       b.addEventListener("click", async () => {
-        const res = await postJson("/__local_phone/shop/equip", { conv_id: selectedConvId, inv_id: b.getAttribute("data-inv") });
+        const res = await postJson("/__local_phone/shop/equip", { conv_id: selectedConvId, inv_id: b.getAttribute("data-inv"), active_msg_id: activeMidShop });
         if (res && res.ok) {
+          if (res.rulebook_snapshot) pushRulebookSnapshotToHud(res.target_message_id || activeMidShop, res.rulebook_snapshot);
           toast(res.rulebook_synced ? "Kıyafet giyildi ve Rulebook güncellendi!" : "Kıyafet giyildi!");
           loadAllData(false);
         }
@@ -918,25 +1249,47 @@
   function renderWorldApp(screen) {
     const w = (v2State && v2State.world) || {};
     const clk = (v2State && v2State.rulebook_clock) || {};
+    const rbMeters = (v2State && v2State.rulebook_meters) || [];
     const tel = (v2State && v2State.telemetry) || {};
     const qScore = tel.quality && tel.quality.score != null ? tel.quality.score : null;
     const qCls = qScore == null ? "" : (qScore >= 85 ? "good" : (qScore >= 65 ? "warn" : "danger"));
+
+    const liveDate = (phoneState && phoneState.story_date) || w.date || "—";
+    const liveWeekday = (phoneState && phoneState.story_weekday) || w.weekday || "—";
+    const liveTime = (phoneState && phoneState.story_time) || (clk.at ? String(clk.at).slice(11, 16) : (w.time || "—"));
+    const liveLoc = (phoneState && phoneState.story_location) || w.location || "Belirtilmedi";
+    const liveWeather = (phoneState && phoneState.story_weather) || w.weather || "Açık";
+
+    const rbMetersHtml = rbMeters.length
+      ? '<div class="mc-v2-card"><h4>📋 Canlı Rulebook Sayaçları <span class="mc-v2-badge good">' + rbMeters.length + '</span></h4>' +
+        rbMeters.map((m) => {
+          const st = m.state || {};
+          let disp = "—";
+          if (m.type === "clock") disp = (clk.at ? String(clk.at).replace("T", " ") : liveTime);
+          else if (m.type === "select") disp = st.selected_label || st.text || st.selected || "—";
+          else if (m.type === "text") disp = st.text || "—";
+          else if (m.type === "collection" || m.type === "journal") disp = String((st.items || []).length || st.value || 0) + " öğe";
+          else if (st.value != null) disp = Number(st.value).toLocaleString("tr-TR", { maximumFractionDigits: 2 }) + (m.unit ? (" " + m.unit) : "");
+          return '<div class="mc-v2-row"><span class="mc-v2-muted">' + esc(m.label) + '</span><strong style="max-width:58%;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(disp) + '</strong></div>';
+        }).join("") + '</div>'
+      : "";
 
     screen.innerHTML = appBarHtml("Dünya & Hava") +
       '<div class="mc-v2-body">' +
       '<div class="mc-v2-card">' +
       '  <h4>🌍 Yaşayan Dünya Durumu <span class="mc-v2-badge">' + esc(w.season || "İlkbahar") + '</span></h4>' +
-      '  <div class="mc-v2-row"><span class="mc-v2-muted">Tarih & Gün</span><strong>' + esc((w.date || "—") + " · " + (w.weekday || "—")) + '</strong></div>' +
-      '  <div class="mc-v2-row"><span class="mc-v2-muted">Saat / Vakit</span><strong>' + esc((clk.at ? String(clk.at).slice(11, 16) : (w.time || "—")) + " (" + (w.time_of_day || "—") + ")") + '</strong></div>' +
-      '  <div class="mc-v2-row"><span class="mc-v2-muted">Hava Durumu</span><strong>' + esc(w.weather || "Açık") + '</strong></div>' +
-      '  <div class="mc-v2-row"><span class="mc-v2-muted">Aktif Konum</span><strong>' + esc(w.location || "Belirtilmedi") + '</strong></div>' +
+      '  <div class="mc-v2-row"><span class="mc-v2-muted">Tarih & Gün</span><strong>' + esc(liveDate + " · " + liveWeekday) + '</strong></div>' +
+      '  <div class="mc-v2-row"><span class="mc-v2-muted">Saat / Vakit</span><strong>' + esc(liveTime + (w.time_of_day ? (" (" + w.time_of_day + ")") : "")) + '</strong></div>' +
+      '  <div class="mc-v2-row"><span class="mc-v2-muted">Hava Durumu</span><strong>' + esc(liveWeather) + '</strong></div>' +
+      '  <div class="mc-v2-row"><span class="mc-v2-muted">Aktif Konum</span><strong>' + esc(liveLoc) + '</strong></div>' +
       '</div>' +
+      rbMetersHtml +
       '<div class="mc-v2-card">' +
       '  <h4>🗺️ Konum & Hava Güncelle</h4>' +
-      '  <input class="mc-v2-input" id="mc-v2-w-loc" placeholder="Konum (ör. Miami / Sahil)" value="' + esc(w.location || "") + '">' +
+      '  <input class="mc-v2-input" id="mc-v2-w-loc" placeholder="Konum (ör. Miami / Sahil)" value="' + esc(liveLoc === "Belirtilmedi" ? "" : liveLoc) + '">' +
       '  <select class="mc-v2-select" id="mc-v2-w-weather">' +
       ['Açık', 'Güneşli/Açık', 'Bulutlu', 'Yağmurlu', 'Rüzgarlı', 'Fırtınalı', 'Karlı'].map((opt) =>
-        '<option value="' + esc(opt) + '"' + ((w.weather || 'Açık') === opt ? ' selected' : '') + '>' + esc(opt) + '</option>'
+        '<option value="' + esc(opt) + '"' + (liveWeather === opt ? ' selected' : '') + '>' + esc(opt) + '</option>'
       ).join("") +
       '  </select>' +
       '  <button type="button" class="mc-v2-btn" id="mc-v2-w-save" style="width:100%">💾 Kaydet</button>' +
@@ -1205,7 +1558,7 @@
     if (!dr) return;
     const w = (v2State && v2State.world) || {};
     const clk = (v2State && v2State.rulebook_clock) || {};
-    const tStr = clk.at ? String(clk.at).slice(11, 16) : (w.time || (phoneState && phoneState.story_time) || "19:30");
+    const tStr = (phoneState && phoneState.story_time) || (clk.at ? String(clk.at).slice(11, 16) : (w.time || "19:30"));
     dr.querySelector("#mc-v2-clock-lbl").textContent = tStr;
     const appTitles = { home: "iPhone", sms: "Mesajlar", bank: "MeirBank", shop: "MeirShop", chrome: "Chrome", world: "Dünya", psych: "İlişkiler", notes: "Notlar", settings: "Ayarlar" };
     dr.querySelector("#mc-ios-island-lbl").textContent = appTitles[activeApp] || "MeirOS";
@@ -1373,8 +1726,12 @@
   }
 
   function boot() {
+    installFetchSyncObserver();
     mountPhoneTriggers();
-    setInterval(mountPhoneTriggers, 1500);
+    setInterval(() => {
+      mountPhoneTriggers();
+      checkActiveSwipeOrHudChanged();
+    }, 1500);
     window.addEventListener("popstate", () => {
       if (isOpen && window.innerWidth < 1180) closeDrawer(false);
       scheduleMount();
