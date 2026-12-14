@@ -57722,6 +57722,9 @@
   "favorite_models": {
     "aihorde": [
       "koboldcpp/G4-MeroMero-26B-A4B-it-uncensored-heretic"
+    ],
+    "colab": [
+      "koboldcpp/gemma-4-12b-heretic-Q4_K_M"
     ]
   },
   "colab_settings": {
