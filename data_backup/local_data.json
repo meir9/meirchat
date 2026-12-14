@@ -59651,6 +59651,22 @@
         "corrected": false,
         "createdAt": 1797290960779,
         "is_last_id": false
+      },
+      {
+        "id": "mem-734e779a-4b9d-48fd-8c14-f77c483366b0",
+        "conversation_id": "conv-9794f65f-ceec-49ce-a5f9-8b9dbb0ed1c1",
+        "content": "Valeria Akdova ve Eric sevgilidirler.",
+        "is_pinned": true,
+        "memory_type": "user",
+        "owners": [
+          "Valeria Akdova",
+          "Eric"
+        ],
+        "rating": null,
+        "reason": null,
+        "corrected": false,
+        "createdAt": 1797291190614,
+        "is_last_id": false
       }
     ]
   },
