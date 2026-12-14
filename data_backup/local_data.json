@@ -75908,30 +75908,7 @@
         ]
       },
       "calls": {
-        "active": {
-          "call_id": "call-03da542c63",
-          "contact": "Polis İmdat (155 / 112)",
-          "role": "Acil Polis Çağrı Hattı",
-          "number": "155",
-          "emoji": "🚨",
-          "avatar_url": "",
-          "bio": "112/155 Acil Çağrı Merkezi Polis Operatörü. Soğukkanlı, profesyonel, hızlı bilgi alır (konum, olay, şüpheli, tehlike durumu) ve en yakın polis ekiplerini adrese yönlendirir.",
-          "is_emergency": true,
-          "is_service": true,
-          "status": "connected",
-          "started_at": 1797264461709,
-          "story_time": "22:54",
-          "transcript": [
-            {
-              "id": "ct-367ee786",
-              "from": "npc",
-              "speaker": "Polis İmdat (155 / 112)",
-              "text": "*hat açıldı, arkada hafif telsiz cızırtısı duyuluyor*\n\n\"Polis İmdat, dinliyorum. Acil durum nedir, nolu hattasınız?\"",
-              "story_time": "22:54",
-              "ts": 1797264461709
-            }
-          ]
-        },
+        "active": null,
         "history": [
           {
             "call_id": "call-346bbf0918",
@@ -75959,6 +75936,33 @@
             "ended_at": 1797264440013,
             "duration_sec": 13,
             "summary": "Yanıt: «*hat açıldı, arkada telsiz cızırtısı ve hafif bir koridor sesi var*\n\n\"Güvenlikten arıyorum, buyurun? Yardım mı lazım?\"»"
+          },
+          {
+            "call_id": "call-03da542c63",
+            "contact": "Polis İmdat (155 / 112)",
+            "role": "Acil Polis Çağrı Hattı",
+            "number": "155",
+            "emoji": "🚨",
+            "avatar_url": "",
+            "bio": "112/155 Acil Çağrı Merkezi Polis Operatörü. Soğukkanlı, profesyonel, hızlı bilgi alır (konum, olay, şüpheli, tehlike durumu) ve en yakın polis ekiplerini adrese yönlendirir.",
+            "is_emergency": true,
+            "is_service": true,
+            "status": "ended",
+            "started_at": 1797264461709,
+            "story_time": "22:54",
+            "transcript": [
+              {
+                "id": "ct-367ee786",
+                "from": "npc",
+                "speaker": "Polis İmdat (155 / 112)",
+                "text": "*hat açıldı, arkada hafif telsiz cızırtısı duyuluyor*\n\n\"Polis İmdat, dinliyorum. Acil durum nedir, nolu hattasınız?\"",
+                "story_time": "22:54",
+                "ts": 1797264461709
+              }
+            ],
+            "ended_at": 1797264474898,
+            "duration_sec": 13,
+            "summary": "Yanıt: «*hat açıldı, arkada hafif telsiz cızırtısı duyuluyor*\n\n\"Polis İmdat, dinliyorum. Acil durum nedir, nolu hattasınız?\"»"
           }
         ]
       }
