@@ -54733,7 +54733,7 @@
     "slow_workers": true,
     "timeout_seconds": 120
   },
-  "ai_provider": "groq",
+  "ai_provider": "aihorde",
   "groq_settings": {
     "api_key": "",
     "base_url": "https://api.groq.com/openai/v1",
