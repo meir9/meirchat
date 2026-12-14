@@ -54885,6 +54885,25 @@
         "corrected": false,
         "createdAt": 1797264426861,
         "is_last_id": false
+      },
+      {
+        "id": "mem-9ff8f877-0096-428f-aef4-5cdce95ef7f9",
+        "conversation_id": "conv-27782e7f-7333-4dc2-96ff-3a40953a83be",
+        "content": "Anya Petrova, telefondan Polis İmdat (155 / 112) hattını aradı (22:54).",
+        "category": "event",
+        "known_by": [
+          "Anya Petrova"
+        ],
+        "owners": [
+          "Anya Petrova"
+        ],
+        "is_pinned": false,
+        "memory_type": "auto",
+        "rating": null,
+        "reason": null,
+        "corrected": false,
+        "createdAt": 1797264461709,
+        "is_last_id": false
       }
     ]
   },
@@ -75889,7 +75908,30 @@
         ]
       },
       "calls": {
-        "active": null,
+        "active": {
+          "call_id": "call-03da542c63",
+          "contact": "Polis İmdat (155 / 112)",
+          "role": "Acil Polis Çağrı Hattı",
+          "number": "155",
+          "emoji": "🚨",
+          "avatar_url": "",
+          "bio": "112/155 Acil Çağrı Merkezi Polis Operatörü. Soğukkanlı, profesyonel, hızlı bilgi alır (konum, olay, şüpheli, tehlike durumu) ve en yakın polis ekiplerini adrese yönlendirir.",
+          "is_emergency": true,
+          "is_service": true,
+          "status": "connected",
+          "started_at": 1797264461709,
+          "story_time": "22:54",
+          "transcript": [
+            {
+              "id": "ct-367ee786",
+              "from": "npc",
+              "speaker": "Polis İmdat (155 / 112)",
+              "text": "*hat açıldı, arkada hafif telsiz cızırtısı duyuluyor*\n\n\"Polis İmdat, dinliyorum. Acil durum nedir, nolu hattasınız?\"",
+              "story_time": "22:54",
+              "ts": 1797264461709
+            }
+          ]
+        },
         "history": [
           {
             "call_id": "call-346bbf0918",
