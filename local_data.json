@@ -7649,7 +7649,7 @@
       "mode": "chat",
       "label": "Footballer Life v2.0",
       "createdAt": 1796555630317,
-      "updatedAt": 1796555775570,
+      "updatedAt": 1797245467572,
       "messages": [
         {
           "id": "msg-greeting-f4d0105e-c870-4d58-b75d-36d79892911c",
@@ -8106,7 +8106,356 @@
             "_turn_index": 1
           }
         }
-      ]
+      ],
+      "studio": {
+        "live": {
+          "at": "2026-06-03T11:33",
+          "city": "İstanbul",
+          "location": "Ev",
+          "needs": {
+            "food": 90,
+            "water": 90,
+            "energy": 90,
+            "rest": 90,
+            "clean": 90
+          },
+          "balance": 100000.0,
+          "debt": 0,
+          "salary": 0,
+          "bills": 0,
+          "payday": 1,
+          "currency": "€",
+          "people": [
+            {
+              "id": "b6f8ac49e734516b80a58cd21c9e308d",
+              "name": "Footballer Life v2.0",
+              "role": "Ana karakter",
+              "location": "Ev",
+              "home": "Ev",
+              "work": "İş yeri",
+              "goal": "Birlikte vakit geçirmek",
+              "begin": 9,
+              "end": 17,
+              "traits": {
+                "trust": 50,
+                "love": 25,
+                "anger": 0,
+                "jealousy": 0,
+                "bond": 25
+              },
+              "private": "",
+              "thought": "Bugün nasıl geçecek acaba?",
+              "mood": "Temkinli",
+              "habit": "Dengeli",
+              "contacts": 0,
+              "inbox": true,
+              "last_ping": "",
+              "active": true,
+              "plan": "Birlikte vakit geçirmek"
+            }
+          ],
+          "speaker": "b6f8ac49e734516b80a58cd21c9e308d",
+          "links": [],
+          "rules": [],
+          "meters": [],
+          "books": {
+            "292abc51-8116-4262-aa7e-4c8794f5c122": {
+              "rulebook_id": "292abc51-8116-4262-aa7e-4c8794f5c122",
+              "version": 2,
+              "meters": {
+                "saat": {
+                  "value": 3,
+                  "delta": 3
+                },
+                "para": {
+                  "value": 100000.0
+                },
+                "kariyer_gunlugu": {
+                  "value": 1,
+                  "items": [
+                    {
+                      "id": "yil-2026",
+                      "count": 1
+                    }
+                  ]
+                },
+                "partner_bilgisi": {
+                  "value": 0,
+                  "text": "Yalnız / Partner Yok"
+                },
+                "gorunum": {
+                  "value": 0,
+                  "text": "Dağınık modern saç | Nike Spor Şort"
+                },
+                "profil_sozlesme": {
+                  "value": 0,
+                  "text": "Galatasaray | €60.000/hf | 2027"
+                },
+                "kadro": {
+                  "value": 20
+                },
+                "unluluk": {
+                  "value": 20
+                },
+                "sakatlik": {
+                  "value": 0
+                },
+                "skandal_riski": {
+                  "value": 10
+                },
+                "baskinlik": {
+                  "value": 50
+                },
+                "sarhoslik": {
+                  "value": 0
+                },
+                "sigara": {
+                  "value": 20
+                },
+                "envanter": {
+                  "value": 7,
+                  "items": [
+                    {
+                      "id": "ev-anahtari",
+                      "count": 1
+                    },
+                    {
+                      "id": "item-39fca61e",
+                      "count": 1
+                    },
+                    {
+                      "id": "sigara-paketi",
+                      "count": 1
+                    },
+                    {
+                      "id": "cakmak",
+                      "count": 1
+                    },
+                    {
+                      "id": "iphone-17-pro-max",
+                      "count": 1
+                    },
+                    {
+                      "id": "airpods-pro-2",
+                      "count": 1
+                    },
+                    {
+                      "id": "apple-watch-s11",
+                      "count": 1
+                    }
+                  ]
+                },
+                "m1": {
+                  "value": 1,
+                  "selected": "item-f5663b5c"
+                }
+              },
+              "clock": {
+                "at": "2026-06-03T11:33",
+                "day": 1,
+                "label": "2026-06-03 · 11:33",
+                "minute_of_day": 693
+              },
+              "_turn_index": 1
+            }
+          },
+          "lore": [],
+          "auto_lore": true,
+          "delay": [],
+          "auto": false,
+          "elapsed": 0,
+          "rumors": [],
+          "consequences": [],
+          "lbs": [
+            "52622024-e86b-4fe4-a266-b447ac33288d"
+          ],
+          "primary": "292abc51-8116-4262-aa7e-4c8794f5c122",
+          "day0": "2026-06-03T11:33",
+          "frozen": false,
+          "facts": [],
+          "summary": "",
+          "summary_owner": "b6f8ac49e734516b80a58cd21c9e308d"
+        },
+        "events": [],
+        "phone": [],
+        "photos": [],
+        "bookmarks": [],
+        "points": {
+          "msg-0ada4cd7-9141-4253-a1fb-b25aa6a28eb5": {
+            "live": {
+              "at": "2026-06-03T11:33",
+              "city": "İstanbul",
+              "location": "Ev",
+              "needs": {
+                "food": 90,
+                "water": 90,
+                "energy": 90,
+                "rest": 90,
+                "clean": 90
+              },
+              "balance": 100000.0,
+              "debt": 0,
+              "salary": 0,
+              "bills": 0,
+              "payday": 1,
+              "currency": "€",
+              "people": [
+                {
+                  "id": "b6f8ac49e734516b80a58cd21c9e308d",
+                  "name": "Footballer Life v2.0",
+                  "role": "Ana karakter",
+                  "location": "Ev",
+                  "home": "Ev",
+                  "work": "İş yeri",
+                  "goal": "Birlikte vakit geçirmek",
+                  "begin": 9,
+                  "end": 17,
+                  "traits": {
+                    "trust": 50,
+                    "love": 25,
+                    "anger": 0,
+                    "jealousy": 0,
+                    "bond": 25
+                  },
+                  "private": "",
+                  "thought": "Bugün nasıl geçecek acaba?",
+                  "mood": "Temkinli",
+                  "habit": "Dengeli",
+                  "contacts": 0,
+                  "inbox": true,
+                  "last_ping": "",
+                  "active": true,
+                  "plan": "Birlikte vakit geçirmek"
+                }
+              ],
+              "speaker": "b6f8ac49e734516b80a58cd21c9e308d",
+              "links": [],
+              "rules": [],
+              "meters": [],
+              "books": {
+                "292abc51-8116-4262-aa7e-4c8794f5c122": {
+                  "rulebook_id": "292abc51-8116-4262-aa7e-4c8794f5c122",
+                  "version": 2,
+                  "meters": {
+                    "saat": {
+                      "value": 3,
+                      "delta": 3
+                    },
+                    "para": {
+                      "value": 100000
+                    },
+                    "kariyer_gunlugu": {
+                      "value": 1,
+                      "items": [
+                        {
+                          "id": "yil-2026",
+                          "count": 1
+                        }
+                      ]
+                    },
+                    "partner_bilgisi": {
+                      "value": 0,
+                      "text": "Yalnız / Partner Yok"
+                    },
+                    "gorunum": {
+                      "value": 0,
+                      "text": "Dağınık modern saç | Nike Spor Şort"
+                    },
+                    "profil_sozlesme": {
+                      "value": 0,
+                      "text": "Galatasaray | €60.000/hf | 2027"
+                    },
+                    "kadro": {
+                      "value": 20
+                    },
+                    "unluluk": {
+                      "value": 20
+                    },
+                    "sakatlik": {
+                      "value": 0
+                    },
+                    "skandal_riski": {
+                      "value": 10
+                    },
+                    "baskinlik": {
+                      "value": 50
+                    },
+                    "sarhoslik": {
+                      "value": 0
+                    },
+                    "sigara": {
+                      "value": 20
+                    },
+                    "envanter": {
+                      "value": 7,
+                      "items": [
+                        {
+                          "id": "ev-anahtari",
+                          "count": 1
+                        },
+                        {
+                          "id": "item-39fca61e",
+                          "count": 1
+                        },
+                        {
+                          "id": "sigara-paketi",
+                          "count": 1
+                        },
+                        {
+                          "id": "cakmak",
+                          "count": 1
+                        },
+                        {
+                          "id": "iphone-17-pro-max",
+                          "count": 1
+                        },
+                        {
+                          "id": "airpods-pro-2",
+                          "count": 1
+                        },
+                        {
+                          "id": "apple-watch-s11",
+                          "count": 1
+                        }
+                      ]
+                    },
+                    "m1": {
+                      "value": 1,
+                      "selected": "item-f5663b5c"
+                    }
+                  },
+                  "clock": {
+                    "at": "2026-06-03T11:33",
+                    "day": 1,
+                    "label": "2026-06-03 · 11:33"
+                  },
+                  "_turn_index": 1
+                }
+              },
+              "lore": [],
+              "auto_lore": true,
+              "delay": [],
+              "auto": false,
+              "elapsed": 0,
+              "rumors": [],
+              "consequences": [],
+              "lbs": [
+                "52622024-e86b-4fe4-a266-b447ac33288d"
+              ],
+              "primary": "292abc51-8116-4262-aa7e-4c8794f5c122",
+              "day0": "2026-06-03T11:33",
+              "frozen": false,
+              "facts": [],
+              "summary": "",
+              "summary_owner": "b6f8ac49e734516b80a58cd21c9e308d"
+            },
+            "events": 0,
+            "phone": [],
+            "photos": 0
+          }
+        },
+        "rev": 2
+      }
     }
   },
   "user_settings": {
@@ -15249,7 +15598,10 @@
     "character:dd27fb45-373e-41b0-b772-10fa3a84697f": "f76c4063-342d-4449-ad8b-b684f6f2d9a0"
   },
   "lorebook_attachments": {
-    "character:8d769459-d452-4e3a-8c83-abf84862ae67": "52622024-e86b-4fe4-a266-b447ac33288d"
+    "character:8d769459-d452-4e3a-8c83-abf84862ae67": "52622024-e86b-4fe4-a266-b447ac33288d",
+    "conversation:conv-8cdac8e0-be33-4852-8f7c-81c86aca7157": [
+      "52622024-e86b-4fe4-a266-b447ac33288d"
+    ]
   },
   "lmstudio_settings": {
     "base_url": "http://127.0.0.1:1234",
@@ -15623,7 +15975,7 @@
             "delta": 3
           },
           "para": {
-            "value": 100000
+            "value": 100000.0
           },
           "kariyer_gunlugu": {
             "value": 1,
@@ -15708,10 +16060,15 @@
         "clock": {
           "at": "2026-06-03T11:33",
           "day": 1,
-          "label": "2026-06-03 · 11:33"
+          "label": "2026-06-03 · 11:33",
+          "minute_of_day": 693
         },
         "_turn_index": 1
-      }
+      },
+      "enabled": true,
+      "disabled": false,
+      "frozen": false,
+      "rulebook_id": "292abc51-8116-4262-aa7e-4c8794f5c122"
     }
   },
   "conversation_memories": {
@@ -15733,14 +16090,19 @@
         "is_last_id": false
       }
     ],
-    "__live_http_mem_test__": []
+    "__live_http_mem_test__": [],
+    "conv-8cdac8e0-be33-4852-8f7c-81c86aca7157": []
   },
-  "conversation_summaries": {},
+  "conversation_summaries": {
+    "conv-8cdac8e0-be33-4852-8f7c-81c86aca7157": ""
+  },
   "conversation_memory_meta": {
     "conv-8d769459-d452-4e3a-8c83-abf84862ae67": {},
     "conv-16043b84-680e-460a-9211-3e2785909f00": {},
     "conv-040ba775-e776-49a9-8e51-5eafa43a1dcf": {},
-    "conv-8cdac8e0-be33-4852-8f7c-81c86aca7157": {}
+    "conv-8cdac8e0-be33-4852-8f7c-81c86aca7157": {
+      "studio_rev": 2
+    }
   },
   "favorites": {
     "characters": [],
@@ -15843,5 +16205,85 @@
   "_rules_sharpened_v2_migrated": true,
   "_rules_sharpened_v3_migrated": true,
   "_rules_sharpened_v4_migrated": true,
-  "_realism_engine_v1_migrated": true
+  "_realism_engine_v1_migrated": true,
+  "conversation_phone": {
+    "conv-8cdac8e0-be33-4852-8f7c-81c86aca7157": {
+      "contacts": [],
+      "threads": {},
+      "bank": {
+        "balance": 130.0,
+        "currency": "€",
+        "card_last4": "1908",
+        "iban": "TR49 0006 2000 0014 1908 0048 28",
+        "transactions": []
+      },
+      "shop": {
+        "cart": [],
+        "inventory": [],
+        "custom_catalog": []
+      },
+      "chrome": {
+        "story_history": [],
+        "web_history": [
+          {
+            "id": "cw-5ba9b4e4",
+            "query": "Galatasaray",
+            "summary": "",
+            "results": [
+              {
+                "site": "www.galatasaray.org",
+                "url": "https://www.galatasaray.org/",
+                "title": "Galatasaray.org",
+                "snippet": ""
+              },
+              {
+                "site": "www.transfermarkt.com.tr",
+                "url": "https://www.transfermarkt.com.tr/galatasaray-istanbul/startseite/verein/141",
+                "title": "Galatasaray SK - Kulüp profili | Transfermarkt",
+                "snippet": ""
+              },
+              {
+                "site": "www.fotomac.com.tr",
+                "url": "https://www.fotomac.com.tr/galatasaray",
+                "title": "GALATASARAY HABERLERİ - Galatasaray Transfer Haberleri, Son Dakika ...",
+                "snippet": ""
+              },
+              {
+                "site": "www.mackolik.com",
+                "url": "https://www.mackolik.com/takim/galatasaray/ma%C3%A7lar/esa748l653sss1wurz5ps3228",
+                "title": "Galatasaray Fikstür - mackolik.com",
+                "snippet": ""
+              },
+              {
+                "site": "www.galatasaray.no",
+                "url": "https://www.galatasaray.no/tr/kadrosu/",
+                "title": "Takım kadrosu 2026/2027 - Galatasaray",
+                "snippet": ""
+              },
+              {
+                "site": "www.fanatik.com.tr",
+                "url": "https://www.fanatik.com.tr/takim/galatasaray/futbol/",
+                "title": "Galatasaray Haberleri: Son Dakika Galatasaray Transfer Haberleri ve GS ...",
+                "snippet": ""
+              },
+              {
+                "site": "www.webaslan.com",
+                "url": "https://www.webaslan.com/",
+                "title": "WEBASLAN - Türkiye'nin en iyi Galatasaray taraftar sitesi",
+                "snippet": ""
+              },
+              {
+                "site": "www.instagram.com",
+                "url": "https://www.instagram.com/galatasaray/",
+                "title": "Galatasaray (@galatasaray) • Instagram photos and videos",
+                "snippet": ""
+              }
+            ],
+            "error_note": "",
+            "ts": 1797256284494
+          }
+        ]
+      }
+    }
+  }
 }

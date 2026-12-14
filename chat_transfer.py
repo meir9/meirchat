@@ -21,6 +21,7 @@ V2_CONTEXT = {
     "conversation_psych": dict,
     "conversation_world": dict,
     "conversation_rb_history": list,
+    "conversation_phone": dict,
 }
 ALL_CONTEXT = {**CONTEXT, **V2_CONTEXT}
 LINKS = ("rulebook_attachments", "lorebook_attachments")

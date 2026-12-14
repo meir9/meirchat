@@ -1,4 +1,4 @@
-/* Meirchat 2.0 — In-Game Virtual Phone Drawer, Psychology Inspector, Local API & Trash Manager */
+/* Meirchat 2.3 — Working In-Story iPhone 16 Pro OS (SMS, Bank, Shop, Dual-Tab Chrome, World, Psych, Notes, Settings) */
 (function () {
   "use strict";
   if (window.__MEIRCHAT_V2_PHONE_LOADED) return;
@@ -29,12 +29,40 @@
     event: "📌 Olay",
   };
 
-  let state = null;
+  // Core runtime state
+  let v2State = null;
+  let phoneState = null;
   let trashItems = [];
   let localApiStatus = null;
-  let activeTab = "world";
+
   let selectedConvId = "";
   let isOpen = false;
+  let userClosedInSession = false;
+  let activeApp = "home"; // home | sms | bank | shop | chrome | world | psych | notes | settings
+
+  // Sub-app UI state
+  let activeSmsContact = "";
+  let smsSending = false;
+  let showAddContact = false;
+
+  let bankTab = "overview"; // overview | transfer | deposit
+
+  let shopTab = "store"; // store | cart | inventory
+  let shopCategory = "Tümü";
+  let shopQuery = "";
+  let shopSearchResults = null;
+  let shopSearching = false;
+
+  let chromeTab = "story"; // story | web
+  let chromeBusy = false;
+  let chromeStoryEntry = null;
+  let chromeWebEntry = null;
+  let chromeReaderPage = null; // {title, url, body, mode}
+
+  let memFilter = "all";
+  let memQuery = "";
+  let editingMemId = "";
+
   let lastPathSnapshot = window.location.pathname + window.location.search;
   let mountScheduled = false;
 
@@ -44,6 +72,11 @@
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;");
+  }
+
+  function fmtMoney(val, cur) {
+    const n = Number(val || 0);
+    return n.toLocaleString("tr-TR", { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }) + " " + (cur || "₺");
   }
 
   function toast(msg) {
@@ -62,6 +95,18 @@
     return await r.json();
   }
 
+  function postJson(url, payload) {
+    return apiJson(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload || {}),
+    });
+  }
+
+  function isChatRoute() {
+    return /\/chat(?:\/|$|\?)/.test(window.location.pathname || "");
+  }
+
   function detectChatContextFromUrl() {
     const out = { convId: "", charId: "" };
     try {
@@ -74,7 +119,6 @@
         if (m[1] && !out.charId) out.charId = m[1];
         if (m[2] && !out.convId) out.convId = m[2];
       }
-      // Also check chatbot profile link inside the active chat header if URL lacks ID
       if (!out.charId) {
         const profLink = document.querySelector('[data-testid="ChatPageHeaderRow"] a[aria-label="chatbot-profile"]');
         if (profLink && profLink.getAttribute("href")) {
@@ -96,7 +140,7 @@
     nativeSetter.call(box, text);
     box.dispatchEvent(new Event("input", { bubbles: true }));
     box.focus();
-    toast("Mesaj sohbet kutusuna aktarıldı — göndermek için Enter'a bas!");
+    toast("Sohbet kutusuna aktarıldı — göndermek için Enter'a bas!");
     return true;
   }
 
@@ -118,18 +162,28 @@
         params.set("conv_id", selectedConvId);
       }
       const q = params.toString() ? ("?" + params.toString()) : "";
-      const [v2, tr, cl] = await Promise.all([
+      const [v2, ph, tr, cl] = await Promise.all([
         apiJson("/__local_lms/v2/state" + q),
+        apiJson("/__local_phone/state" + q),
         apiJson("/__local_lms/trash"),
         apiJson("/__local_custom_local/status"),
       ]);
-      state = v2;
+      v2State = v2;
+      phoneState = ph;
       if (v2 && v2.conversation_id) selectedConvId = v2.conversation_id;
+      else if (ph && ph.conversation_id) selectedConvId = ph.conversation_id;
       trashItems = (tr && tr.items) ? tr.items : [];
       localApiStatus = cl;
+      // Restore latest Chrome results for convenience
+      if (ph && ph.chrome) {
+        const sh = ph.chrome.story_history || [];
+        const wh = ph.chrome.web_history || [];
+        if (!chromeStoryEntry && sh.length) chromeStoryEntry = sh[sh.length - 1];
+        if (!chromeWebEntry && wh.length) chromeWebEntry = wh[wh.length - 1];
+      }
       render();
     } catch (e) {
-      toast("Veri yüklenemedi: " + e.message);
+      toast("Telefon verisi yüklenemedi: " + e.message);
     }
   }
 
@@ -137,82 +191,1041 @@
     if (!document.getElementById("mc-v2-phone-backdrop")) {
       const bd = document.createElement("div");
       bd.id = "mc-v2-phone-backdrop";
-      bd.addEventListener("click", closeDrawer);
+      bd.addEventListener("click", () => closeDrawer(true));
       document.body.appendChild(bd);
     }
     if (!document.getElementById("mc-v2-phone-drawer")) {
       const dr = document.createElement("aside");
       dr.id = "mc-v2-phone-drawer";
       dr.setAttribute("role", "dialog");
-      dr.setAttribute("aria-label", "Meirchat 2.0 Sanal Telefon");
+      dr.setAttribute("aria-label", "Meirchat iPhone");
       dr.innerHTML = [
-        '<div class="mc-v2-notch-bar">',
-        '  <span id="mc-v2-clock-lbl">19:30</span>',
-        '  <span class="mc-v2-notch-pill">📱 Meirchat 2.0</span>',
-        '  <button type="button" class="mc-v2-close-btn" id="mc-v2-close" title="Kapat" aria-label="Telefonu Kapat">✕ Kapat</button>',
+        '<div class="mc-ios-statusbar">',
+        '  <span class="mc-ios-time" id="mc-v2-clock-lbl">19:30</span>',
+        '  <div class="mc-ios-island" id="mc-ios-island"><span class="mc-ios-island-cam"></span><span id="mc-ios-island-lbl">MeirOS</span></div>',
+        '  <div class="mc-ios-right-status">',
+        '    <span title="5G · Pil">5G 🔋</span>',
+        '    <button type="button" class="mc-ios-close-x" id="mc-v2-close" title="Kapat" aria-label="Telefonu Kapat">✕</button>',
+        '  </div>',
         '</div>',
-        '<div class="mc-v2-conv-bar">',
-        '  <select id="mc-v2-conv-sel" aria-label="Sohbet seç"></select>',
-        '  <button type="button" class="mc-v2-icon-btn" id="mc-v2-refresh" title="Yenile">🔄</button>',
-        '  <button type="button" class="mc-v2-icon-btn" id="mc-v2-export-chat" title="Bu Sohbeti Taşınabilir Dosya Olarak İndir">📥</button>',
-        '</div>',
-        '<div class="mc-v2-tabs" id="mc-v2-tabs">',
-        '  <button type="button" class="mc-v2-tab active" data-tab="world"><span class="ico">🌍</span>Dünya</button>',
-        '  <button type="button" class="mc-v2-tab" data-tab="psych"><span class="ico">🧠</span>Psikoloji</button>',
-        '  <button type="button" class="mc-v2-tab" data-tab="bank"><span class="ico">🏦</span>Banka/RB</button>',
-        '  <button type="button" class="mc-v2-tab" data-tab="phone"><span class="ico">💬</span>Telefon</button>',
-        '  <button type="button" class="mc-v2-tab" data-tab="journal"><span class="ico">📓</span>Hafıza</button>',
-        '  <button type="button" class="mc-v2-tab" data-tab="system"><span class="ico">⚡</span>Sistem</button>',
-        '</div>',
-        '<div class="mc-v2-body" id="mc-v2-body"></div>',
+        '<div class="mc-ios-screen is-home" id="mc-ios-screen"></div>',
+        '<div class="mc-ios-homebar-wrap" id="mc-ios-homebar" title="Ana Ekrana Dön"><div class="mc-ios-homebar"></div></div>',
       ].join("");
       document.body.appendChild(dr);
 
       dr.querySelector("#mc-v2-close").addEventListener("click", (ev) => {
         ev.preventDefault();
         ev.stopPropagation();
-        closeDrawer();
+        closeDrawer(true);
       });
-      dr.querySelector("#mc-v2-refresh").addEventListener("click", () => loadAllData(false));
-      dr.querySelector("#mc-v2-conv-sel").addEventListener("change", (ev) => {
-        selectedConvId = ev.target.value;
-        loadAllData(false);
-      });
-      dr.querySelector("#mc-v2-export-chat").addEventListener("click", async () => {
-        if (!selectedConvId) { toast("Aktif sohbet seçili değil."); return; }
-        try {
-          const reply = await fetch("/__local_lms/backup/chat?id=" + encodeURIComponent(selectedConvId));
-          if (!reply.ok) {
-            const err = await reply.json().catch(() => ({}));
-            throw new Error(err.error || "Sohbet indirilemedi.");
-          }
-          const url = URL.createObjectURL(await reply.blob());
-          const a = document.createElement("a");
-          a.href = url;
-          a.download = "Meirchat-sohbet-" + selectedConvId.slice(-8) + ".json";
-          document.body.appendChild(a);
-          a.click();
-          document.body.removeChild(a);
-          setTimeout(() => URL.revokeObjectURL(url), 60000);
-          toast("Taşınabilir sohbet dosyası indirildi!");
-        } catch (e) {
-          toast(e.message || "Sohbet indirilemedi.");
-        }
-      });
-      dr.querySelectorAll(".mc-v2-tab").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          activeTab = btn.getAttribute("data-tab") || "world";
-          dr.querySelectorAll(".mc-v2-tab").forEach((b) => b.classList.toggle("active", b === btn));
+      dr.querySelector("#mc-ios-homebar").addEventListener("click", () => {
+        if (activeApp !== "home") {
+          activeApp = "home";
+          activeSmsContact = "";
+          chromeReaderPage = null;
           render();
-        });
+        }
       });
     }
   }
 
+  function openDrawer(forcedApp) {
+    ensureDom();
+    if (forcedApp) activeApp = forcedApp;
+    isOpen = true;
+    const isMobile = window.innerWidth < 1180;
+    if (isMobile) {
+      document.documentElement.classList.add("mc-v2-scroll-lock");
+      document.body.classList.add("mc-v2-scroll-lock");
+      document.body.classList.remove("mc-ios-desktop-docked");
+    } else {
+      document.body.classList.add("mc-ios-desktop-docked");
+    }
+    document.getElementById("mc-v2-phone-backdrop").classList.add("open");
+    document.getElementById("mc-v2-phone-drawer").classList.add("open");
+    loadAllData(true);
+  }
+
+  function closeDrawer(manual) {
+    if (manual) userClosedInSession = true;
+    isOpen = false;
+    document.documentElement.classList.remove("mc-v2-scroll-lock");
+    document.body.classList.remove("mc-v2-scroll-lock");
+    document.body.classList.remove("mc-ios-desktop-docked");
+    const bd = document.getElementById("mc-v2-phone-backdrop");
+    const dr = document.getElementById("mc-v2-phone-drawer");
+    if (bd) bd.classList.remove("open");
+    if (dr) dr.classList.remove("open");
+  }
+
+  function toggleDrawer() {
+    if (isOpen) closeDrawer(true);
+    else {
+      userClosedInSession = false;
+      openDrawer();
+    }
+  }
+
+  function openApp(appId) {
+    activeApp = appId;
+    if (appId !== "sms") activeSmsContact = "";
+    if (appId !== "chrome") chromeReaderPage = null;
+    render();
+  }
+
+  function appBarHtml(title, rightBtnHtml, backLabel, backTarget) {
+    return '<div class="mc-ios-appbar">' +
+      '<button type="button" class="mc-ios-back" data-back="' + esc(backTarget || "home") + '">‹ ' + esc(backLabel || "Ana Ekran") + '</button>' +
+      '<div class="mc-ios-apptitle">' + esc(title) + '</div>' +
+      '<div>' + (rightBtnHtml || '<button type="button" class="mc-ios-appact" id="mc-ios-refresh-btn" title="Yenile">🔄</button>') + '</div>' +
+      '</div>';
+  }
+
+  function bindAppBar(screen) {
+    const back = screen.querySelector(".mc-ios-back");
+    if (back) {
+      back.addEventListener("click", () => {
+        const tgt = back.getAttribute("data-back") || "home";
+        if (tgt === "sms-list") { activeSmsContact = ""; render(); }
+        else if (tgt === "chrome-results") { chromeReaderPage = null; render(); }
+        else openApp("home");
+      });
+    }
+    const ref = screen.querySelector("#mc-ios-refresh-btn");
+    if (ref) ref.addEventListener("click", () => loadAllData(false));
+  }
+
+  /* ==================== APP 0: iOS HOME SCREEN ==================== */
+  function renderHomeScreen(screen) {
+    const w = (v2State && v2State.world) || {};
+    const clk = (v2State && v2State.rulebook_clock) || {};
+    const bank = (phoneState && phoneState.bank) || { balance: 0, currency: "₺" };
+    const unread = (phoneState && phoneState.unread_total) || 0;
+    const cartCount = ((phoneState && phoneState.shop && phoneState.shop.cart) || []).length;
+    const tStr = clk.at ? String(clk.at).slice(11, 16) : (w.time || (phoneState && phoneState.story_time) || "19:30");
+    const charLbl = (phoneState && phoneState.character_name) || (v2State && v2State.character_name) || "Meirchat";
+
+    const appBtn = (id, icoCls, emoji, label, badge) =>
+      '<button type="button" class="mc-ios-app-btn" data-open-app="' + id + '">' +
+      '<div class="mc-ios-icon ' + icoCls + '">' + emoji +
+      (badge ? '<span class="mc-ios-badge-dot">' + esc(badge) + '</span>' : '') +
+      '</div><span class="mc-ios-app-lbl">' + esc(label) + '</span></button>';
+
+    screen.innerHTML = [
+      '<div class="mc-ios-home-wrap">',
+      '  <div class="mc-ios-widget">',
+      '    <div class="mc-ios-widget-top">',
+      '      <span class="mc-ios-widget-time">' + esc(tStr) + '</span>',
+      '      <span class="mc-ios-widget-bal" data-open-app="bank" title="Bankayı aç">💳 ' + esc(fmtMoney(bank.balance, bank.currency)) + '</span>',
+      '    </div>',
+      '    <div class="mc-ios-widget-sub">',
+      '      <span>📍 ' + esc(w.location || charLbl) + ' · ' + esc(w.weather || "Açık") + '</span>',
+      '      <span>' + esc(w.weekday || "Bugün") + '</span>',
+      '    </div>',
+      '  </div>',
+      '  <div class="mc-ios-grid">',
+      appBtn("sms", "ico-sms", "💬", "Mesajlar", unread > 0 ? unread : ""),
+      appBtn("bank", "ico-bank", "🏦", "Banka", ""),
+      appBtn("shop", "ico-shop", "🛍️", "Alışveriş", cartCount > 0 ? cartCount : ""),
+      appBtn("chrome", "ico-chrome", "🌐", "Chrome", ""),
+      appBtn("world", "ico-world", "🌤️", "Dünya", ""),
+      appBtn("psych", "ico-psych", "❤️", "İlişkiler", ""),
+      appBtn("notes", "ico-notes", "📓", "Notlar", ""),
+      appBtn("settings", "ico-settings", "⚙️", "Ayarlar", ""),
+      '  </div>',
+      '</div>',
+      '<div class="mc-ios-dock">',
+      appBtn("sms", "ico-sms", "💬", "Mesajlar", unread > 0 ? unread : ""),
+      appBtn("bank", "ico-bank", "🏦", "Banka", ""),
+      appBtn("shop", "ico-shop", "🛍️", "Alışveriş", cartCount > 0 ? cartCount : ""),
+      appBtn("chrome", "ico-chrome", "🌐", "Chrome", ""),
+      '</div>',
+    ].join("");
+
+    screen.querySelectorAll("[data-open-app]").forEach((el) => {
+      el.addEventListener("click", () => openApp(el.getAttribute("data-open-app")));
+    });
+  }
+
+  /* ==================== APP 1: MESAJLAR (iMessage) ==================== */
+  function renderSmsApp(screen) {
+    const contacts = (phoneState && phoneState.contacts) || [];
+    const threads = (phoneState && phoneState.threads) || {};
+
+    if (!activeSmsContact) {
+      const addForm = showAddContact
+        ? '<div class="mc-v2-card">' +
+          '  <h4>➕ Yeni Kişi Ekle</h4>' +
+          '  <input class="mc-v2-input" id="mc-sms-new-name" placeholder="Kişi adı (ör. Valeria, Mert...)">' +
+          '  <input class="mc-v2-input" id="mc-sms-new-role" placeholder="Rol / Yakınlık (ör. İş arkadaşı, Komşu)">' +
+          '  <div class="mc-v2-btn-row">' +
+          '    <button type="button" class="mc-v2-btn good" id="mc-sms-new-save">Kaydet</button>' +
+          '    <button type="button" class="mc-v2-btn secondary" id="mc-sms-new-cancel">Vazgeç</button>' +
+          '  </div>' +
+          '</div>'
+        : "";
+
+      const rowsHtml = contacts.length
+        ? contacts.map((c) => {
+            let avSrc = String(c.avatar_url || "").trim();
+            if (avSrc && !/^https?:\/\/|^\//i.test(avSrc)) avSrc = "/" + avSrc.replace(/^\/+/, "");
+            const av = avSrc
+              ? '<img src="' + esc(avSrc) + '" alt="" onerror="this.remove()">'
+              : esc(c.emoji || "👤");
+            const badge = c.unread ? '<span class="mc-v2-badge good">' + c.unread + '</span>' : '';
+            return '<button type="button" class="mc-sms-row" data-contact="' + esc(c.name) + '">' +
+              '<div class="mc-sms-av">' + av + '</div>' +
+              '<div class="mc-sms-info">' +
+              '  <div class="mc-sms-name"><span>' + esc(c.name) + '</span>' + badge + '</div>' +
+              '  <div class="mc-sms-prev">' + esc(c.last_text || c.role || "Mesaj göndermek için dokun") + '</div>' +
+              '</div></button>';
+          }).join("")
+        : '<div class="mc-v2-card"><p class="mc-v2-muted">Henüz rehberde kişi yok. Sağ üstten <b>+ Kişi</b> ile hikâyedeki istediğin karakteri ekleyebilirsin.</p></div>';
+
+      screen.innerHTML = appBarHtml("Mesajlar", '<button type="button" class="mc-ios-appact" id="mc-sms-add-btn">+ Kişi</button>') +
+        '<div class="mc-v2-body">' + addForm + rowsHtml + '</div>';
+      bindAppBar(screen);
+
+      screen.querySelector("#mc-sms-add-btn").addEventListener("click", () => {
+        showAddContact = !showAddContact;
+        render();
+      });
+      if (showAddContact) {
+        screen.querySelector("#mc-sms-new-cancel").addEventListener("click", () => { showAddContact = false; render(); });
+        screen.querySelector("#mc-sms-new-save").addEventListener("click", async () => {
+          const nm = (screen.querySelector("#mc-sms-new-name").value || "").trim();
+          const rl = (screen.querySelector("#mc-sms-new-role").value || "").trim();
+          if (!nm) { toast("Kişi adı yaz."); return; }
+          const res = await postJson("/__local_phone/contacts/add", { conv_id: selectedConvId, name: nm, role: rl });
+          if (res && res.ok) {
+            showAddContact = false;
+            activeSmsContact = nm;
+            toast(nm + " rehbere eklendi!");
+            loadAllData(false);
+          } else toast((res && res.error) || "Eklenemedi.");
+        });
+      }
+      screen.querySelectorAll(".mc-sms-row").forEach((r) => {
+        r.addEventListener("click", async () => {
+          activeSmsContact = r.getAttribute("data-contact") || "";
+          postJson("/__local_phone/sms/read", { conv_id: selectedConvId, contact: activeSmsContact }).catch(() => {});
+          render();
+        });
+      });
+      return;
+    }
+
+    // Active SMS Thread view
+    const msgs = threads[activeSmsContact] || [];
+    const bubblesHtml = msgs.length
+      ? msgs.map((m) =>
+          '<div class="mc-sms-bubble ' + (m.from === "user" ? "user" : "npc") + '">' +
+          '<div>' + esc(m.text) + '</div>' +
+          '<div class="mc-sms-ts">' + esc(m.story_time || "") + (m.from === "user" ? " ✓✓" : "") + '</div>' +
+          '</div>'
+        ).join("")
+      : '<div class="mc-v2-muted" style="text-align:center;margin-top:24px">💬 ' + esc(activeSmsContact) + ' ile sohbet başlat. Gönderdiğin mesaja aktif yapay zeka karakterin ağzından anında cevap verir.</div>';
+
+    const typingHtml = smsSending
+      ? '<div class="mc-sms-bubble npc" style="opacity:0.75">••• yazıyor...</div>'
+      : "";
+
+    screen.innerHTML = appBarHtml(
+      activeSmsContact,
+      '<button type="button" class="mc-ios-appact" id="mc-sms-to-chat" title="Son mesajı ana hikâyeye aktar">↩ Hikâye</button>',
+      "Kişiler",
+      "sms-list"
+    ) +
+      '<div class="mc-sms-thread" id="mc-sms-thread">' + bubblesHtml + typingHtml + '</div>' +
+      '<div class="mc-sms-composer">' +
+      '  <input class="mc-v2-input" id="mc-sms-input" placeholder="' + esc(activeSmsContact) + ' kişisine mesaj..."' + (smsSending ? ' disabled' : '') + '>' +
+      '  <button type="button" class="mc-sms-send-btn" id="mc-sms-send"' + (smsSending ? ' disabled' : '') + '>↑</button>' +
+      '</div>';
+    bindAppBar(screen);
+
+    const thEl = screen.querySelector("#mc-sms-thread");
+    if (thEl) thEl.scrollTop = thEl.scrollHeight;
+
+    const toChatBtn = screen.querySelector("#mc-sms-to-chat");
+    if (toChatBtn) {
+      toChatBtn.addEventListener("click", () => {
+        const last = msgs[msgs.length - 1];
+        const line = last
+          ? `*Telefonundan ${activeSmsContact} ile olan mesajlaşmasına baktı.*`
+          : `*Telefonundan ${activeSmsContact} kişisine mesaj atmaya hazırlandı.*`;
+        injectChatText(line);
+      });
+    }
+
+    const doSend = async () => {
+      if (smsSending) return;
+      const inp = screen.querySelector("#mc-sms-input");
+      const txt = (inp ? inp.value : "").trim();
+      if (!txt) return;
+      smsSending = true;
+      // Optimistically append bubble
+      if (!phoneState.threads) phoneState.threads = {};
+      if (!phoneState.threads[activeSmsContact]) phoneState.threads[activeSmsContact] = [];
+      phoneState.threads[activeSmsContact].push({ from: "user", text: txt, story_time: (phoneState && phoneState.story_time) || "" });
+      render();
+      try {
+        const res = await postJson("/__local_phone/sms/send", {
+          conv_id: selectedConvId,
+          contact: activeSmsContact,
+          text: txt,
+        });
+        smsSending = false;
+        if (res && res.ok) {
+          await loadAllData(false);
+        } else {
+          toast((res && res.error) || "Mesaj gönderilemedi.");
+          render();
+        }
+      } catch (e) {
+        smsSending = false;
+        toast("Bağlantı hatası: " + e.message);
+        render();
+      }
+    };
+    screen.querySelector("#mc-sms-send").addEventListener("click", doSend);
+    screen.querySelector("#mc-sms-input").addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter" && !ev.shiftKey) { ev.preventDefault(); doSend(); }
+    });
+  }
+
+  /* ==================== APP 2: BANKA (MeirBank — Live Rulebook Sync) ==================== */
+  function renderBankApp(screen) {
+    const bank = (phoneState && phoneState.bank) || { balance: 0, currency: "₺", transactions: [], iban: "" };
+    const contacts = (phoneState && phoneState.contacts) || [];
+    const uName = (phoneState && phoneState.user_name) || "Deniz";
+    const txs = (bank.transactions || []).slice().reverse();
+    const rbHist = (v2State && v2State.rb_history) || [];
+
+    let tabBody = "";
+    if (bankTab === "transfer") {
+      const opts = contacts.map((c) => '<option value="' + esc(c.name) + '">' + esc(c.name) + '</option>').join("");
+      tabBody = [
+        '<div class="mc-v2-card">',
+        '  <h4>💸 Para Gönder (Havale / EFT)</h4>',
+        (opts ? '<select class="mc-v2-select" id="mc-bank-to-sel"><option value="">Rehberden seç (veya aşağıya yaz)</option>' + opts + '</select>' : ''),
+        '  <input class="mc-v2-input" id="mc-bank-to" placeholder="Alıcı adı (ör. Valeria)">',
+        '  <input class="mc-v2-input" id="mc-bank-amt" type="number" min="1" step="any" placeholder="Tutar (' + esc(bank.currency) + ')">',
+        '  <input class="mc-v2-input" id="mc-bank-note" placeholder="Açıklama (isteğe bağlı)">',
+        '  <button type="button" class="mc-v2-btn good" id="mc-bank-send-btn" style="width:100%">💸 Gönder</button>',
+        '</div>',
+      ].join("");
+    } else if (bankTab === "deposit") {
+      tabBody = [
+        '<div class="mc-v2-card">',
+        '  <h4>➕ Gelir / Nakit Ekle</h4>',
+        '  <input class="mc-v2-input" id="mc-bank-dep-title" placeholder="Kaynak (ör. Maaş, Prim, Satış)" value="Maaş / Gelir">',
+        '  <input class="mc-v2-input" id="mc-bank-dep-amt" type="number" min="1" step="any" placeholder="Tutar (' + esc(bank.currency) + ')">',
+        '  <button type="button" class="mc-v2-btn good" id="mc-bank-dep-btn" style="width:100%">➕ Hesaba Ekle</button>',
+        '</div>',
+      ].join("");
+    } else {
+      const txHtml = txs.length
+        ? txs.slice(0, 15).map((tx) => {
+            const isPos = Number(tx.amount) >= 0;
+            const sign = isPos ? "+" : "";
+            return '<div class="mc-tx-row">' +
+              '<div style="min-width:0"><div style="font-weight:600;overflow:hidden;text-overflow:ellipsis">' + esc(tx.title) + '</div>' +
+              '<div class="mc-v2-muted">' + esc(tx.story_time || "") + (tx.party ? ' · ' + esc(tx.party) : '') + '</div></div>' +
+              '<div class="mc-tx-amt ' + (isPos ? 'pos' : 'neg') + '">' + sign + esc(fmtMoney(tx.amount, tx.currency || bank.currency)) + '</div></div>';
+          }).join("")
+        : '<p class="mc-v2-muted">Henüz hesap hareketi yok. Havale veya alışveriş yaptığında dekontlar burada görünür.</p>';
+
+      tabBody = '<div class="mc-v2-card"><h4>📜 Son Hareketler ' +
+        (rbHist.length ? '<button type="button" class="mc-v2-btn secondary" id="mc-v2-rb-undo" style="padding:3px 8px;font-size:11px">↩️ Geri Al</button>' : '') +
+        '</h4>' + txHtml + '</div>';
+    }
+
+    screen.innerHTML = appBarHtml("MeirBank") +
+      '<div class="mc-v2-body">' +
+      '  <div class="mc-bank-card">' +
+      '    <div style="display:flex;justify-content:space-between;align-items:center">' +
+      '      <span style="font-size:12px;font-weight:700;color:#a7f3d0">MEIRBANK BLACK</span>' +
+      '      <span class="mc-v2-badge ' + (bank.linked_rulebook ? 'good' : 'warn') + '">' + (bank.linked_rulebook ? '● Rulebook Bağlı' : 'Yerel Hesap') + '</span>' +
+      '    </div>' +
+      '    <div class="mc-bank-bal">' + esc(fmtMoney(bank.balance, bank.currency)) + '</div>' +
+      (bank.debt > 0 ? '<div style="font-size:11.5px;color:#fca5a5;margin-bottom:8px">Toplam Borç: ' + esc(fmtMoney(bank.debt, bank.currency)) + '</div>' : '') +
+      '    <div style="display:flex;justify-content:space-between;font-size:11px;opacity:0.85;margin-bottom:8px"><span>' + esc(uName.toUpperCase()) + '</span><span>•••• ' + esc(bank.card_last4 || "4829") + '</span></div>' +
+      '    <div class="mc-bank-iban"><span>' + esc(bank.iban) + '</span><button type="button" class="mc-ios-appact" id="mc-copy-iban" style="padding:2px 6px;font-size:10px">Kopyala</button></div>' +
+      '  </div>' +
+      '  <div class="mc-ios-seg">' +
+      '    <button type="button" data-btab="overview" class="' + (bankTab === "overview" ? "active" : "") + '">📜 Dekontlar</button>' +
+      '    <button type="button" data-btab="transfer" class="' + (bankTab === "transfer" ? "active" : "") + '">💸 Gönder</button>' +
+      '    <button type="button" data-btab="deposit" class="' + (bankTab === "deposit" ? "active" : "") + '">➕ Gelir</button>' +
+      '  </div>' +
+      tabBody +
+      '</div>';
+    bindAppBar(screen);
+
+    screen.querySelectorAll("[data-btab]").forEach((b) => {
+      b.addEventListener("click", () => { bankTab = b.getAttribute("data-btab"); render(); });
+    });
+    const cpBtn = screen.querySelector("#mc-copy-iban");
+    if (cpBtn) {
+      cpBtn.addEventListener("click", () => {
+        if (navigator.clipboard) navigator.clipboard.writeText(bank.iban || "").catch(() => {});
+        toast("IBAN kopyalandı!");
+      });
+    }
+    const selTo = screen.querySelector("#mc-bank-to-sel");
+    if (selTo) {
+      selTo.addEventListener("change", () => {
+        if (selTo.value) screen.querySelector("#mc-bank-to").value = selTo.value;
+      });
+    }
+    const sendBtn = screen.querySelector("#mc-bank-send-btn");
+    if (sendBtn) {
+      sendBtn.addEventListener("click", async () => {
+        const to = (screen.querySelector("#mc-bank-to").value || "").trim();
+        const amt = Number(screen.querySelector("#mc-bank-amt").value || 0);
+        const note = (screen.querySelector("#mc-bank-note").value || "").trim();
+        if (!to || amt <= 0) { toast("Alıcı ve tutar girin."); return; }
+        const res = await postJson("/__local_phone/bank/transfer", { conv_id: selectedConvId, to, amount: amt, note });
+        if (res && res.ok) {
+          toast(to + " hesabına " + fmtMoney(amt, bank.currency) + " gönderildi!");
+          bankTab = "overview";
+          loadAllData(false);
+        } else toast((res && res.error) || "Havale başarısız.");
+      });
+    }
+    const depBtn = screen.querySelector("#mc-bank-dep-btn");
+    if (depBtn) {
+      depBtn.addEventListener("click", async () => {
+        const title = (screen.querySelector("#mc-bank-dep-title").value || "Gelir").trim();
+        const amt = Number(screen.querySelector("#mc-bank-dep-amt").value || 0);
+        if (amt <= 0) { toast("Geçerli tutar girin."); return; }
+        const res = await postJson("/__local_phone/bank/deposit", { conv_id: selectedConvId, title, amount: amt });
+        if (res && res.ok) {
+          toast("Hesaba " + fmtMoney(amt, bank.currency) + " eklendi!");
+          bankTab = "overview";
+          loadAllData(false);
+        } else toast((res && res.error) || "İşlem başarısız.");
+      });
+    }
+    const undoBtn = screen.querySelector("#mc-v2-rb-undo");
+    if (undoBtn) {
+      undoBtn.addEventListener("click", async () => {
+        const res = await apiJson("/__local_lms/v2/rulebook/undo/" + encodeURIComponent(selectedConvId), { method: "POST" });
+        toast((res && res.ok) ? "Son Rulebook işlemi geri alındı!" : ((res && res.error) || "Geri alınamadı."));
+        loadAllData(false);
+      });
+    }
+  }
+
+  /* ==================== APP 3: ALIŞVERİŞ (MeirShop) ==================== */
+  function renderShopApp(screen) {
+    const bank = (phoneState && phoneState.bank) || { balance: 0, currency: "₺" };
+    const shop = (phoneState && phoneState.shop) || { catalog: [], cart: [], inventory: [] };
+    const cart = shop.cart || [];
+    const inv = shop.inventory || [];
+    const cur = bank.currency || "₺";
+
+    let subHtml = "";
+    if (shopTab === "cart") {
+      const total = cart.reduce((acc, x) => acc + Number(x.price || 0), 0);
+      const rows = cart.length
+        ? cart.map((it) =>
+            '<div class="mc-shop-item">' +
+            '<div class="mc-shop-ico">' + esc(it.emoji || "🛍️") + '</div>' +
+            '<div class="mc-shop-info"><div style="font-size:12.5px;font-weight:700">' + esc(it.name) + '</div>' +
+            '<div class="mc-shop-price">' + esc(fmtMoney(it.price, cur)) + '</div></div>' +
+            '<button type="button" class="mc-v2-btn danger mc-cart-rm" data-id="' + esc(it.id) + '" style="padding:5px 8px;font-size:11px">✕</button>' +
+            '</div>'
+          ).join("") +
+          '<div class="mc-v2-card">' +
+          '  <div class="mc-v2-row"><span class="mc-v2-muted">Toplam</span><strong>' + esc(fmtMoney(total, cur)) + '</strong></div>' +
+          '  <div class="mc-v2-row"><span class="mc-v2-muted">Mevcut Bakiye</span><strong style="color:' + (total <= bank.balance ? '#6ee7b7' : '#fca5a5') + '">' + esc(fmtMoney(bank.balance, cur)) + '</strong></div>' +
+          '  <button type="button" class="mc-v2-btn good" id="mc-shop-checkout" style="width:100%;margin-top:8px">💳 Siparişi Tamamla</button>' +
+          '</div>'
+        : '<div class="mc-v2-card"><p class="mc-v2-muted">Sepetin boş. Mağazadan ürün ekleyebilirsin.</p></div>';
+      subHtml = rows;
+    } else if (shopTab === "inventory") {
+      subHtml = inv.length
+        ? inv.slice().reverse().map((it) =>
+            '<div class="mc-shop-item">' +
+            '<div class="mc-shop-ico">' + esc(it.emoji || "📦") + '</div>' +
+            '<div class="mc-shop-info">' +
+            '  <div style="font-size:12.5px;font-weight:700">' + esc(it.name) + (it.equipped ? ' <span class="mc-v2-badge good">Giydi</span>' : '') + '</div>' +
+            '  <div class="mc-v2-muted">' + esc(it.category || "Ürün") + ' · ' + esc(fmtMoney(it.price, it.currency || cur)) + '</div>' +
+            '  <div class="mc-v2-btn-row" style="margin-top:6px">' +
+            (it.is_outfit ? '<button type="button" class="mc-v2-btn secondary mc-inv-equip" data-inv="' + esc(it.inv_id) + '" style="padding:4px 8px;font-size:11px">👕 Giydir</button>' : '') +
+            '    <button type="button" class="mc-v2-btn secondary mc-inv-use" data-name="' + esc(it.name) + '" style="padding:4px 8px;font-size:11px">🎁 Sohbette Kullan</button>' +
+            '  </div>' +
+            '</div></div>'
+          ).join("")
+        : '<div class="mc-v2-card"><p class="mc-v2-muted">Henüz satın alınmış ürün yok.</p></div>';
+    } else {
+      const cats = ["Tümü", "Kıyafet", "Hediye", "Teknoloji", "Yemek", "Lüks"];
+      const baseList = shopSearchResults !== null ? shopSearchResults : (shop.catalog || []);
+      const filtered = baseList.filter((it) => shopCategory === "Tümü" || it.category === shopCategory);
+      const chips = cats.map((c) => '<button type="button" class="mc-v2-chip' + (shopCategory === c ? ' active' : '') + '" data-scat="' + esc(c) + '">' + esc(c) + '</button>').join("");
+      const cards = filtered.map((it) =>
+        '<div class="mc-shop-item">' +
+        '<div class="mc-shop-ico">' + esc(it.emoji || "🛍️") + '</div>' +
+        '<div class="mc-shop-info">' +
+        '  <div style="font-size:12.5px;font-weight:700">' + esc(it.name) + '</div>' +
+        '  <div class="mc-v2-muted">' + esc(it.desc || it.category || "") + '</div>' +
+        '  <div class="mc-shop-price">' + esc(fmtMoney(it.price, cur)) + '</div>' +
+        '</div>' +
+        '<div style="display:flex;flex-direction:column;gap:4px">' +
+        '  <button type="button" class="mc-v2-btn secondary mc-shop-add" data-item="' + esc(JSON.stringify(it)) + '" style="padding:4px 8px;font-size:11px">+ Sepet</button>' +
+        '  <button type="button" class="mc-v2-btn good mc-shop-buy" data-item="' + esc(JSON.stringify(it)) + '" style="padding:4px 8px;font-size:11px">Al</button>' +
+        '</div></div>'
+      ).join("");
+      subHtml =
+        '<div style="display:flex;gap:6px">' +
+        '  <input class="mc-v2-input" id="mc-shop-q" style="margin:0;flex:1" placeholder="İstediğin ürünü ara (ör. Rolex, kırmızı elbise)..." value="' + esc(shopQuery) + '">' +
+        '  <button type="button" class="mc-v2-btn" id="mc-shop-go"' + (shopSearching ? ' disabled' : '') + '>' + (shopSearching ? '...' : '🔍') + '</button>' +
+        '</div>' +
+        '<div class="mc-v2-chips" style="margin:0">' + chips + '</div>' +
+        (cards || '<div class="mc-v2-card"><p class="mc-v2-muted">Bu kategoride ürün yok. Yukarıdan herhangi bir ürün adı yazıp 🔍 ile oluşturabilirsin.</p></div>');
+    }
+
+    screen.innerHTML = appBarHtml("MeirShop", '<span class="mc-v2-badge good">' + esc(fmtMoney(bank.balance, cur)) + '</span>') +
+      '<div class="mc-v2-body">' +
+      '  <div class="mc-ios-seg">' +
+      '    <button type="button" data-stab="store" class="' + (shopTab === "store" ? "active" : "") + '">🛍️ Mağaza</button>' +
+      '    <button type="button" data-stab="cart" class="' + (shopTab === "cart" ? "active" : "") + '">🛒 Sepet (' + cart.length + ')</button>' +
+      '    <button type="button" data-stab="inventory" class="' + (shopTab === "inventory" ? "active" : "") + '">📦 Envanter (' + inv.length + ')</button>' +
+      '  </div>' +
+      subHtml +
+      '</div>';
+    bindAppBar(screen);
+
+    screen.querySelectorAll("[data-stab]").forEach((b) => {
+      b.addEventListener("click", () => { shopTab = b.getAttribute("data-stab"); render(); });
+    });
+    screen.querySelectorAll("[data-scat]").forEach((b) => {
+      b.addEventListener("click", () => { shopCategory = b.getAttribute("data-scat"); render(); });
+    });
+    const doShopSearch = async () => {
+      const q = (screen.querySelector("#mc-shop-q").value || "").trim();
+      shopQuery = q;
+      if (!q) { shopSearchResults = null; render(); return; }
+      shopSearching = true;
+      render();
+      try {
+        const res = await postJson("/__local_phone/shop/search", { conv_id: selectedConvId, query: q });
+        shopSearching = false;
+        shopSearchResults = (res && res.items) ? res.items : [];
+        shopCategory = "Tümü";
+        render();
+      } catch (e) {
+        shopSearching = false;
+        toast("Arama hatası.");
+        render();
+      }
+    };
+    const goBtn = screen.querySelector("#mc-shop-go");
+    if (goBtn) goBtn.addEventListener("click", doShopSearch);
+    const qInp = screen.querySelector("#mc-shop-q");
+    if (qInp) qInp.addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); doShopSearch(); } });
+
+    screen.querySelectorAll(".mc-shop-add").forEach((b) => {
+      b.addEventListener("click", async () => {
+        const item = JSON.parse(b.getAttribute("data-item"));
+        await postJson("/__local_phone/shop/cart", { conv_id: selectedConvId, action: "add", item });
+        toast(item.name + " sepete eklendi!");
+        loadAllData(false);
+      });
+    });
+    screen.querySelectorAll(".mc-shop-buy").forEach((b) => {
+      b.addEventListener("click", async () => {
+        const item = JSON.parse(b.getAttribute("data-item"));
+        const res = await postJson("/__local_phone/shop/checkout", { conv_id: selectedConvId, item });
+        if (res && res.ok) {
+          toast("Satın alındı: " + item.name + "!");
+          shopTab = "inventory";
+          loadAllData(false);
+        } else toast((res && res.error) || "Satın alınamadı.");
+      });
+    });
+    screen.querySelectorAll(".mc-cart-rm").forEach((b) => {
+      b.addEventListener("click", async () => {
+        await postJson("/__local_phone/shop/cart", { conv_id: selectedConvId, action: "remove", item_id: b.getAttribute("data-id") });
+        loadAllData(false);
+      });
+    });
+    const chk = screen.querySelector("#mc-shop-checkout");
+    if (chk) {
+      chk.addEventListener("click", async () => {
+        const res = await postJson("/__local_phone/shop/checkout", { conv_id: selectedConvId });
+        if (res && res.ok) {
+          toast("Sipariş tamamlandı ve envantere eklendi!");
+          shopTab = "inventory";
+          loadAllData(false);
+        } else toast((res && res.error) || "Sipariş tamamlanamadı.");
+      });
+    }
+    screen.querySelectorAll(".mc-inv-equip").forEach((b) => {
+      b.addEventListener("click", async () => {
+        const res = await postJson("/__local_phone/shop/equip", { conv_id: selectedConvId, inv_id: b.getAttribute("data-inv") });
+        if (res && res.ok) {
+          toast(res.rulebook_synced ? "Kıyafet giyildi ve Rulebook güncellendi!" : "Kıyafet giyildi!");
+          loadAllData(false);
+        }
+      });
+    });
+    screen.querySelectorAll(".mc-inv-use").forEach((b) => {
+      b.addEventListener("click", () => {
+        const nm = b.getAttribute("data-name") || "ürün";
+        injectChatText(`*Aldığı ${nm} paketini çıkardı.*`);
+      });
+    });
+  }
+
+  /* ==================== APP 4: CHROME (Dual-Tab: Hikâye Ağı + Gerçek Web) ==================== */
+  function renderChromeApp(screen) {
+    if (chromeReaderPage) {
+      const p = chromeReaderPage;
+      screen.innerHTML = appBarHtml(
+        p.title || "Sayfa",
+        p.mode === "web" ? '<a class="mc-ios-appact" href="' + esc(p.url) + '" target="_blank" rel="noopener noreferrer" style="text-decoration:none">↗ Aç</a>' : '',
+        "Sonuçlar",
+        "chrome-results"
+      ) +
+        '<div class="mc-v2-body">' +
+        '  <div class="mc-chrome-site">' + esc(p.url) + '</div>' +
+        '  <div class="mc-chrome-reader"><strong style="display:block;font-size:14px;margin-bottom:8px;color:#fff">' + esc(p.title) + '</strong>' + esc(p.body) + '</div>' +
+        '</div>';
+      bindAppBar(screen);
+      return;
+    }
+
+    const isStory = chromeTab === "story";
+    const curEntry = isStory ? chromeStoryEntry : chromeWebEntry;
+    const curQ = (curEntry && curEntry.query) || "";
+
+    let contentHtml = "";
+    if (chromeBusy) {
+      contentHtml = '<div class="mc-v2-card" style="text-align:center;padding:24px"><div style="font-size:22px;margin-bottom:6px">🌐</div><div class="mc-v2-muted">' + (isStory ? "Hikâye ağı taranıyor..." : "Gerçek web aranıyor...") + '</div></div>';
+    } else if (curEntry) {
+      const feat = (curEntry.featured_summary || curEntry.summary)
+        ? '<div class="mc-v2-card" style="border-color:rgba(96,165,250,0.35)">' +
+          '<h4>✨ ' + esc(curEntry.featured_title || curEntry.query) + '</h4>' +
+          '<div style="font-size:12px;line-height:1.5;color:#e4e4e7">' + esc(curEntry.featured_summary || curEntry.summary) + '</div>' +
+          '</div>'
+        : "";
+      const resCards = (curEntry.results || []).map((r, idx) =>
+        '<div class="mc-chrome-res">' +
+        '  <div class="mc-chrome-site">' + esc(r.site || r.url) + '</div>' +
+        '  <div class="mc-chrome-title">' + esc(r.title) + '</div>' +
+        '  <div class="mc-chrome-snip">' + esc(r.snippet) + '</div>' +
+        '  <div class="mc-v2-btn-row" style="margin-top:6px">' +
+        '    <button type="button" class="mc-v2-btn secondary mc-chrome-open" data-idx="' + idx + '" style="padding:4px 9px;font-size:11px">📖 Burada Oku</button>' +
+        (!isStory ? '<a class="mc-v2-btn secondary" href="' + esc(r.url) + '" target="_blank" rel="noopener noreferrer" style="padding:4px 9px;font-size:11px;text-decoration:none">↗ Yeni Sekme</a>' : '') +
+        '  </div>' +
+        '</div>'
+      ).join("");
+      contentHtml = feat + (resCards || '<div class="mc-v2-card"><p class="mc-v2-muted">' + esc(curEntry.error_note || "Sonuç bulunamadı.") + '</p></div>');
+    } else {
+      contentHtml = '<div class="mc-v2-card" style="text-align:center;padding:20px 14px">' +
+        '<div style="font-size:32px;margin-bottom:6px">' + (isStory ? "🌌" : "🌍") + '</div>' +
+        '<div style="font-size:14px;font-weight:700;margin-bottom:6px">' + (isStory ? "Hikâye Ağı (AI Chrome)" : "Gerçek İnternet Araması") + '</div>' +
+        '<p class="mc-v2-muted" style="margin:0">' +
+        (isStory
+          ? "Hikâye evrenindeki haberleri, mekânları, restoranları veya karakter profillerini arat."
+          : "Gerçek internette anlık arama yap, sayfaları telefon içi Okuma Modunda aç veya yeni sekmede gez.") +
+        '</p></div>';
+    }
+
+    screen.innerHTML = appBarHtml("Chrome") +
+      '<div style="padding:8px 10px 0;background:#131520">' +
+      '  <div class="mc-ios-seg">' +
+      '    <button type="button" data-ctab="story" class="' + (isStory ? "active" : "") + '">🌌 Hikâye Ağı</button>' +
+      '    <button type="button" data-ctab="web" class="' + (!isStory ? "active" : "") + '">🌍 Gerçek Web</button>' +
+      '  </div>' +
+      '</div>' +
+      '<div class="mc-chrome-bar">' +
+      '  <input class="mc-v2-input" id="mc-chrome-q" placeholder="' + (isStory ? "Hikâyede ara (ör. lüks restoran, haberler)..." : "Web'de ara veya https:// URL yaz...") + '" value="' + esc(curQ) + '">' +
+      '  <button type="button" class="mc-v2-btn" id="mc-chrome-go"' + (chromeBusy ? ' disabled' : '') + '>Ara</button>' +
+      '</div>' +
+      '<div class="mc-v2-body">' + contentHtml + '</div>';
+    bindAppBar(screen);
+
+    screen.querySelectorAll("[data-ctab]").forEach((b) => {
+      b.addEventListener("click", () => { chromeTab = b.getAttribute("data-ctab"); render(); });
+    });
+
+    const runSearch = async () => {
+      const q = (screen.querySelector("#mc-chrome-q").value || "").trim();
+      if (!q || chromeBusy) return;
+      chromeBusy = true;
+      render();
+      try {
+        if (!isStory && /^https?:\/\//i.test(q)) {
+          const r = await postJson("/__local_phone/chrome/read", { url: q });
+          chromeBusy = false;
+          if (r && r.ok) chromeReaderPage = { title: r.title, url: r.url, body: r.body, mode: "web" };
+          else toast((r && r.error) || "Sayfa açılamadı.");
+          render();
+          return;
+        }
+        const ep = isStory ? "/__local_phone/chrome/story" : "/__local_phone/chrome/web";
+        const res = await postJson(ep, { conv_id: selectedConvId, query: q });
+        chromeBusy = false;
+        if (res && res.ok && res.entry) {
+          if (isStory) chromeStoryEntry = res.entry;
+          else chromeWebEntry = res.entry;
+        } else toast((res && res.error) || "Arama yapılamadı.");
+        render();
+      } catch (e) {
+        chromeBusy = false;
+        toast("Arama hatası: " + e.message);
+        render();
+      }
+    };
+    screen.querySelector("#mc-chrome-go").addEventListener("click", runSearch);
+    screen.querySelector("#mc-chrome-q").addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter") { ev.preventDefault(); runSearch(); }
+    });
+
+    screen.querySelectorAll(".mc-chrome-open").forEach((b) => {
+      b.addEventListener("click", async () => {
+        const idx = Number(b.getAttribute("data-idx"));
+        const item = curEntry && curEntry.results && curEntry.results[idx];
+        if (!item) return;
+        chromeBusy = true;
+        render();
+        try {
+          if (isStory) {
+            const r = await postJson("/__local_phone/chrome/story/open", {
+              conv_id: selectedConvId, query: curEntry.query, title: item.title, url: item.url, snippet: item.snippet,
+            });
+            chromeBusy = false;
+            if (r && r.ok) chromeReaderPage = { title: r.title, url: r.url, body: r.body, mode: "story" };
+          } else {
+            const r = await postJson("/__local_phone/chrome/read", { url: item.url });
+            chromeBusy = false;
+            if (r && r.ok) chromeReaderPage = { title: r.title, url: r.url, body: r.body, mode: "web" };
+            else toast((r && r.error) || "Okuma modu açılamadı — Yeni Sekme ile açabilirsin.");
+          }
+          render();
+        } catch (e) {
+          chromeBusy = false;
+          toast("Sayfa yüklenemedi.");
+          render();
+        }
+      });
+    });
+  }
+
+  /* ==================== APP 5: DÜNYA & HAVA ==================== */
+  function renderWorldApp(screen) {
+    const w = (v2State && v2State.world) || {};
+    const clk = (v2State && v2State.rulebook_clock) || {};
+    const tel = (v2State && v2State.telemetry) || {};
+    const qScore = tel.quality && tel.quality.score != null ? tel.quality.score : null;
+    const qCls = qScore == null ? "" : (qScore >= 85 ? "good" : (qScore >= 65 ? "warn" : "danger"));
+
+    screen.innerHTML = appBarHtml("Dünya & Hava") +
+      '<div class="mc-v2-body">' +
+      '<div class="mc-v2-card">' +
+      '  <h4>🌍 Yaşayan Dünya Durumu <span class="mc-v2-badge">' + esc(w.season || "İlkbahar") + '</span></h4>' +
+      '  <div class="mc-v2-row"><span class="mc-v2-muted">Tarih & Gün</span><strong>' + esc((w.date || "—") + " · " + (w.weekday || "—")) + '</strong></div>' +
+      '  <div class="mc-v2-row"><span class="mc-v2-muted">Saat / Vakit</span><strong>' + esc((clk.at ? String(clk.at).slice(11, 16) : (w.time || "—")) + " (" + (w.time_of_day || "—") + ")") + '</strong></div>' +
+      '  <div class="mc-v2-row"><span class="mc-v2-muted">Hava Durumu</span><strong>' + esc(w.weather || "Açık") + '</strong></div>' +
+      '  <div class="mc-v2-row"><span class="mc-v2-muted">Aktif Konum</span><strong>' + esc(w.location || "Belirtilmedi") + '</strong></div>' +
+      '</div>' +
+      '<div class="mc-v2-card">' +
+      '  <h4>🗺️ Konum & Hava Güncelle</h4>' +
+      '  <input class="mc-v2-input" id="mc-v2-w-loc" placeholder="Konum (ör. Miami / Sahil)" value="' + esc(w.location || "") + '">' +
+      '  <select class="mc-v2-select" id="mc-v2-w-weather">' +
+      ['Açık', 'Güneşli/Açık', 'Bulutlu', 'Yağmurlu', 'Rüzgarlı', 'Fırtınalı', 'Karlı'].map((opt) =>
+        '<option value="' + esc(opt) + '"' + ((w.weather || 'Açık') === opt ? ' selected' : '') + '>' + esc(opt) + '</option>'
+      ).join("") +
+      '  </select>' +
+      '  <button type="button" class="mc-v2-btn" id="mc-v2-w-save" style="width:100%">💾 Kaydet</button>' +
+      '</div>' +
+      '<div class="mc-v2-card">' +
+      '  <h4>📊 Son Yanıt Özeti ' + (qScore != null ? '<span class="mc-v2-badge ' + qCls + '">Kalite ' + qScore + '/100</span>' : '') + '</h4>' +
+      '  <div class="mc-v2-row"><span class="mc-v2-muted">Model</span><span>' + esc(tel.model || "—") + '</span></div>' +
+      '  <div class="mc-v2-row"><span class="mc-v2-muted">Hız / Süre</span><span>' + esc((tel.tokens_per_sec || 0) + ' tok/s · ' + ((tel.latency_ms || 0) / 1000).toFixed(2) + ' sn') + '</span></div>' +
+      '  <div class="mc-v2-row"><span class="mc-v2-muted">Gizlenen Sırlar</span><span class="mc-v2-badge good">' + esc(tel.withheld_secrets || 0) + '</span></div>' +
+      '</div></div>';
+    bindAppBar(screen);
+
+    screen.querySelector("#mc-v2-w-save").addEventListener("click", async () => {
+      if (!selectedConvId) return;
+      await postJson("/__local_lms/v2/world/" + encodeURIComponent(selectedConvId), {
+        location: screen.querySelector("#mc-v2-w-loc").value,
+        weather: screen.querySelector("#mc-v2-w-weather").value,
+      });
+      toast("Dünya durumu güncellendi!");
+      loadAllData(false);
+    });
+  }
+
+  /* ==================== APP 6: İLİŞKİLER / PSİKOLOJİ ==================== */
+  function renderPsychApp(screen) {
+    const chars = (v2State && v2State.psych && v2State.psych.characters) || {};
+    const names = Object.keys(chars);
+    const cardsHtml = names.length
+      ? names.map((nm) => {
+          const c = chars[nm] || {};
+          const ax = c.axes || {};
+          const bars = Object.keys(AXIS_LABELS).map((k) => {
+            const val = ax[k] != null ? ax[k] : 0;
+            const [lbl, col] = AXIS_LABELS[k];
+            return '<div class="mc-v2-bar-wrap"><div class="mc-v2-bar-head"><span>' + lbl + '</span><span>' + val + '/100</span></div>' +
+              '<div class="mc-v2-bar-track"><div class="mc-v2-bar-fill" style="width:' + val + '%;background:' + col + '"></div></div></div>';
+          }).join("");
+          return '<div class="mc-v2-card"><h4>👤 ' + esc(nm) + ' <span class="mc-v2-badge">' + esc(c.mood || "dengeli") + '</span></h4>' + bars +
+            '<div class="mc-v2-btn-row" style="margin-top:8px"><button type="button" class="mc-v2-btn secondary mc-v2-psych-reset" data-npc="' + esc(nm) + '">↺ Sıfırla</button></div></div>';
+        }).join("")
+      : '<div class="mc-v2-card"><h4>❤️ Karakter Psikolojisi</h4><p class="mc-v2-muted">Hikâyede yeni bir mesaj gönderdiğinde aktif karakterlerin 12 eksenli gizli ilişki ve psikoloji değerleri burada otomatik oluşur.</p></div>';
+
+    screen.innerHTML = appBarHtml("İlişkiler & Psikoloji") + '<div class="mc-v2-body">' + cardsHtml + '</div>';
+    bindAppBar(screen);
+    screen.querySelectorAll(".mc-v2-psych-reset").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const npc = btn.getAttribute("data-npc");
+        await postJson("/__local_lms/v2/psych/" + encodeURIComponent(selectedConvId), { name: npc, reset: true });
+        toast(npc + " psikolojisi sıfırlandı.");
+        loadAllData(false);
+      });
+    });
+  }
+
+  /* ==================== APP 7: NOTLAR / TAM HAFIZA YÖNETİCİSİ ==================== */
+  function renderNotesApp(screen) {
+    const allMems = (v2State && v2State.memories) || [];
+    const qLower = memQuery.trim().toLocaleLowerCase("tr-TR");
+    const filtered = allMems.filter((m) => {
+      if (!m || typeof m !== "object") return false;
+      if (memFilter === "pinned" && !m.is_pinned) return false;
+      if (memFilter === "secret" && m.category !== "secret") return false;
+      if (memFilter === "user" && m.memory_type !== "user") return false;
+      if (memFilter === "auto" && m.memory_type === "user") return false;
+      if (qLower) {
+        const hay = (String(m.content || "") + " " + (m.known_by || m.owners || []).join(" ")).toLocaleLowerCase("tr-TR");
+        if (!hay.includes(qLower)) return false;
+      }
+      return true;
+    });
+    const autoCount = allMems.filter((m) => m && m.memory_type !== "user" && !m.is_pinned).length;
+    const listHtml = filtered.length
+      ? filtered.map((m) => {
+          const mid = String(m.id || "");
+          const catLbl = CAT_TR[m.category] || "📌 Olay";
+          const pinBadge = m.is_pinned ? '<span class="mc-v2-badge good">📌 Sabit</span>' : '';
+          const typeBadge = m.memory_type === "user" ? '<span class="mc-v2-badge">👤 Manuel</span>' : '<span class="mc-v2-badge warn">🤖 Oto</span>';
+          const know = (m.owners || m.known_by || []).join(", ");
+          if (editingMemId && editingMemId === mid) {
+            return '<div class="mc-v2-mem-item' + (m.is_pinned ? ' pinned' : '') + '">' +
+              '<textarea class="mc-v2-textarea mc-v2-mem-edit-txt" data-mid="' + esc(mid) + '">' + esc(m.content || "") + '</textarea>' +
+              '<input class="mc-v2-input mc-v2-mem-edit-owners" data-mid="' + esc(mid) + '" placeholder="Bilenler (virgülle ayır)" value="' + esc(know) + '">' +
+              '<div class="mc-v2-mem-actions">' +
+              '  <button type="button" class="mc-v2-btn good mc-v2-mem-save" data-mid="' + esc(mid) + '" style="padding:5px 10px;font-size:11.5px">💾 Kaydet</button>' +
+              '  <button type="button" class="mc-v2-btn secondary mc-v2-mem-cancel" style="padding:5px 10px;font-size:11.5px">Vazgeç</button>' +
+              '</div></div>';
+          }
+          return '<div class="mc-v2-mem-item' + (m.is_pinned ? ' pinned' : '') + '">' +
+            '<div class="mc-v2-mem-meta">' + pinBadge + typeBadge + '<span class="mc-v2-badge">' + catLbl + '</span>' +
+            (know ? '<span class="mc-v2-muted">Bilenler: ' + esc(know) + '</span>' : '') + '</div>' +
+            '<div style="white-space:pre-wrap">' + esc(m.content || "") + '</div>' +
+            '<div class="mc-v2-mem-actions">' +
+            '  <button type="button" class="mc-v2-mem-act mc-v2-mem-pin' + (m.is_pinned ? ' active' : '') + '" data-mid="' + esc(mid) + '" data-pinned="' + (m.is_pinned ? '1' : '0') + '">' + (m.is_pinned ? '📌 Sabitli' : '📍 Sabitle') + '</button>' +
+            '  <button type="button" class="mc-v2-mem-act mc-v2-mem-edit" data-mid="' + esc(mid) + '">✏️ Düzenle</button>' +
+            '  <button type="button" class="mc-v2-mem-act danger mc-v2-mem-del" data-mid="' + esc(mid) + '">🗑️ Sil</button>' +
+            '</div></div>';
+        }).join("")
+      : '<p class="mc-v2-muted">' + (allMems.length ? 'Filtreye uyan hafıza yok.' : 'Bu sohbette kayıtlı hafıza yok.') + '</p>';
+
+    const chipBtn = (id, lbl) => '<button type="button" class="mc-v2-chip' + (memFilter === id ? ' active' : '') + '" data-mfilter="' + id + '">' + lbl + '</button>';
+
+    screen.innerHTML = appBarHtml("Notlar & Hafıza") +
+      '<div class="mc-v2-body">' +
+      '<div class="mc-v2-card">' +
+      '  <h4>📝 Yeni Hafıza Ekle</h4>' +
+      '  <textarea class="mc-v2-textarea" id="mc-v2-note-txt" placeholder="Hatırlanmasını istediğin olayı, sözü veya sırrı yaz..."></textarea>' +
+      '  <input class="mc-v2-input" id="mc-v2-note-owners" placeholder="Bilenler / Sahipler (isteğe bağlı)">' +
+      '  <label class="mc-v2-row" style="cursor:pointer;align-items:center;margin-bottom:8px"><span>📌 Sabitle</span><input type="checkbox" id="mc-v2-note-pin" checked></label>' +
+      '  <button type="button" class="mc-v2-btn" id="mc-v2-note-add" style="width:100%">➕ Kaydet</button>' +
+      '</div>' +
+      '<div class="mc-v2-card">' +
+      '  <h4>📓 Hafızalar (' + filtered.length + '/' + allMems.length + ') ' +
+      (autoCount ? '<button type="button" class="mc-v2-btn secondary" id="mc-v2-mem-clear-auto" style="padding:3px 8px;font-size:11px">🧹 Oto Sil (' + autoCount + ')</button>' : '') + '</h4>' +
+      '  <input class="mc-v2-input" id="mc-v2-mem-search" placeholder="🔍 Hafızalarda ara..." value="' + esc(memQuery) + '">' +
+      '  <div class="mc-v2-chips">' +
+      chipBtn("all", "Tümü") + chipBtn("pinned", "📌 Sabit") + chipBtn("user", "👤 Manuel") + chipBtn("auto", "🤖 Oto") + chipBtn("secret", "🔒 Gizli") +
+      '  </div>' + listHtml +
+      '</div></div>';
+    bindAppBar(screen);
+
+    const sInp = screen.querySelector("#mc-v2-mem-search");
+    if (sInp) {
+      sInp.addEventListener("input", () => {
+        const pos = sInp.selectionStart || 0;
+        memQuery = sInp.value;
+        renderNotesApp(screen);
+        const ag = screen.querySelector("#mc-v2-mem-search");
+        if (ag) { ag.focus(); try { ag.setSelectionRange(pos, pos); } catch (e) {} }
+      });
+    }
+    screen.querySelectorAll(".mc-v2-chip").forEach((c) => c.addEventListener("click", () => { memFilter = c.getAttribute("data-mfilter") || "all"; renderNotesApp(screen); }));
+    screen.querySelector("#mc-v2-note-add").addEventListener("click", async () => {
+      const txt = (screen.querySelector("#mc-v2-note-txt").value || "").trim();
+      const rawOw = (screen.querySelector("#mc-v2-note-owners").value || "").trim();
+      const isPin = screen.querySelector("#mc-v2-note-pin").checked;
+      if (!txt || !selectedConvId) { toast("Hafıza metni girin."); return; }
+      const pl = { content: txt, is_pinned: isPin };
+      if (rawOw) { const ow = rawOw.split(",").map((s) => s.trim()).filter(Boolean); if (ow.length) pl.owners = ow; }
+      await postJson("/__local_api/v2/conversations/" + encodeURIComponent(selectedConvId) + "/memories", pl);
+      toast("Hafıza kaydedildi!");
+      loadAllData(false);
+    });
+    const ca = screen.querySelector("#mc-v2-mem-clear-auto");
+    if (ca) ca.addEventListener("click", async () => {
+      await apiJson("/__local_api/v2/conversations/" + encodeURIComponent(selectedConvId) + "/memories?keep_pinned_memories=1&keep_user_memories=1", { method: "DELETE" });
+      toast("Otomatik hafızalar temizlendi!");
+      loadAllData(false);
+    });
+    screen.querySelectorAll(".mc-v2-mem-pin").forEach((b) => b.addEventListener("click", async () => {
+      const mid = b.getAttribute("data-mid");
+      const np = b.getAttribute("data-pinned") !== "1";
+      await apiJson("/__local_api/v2/memories/" + encodeURIComponent(mid), { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ is_pinned: np }) });
+      toast(np ? "Sabitlendi!" : "Sabitleme kaldırıldı.");
+      loadAllData(false);
+    }));
+    screen.querySelectorAll(".mc-v2-mem-edit").forEach((b) => b.addEventListener("click", () => { editingMemId = b.getAttribute("data-mid") || ""; renderNotesApp(screen); }));
+    screen.querySelectorAll(".mc-v2-mem-cancel").forEach((b) => b.addEventListener("click", () => { editingMemId = ""; renderNotesApp(screen); }));
+    screen.querySelectorAll(".mc-v2-mem-save").forEach((b) => b.addEventListener("click", async () => {
+      const mid = b.getAttribute("data-mid");
+      const tEl = screen.querySelector('.mc-v2-mem-edit-txt[data-mid="' + CSS.escape(mid) + '"]');
+      const oEl = screen.querySelector('.mc-v2-mem-edit-owners[data-mid="' + CSS.escape(mid) + '"]');
+      const nt = (tEl ? tEl.value : "").trim();
+      if (!nt) { toast("Metin boş olamaz."); return; }
+      const patch = { content: nt };
+      const ro = (oEl ? oEl.value : "").trim();
+      if (ro) patch.owners = ro.split(",").map((s) => s.trim()).filter(Boolean);
+      await apiJson("/__local_api/v2/memories/" + encodeURIComponent(mid), { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(patch) });
+      editingMemId = "";
+      toast("Hafıza güncellendi!");
+      loadAllData(false);
+    }));
+    screen.querySelectorAll(".mc-v2-mem-del").forEach((b) => b.addEventListener("click", async () => {
+      await apiJson("/__local_api/v2/memories/" + encodeURIComponent(b.getAttribute("data-mid")), { method: "DELETE" });
+      toast("Hafıza silindi.");
+      loadAllData(false);
+    }));
+  }
+
+  /* ==================== APP 8: AYARLAR (Sohbet Seç, Yerel API, Lorebook, Çöp) ==================== */
+  function renderSettingsApp(screen) {
+    const cl = localApiStatus || {};
+    const st = cl.settings || {};
+    const convs = (v2State && v2State.conversations) || [];
+    const ltrace = (v2State && v2State.lorebook_trace) || [];
+    const convOpts = convs.length
+      ? convs.map((c) => '<option value="' + esc(c.conversation_id) + '"' + (c.conversation_id === selectedConvId ? ' selected' : '') + '>' + esc(c.label) + ' (' + c.message_count + ' msj)</option>').join("")
+      : '<option value="">Aktif sohbet yok</option>';
+    const trashHtml = trashItems.length
+      ? trashItems.map((t) =>
+          '<div class="mc-v2-row"><span><strong>' + esc(t.character_name) + '</strong> <span class="mc-v2-muted">(' + esc(t.message_count) + ')</span></span>' +
+          '<button type="button" class="mc-v2-btn secondary mc-v2-restore-btn" data-cid="' + esc(t.conversation_id) + '" style="padding:4px 8px;font-size:11px">♻️ Geri Al</button></div>'
+        ).join("")
+      : '<p class="mc-v2-muted">Çöp kutusu boş.</p>';
+    const loreHtml = ltrace.length
+      ? ltrace.map((x) => '<span class="mc-v2-badge" style="margin:2px;display:inline-block">' + esc(x.name) + ' (' + esc(x.reason) + ')</span>').join("")
+      : '<span class="mc-v2-muted">Son turda tetiklenen Lorebook kaydı yok.</span>';
+
+    screen.innerHTML = appBarHtml("Ayarlar") +
+      '<div class="mc-v2-body">' +
+      '<div class="mc-v2-card">' +
+      '  <h4>💬 Aktif Sohbet & Dışa Aktarım</h4>' +
+      '  <select class="mc-v2-select" id="mc-v2-conv-sel">' + convOpts + '</select>' +
+      '  <button type="button" class="mc-v2-btn secondary" id="mc-v2-export-chat" style="width:100%">📥 Bu Sohbeti Taşınabilir Dosya İndir</button>' +
+      '</div>' +
+      '<div class="mc-v2-card">' +
+      '  <h4>🖥️ Doğrudan Yerel / Özel API <span class="mc-v2-badge ' + (cl.connected ? 'good' : 'warn') + '">' + (cl.connected ? 'Bağlı' : 'Hazır') + '</span></h4>' +
+      '  <div class="mc-v2-btn-row" style="margin-bottom:7px">' +
+      '    <button type="button" class="mc-v2-btn secondary mc-v2-preset" data-url="http://127.0.0.1:1234/v1">LM Studio</button>' +
+      '    <button type="button" class="mc-v2-btn secondary mc-v2-preset" data-url="http://127.0.0.1:11434/v1">Ollama</button>' +
+      '    <button type="button" class="mc-v2-btn secondary mc-v2-preset" data-url="http://127.0.0.1:8080/v1">llama.cpp</button>' +
+      '  </div>' +
+      '  <input class="mc-v2-input" id="mc-v2-cl-url" placeholder="http://127.0.0.1:1234/v1" value="' + esc(cl.base_url || st.base_url || "") + '">' +
+      '  <input class="mc-v2-input" id="mc-v2-cl-model" placeholder="Model ID (boşsa ilk model)" value="' + esc(cl.selected_model || "") + '">' +
+      '  <label class="mc-v2-row" style="cursor:pointer;align-items:center"><span>🔒 Yerel Gizlilik Modu</span><input type="checkbox" id="mc-v2-cl-priv"' + (cl.local_privacy_mode ? ' checked' : '') + '></label>' +
+      '  <button type="button" class="mc-v2-btn" id="mc-v2-cl-save" style="width:100%;margin-top:8px">🚀 Kaydet & Aktifleştir</button>' +
+      '</div>' +
+      '<div class="mc-v2-card"><h4>📚 Tetiklenen Lorebook (' + ltrace.length + ')</h4><div>' + loreHtml + '</div></div>' +
+      '<div class="mc-v2-card"><h4>🗑️ Sohbet Çöp Kutusu (' + trashItems.length + ')</h4>' + trashHtml + '</div>' +
+      '</div>';
+    bindAppBar(screen);
+
+    screen.querySelector("#mc-v2-conv-sel").addEventListener("change", (ev) => {
+      selectedConvId = ev.target.value;
+      activeSmsContact = "";
+      chromeStoryEntry = null;
+      loadAllData(false);
+    });
+    screen.querySelector("#mc-v2-export-chat").addEventListener("click", async () => {
+      if (!selectedConvId) return;
+      try {
+        const reply = await fetch("/__local_lms/backup/chat?id=" + encodeURIComponent(selectedConvId));
+        if (!reply.ok) throw new Error("İndirilemedi.");
+        const url = URL.createObjectURL(await reply.blob());
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "Meirchat-sohbet-" + selectedConvId.slice(-8) + ".json";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+        toast("Taşınabilir sohbet indirildi!");
+      } catch (e) { toast(e.message); }
+    });
+    screen.querySelectorAll(".mc-v2-preset").forEach((b) => b.addEventListener("click", () => { screen.querySelector("#mc-v2-cl-url").value = b.getAttribute("data-url"); }));
+    screen.querySelector("#mc-v2-cl-save").addEventListener("click", async () => {
+      const res = await postJson("/__local_custom_local/settings", {
+        base_url: screen.querySelector("#mc-v2-cl-url").value,
+        selected_model: screen.querySelector("#mc-v2-cl-model").value,
+        local_privacy_mode: screen.querySelector("#mc-v2-cl-priv").checked,
+        activate_provider: true,
+      });
+      toast(res && res.ok ? "Yerel/Özel API etkinleştirildi!" : "Bağlantı hatası.");
+      loadAllData(false);
+    });
+    screen.querySelectorAll(".mc-v2-restore-btn").forEach((b) => b.addEventListener("click", async () => {
+      const cid = b.getAttribute("data-cid");
+      const res = await postJson("/__local_lms/trash/restore", { conversation_id: cid });
+      if (res && res.ok) { toast("Sohbet geri yüklendi!"); selectedConvId = cid; loadAllData(false); }
+    }));
+  }
+
+  /* ==================== MASTER RENDER ==================== */
+  function render() {
+    if (!isOpen) return;
+    const dr = document.getElementById("mc-v2-phone-drawer");
+    if (!dr) return;
+    const w = (v2State && v2State.world) || {};
+    const clk = (v2State && v2State.rulebook_clock) || {};
+    const tStr = clk.at ? String(clk.at).slice(11, 16) : (w.time || (phoneState && phoneState.story_time) || "19:30");
+    dr.querySelector("#mc-v2-clock-lbl").textContent = tStr;
+    const appTitles = { home: "iPhone", sms: "Mesajlar", bank: "MeirBank", shop: "MeirShop", chrome: "Chrome", world: "Dünya", psych: "İlişkiler", notes: "Notlar", settings: "Ayarlar" };
+    dr.querySelector("#mc-ios-island-lbl").textContent = appTitles[activeApp] || "MeirOS";
+
+    const screen = dr.querySelector("#mc-ios-screen");
+    screen.classList.toggle("is-home", activeApp === "home");
+    if (activeApp === "home") renderHomeScreen(screen);
+    else if (activeApp === "sms") renderSmsApp(screen);
+    else if (activeApp === "bank") renderBankApp(screen);
+    else if (activeApp === "shop") renderShopApp(screen);
+    else if (activeApp === "chrome") renderChromeApp(screen);
+    else if (activeApp === "world") renderWorldApp(screen);
+    else if (activeApp === "psych") renderPsychApp(screen);
+    else if (activeApp === "notes") renderNotesApp(screen);
+    else renderSettingsApp(screen);
+  }
+
+  /* ==================== MOUNTING & AUTO-OPEN IN STORY ==================== */
   function dismissMenus() {
-    try {
-      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", code: "Escape", keyCode: 27, bubbles: true }));
-    } catch (e) {}
+    try { document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", code: "Escape", keyCode: 27, bubbles: true })); } catch (e) {}
   }
 
   function mountChatMenuItem() {
@@ -225,12 +1238,12 @@
       item.id = "mc-v2-chat-menu-item";
       item.type = "button";
       item.setAttribute("role", "menuitem");
-      item.innerHTML = '<span>📱</span><span>Meirchat 2.0 Telefonu</span>';
+      item.innerHTML = '<span>📱</span><span>Meirchat iPhone</span>';
       item.addEventListener("click", (ev) => {
         ev.preventDefault();
         ev.stopPropagation();
         dismissMenus();
-        setTimeout(() => openDrawer(), 20);
+        setTimeout(() => { userClosedInSession = false; openDrawer(); }, 20);
       });
       genItem.parentElement.insertBefore(item, genItem);
     }
@@ -274,7 +1287,18 @@
     const curLoc = window.location.pathname + window.location.search;
     if (curLoc !== lastPathSnapshot) {
       lastPathSnapshot = curLoc;
-      if (isOpen) closeDrawer();
+      activeSmsContact = "";
+      chromeReaderPage = null;
+      if (!isChatRoute() && isOpen) {
+        closeDrawer(false);
+      } else if (isChatRoute()) {
+        if (isOpen) {
+          loadAllData(true);
+        } else if (window.innerWidth >= 1180 && !userClosedInSession) {
+          // Auto-open iPhone gracefully beside the story on wide desktop screens!
+          openDrawer("home");
+        }
+      }
     }
 
     mountChatMenuItem();
@@ -284,20 +1308,17 @@
     const existingPill = document.getElementById("mc-v2-phone-pill");
     const existingChatBtn = document.getElementById("mc-v2-chat-phone-btn");
 
-    // Case 1: Inside a Chat screen -> mount native button horizontally beside [✨] and [•••]
     if (moreBtn && moreBtn.isConnected && moreBtn.parentElement) {
-      if (existingPill && existingPill.classList.contains("mc-v2-floating")) {
-        existingPill.remove();
-      }
+      if (existingPill && existingPill.classList.contains("mc-v2-floating")) existingPill.remove();
       const target = findChatActionRow(moreBtn);
       if (!existingChatBtn || !existingChatBtn.isConnected || existingChatBtn.parentElement !== target.row) {
         if (existingChatBtn) existingChatBtn.remove();
         const cbtn = document.createElement("button");
         cbtn.id = "mc-v2-chat-phone-btn";
         cbtn.type = "button";
-        cbtn.title = "Meirchat 2.0 Sanal Telefon (Dünya, Psikoloji, Banka, Hafıza)";
-        cbtn.setAttribute("aria-label", "Meirchat 2.0 Sanal Telefon");
-        cbtn.innerHTML = '<span>📱</span><span class="mc-v2-chat-lbl">2.0</span>';
+        cbtn.title = "Meirchat iPhone (Mesajlar, Banka, Alışveriş, Chrome)";
+        cbtn.setAttribute("aria-label", "Meirchat iPhone");
+        cbtn.innerHTML = '<span>📱</span><span class="mc-v2-chat-lbl">iPhone</span>';
         cbtn.addEventListener("click", (ev) => {
           ev.preventDefault();
           ev.stopPropagation();
@@ -305,22 +1326,22 @@
         });
         target.row.insertBefore(cbtn, target.beforeNode);
       }
+      // First load directly on a chat URL on wide desktop -> auto-open iPhone cleanly!
+      if (!isOpen && !userClosedInSession && window.innerWidth >= 1180) {
+        openDrawer("home");
+      }
       return;
     }
 
-    // Not in a chat -> remove any stale chat header button
-    if (existingChatBtn && !existingChatBtn.isConnected) {
-      existingChatBtn.remove();
-    }
+    if (existingChatBtn && !existingChatBtn.isConnected) existingChatBtn.remove();
 
-    // Case 2: Global Navbar (Home / Explore / Profile) -> mount pill right before #mc-lms-header-pill
     let pill = existingPill;
     if (!pill) {
       pill = document.createElement("button");
       pill.id = "mc-v2-phone-pill";
       pill.type = "button";
-      pill.title = "Meirchat 2.0 Sanal Telefon, Psikoloji, Banka & Yerel API";
-      pill.innerHTML = "<span>📱</span><span>2.0</span>";
+      pill.title = "Meirchat iPhone";
+      pill.innerHTML = "<span>📱</span><span>iPhone</span>";
       pill.addEventListener("click", (ev) => {
         ev.preventDefault();
         ev.stopPropagation();
@@ -336,7 +1357,6 @@
       return;
     }
 
-    // Case 3: Fallback (neither Chat header nor Global navbar visible yet) -> safe-area floating pill
     if (!pill.isConnected) {
       pill.classList.add("mc-v2-floating");
       document.body.appendChild(pill);
@@ -352,504 +1372,15 @@
     });
   }
 
-  function openDrawer(forcedTab) {
-    ensureDom();
-    if (forcedTab) {
-      activeTab = forcedTab;
-      const dr0 = document.getElementById("mc-v2-phone-drawer");
-      if (dr0) {
-        dr0.querySelectorAll(".mc-v2-tab").forEach((b) =>
-          b.classList.toggle("active", b.getAttribute("data-tab") === activeTab)
-        );
-      }
-    }
-    isOpen = true;
-    document.documentElement.classList.add("mc-v2-scroll-lock");
-    document.body.classList.add("mc-v2-scroll-lock");
-    document.getElementById("mc-v2-phone-backdrop").classList.add("open");
-    document.getElementById("mc-v2-phone-drawer").classList.add("open");
-    loadAllData(true);
-  }
-
-  function closeDrawer() {
-    isOpen = false;
-    document.documentElement.classList.remove("mc-v2-scroll-lock");
-    document.body.classList.remove("mc-v2-scroll-lock");
-    const bd = document.getElementById("mc-v2-phone-backdrop");
-    const dr = document.getElementById("mc-v2-phone-drawer");
-    if (bd) bd.classList.remove("open");
-    if (dr) dr.classList.remove("open");
-  }
-
-  function toggleDrawer() {
-    if (isOpen) closeDrawer(); else openDrawer();
-  }
-
-  function renderWorldTab(body) {
-    const w = (state && state.world) || {};
-    const clk = (state && state.rulebook_clock) || {};
-    const tel = (state && state.telemetry) || {};
-    const qScore = tel.quality && tel.quality.score != null ? tel.quality.score : null;
-    const qCls = qScore == null ? "" : (qScore >= 85 ? "good" : (qScore >= 65 ? "warn" : "danger"));
-
-    body.innerHTML = [
-      '<div class="mc-v2-card">',
-      '  <h4>🌍 Yaşayan Dünya Durumu <span class="mc-v2-badge">' + esc(w.season || "İlkbahar") + '</span></h4>',
-      '  <div class="mc-v2-row"><span class="mc-v2-muted">Tarih & Gün</span><strong>' + esc((w.date || "—") + " · " + (w.weekday || "—")) + '</strong></div>',
-      '  <div class="mc-v2-row"><span class="mc-v2-muted">Saat / Vakit</span><strong>' + esc((clk.at ? String(clk.at).slice(11, 16) : (w.time || "—")) + " (" + (w.time_of_day || "—") + ")") + '</strong></div>',
-      '  <div class="mc-v2-row"><span class="mc-v2-muted">Hava Durumu</span><strong>' + esc(w.weather || "Açık") + '</strong></div>',
-      '  <div class="mc-v2-row"><span class="mc-v2-muted">Aktif Konum</span><strong>' + esc(w.location || "Belirtilmedi") + '</strong></div>',
-      '</div>',
-      '<div class="mc-v2-card">',
-      '  <h4>🗺️ Hızlı Dünya / Konum Güncelle</h4>',
-      '  <input class="mc-v2-input" id="mc-v2-w-loc" placeholder="Konum (ör. Miami / Sahil Restoranı)" value="' + esc(w.location || "") + '">',
-      '  <select class="mc-v2-select" id="mc-v2-w-weather">',
-      ['Açık', 'Güneşli/Açık', 'Bulutlu', 'Yağmurlu', 'Rüzgarlı', 'Fırtınalı', 'Karlı'].map((opt) =>
-        '<option value="' + esc(opt) + '"' + ((w.weather || 'Açık') === opt ? ' selected' : '') + '>' + esc(opt) + '</option>'
-      ).join(""),
-      '  </select>',
-      '  <button type="button" class="mc-v2-btn" id="mc-v2-w-save">💾 Dünya Durumunu Kaydet</button>',
-      '</div>',
-      '<div class="mc-v2-card">',
-      '  <h4>📊 Son Yanıt Özeti ' + (qScore != null ? '<span class="mc-v2-badge ' + qCls + '">Kalite ' + qScore + '/100</span>' : '') + '</h4>',
-      '  <div class="mc-v2-row"><span class="mc-v2-muted">Model</span><span>' + esc(tel.model || "—") + '</span></div>',
-      '  <div class="mc-v2-row"><span class="mc-v2-muted">Hız / Süre</span><span>' + esc((tel.tokens_per_sec || 0) + ' tok/s · ' + ((tel.latency_ms || 0) / 1000).toFixed(2) + ' sn') + '</span></div>',
-      '  <div class="mc-v2-row"><span class="mc-v2-muted">Token (Girdi / Çıktı)</span><span>' + esc((tel.prompt_tokens || 0) + ' / ' + (tel.completion_tokens || 0)) + '</span></div>',
-      '  <div class="mc-v2-row"><span class="mc-v2-muted">Gizlenen Sırlar (İzolasyon)</span><span class="mc-v2-badge good">' + esc(tel.withheld_secrets || 0) + '</span></div>',
-      '</div>',
-    ].join("");
-
-    body.querySelector("#mc-v2-w-save").addEventListener("click", async () => {
-      if (!selectedConvId) return;
-      await apiJson("/__local_lms/v2/world/" + encodeURIComponent(selectedConvId), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          location: body.querySelector("#mc-v2-w-loc").value,
-          weather: body.querySelector("#mc-v2-w-weather").value,
-        }),
-      });
-      toast("Dünya durumu güncellendi!");
-      loadAllData(false);
-    });
-  }
-
-  function renderPsychTab(body) {
-    const chars = (state && state.psych && state.psych.characters) || {};
-    const names = Object.keys(chars);
-    if (!names.length) {
-      body.innerHTML = '<div class="mc-v2-card"><h4>🧠 Karakter Psikolojisi</h4><p class="mc-v2-muted">Bu sohbette yeni bir mesaj gönderdiğinde aktif NPC\'lerin 12 eksenli gizli psikoloji ve ilişki değerleri (Güven, Sevgi, Çekim, Öfke, Kırgınlık, Yorgunluk...) burada otomatik oluşur.</p></div>';
-      return;
-    }
-    body.innerHTML = names.map((nm) => {
-      const c = chars[nm] || {};
-      const ax = c.axes || {};
-      const bars = Object.keys(AXIS_LABELS).map((k) => {
-        const val = ax[k] != null ? ax[k] : 0;
-        const [lbl, col] = AXIS_LABELS[k];
-        return '<div class="mc-v2-bar-wrap">' +
-          '<div class="mc-v2-bar-head"><span>' + lbl + '</span><span>' + val + '/100</span></div>' +
-          '<div class="mc-v2-bar-track"><div class="mc-v2-bar-fill" style="width:' + val + '%;background:' + col + '"></div></div>' +
-          '</div>';
-      }).join("");
-      return '<div class="mc-v2-card">' +
-        '<h4>👤 ' + esc(nm) + ' <span class="mc-v2-badge">' + esc(c.mood || "dengeli") + '</span></h4>' +
-        bars +
-        '<div class="mc-v2-btn-row" style="margin-top:8px">' +
-        '  <button type="button" class="mc-v2-btn secondary mc-v2-psych-reset" data-npc="' + esc(nm) + '">↺ Varsayılana Sıfırla</button>' +
-        '</div></div>';
-    }).join("");
-
-    body.querySelectorAll(".mc-v2-psych-reset").forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        const npc = btn.getAttribute("data-npc");
-        await apiJson("/__local_lms/v2/psych/" + encodeURIComponent(selectedConvId), {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ name: npc, reset: true }),
-        });
-        toast(npc + " psikolojisi sıfırlandı.");
-        loadAllData(false);
-      });
-    });
-  }
-
-  function renderBankTab(body) {
-    const meters = (state && state.rulebook_meters) || [];
-    const hist = (state && state.rb_history) || [];
-    const meterHtml = meters.length
-      ? meters.map((m) => {
-          const st = m.state || {};
-          const disp = st.text ? st.text : (st.selected ? st.selected : (st.value != null ? (st.value + (m.unit ? (" " + m.unit) : "")) : "—"));
-          return '<div class="mc-v2-row"><span class="mc-v2-muted">' + esc(m.label) + '</span><strong>' + esc(disp) + '</strong></div>';
-        }).join("")
-      : '<p class="mc-v2-muted">Bu sohbete bağlı aktif Rulebook göstergesi yok.</p>';
-
-    const histHtml = hist.length
-      ? hist.slice().reverse().slice(0, 10).map((tx) => {
-          const dt = new Date(tx.ts || Date.now()).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
-          const chs = (tx.changes || []).map((c) => esc(c.meter + ": " + (c.before != null ? c.before : "—") + " → " + c.after)).join(" · ");
-          return '<div class="mc-v2-mem-item"><div class="mc-v2-muted">' + dt + ' · ' + esc(tx.reason || "tur") + '</div><div>' + chs + '</div></div>';
-        }).join("")
-      : '<p class="mc-v2-muted">Henüz kaydedilmiş Rulebook işlemi yok.</p>';
-
-    body.innerHTML = [
-      '<div class="mc-v2-card"><h4>🏦 Canlı Rulebook & Banka</h4>' + meterHtml + '</div>',
-      '<div class="mc-v2-card">',
-      '  <h4>📜 İşlem Geçmişi (' + hist.length + ') ' + (hist.length ? '<button type="button" class="mc-v2-btn secondary" id="mc-v2-rb-undo" style="padding:3px 8px;font-size:11px;min-height:28px">↩️ Geri Al</button>' : '') + '</h4>',
-      histHtml,
-      '</div>',
-    ].join("");
-
-    const undoBtn = body.querySelector("#mc-v2-rb-undo");
-    if (undoBtn) {
-      undoBtn.addEventListener("click", async () => {
-        const res = await apiJson("/__local_lms/v2/rulebook/undo/" + encodeURIComponent(selectedConvId), { method: "POST" });
-        if (res && res.ok) {
-          toast("Son Rulebook değişikliği geri alındı!");
-          loadAllData(false);
-        } else {
-          toast((res && res.error) || "Geri alınamadı.");
-        }
-      });
-    }
-  }
-
-  function renderPhoneTab(body) {
-    const chars = Object.keys((state && state.psych && state.psych.characters) || {});
-    const defTarget = chars[0] || (state && state.character_name) || "Karakter";
-    body.innerHTML = [
-      '<div class="mc-v2-card">',
-      '  <h4>💬 Oyun İçi SMS / Arama / Sosyal Paylaşım</h4>',
-      '  <input class="mc-v2-input" id="mc-v2-sms-to" placeholder="Kime (ör. Valeria)" value="' + esc(defTarget) + '">',
-      '  <select class="mc-v2-select" id="mc-v2-sms-kind">',
-      '    <option value="sms">💬 SMS / WhatsApp Mesajı Gönder</option>',
-      '    <option value="call">📞 Telefonla Ara</option>',
-      '    <option value="social">📸 Instagram / Sosyal Medya Paylaşımı Yap</option>',
-      '    <option value="bank">💸 Banka Havalesi Gönder</option>',
-      '  </select>',
-      '  <textarea class="mc-v2-textarea" id="mc-v2-sms-body" placeholder="Mesajını, konuşmanı veya paylaşımını yaz..."></textarea>',
-      '  <button type="button" class="mc-v2-btn" id="mc-v2-sms-send">📲 Sohbete Aktar</button>',
-      '</div>',
-      '<div class="mc-v2-card">',
-      '  <h4>📋 Hızlı Günlük Eylemler</h4>',
-      '  <div class="mc-v2-btn-row">',
-      '    <button type="button" class="mc-v2-btn secondary mc-v2-quick-act" data-act="*Telefonunu eline alıp saate ve yeni bildirimlere baktı.*">🔔 Bildirimlere Bak</button>',
-      '    <button type="button" class="mc-v2-btn secondary mc-v2-quick-act" data-act="*Banka uygulamasını açıp güncel bakiyesini kontrol etti.*">🏦 Bakiye Kontrol</button>',
-      '    <button type="button" class="mc-v2-btn secondary mc-v2-quick-act" data-act="*Haritalar uygulamasından trafik ve yol süresine baktı.*">🗺️ Harita/Trafik</button>',
-      '  </div>',
-      '</div>',
-    ].join("");
-
-    body.querySelector("#mc-v2-sms-send").addEventListener("click", () => {
-      const to = (body.querySelector("#mc-v2-sms-to").value || defTarget).trim();
-      const kind = body.querySelector("#mc-v2-sms-kind").value;
-      const txt = (body.querySelector("#mc-v2-sms-body").value || "").trim();
-      if (!txt) { toast("Önce içerik yaz."); return; }
-      let formatted = "";
-      if (kind === "sms") formatted = `*Telefonunu çıkarıp ${to}'ye mesaj gönderdi.* "${txt}"`;
-      else if (kind === "call") formatted = `*Telefonundan ${to}'yi aradı, hat açılınca konuştu.* "${txt}"`;
-      else if (kind === "social") formatted = `*Telefonundan sosyal medya hesabında yeni bir gönderi paylaştı.* "${txt}"`;
-      else formatted = `*Banka uygulamasından ${to} adına işlem yaptı.* "${txt}"`;
-      if (injectChatText(formatted)) closeDrawer();
-    });
-    body.querySelectorAll(".mc-v2-quick-act").forEach((b) => {
-      b.addEventListener("click", () => {
-        if (injectChatText(b.getAttribute("data-act"))) closeDrawer();
-      });
-    });
-  }
-
-  let memFilter = "all";
-  let memQuery = "";
-  let editingMemId = "";
-
-  function renderJournalTab(body) {
-    const allMems = (state && state.memories) || [];
-    const qLower = memQuery.trim().toLocaleLowerCase("tr-TR");
-    const filtered = allMems.filter((m) => {
-      if (!m || typeof m !== "object") return false;
-      if (memFilter === "pinned" && !m.is_pinned) return false;
-      if (memFilter === "secret" && m.category !== "secret") return false;
-      if (memFilter === "user" && m.memory_type !== "user") return false;
-      if (memFilter === "auto" && m.memory_type === "user") return false;
-      if (qLower) {
-        const hay = (String(m.content || "") + " " + (m.known_by || m.owners || []).join(" ")).toLocaleLowerCase("tr-TR");
-        if (!hay.includes(qLower)) return false;
-      }
-      return true;
-    });
-
-    const autoCount = allMems.filter((m) => m && m.memory_type !== "user" && !m.is_pinned).length;
-    const listHtml = filtered.length
-      ? filtered.map((m) => {
-          const mid = String(m.id || "");
-          const catLbl = CAT_TR[m.category] || "📌 Olay";
-          const pinBadge = m.is_pinned ? '<span class="mc-v2-badge good">📌 Sabit</span>' : '';
-          const typeBadge = m.memory_type === "user"
-            ? '<span class="mc-v2-badge">👤 Manuel</span>'
-            : '<span class="mc-v2-badge warn">🤖 Oto</span>';
-          const ownersArr = m.owners || m.known_by || [];
-          const know = ownersArr.join(", ");
-          if (editingMemId && editingMemId === mid) {
-            return '<div class="mc-v2-mem-item' + (m.is_pinned ? ' pinned' : '') + '" data-mem-card="' + esc(mid) + '">' +
-              '<div class="mc-v2-mem-meta">' + pinBadge + typeBadge + '<span class="mc-v2-badge">' + catLbl + '</span></div>' +
-              '<textarea class="mc-v2-textarea mc-v2-mem-edit-txt" data-mid="' + esc(mid) + '">' + esc(m.content || "") + '</textarea>' +
-              '<input class="mc-v2-input mc-v2-mem-edit-owners" data-mid="' + esc(mid) + '" placeholder="Bilenler / Sahipler (virgülle ayır, ör. Deniz, Valeria)" value="' + esc(know) + '">' +
-              '<div class="mc-v2-mem-actions">' +
-              '  <button type="button" class="mc-v2-btn mc-v2-mem-save" data-mid="' + esc(mid) + '" style="padding:5px 10px;font-size:11.5px;min-height:32px">💾 Kaydet</button>' +
-              '  <button type="button" class="mc-v2-btn secondary mc-v2-mem-cancel" style="padding:5px 10px;font-size:11.5px;min-height:32px">Vazgeç</button>' +
-              '</div></div>';
-          }
-          return '<div class="mc-v2-mem-item' + (m.is_pinned ? ' pinned' : '') + '" data-mem-card="' + esc(mid) + '">' +
-            '<div class="mc-v2-mem-meta">' + pinBadge + typeBadge + '<span class="mc-v2-badge">' + catLbl + '</span>' +
-            (know ? '<span class="mc-v2-muted">Bilenler: ' + esc(know) + '</span>' : '') + '</div>' +
-            '<div style="white-space:pre-wrap">' + esc(m.content || "") + '</div>' +
-            '<div class="mc-v2-mem-actions">' +
-            '  <button type="button" class="mc-v2-mem-act mc-v2-mem-pin' + (m.is_pinned ? ' active' : '') + '" data-mid="' + esc(mid) + '" data-pinned="' + (m.is_pinned ? '1' : '0') + '">' + (m.is_pinned ? '📌 Sabitli' : '📍 Sabitle') + '</button>' +
-            '  <button type="button" class="mc-v2-mem-act mc-v2-mem-edit" data-mid="' + esc(mid) + '">✏️ Düzenle</button>' +
-            '  <button type="button" class="mc-v2-mem-act danger mc-v2-mem-del" data-mid="' + esc(mid) + '">🗑️ Sil</button>' +
-            '</div></div>';
-        }).join("")
-      : '<p class="mc-v2-muted">' + (allMems.length ? 'Arama veya filtreye uyan hafıza yok.' : 'Bu sohbette kayıtlı hafıza yok.') + '</p>';
-
-    const chipBtn = (id, lbl) => '<button type="button" class="mc-v2-chip' + (memFilter === id ? ' active' : '') + '" data-mfilter="' + id + '">' + lbl + '</button>';
-
-    body.innerHTML = [
-      '<div class="mc-v2-card">',
-      '  <h4>📝 Yeni Hafıza Ekle</h4>',
-      '  <textarea class="mc-v2-textarea" id="mc-v2-note-txt" placeholder="Karakterin hatırlamasını istediğin olayı, sözü veya sırrı yaz..."></textarea>',
-      '  <input class="mc-v2-input" id="mc-v2-note-owners" placeholder="Bilenler / Sahipler (isteğe bağlı, ör. Deniz, Valeria)">',
-      '  <label class="mc-v2-row" style="cursor:pointer;align-items:center;margin-bottom:8px"><span>📌 Sabitle (Her yanıtta kesin hatırlansın)</span><input type="checkbox" id="mc-v2-note-pin" checked></label>',
-      '  <button type="button" class="mc-v2-btn" id="mc-v2-note-add">➕ Hafızaya Kaydet</button>',
-      '</div>',
-      '<div class="mc-v2-card">',
-      '  <h4>📓 Hafızalar (' + filtered.length + '/' + allMems.length + ') ' +
-      (autoCount ? '<button type="button" class="mc-v2-btn secondary" id="mc-v2-mem-clear-auto" style="padding:3px 8px;font-size:11px;min-height:28px">🧹 Oto Sil (' + autoCount + ')</button>' : '') + '</h4>',
-      '  <input class="mc-v2-input" id="mc-v2-mem-search" placeholder="🔍 Hafızalarda veya kişilerde ara..." value="' + esc(memQuery) + '">',
-      '  <div class="mc-v2-chips">',
-      chipBtn("all", "Tümü (" + allMems.length + ")"),
-      chipBtn("pinned", "📌 Sabit"),
-      chipBtn("user", "👤 Manuel"),
-      chipBtn("auto", "🤖 Oto"),
-      chipBtn("secret", "🔒 Gizli"),
-      '  </div>',
-      listHtml,
-      '</div>',
-    ].join("");
-
-    const searchInp = body.querySelector("#mc-v2-mem-search");
-    if (searchInp) {
-      searchInp.addEventListener("input", () => {
-        const pos = searchInp.selectionStart || 0;
-        memQuery = searchInp.value;
-        renderJournalTab(body);
-        const again = body.querySelector("#mc-v2-mem-search");
-        if (again) { again.focus(); try { again.setSelectionRange(pos, pos); } catch (e) {} }
-      });
-    }
-    body.querySelectorAll(".mc-v2-chip").forEach((cbtn) => {
-      cbtn.addEventListener("click", () => {
-        memFilter = cbtn.getAttribute("data-mfilter") || "all";
-        renderJournalTab(body);
-      });
-    });
-
-    body.querySelector("#mc-v2-note-add").addEventListener("click", async () => {
-      const txt = (body.querySelector("#mc-v2-note-txt").value || "").trim();
-      const rawOw = (body.querySelector("#mc-v2-note-owners").value || "").trim();
-      const isPin = body.querySelector("#mc-v2-note-pin").checked;
-      if (!txt || !selectedConvId) { toast("Hafıza metni girin."); return; }
-      const payload = { content: txt, is_pinned: isPin };
-      if (rawOw) {
-        const owList = rawOw.split(",").map((s) => s.trim()).filter(Boolean);
-        if (owList.length) payload.owners = owList;
-      }
-      await apiJson("/__local_api/v2/conversations/" + encodeURIComponent(selectedConvId) + "/memories", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      toast("Hafıza kaydedildi!");
-      loadAllData(false);
-    });
-
-    const clearAutoBtn = body.querySelector("#mc-v2-mem-clear-auto");
-    if (clearAutoBtn) {
-      clearAutoBtn.addEventListener("click", async () => {
-        if (!selectedConvId) return;
-        await apiJson("/__local_api/v2/conversations/" + encodeURIComponent(selectedConvId) + "/memories?keep_pinned_memories=1&keep_user_memories=1", {
-          method: "DELETE",
-        });
-        toast("Sabitlenmemiş otomatik hafızalar temizlendi!");
-        loadAllData(false);
-      });
-    }
-
-    body.querySelectorAll(".mc-v2-mem-pin").forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        const mid = btn.getAttribute("data-mid");
-        const nextPin = btn.getAttribute("data-pinned") !== "1";
-        await apiJson("/__local_api/v2/memories/" + encodeURIComponent(mid), {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ is_pinned: nextPin }),
-        });
-        toast(nextPin ? "Hafıza sabitlendi!" : "Sabitleme kaldırıldı.");
-        loadAllData(false);
-      });
-    });
-
-    body.querySelectorAll(".mc-v2-mem-edit").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        editingMemId = btn.getAttribute("data-mid") || "";
-        renderJournalTab(body);
-      });
-    });
-
-    body.querySelectorAll(".mc-v2-mem-cancel").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        editingMemId = "";
-        renderJournalTab(body);
-      });
-    });
-
-    body.querySelectorAll(".mc-v2-mem-save").forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        const mid = btn.getAttribute("data-mid");
-        const txtEl = body.querySelector('.mc-v2-mem-edit-txt[data-mid="' + CSS.escape(mid) + '"]');
-        const owEl = body.querySelector('.mc-v2-mem-edit-owners[data-mid="' + CSS.escape(mid) + '"]');
-        const nextTxt = (txtEl ? txtEl.value : "").trim();
-        if (!nextTxt) { toast("Hafıza metni boş olamaz."); return; }
-        const patch = { content: nextTxt };
-        const rawOw = (owEl ? owEl.value : "").trim();
-        if (rawOw) {
-          patch.owners = rawOw.split(",").map((s) => s.trim()).filter(Boolean);
-        }
-        await apiJson("/__local_api/v2/memories/" + encodeURIComponent(mid), {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(patch),
-        });
-        editingMemId = "";
-        toast("Hafıza güncellendi!");
-        loadAllData(false);
-      });
-    });
-
-    body.querySelectorAll(".mc-v2-mem-del").forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        const mid = btn.getAttribute("data-mid");
-        await apiJson("/__local_api/v2/memories/" + encodeURIComponent(mid), { method: "DELETE" });
-        toast("Hafıza silindi.");
-        loadAllData(false);
-      });
-    });
-  }
-
-  function renderSystemTab(body) {
-    const cl = localApiStatus || {};
-    const st = cl.settings || {};
-    const mods = cl.models || [];
-    const ltrace = (state && state.lorebook_trace) || [];
-    const trashHtml = trashItems.length
-      ? trashItems.map((t) =>
-          '<div class="mc-v2-row"><span><strong>' + esc(t.character_name) + '</strong> <span class="mc-v2-muted">(' + esc(t.message_count) + ' msj)</span></span>' +
-          '<button type="button" class="mc-v2-btn secondary mc-v2-restore-btn" data-cid="' + esc(t.conversation_id) + '" style="padding:4px 8px;font-size:11px;min-height:30px">♻️ Geri Yükle</button></div>'
-        ).join("")
-      : '<p class="mc-v2-muted">Çöp kutusu boş.</p>';
-
-    const loreHtml = ltrace.length
-      ? ltrace.map((x) => '<span class="mc-v2-badge" style="margin:2px;display:inline-block">' + esc(x.name) + ' (' + esc(x.reason) + ')</span>').join("")
-      : '<span class="mc-v2-muted">Son turda tetiklenen Lorebook kaydı yok.</span>';
-
-    body.innerHTML = [
-      '<div class="mc-v2-card">',
-      '  <h4>🖥️ Doğrudan Yerel / Özel API <span class="mc-v2-badge ' + (cl.connected ? 'good' : 'warn') + '">' + (cl.connected ? 'Bağlı' : 'Hazır') + '</span></h4>',
-      '  <div class="mc-v2-btn-row" style="margin-bottom:8px">',
-      '    <button type="button" class="mc-v2-btn secondary mc-v2-preset" data-preset="lmstudio" data-url="http://127.0.0.1:1234/v1">LM Studio</button>',
-      '    <button type="button" class="mc-v2-btn secondary mc-v2-preset" data-preset="ollama" data-url="http://127.0.0.1:11434/v1">Ollama</button>',
-      '    <button type="button" class="mc-v2-btn secondary mc-v2-preset" data-preset="llamacpp" data-url="http://127.0.0.1:8080/v1">llama.cpp</button>',
-      '  </div>',
-      '  <input class="mc-v2-input" id="mc-v2-cl-url" placeholder="http://127.0.0.1:1234/v1" value="' + esc(cl.base_url || st.base_url || "") + '">',
-      '  <input class="mc-v2-input" id="mc-v2-cl-model" placeholder="Model ID (boşsa ilk model seçilir)" value="' + esc(cl.selected_model || "") + '">',
-      (mods.length ? '<div class="mc-v2-muted" style="margin-bottom:6px">Bulunan modeller: ' + esc(mods.slice(0, 5).map((m) => m.id).join(", ")) + '</div>' : ''),
-      '  <label class="mc-v2-row" style="cursor:pointer;align-items:center"><span>🔒 Yerel Gizlilik Modu (Bulut API engelle)</span><input type="checkbox" id="mc-v2-cl-priv"' + (cl.local_privacy_mode ? ' checked' : '') + '></label>',
-      '  <div class="mc-v2-btn-row" style="margin-top:8px">',
-      '    <button type="button" class="mc-v2-btn" id="mc-v2-cl-save">🚀 Kaydet & Yerel API\'yi Aktifleştir</button>',
-      '  </div>',
-      '</div>',
-      '<div class="mc-v2-card"><h4>📚 Son Tur Tetiklenen Lorebook (' + ltrace.length + ')</h4><div>' + loreHtml + '</div></div>',
-      '<div class="mc-v2-card"><h4>🗑️ Sohbet Çöp Kutusu (' + trashItems.length + ')</h4>' + trashHtml + '</div>',
-    ].join("");
-
-    body.querySelectorAll(".mc-v2-preset").forEach((b) => {
-      b.addEventListener("click", () => {
-        body.querySelector("#mc-v2-cl-url").value = b.getAttribute("data-url");
-      });
-    });
-    body.querySelector("#mc-v2-cl-save").addEventListener("click", async () => {
-      const res = await apiJson("/__local_custom_local/settings", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          base_url: body.querySelector("#mc-v2-cl-url").value,
-          selected_model: body.querySelector("#mc-v2-cl-model").value,
-          local_privacy_mode: body.querySelector("#mc-v2-cl-priv").checked,
-          activate_provider: true,
-        }),
-      });
-      toast(res && res.ok ? "Yerel/Özel API etkinleştirildi!" : "Bağlantı hatası.");
-      loadAllData(false);
-    });
-    body.querySelectorAll(".mc-v2-restore-btn").forEach((b) => {
-      b.addEventListener("click", async () => {
-        const cid = b.getAttribute("data-cid");
-        const res = await apiJson("/__local_lms/trash/restore", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ conversation_id: cid }),
-        });
-        if (res && res.ok) {
-          toast("Sohbet tüm hafıza ve ayarlarıyla geri yüklendi!");
-          selectedConvId = cid;
-          loadAllData(false);
-        }
-      });
-    });
-  }
-
-  function render() {
-    if (!isOpen) return;
-    const dr = document.getElementById("mc-v2-phone-drawer");
-    if (!dr) return;
-    const w = (state && state.world) || {};
-    const clk = (state && state.rulebook_clock) || {};
-    dr.querySelector("#mc-v2-clock-lbl").textContent = (clk.at ? String(clk.at).slice(11, 16) : (w.time || "—")) + (w.weekday ? (" · " + w.weekday.slice(0, 3)) : "");
-    const sel = dr.querySelector("#mc-v2-conv-sel");
-    const convs = (state && state.conversations) || [];
-    sel.innerHTML = convs.length
-      ? convs.map((c) => '<option value="' + esc(c.conversation_id) + '"' + (c.conversation_id === selectedConvId ? ' selected' : '') + '>' + esc(c.label) + ' (' + c.message_count + ')</option>').join("")
-      : '<option value="">Aktif sohbet yok</option>';
-
-    const body = dr.querySelector("#mc-v2-body");
-    if (activeTab === "world") renderWorldTab(body);
-    else if (activeTab === "psych") renderPsychTab(body);
-    else if (activeTab === "bank") renderBankTab(body);
-    else if (activeTab === "phone") renderPhoneTab(body);
-    else if (activeTab === "journal") renderJournalTab(body);
-    else renderSystemTab(body);
-  }
-
   function boot() {
     mountPhoneTriggers();
     setInterval(mountPhoneTriggers, 1500);
     window.addEventListener("popstate", () => {
-      if (isOpen) closeDrawer();
+      if (isOpen && window.innerWidth < 1180) closeDrawer(false);
       scheduleMount();
     });
     document.addEventListener("keydown", (ev) => {
-      if (ev.key === "Escape" && isOpen) closeDrawer();
+      if (ev.key === "Escape" && isOpen) closeDrawer(true);
     });
     if (typeof MutationObserver === "function" && document.documentElement) {
       const mo = new MutationObserver(() => {
@@ -858,11 +1389,8 @@
       });
       mo.observe(document.documentElement, { childList: true, subtree: true });
     }
-    window.__MEIRCHAT_V2_PHONE = { open: openDrawer, close: closeDrawer, toggle: toggleDrawer };
+    window.__MEIRCHAT_V2_PHONE = { open: openDrawer, close: () => closeDrawer(true), toggle: toggleDrawer, openApp };
   }
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", boot);
-  } else {
-    boot();
-  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
 })();

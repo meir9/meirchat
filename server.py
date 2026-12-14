@@ -28,6 +28,7 @@ except Exception:
     pass
 
 import chat_transfer
+import phone_os
 import studio
 studio.app = sys.modules[__name__]
 import lmstudio_bridge
@@ -3233,9 +3234,9 @@ RUNTIME_SHIM = rb"""<meta name="apple-mobile-web-app-capable" content="yes">
 })();
 </script>
 <link rel="stylesheet" href="/meirchat/lmstudio-ui.css?v=39">
-<link rel="stylesheet" href="/meirchat/meirchat-v2-phone.css?v=4">
+<link rel="stylesheet" href="/meirchat/meirchat-v2-phone.css?v=6">
 <script defer src="/meirchat/lmstudio-ui.js?v=39"></script>
-<script defer src="/meirchat/meirchat-v2-phone.js?v=6"></script>"""
+<script defer src="/meirchat/meirchat-v2-phone.js?v=8"></script>"""
 
 
 def run_typesense_search(search_req):
@@ -4166,6 +4167,334 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 self._send_json({k: v for k, v in st_c.items() if k != "api_key"})
                 return True
             self._send_json({"error": "Unknown local/custom API endpoint"}, 404)
+            return True
+
+        # Meirchat iPhone OS API (SMS, Rulebook-Synced Bank, Shop, Inventory & Dual-Tab Chrome)
+        if p.startswith("/__local_phone"):
+            ph_path = p[len("/__local_phone"):] or "/"
+            qs_ph = urllib.parse.parse_qs(parsed.query)
+            body_ph = self._read_json(raw_body) if method in ("POST", "PUT", "PATCH") else {}
+            req_cid = str(body_ph.get("conv_id") or (qs_ph.get("conv_id") or [""])[0] or "").strip()
+            req_char_id = str(body_ph.get("char_id") or (qs_ph.get("char_id") or [""])[0] or "").strip()
+
+            def _resolve_phone_ctx():
+                convs_map = LOCAL_STORE.get("conversations") or {}
+                conv_list = sorted(
+                    [c for c in convs_map.values() if isinstance(c, dict) and c.get("conversation_id")],
+                    key=lambda x: int(x.get("updatedAt") or x.get("createdAt") or 0),
+                    reverse=True,
+                )
+                target_c = None
+                if req_cid:
+                    target_c = get_conversation_by_id(req_cid)
+                elif req_char_id:
+                    lcid = (LOCAL_STORE.get("latest_conv_by_char") or {}).get(req_char_id)
+                    if lcid:
+                        target_c = get_conversation_by_id(lcid)
+                    if not target_c:
+                        target_c = next((c for c in conv_list if c.get("character_id") == req_char_id), None)
+                if not target_c and conv_list:
+                    target_c = conv_list[0]
+                cid_x = target_c.get("conversation_id") if isinstance(target_c, dict) else ""
+                ch_x = enrich_character(find_char(target_c.get("character_id"))) if isinstance(target_c, dict) else None
+                per_x = find_persona(target_c.get("user_persona_id")) if isinstance(target_c, dict) else None
+                norm_rb_x, rb_hud_x, rb_set_x = resolve_active_rulebook(ch_x or {}, per_x, cid_x) if (ch_x and cid_x) else (None, None, None)
+                rb_snap_x = None
+                if isinstance(rb_set_x, dict) and isinstance(rb_set_x.get("snapshot"), dict):
+                    rb_snap_x = rb_set_x["snapshot"]
+                elif isinstance(rb_hud_x, dict) and isinstance(rb_hud_x.get("initial_state"), dict):
+                    rb_snap_x = copy.deepcopy(rb_hud_x["initial_state"])
+                # Collect attached lorebooks
+                lbs_x = []
+                seen_lb = set()
+                all_lbs_s = LOCAL_STORE.get("lorebooks") or []
+                for src_lb in list((ch_x or {}).get("lorebooks") or []) + list((per_x or {}).get("lorebooks") or []):
+                    if isinstance(src_lb, dict) and src_lb.get("id") and src_lb["id"] not in seen_lb:
+                        seen_lb.add(src_lb["id"])
+                        lbs_x.append(src_lb)
+                if cid_x:
+                    for clid in _resolve_attached_lorebook_ids(f"conversation:{cid_x}", target_c or {}):
+                        cl_obj = next((l for l in all_lbs_s if l.get("id") == clid or l.get("lorebook_id") == clid), None)
+                        if cl_obj and cl_obj.get("id") not in seen_lb:
+                            seen_lb.add(cl_obj["id"])
+                            lbs_x.append(normalize_lorebook(cl_obj))
+                world_x = (LOCAL_STORE.get("conversation_world") or {}).get(cid_x) or {}
+                psych_x = (LOCAL_STORE.get("conversation_psych") or {}).get(cid_x) or {"characters": {}}
+                clk_x = (rb_snap_x or {}).get("clock") if isinstance(rb_snap_x, dict) else None
+                story_time_x = ""
+                if isinstance(clk_x, dict) and clk_x.get("at"):
+                    story_time_x = str(clk_x["at"])[11:16]
+                elif world_x.get("time"):
+                    story_time_x = str(world_x["time"])[:5]
+                else:
+                    story_time_x = time.strftime("%H:%M")
+                cur_sym = phone_os.detect_currency_from_meter(
+                    phone_os.find_rulebook_meter(norm_rb_x, phone_os._MONEY_KEYS, exclude_keywords=phone_os._DEBT_KEYS)
+                ) if norm_rb_x else "₺"
+                ph_x = phone_os.get_or_init_phone(LOCAL_STORE, cid_x, currency=cur_sym) if cid_x else None
+                return target_c, cid_x, ch_x, per_x, norm_rb_x, rb_snap_x, lbs_x, world_x, psych_x, story_time_x, ph_x
+
+            target_c, cid_x, ch_x, per_x, norm_rb_x, rb_snap_x, lbs_x, world_x, psych_x, story_time_x, ph_x = _resolve_phone_ctx()
+
+            if ph_path == "/chrome/read" and method == "POST":
+                self._send_json(phone_os.chrome_real_web_read(body_ph.get("url") or ""))
+                return True
+
+            if not cid_x or not isinstance(target_c, dict) or ph_x is None:
+                if ph_path == "/state":
+                    self._send_json({"ok": True, "conversation_id": "", "contacts": [], "threads": {}, "bank": {"balance": 5000.0, "currency": "₺", "transactions": []}, "shop": {"catalog": phone_os.scaled_catalog("₺"), "cart": [], "inventory": []}, "chrome": {"story_history": [], "web_history": []}, "unread_total": 0})
+                    return True
+                self._send_json({"ok": False, "error": "Aktif bir sohbet bulunamadı."}, 400)
+                return True
+
+            if ph_path == "/state":
+                user_nm = str((per_x or {}).get("name") or "Deniz").strip()
+                bank_st = phone_os.resolve_bank_state(ph_x, norm_rb_x, rb_snap_x)
+                contacts_st = phone_os.discover_contacts(ph_x, ch_x, lbs_x, psych_x, user_name=user_nm)
+                unread_tot = sum(c.get("unread", 0) for c in contacts_st)
+                self._send_json({
+                    "ok": True,
+                    "conversation_id": cid_x,
+                    "character_name": (ch_x or {}).get("name") or "",
+                    "user_name": user_nm,
+                    "story_time": story_time_x,
+                    "contacts": contacts_st,
+                    "threads": ph_x.get("threads") or {},
+                    "unread_total": unread_tot,
+                    "bank": bank_st,
+                    "shop": {
+                        "catalog": phone_os.scaled_catalog(bank_st["currency"], ph_x["shop"].get("custom_catalog")),
+                        "cart": ph_x["shop"].get("cart") or [],
+                        "inventory": ph_x["shop"].get("inventory") or [],
+                    },
+                    "chrome": {
+                        "story_history": (ph_x["chrome"].get("story_history") or [])[-12:],
+                        "web_history": (ph_x["chrome"].get("web_history") or [])[-12:],
+                    },
+                })
+                return True
+
+            if ph_path == "/contacts/add" and method == "POST":
+                nm = str(body_ph.get("name") or "").strip()[:50]
+                if not nm:
+                    self._send_json({"ok": False, "error": "Kişi adı gerekli."}, 400)
+                    return True
+                role = str(body_ph.get("role") or "Kişi").strip()[:50]
+                emoji = str(body_ph.get("emoji") or "👤").strip()[:4]
+                bio = str(body_ph.get("bio") or "").strip()[:400]
+                existing_cs = ph_x.setdefault("contacts", [])
+                if not any(phone_os._tr_lower(x.get("name", "")) == phone_os._tr_lower(nm) for x in existing_cs if isinstance(x, dict)):
+                    existing_cs.append({"name": nm, "role": role, "emoji": emoji, "bio": bio, "custom": True})
+                    save_local_store()
+                self._send_json({"ok": True, "name": nm})
+                return True
+
+            if ph_path == "/sms/read" and method == "POST":
+                cnm = str(body_ph.get("contact") or "").strip()
+                th = (ph_x.get("threads") or {}).get(cnm) or []
+                changed = False
+                for m_s in th:
+                    if m_s.get("from") == "npc" and not m_s.get("read"):
+                        m_s["read"] = True
+                        changed = True
+                if changed:
+                    save_local_store()
+                self._send_json({"ok": True})
+                return True
+
+            if ph_path == "/sms/send" and method == "POST":
+                res_sms = phone_os.send_sms_message(
+                    store=LOCAL_STORE,
+                    conv=target_c,
+                    phone=ph_x,
+                    contact_name=body_ph.get("contact") or "",
+                    text=body_ph.get("text") or "",
+                    ch=ch_x or {},
+                    persona=per_x or {},
+                    attached_lbs=lbs_x,
+                    psych_state=psych_x,
+                    world_state=world_x,
+                    story_time=story_time_x,
+                    lms_bridge=LMS_BRIDGE,
+                )
+                if res_sms.get("ok"):
+                    save_local_store()
+                    self._send_json(res_sms)
+                else:
+                    self._send_json(res_sms, 400)
+                return True
+
+            if ph_path == "/bank/transfer" and method == "POST":
+                to_nm = str(body_ph.get("to") or "").strip()[:60]
+                note = str(body_ph.get("note") or "").strip()[:90]
+                try:
+                    amt = float(body_ph.get("amount") or 0)
+                except (TypeError, ValueError):
+                    amt = 0.0
+                if not to_nm or amt <= 0:
+                    self._send_json({"ok": False, "error": "Alıcı ve geçerli tutar girin."}, 400)
+                    return True
+                ok_m, tx_or_err, new_bank = phone_os.apply_money_change(
+                    LOCAL_STORE, target_c, ph_x, norm_rb_x, rb_snap_x,
+                    delta=-amt, title=f"Havale: {to_nm}" + (f" ({note})" if note else ""),
+                    party=to_nm, kind="transfer", story_time=story_time_x, require_sufficient=True,
+                )
+                if not ok_m:
+                    self._send_json({"ok": False, "error": tx_or_err, "bank": new_bank}, 400)
+                    return True
+                u_nm = str((per_x or {}).get("name") or "Deniz").strip()
+                phone_os.append_story_memory(
+                    LOCAL_STORE, cid_x,
+                    f"{u_nm}, banka uygulamasından {to_nm} hesabına {amt:g} {new_bank['currency']} gönderdi" + (f" (Açıklama: {note})." if note else "."),
+                    owners=[u_nm, to_nm], is_pinned=False,
+                )
+                save_local_store()
+                self._send_json({"ok": True, "transaction": tx_or_err, "bank": new_bank})
+                return True
+
+            if ph_path == "/bank/deposit" and method == "POST":
+                title_d = str(body_ph.get("title") or "Gelir / Nakit Yatırma").strip()[:80]
+                try:
+                    amt = float(body_ph.get("amount") or 0)
+                except (TypeError, ValueError):
+                    amt = 0.0
+                if amt <= 0:
+                    self._send_json({"ok": False, "error": "Geçerli bir tutar girin."}, 400)
+                    return True
+                ok_m, tx_or_err, new_bank = phone_os.apply_money_change(
+                    LOCAL_STORE, target_c, ph_x, norm_rb_x, rb_snap_x,
+                    delta=amt, title=title_d, party="Hesap", kind="credit", story_time=story_time_x, require_sufficient=False,
+                )
+                save_local_store()
+                self._send_json({"ok": True, "transaction": tx_or_err, "bank": new_bank})
+                return True
+
+            if ph_path == "/shop/search" and method == "POST":
+                bank_st = phone_os.resolve_bank_state(ph_x, norm_rb_x, rb_snap_x)
+                items_found = phone_os.shop_search_or_generate(ph_x, body_ph.get("query") or "", bank_st["currency"], LMS_BRIDGE)
+                save_local_store()
+                self._send_json({"ok": True, "items": items_found, "currency": bank_st["currency"]})
+                return True
+
+            if ph_path == "/shop/cart" and method == "POST":
+                act = str(body_ph.get("action") or "add")
+                cart = ph_x["shop"].setdefault("cart", [])
+                if act == "clear":
+                    cart.clear()
+                elif act == "remove":
+                    rid = str(body_ph.get("item_id") or "")
+                    idx_r = next((i for i, x in enumerate(cart) if x.get("id") == rid), -1)
+                    if idx_r >= 0:
+                        cart.pop(idx_r)
+                else:
+                    item_obj = body_ph.get("item")
+                    if isinstance(item_obj, dict) and item_obj.get("name"):
+                        cart.append({
+                            "id": str(item_obj.get("id") or f"it-{uuid.uuid4().hex[:8]}"),
+                            "name": str(item_obj["name"])[:70],
+                            "category": str(item_obj.get("category") or "Genel")[:24],
+                            "price": max(0.0, float(item_obj.get("price") or 0)),
+                            "emoji": str(item_obj.get("emoji") or "🛍️")[:4],
+                            "desc": str(item_obj.get("desc") or "")[:100],
+                            "is_outfit": bool(item_obj.get("is_outfit")),
+                        })
+                save_local_store()
+                self._send_json({"ok": True, "cart": cart})
+                return True
+
+            if ph_path == "/shop/checkout" and method == "POST":
+                cart = ph_x["shop"].get("cart") or []
+                direct_item = body_ph.get("item")
+                buy_list = [direct_item] if (isinstance(direct_item, dict) and direct_item.get("name")) else list(cart)
+                if not buy_list:
+                    self._send_json({"ok": False, "error": "Sepet boş."}, 400)
+                    return True
+                total_cost = round(sum(max(0.0, float(x.get("price") or 0)) for x in buy_list), 2)
+                names_joined = ", ".join(str(x.get("name") or "Ürün")[:40] for x in buy_list[:3])
+                if len(buy_list) > 3:
+                    names_joined += f" +{len(buy_list) - 3}"
+                ok_m, tx_or_err, new_bank = phone_os.apply_money_change(
+                    LOCAL_STORE, target_c, ph_x, norm_rb_x, rb_snap_x,
+                    delta=-total_cost, title=f"Alışveriş: {names_joined}",
+                    party="MeirShop", kind="shop", story_time=story_time_x, require_sufficient=True,
+                )
+                if not ok_m:
+                    self._send_json({"ok": False, "error": tx_or_err, "bank": new_bank}, 400)
+                    return True
+                inv = ph_x["shop"].setdefault("inventory", [])
+                now_ms = int(time.time() * 1000)
+                for it in buy_list:
+                    inv.append({
+                        "inv_id": f"inv-{uuid.uuid4().hex[:10]}",
+                        "name": str(it.get("name") or "Ürün")[:70],
+                        "category": str(it.get("category") or "Genel")[:24],
+                        "price": max(0.0, float(it.get("price") or 0)),
+                        "currency": new_bank["currency"],
+                        "emoji": str(it.get("emoji") or "🛍️")[:4],
+                        "is_outfit": bool(it.get("is_outfit")),
+                        "equipped": False,
+                        "bought_at": now_ms,
+                        "story_time": story_time_x,
+                    })
+                if not direct_item:
+                    ph_x["shop"]["cart"] = []
+                u_nm = str((per_x or {}).get("name") or "Deniz").strip()
+                phone_os.append_story_memory(
+                    LOCAL_STORE, cid_x,
+                    f"{u_nm}, telefondaki alışveriş uygulamasından {names_joined} satın aldı ({total_cost:g} {new_bank['currency']}).",
+                    owners=[u_nm], is_pinned=False,
+                )
+                save_local_store()
+                self._send_json({"ok": True, "transaction": tx_or_err, "bank": new_bank, "inventory": inv, "cart": ph_x["shop"]["cart"]})
+                return True
+
+            if ph_path == "/shop/equip" and method == "POST":
+                inv_id = str(body_ph.get("inv_id") or "")
+                inv = ph_x["shop"].get("inventory") or []
+                target_it = next((x for x in inv if x.get("inv_id") == inv_id), None)
+                if not target_it:
+                    self._send_json({"ok": False, "error": "Ürün envanterde bulunamadı."}, 404)
+                    return True
+                for x in inv:
+                    if x.get("is_outfit"):
+                        x["equipped"] = (x.get("inv_id") == inv_id)
+                synced_rb = phone_os.apply_outfit_to_rulebook(LOCAL_STORE, target_c, norm_rb_x, rb_snap_x, target_it["name"])
+                save_local_store()
+                self._send_json({"ok": True, "item": target_it, "rulebook_synced": synced_rb, "inventory": inv})
+                return True
+
+            if ph_path == "/chrome/story" and method == "POST":
+                res_cs = phone_os.chrome_story_search(
+                    ph_x, body_ph.get("query") or "", ch_x or {}, world_x, story_time_x, lbs_x, LMS_BRIDGE
+                )
+                if res_cs.get("ok"):
+                    save_local_store()
+                    self._send_json(res_cs)
+                else:
+                    self._send_json(res_cs, 400)
+                return True
+
+            if ph_path == "/chrome/story/open" and method == "POST":
+                res_page = phone_os.chrome_story_open_page(
+                    body_ph.get("query") or "",
+                    body_ph.get("title") or "",
+                    body_ph.get("url") or "",
+                    body_ph.get("snippet") or "",
+                    ch_x or {}, world_x, story_time_x, LMS_BRIDGE,
+                )
+                self._send_json(res_page)
+                return True
+
+            if ph_path == "/chrome/web" and method == "POST":
+                res_cw = phone_os.chrome_real_web_search(ph_x, body_ph.get("query") or "")
+                if res_cw.get("ok"):
+                    save_local_store()
+                    self._send_json(res_cw)
+                else:
+                    self._send_json(res_cw, 400)
+                return True
+
+            self._send_json({"error": "Bilinmeyen telefon ucu."}, 404)
             return True
 
         # Unified AI Engine Management API (AI Horde · Console Groq · OpenRouter · NVIDIA · One AI · Colab LLM · Yerel/Ozel API)
