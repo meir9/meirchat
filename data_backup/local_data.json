@@ -75706,7 +75706,42 @@
         "custom_catalog": []
       },
       "chrome": {
-        "story_history": [],
+        "story_history": [
+          {
+            "id": "cs-9d9ebee1",
+            "query": "haber miami",
+            "featured_title": "Miami Haberleri ve Güncel Gelişmeler",
+            "featured_summary": "Miami'deki son siyasi olaylar, ekonomik gelişmeler ve yerel haberler anlık olarak takip edilebilir. Şehirdeki güncel etkinlikler ve hava durumu raporları için yerel kaynaklar öne çıkıyor.",
+            "results": [
+              {
+                "site": "hurriyet.com.tr",
+                "url": "https://www.hurriyet.com.tr/dunya/miami-son-dakika-haberleri",
+                "title": "Miami'de Son Dakika Haberleri: Turizm ve Ekonomi",
+                "snippet": "Miami bölgesindeki son ekonomik gelişmeler ve turizm sezonu açılış detayları... Bölgedeki yerel yönetim kararları hakkında detaylar."
+              },
+              {
+                "site": "milliyet.com.tr",
+                "url": "https://www.milliyet.com.tr/dunya/miami-haberleri-ve-gelismeler",
+                "title": "Miami'de Hareketli Gece: Önemli Gelişmeler",
+                "snippet": "Miami'deki son olaylar ve şehrin sosyal yaşamındaki değişimler... Yerel kaynaklardan gelen son bilgilerle Miami gündemi."
+              },
+              {
+                "site": "trthaber.com",
+                "url": "https://www.trthaber.com/dunya/miami-haberleri",
+                "title": "Miami Haberleri - Güncel Gelişmeler ve Olaylar",
+                "snippet": "Miami'deki son olaylar ve bölgedeki hava durumu etkileri... Şehrin sosyal ve ekonomik dinamikleri üzerine son raporlar."
+              },
+              {
+                "site": "ntv.com.tr",
+                "url": "https://www.ntv.com.tr/dunya/miami-haberleri",
+                "title": "Miami'de Gündem: Önemli Haberler",
+                "snippet": "Miami'deki son gelişmeler ve bölgedeki önemli olayların özeti... Yerel haber kaynaklarından gelen en güncel başlıklar."
+              }
+            ],
+            "ai_generated": true,
+            "ts": 1797258223692
+          }
+        ],
         "web_history": [
           {
             "id": "cw-76882d97",
