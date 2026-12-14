@@ -37979,7 +37979,7 @@
           "conversation_id": "conv-69cb07c4-cd92-4db6-a954-2850fe0b8b59",
           "character_id": "0a444ee7-6c4f-4de9-927f-4499066826fd",
           "role": "bot",
-          "content": "*Valeria, kızının sorgulayıcı bakışları karşısında hafifçe kıkırdadı ve elini Anya’nın omzunda daha sıkı kavradı. Eric, Anya’nın tepkisi üzerine hafifçe öne eğildi, yüzünde hala o korumacı ve sakin ifade duruyordu.*\n\nValeria: \"Tanışmamız gereken insanlar bunlar Anya. Eric, benimle bir süredir görüşen kişi. Yani... hayatımdaki önemli biri.\"\n\n*Valeria, 'sevgili' kelimesini kullanmak yerine daha mesafeli ama net bir ton seçti. Eric, Anya’nın şaşkınlığına rağmen ses tonunu yumuşatarak cevap verdi.*\n\nEric: \"Özür dilerim küçük hanım, sadece bir nezaketten dolayı öyle söyledim. Annenle çok yakın olduğunuzu biliyorum, sadece bir hitap şekliydi.\"\n\n*Tom ise koltuğun kenarında neredeyse görünmez olmaya çalışarak Anya’ya baktı. Dudakları hafifçe aralandı ama konuşmak için bir fırsat bekler gibiydi.*\n\nTom: \"Merhaba... Ben de sadece okul işleri için buradaydım.\"\n\n*Valeria, kızının tepkisini ölçer gibi bakarken bir yandan da ortamın gerginliğini dağıtmaya çalışıyordu. Gözleri Anya’nın üzerindeki gecelik ve elindeki sigara arasında gidip geldi.*\n\nValeria: \"Hadi, hemen böyle soğuk davranma ona. Gel yanımıza otur, biraz sohbet edelim.\"",
+          "content": "*Valeria, kızının sorgulayıcı bakışları karşısında hafifçe kıkırdadı ve elini Anya’nın omzunda daha sıkı kavradı. Eric, Anya’nın tepkisi üzerine hafifçe öne eğildi, yüzünde hala o korumacı ve sakin ifade duruyordu.*\n\nValeria: \"Tanışmamız gereken insanlar bunlar Anya. Eric, benimle bir süredir görüşen kişi. Yani... hayatımdaki önemli biri.\"\n\n*Valeria, 'sevgili' kelimesini kullanmak yerine daha mesafeli ama net bir ton seçti. Eric, Anya’nın şaşkınlığına rağmen ses tonunu yumuşatarak cevap verdi.*\n\nEric: \"Özür dilerim küçük hanım, sadece bir nezaketten dolayı öyle söyledim. Annenle çok yakın olduğunuzu biliyorum, sadece bir hitap şekliydi.\"\n\n*Tom ise koltuğun kenarında neredeyse görünmez olmaya çalışarak Anya’ya baktı. Dudakları hafifçe aralandı ama konuşmak için bir fırsat bekler gibiydi.*\n\nTom: \"Merhaba... Ben de sadece babamla buradaydım.\"\n\n*Valeria, kızının tepkisini ölçer gibi bakarken bir yandan da ortamın gerginliğini dağıtmaya çalışıyordu. Gözleri Anya’nın üzerindeki gecelik ve elindeki sigara arasında gidip geldi.*\n\nValeria: \"Hadi, hemen böyle soğuk davranma ona. Gel yanımıza otur, biraz sohbet edelim.\"",
           "prev_id": "msg-c7aab07c-774c-4637-82da-4ec13b5d7d0e",
           "is_alternative": false,
           "is_last_id": true,
@@ -38198,7 +38198,8 @@
             "weather": "Açık",
             "location": "Valeria/Restoran",
             "updated_at": 1797267728605
-          }
+          },
+          "updatedAt": 1797267783833
         }
       ]
     }
