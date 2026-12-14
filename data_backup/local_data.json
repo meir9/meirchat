@@ -40761,7 +40761,7 @@
                   "trust": 100,
                   "love": 100,
                   "attraction": 68,
-                  "libido": 62,
+                  "libido": 100,
                   "loyalty": 78,
                   "jealousy": 15,
                   "anger": 5,
@@ -40772,11 +40772,12 @@
                   "stress": 17,
                   "fatigue": 21
                 },
-                "mood": "sıcak/bağlı",
-                "updated_at": 1797290935298,
+                "mood": "arzulu/tutkulu, sıcak/bağlı",
+                "updated_at": 1797290937187,
                 "manual_axes": {
                   "trust": 1797290933230,
-                  "love": 1797290935298
+                  "love": 1797290935298,
+                  "libido": 1797290937187
                 }
               },
               "Tom": {
@@ -40820,8 +40821,8 @@
                 "updated_at": 1797290459458
               }
             },
-            "updated_at": 1797290935298,
-            "manual_updated_at": 1797290935298
+            "updated_at": 1797290937187,
+            "manual_updated_at": 1797290937187
           },
           "world_snapshot": {
             "at": "2026-06-05T22:09",
@@ -74349,7 +74350,7 @@
             "trust": 100,
             "love": 100,
             "attraction": 68,
-            "libido": 62,
+            "libido": 100,
             "loyalty": 78,
             "jealousy": 15,
             "anger": 5,
@@ -74360,11 +74361,12 @@
             "stress": 17,
             "fatigue": 21
           },
-          "mood": "sıcak/bağlı",
-          "updated_at": 1797290935298,
+          "mood": "arzulu/tutkulu, sıcak/bağlı",
+          "updated_at": 1797290937187,
           "manual_axes": {
             "trust": 1797290933230,
-            "love": 1797290935298
+            "love": 1797290935298,
+            "libido": 1797290937187
           }
         },
         "Tom": {
@@ -74408,8 +74410,8 @@
           "updated_at": 1797290459458
         }
       },
-      "updated_at": 1797290935298,
-      "manual_updated_at": 1797290935298
+      "updated_at": 1797290937187,
+      "manual_updated_at": 1797290937187
     }
   },
   "conversation_world": {
