@@ -335,6 +335,62 @@ class PhoneOSHTTP(unittest.TestCase):
         self.assertEqual(st_after_hud["bank"]["balance"], 61234.5)
         self.assertEqual(st_after_hud["story_location"], "Ev")
 
+        # Editing s1 must not inherit s2's bank, location or clock.
+        edit = f"/__local_api/v2/conversations/{fixtures.CID}/rulebook/meters/"
+        changed = self.request(edit + "clock1", {"value": 120, "message_id": "bot-s1"})
+        self.assertEqual(changed["rulebook"]["meters"]["banka"]["value"], 50000)
+        self.assertEqual(changed["rulebook"]["meters"]["lokasyon"]["selected"], "l1")
+        world_url = f"/__local_lms/v2/world/{fixtures.CID}"
+        saved = self.request(world_url, {"active_msg_id": "bot-s1", "location": "Ev", "weather": "Karlı"})
+        self.assertEqual(saved["target_message_id"], "bot-s1")
+        self.assertEqual(saved["rulebook_snapshot"]["meters"]["lokasyon"]["selected"], "l2")
+        self.assertEqual(saved["world"]["at"], "2026-06-06T00:54")
+        self.assertEqual(saved["world"]["weekday"], "Cumartesi")
+        self.request(world_url, {"active_msg_id": "bot-s1", "location": "Geçersiz"}, code=400)
+        mobile = self.request(f"/__local_phone/state?conv_id={fixtures.CID}&active_msg_id=bot-s1")
+        self.assertEqual((mobile["story_location"], mobile["story_time"]), ("Ev", "00:54"))
+        v2 = self.request(f"/__local_lms/v2/state?conv_id={fixtures.CID}&active_msg_id=bot-s2")
+        self.assertEqual(v2["world"]["time"], "22:54")
+        self.assertEqual(conv["messages"][1]["rulebook"]["meters"]["banka"]["value"], 61234.5)
+        # An invalid conversation or a deleted swipe cannot redirect a deposit.
+        deposit = "/__local_phone/bank/deposit"
+        self.request(deposit, {"conv_id": "missing", "amount": 100}, code=400)
+        self.request(deposit, {"conv_id": fixtures.CID, "active_msg_id": "gone", "amount": 100}, code=409)
+        self.request(deposit, {"conv_id": fixtures.CID, "active_msg_id": "bot-s1", "amount": 100})
+        undo = f"/__local_lms/v2/rulebook/undo/{fixtures.CID}"
+        self.request(undo, {"active_msg_id": "bot-s2"}, code=409)
+        restored = self.request(undo, {"active_msg_id": "bot-s1"})
+        self.assertEqual(restored["bank"]["balance"], 50000)
+        self.assertEqual(restored["rulebook_snapshot"]["meters"]["lokasyon"]["selected"], "l2")
+
+        # Chat must use the chosen swipe even after another swipe was edited.
+        self.request(edit + "banka", {"value": 777, "message_id": "bot-s2"})
+        for msg in conv["messages"]:
+            msg["prev_id"] = "same-parent"
+        with patch.object(self.app.LMS_BRIDGE, "schedule_auto_memory_and_summary"), patch.object(
+            self.app.LMS_BRIDGE, "generate_chat_reply",
+            return_value={"ok": True, "content": "Tamam.", "rulebook_snapshot": restored["rulebook_snapshot"]},
+        ) as generate:
+            request = {"conversation_id": fixtures.CID, "alt_message_id": "bot-s1", "message": "Saat kaç?"}
+            success = generate.return_value
+            generate.return_value = {"ok": False, "error": "offline"}
+            self.request("/__local_api/v2/chat", request, code=500)
+            self.assertEqual([m["id"] for m in conv["messages"]], ["bot-s1", "bot-s2"])
+            generate.return_value = success
+            self.request("/__local_api/v2/chat", request)
+            args = generate.call_args.kwargs
+            self.assertEqual(args["rulebook_snapshot"]["meters"]["banka"]["value"], 50000)
+            self.assertEqual(args["world_state"]["time"], "00:54")
+            self.assertEqual(args["world_state"]["location"], "Ev")
+            def edit_during_reply(**kwargs):
+                self.request(edit + "banka", {"value": 985, "message_id": conv["messages"][-1]["id"]})
+                return {"ok": True, "content": "Eski yanıt.", "rulebook_snapshot": kwargs["rulebook_snapshot"]}
+
+            generate.side_effect = edit_during_reply
+            self.request("/__local_api/v2/chat", {"conversation_id": fixtures.CID, "continue_chat": True}, code=409)
+            self.assertEqual(conv["messages"][-1]["rulebook"]["meters"]["banka"]["value"], 985)
+
+
     def test_http_written_phone_call_flow(self):
         # 1. Dial 155 emergency police line (text-based conversation, no audio)
         with patch.object(self.app.LMS_BRIDGE, "_complete_utility_llm", side_effect=[

@@ -2220,8 +2220,7 @@ def resolve_active_rulebook(ch_obj, per_obj, conv_id_val, sub_ch_obj=None):
 
 def _resolve_live_rulebook_snapshot(conv, norm_rb, rb_hud, rb_set, active_msg_id: str = ""):
     """Single authoritative live Rulebook snapshot shared by Phone OS, V2 State & Undo.
-    Prioritizes the exact active bot message on screen (handles swipes & manual HUD edits),
-    then conversation_rulebooks snapshot, then latest bot message, then initial_state.
+    Prefer the displayed bot turn, then the conversation fallback and initial state.
     """
     if not isinstance(norm_rb, dict):
         return None, ""
@@ -2229,32 +2228,14 @@ def _resolve_live_rulebook_snapshot(conv, norm_rb, rb_hud, rb_set, active_msg_id
     snap = None
     target_mid = ""
 
-    # 1. Exact active message currently visible on screen (e.g. active swipe < 1/3 >)
-    if active_msg_id and isinstance(conv, dict):
-        exact = next(
-            (m for m in (conv.get("messages") or []) if isinstance(m, dict) and str(m.get("id") or "") == str(active_msg_id) and m.get("role") == "bot"),
-            None,
-        )
-        if exact is not None:
-            target_mid = str(exact.get("id") or "")
-            mrb = exact.get("rulebook")
-            if isinstance(mrb, dict) and mrb.get("rulebook_id") == rb_id:
-                snap = mrb
-
-    # 2. Active tail bot message if no explicit active_msg_id matched
-    active_bot = phone_os.get_active_bot_message(conv, {"rulebook_id": rb_id}, active_msg_id=active_msg_id) if isinstance(conv, dict) else None
-    if not target_mid and isinstance(active_bot, dict):
+    active_bot = phone_os.get_active_bot_message(conv, active_msg_id=active_msg_id)
+    if active_bot:
         target_mid = str(active_bot.get("id") or "")
-
-    if snap is None:
-        saved_snap = rb_set.get("snapshot") if isinstance(rb_set, dict) else None
-        msg_snap = active_bot.get("rulebook") if isinstance(active_bot, dict) else None
-        if isinstance(saved_snap, dict) and saved_snap.get("rulebook_id") == rb_id:
-            snap = saved_snap
-        elif isinstance(msg_snap, dict) and msg_snap.get("rulebook_id") == rb_id:
-            snap = msg_snap
-        elif isinstance(rb_hud, dict) and isinstance(rb_hud.get("initial_state"), dict):
-            snap = copy.deepcopy(rb_hud["initial_state"])
+    for candidate in ((active_bot or {}).get("rulebook"), (rb_set or {}).get("snapshot"),
+                      (rb_hud or {}).get("initial_state")):
+        if isinstance(candidate, dict) and candidate.get("rulebook_id") == rb_id:
+            snap = copy.deepcopy(candidate)
+            break
 
     if isinstance(snap, dict) and isinstance(rb_hud, dict) and isinstance(rb_hud.get("initial_state"), dict):
         # Backfill any newly added meters from rulebook definition without overwriting live values
@@ -2269,23 +2250,45 @@ def _resolve_live_rulebook_snapshot(conv, norm_rb, rb_hud, rb_set, active_msg_id
     return snap, target_mid
 
 
+def _world_view(world, norm_rb, snap):
+    """Project the selected turn without advancing a clock or writing during GET."""
+    view = dict(world or {})
+    if not norm_rb or not snap:
+        return view
+    at = (snap.get("clock") or {}).get("at")
+    if at:
+        try:
+            datetime.datetime.strptime(str(at)[:16], "%Y-%m-%dT%H:%M")
+        except ValueError:
+            pass
+        else:
+            projected = WorldStateEngine.sync_world_state(view, snap)
+            for key in ("at", "time", "date", "weekday", "time_of_day", "season", "is_weekend"):
+                view[key] = projected[key]
+    location = phone_os.extract_rulebook_live_context(norm_rb, snap, view)["story_location"]
+    if location:
+        view["location"] = location
+    return view
+
+
 def _sync_world_from_rulebook(conv_id: str, norm_rb: dict, rb_snap: dict):
-    """Keep conversation_world time/weekday/date/location synchronized with authoritative Rulebook snapshot."""
-    if not conv_id or not isinstance(norm_rb, dict) or not isinstance(rb_snap, dict):
-        return
-    ctx = phone_os.extract_rulebook_live_context(norm_rb, rb_snap, (LOCAL_STORE.get("conversation_world") or {}).get(conv_id))
-    w_map = LOCAL_STORE.setdefault("conversation_world", {})
-    cur_w = w_map.get(conv_id) if isinstance(w_map.get(conv_id), dict) else {}
-    if ctx.get("story_time"):
-        cur_w["time"] = ctx["story_time"]
-    if ctx.get("story_date"):
-        cur_w["date"] = ctx["story_date"]
-    if ctx.get("story_weekday") and ctx["story_weekday"] != "Bugün":
-        cur_w["weekday"] = ctx["story_weekday"]
-    if ctx.get("story_location"):
-        cur_w["location"] = ctx["story_location"]
-    cur_w["updated_at"] = int(time.time() * 1000)
-    w_map[conv_id] = cur_w
+    if conv_id and norm_rb and rb_snap:
+        worlds = LOCAL_STORE.setdefault("conversation_world", {})
+        worlds[conv_id] = _world_view(worlds.get(conv_id), norm_rb, rb_snap)
+        worlds[conv_id]["updated_at"] = int(time.time() * 1000)
+
+
+def _has_bot(conv, mid):
+    return any(isinstance(m, dict) and m.get("role") == "bot" and str(m.get("id")) == str(mid)
+               for m in (conv or {}).get("messages") or [])
+
+
+def _conversation_snapshot(conv, mid):
+    ch = enrich_character(find_char(conv.get("character_id")))
+    per = find_persona(conv.get("user_persona_id"))
+    norm, hud, settings = resolve_active_rulebook(ch or {}, per, conv["conversation_id"])
+    snap, target = _resolve_live_rulebook_snapshot(conv, norm, hud, settings, mid)
+    return norm, snap, target
 
 
 def _archive_conv_to_trash(conv_id: str, conv_obj: dict):
@@ -3306,7 +3309,7 @@ RUNTIME_SHIM = rb"""<meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="/meirchat/lmstudio-ui.css?v=39">
 <link rel="stylesheet" href="/meirchat/meirchat-v2-phone.css?v=9">
 <script defer src="/meirchat/lmstudio-ui.js?v=39"></script>
-<script defer src="/meirchat/meirchat-v2-phone.js?v=12"></script>"""
+<script defer src="/meirchat/meirchat-v2-phone.js?v=13"></script>"""
 
 
 def run_typesense_search(search_req):
@@ -4264,12 +4267,12 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                         target_c = get_conversation_by_id(lcid)
                     if not target_c:
                         target_c = next((c for c in conv_list if c.get("character_id") == req_char_id), None)
-                if not target_c and conv_list:
+                if not target_c and conv_list and not (req_cid or req_char_id):
                     target_c = conv_list[0]
                 cid_x = target_c.get("conversation_id") if isinstance(target_c, dict) else ""
                 ch_x = enrich_character(find_char(target_c.get("character_id"))) if isinstance(target_c, dict) else None
                 per_x = find_persona(target_c.get("user_persona_id")) if isinstance(target_c, dict) else None
-                norm_rb_x, rb_hud_x, rb_set_x = resolve_active_rulebook(ch_x or {}, per_x, cid_x) if (ch_x and cid_x) else (None, None, None)
+                norm_rb_x, rb_hud_x, rb_set_x = resolve_active_rulebook(ch_x or {}, per_x, cid_x) if cid_x else (None, None, None)
                 rb_snap_x, active_mid_x = _resolve_live_rulebook_snapshot(
                     target_c, norm_rb_x, rb_hud_x, rb_set_x, active_msg_id=req_active_mid
                 )
@@ -4287,7 +4290,7 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                         if cl_obj and cl_obj.get("id") not in seen_lb:
                             seen_lb.add(cl_obj["id"])
                             lbs_x.append(normalize_lorebook(cl_obj))
-                world_x = (LOCAL_STORE.get("conversation_world") or {}).get(cid_x) or {}
+                world_x = _world_view((LOCAL_STORE.get("conversation_world") or {}).get(cid_x), norm_rb_x, rb_snap_x)
                 raw_psych_x = (LOCAL_STORE.get("conversation_psych") or {}).get(cid_x) or {"characters": {}}
                 live_ctx_x = phone_os.extract_rulebook_live_context(norm_rb_x, rb_snap_x, world_x)
                 story_time_x = live_ctx_x["story_time"]
@@ -4325,6 +4328,10 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 self._send_json({"ok": False, "error": "Aktif bir sohbet bulunamadı."}, 400)
                 return True
 
+            if method == "POST" and req_active_mid and not _has_bot(target_c, req_active_mid):
+                self._send_json({"ok": False, "error": "Mesaj değişti. Telefonu yenileyin."}, 409)
+                return True
+
             if ph_path == "/state":
                 user_nm = str((per_x or {}).get("name") or "Deniz").strip()
                 bank_st = phone_os.resolve_bank_state(ph_x, norm_rb_x, rb_snap_x)
@@ -4342,6 +4349,11 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                     "story_weekday": live_ctx_x["story_weekday"],
                     "story_day": live_ctx_x["story_day"],
                     "story_location": live_ctx_x["story_location"],
+                    "location_options": [
+                        {"id": it["id"], "label": it.get("label") or it.get("name") or it["id"]}
+                        for it in ((phone_os.location_meter(norm_rb_x) or {}).get("items") or [])
+                        if isinstance(it, dict) and it.get("id")
+                    ],
                     "story_outfit": live_ctx_x["story_outfit"],
                     "story_weather": live_ctx_x["weather"],
                     "contacts": contacts_st,
@@ -4754,13 +4766,13 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                         target_conv = get_conversation_by_id(latest_cid)
                     if not target_conv:
                         target_conv = next((c for c in conv_list if c.get("character_id") == req_char_id), None)
-                if not target_conv and conv_list:
+                if not target_conv and conv_list and not (req_cid or req_char_id):
                     target_conv = conv_list[0]
                 req_active_mid_v2 = (qs_v2.get("active_msg_id") or [""])[0].strip()
                 cid_v2 = target_conv.get("conversation_id") if isinstance(target_conv, dict) else ""
                 ch_v2 = enrich_character(find_char(target_conv.get("character_id"))) if isinstance(target_conv, dict) else None
                 per_v2 = find_persona(target_conv.get("user_persona_id")) if isinstance(target_conv, dict) else None
-                norm_rb_v2, rb_hud_v2, rb_set_v2 = resolve_active_rulebook(ch_v2 or {}, per_v2, cid_v2) if (ch_v2 and cid_v2) else (None, None, None)
+                norm_rb_v2, rb_hud_v2, rb_set_v2 = resolve_active_rulebook(ch_v2 or {}, per_v2, cid_v2) if cid_v2 else (None, None, None)
                 rb_snap_v2, _ = _resolve_live_rulebook_snapshot(
                     target_conv, norm_rb_v2, rb_hud_v2, rb_set_v2, active_msg_id=req_active_mid_v2
                 )
@@ -4830,7 +4842,7 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                     "character_name": (ch_v2 or {}).get("name") or "",
                     "user_name": (per_v2 or {}).get("name") or "Deniz",
                     "psych": psych_v2,
-                    "world": (LOCAL_STORE.get("conversation_world") or {}).get(cid_v2) or {},
+                    "world": _world_view((LOCAL_STORE.get("conversation_world") or {}).get(cid_v2), norm_rb_v2, rb_snap_v2),
                     "rulebook_clock": (rb_snap_v2 or {}).get("clock") if isinstance(rb_snap_v2, dict) else None,
                     "rulebook_meters": rb_meters_out,
                     "rb_history": list(((LOCAL_STORE.get("conversation_rb_history") or {}).get(cid_v2) or []))[-20:],
@@ -4897,15 +4909,33 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
             if lms_path.startswith("/v2/world/") and method in ("POST", "PUT", "PATCH"):
                 cid_w = urllib.parse.unquote(lms_path[len("/v2/world/"):].strip("/"))
                 body = self._read_json(raw_body)
+                conv_w = get_conversation_by_id(cid_w)
+                mid_w = str(body.get("active_msg_id") or "")
+                if not conv_w or (mid_w and not _has_bot(conv_w, mid_w)):
+                    self._send_json({"ok": False, "error": "Sohbet veya mesaj değişti."}, 409)
+                    return True
+                norm_w, snap_w, target_w = _conversation_snapshot(conv_w, mid_w)
                 w_map = LOCAL_STORE.setdefault("conversation_world", {})
-                cur_w = w_map.get(cid_w) if isinstance(w_map.get(cid_w), dict) else {}
+                cur_w = _world_view(w_map.get(cid_w), norm_w, snap_w)
+                changed_location = False
+                location = str(body.get("location") or "").strip()
+                if body.get("location") is not None and location != cur_w.get("location", ""):
+                    try:
+                        changed_location = phone_os.set_story_location(norm_w, snap_w, location)
+                    except ValueError as exc:
+                        self._send_json({"ok": False, "error": str(exc)}, 400)
+                        return True
                 for k_w in ("weather", "location", "season", "time_of_day", "time", "date", "weekday"):
                     if k_w in body and body[k_w] is not None:
                         cur_w[k_w] = str(body[k_w]).strip()[:80]
+                if changed_location:
+                    phone_os._mirror_snapshot_to_conv(LOCAL_STORE, conv_w, snap_w, target_w)
+                cur_w = _world_view(cur_w, norm_w, snap_w)
                 cur_w["updated_at"] = int(time.time() * 1000)
                 w_map[cid_w] = cur_w
                 save_local_store()
-                self._send_json({"ok": True, "world": cur_w})
+                self._send_json({"ok": True, "world": cur_w, "target_message_id": target_w,
+                                 "rulebook_snapshot": snap_w if changed_location else None})
                 return True
             if lms_path.startswith("/v2/rulebook/undo/") and method == "POST":
                 cid_u = urllib.parse.unquote(lms_path[len("/v2/rulebook/undo/"):].strip("/"))
@@ -4916,28 +4946,28 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 if not hist_arr:
                     self._send_json({"ok": False, "error": "Geri alınacak Rulebook işlemi yok."}, 400)
                     return True
-                last_tx = hist_arr.pop()
+                last_tx = hist_arr[-1]
                 prev_snap = last_tx.get("prev_snapshot") or last_tx.get("before_snapshot")
-                target_mid_u = ""
+                conv_u = get_conversation_by_id(cid_u)
+                if not conv_u or not isinstance(prev_snap, dict) or (req_mid_u and not _has_bot(conv_u, req_mid_u)):
+                    self._send_json({"ok": False, "error": "Geçerli bir geri alma kaydı bulunamadı."}, 409)
+                    return True
+                nrb_u, _, target_mid_u = _conversation_snapshot(conv_u, req_mid_u)
+                if (not nrb_u or nrb_u["id"] != prev_snap.get("rulebook_id")
+                        or last_tx.get("msg_id") not in (None, target_mid_u)):
+                    self._send_json({"ok": False, "error": "Son işlem başka bir yanıta veya Rulebook’a ait."}, 409)
+                    return True
+                hist_arr.pop()
+                phone_os._mirror_snapshot_to_conv(LOCAL_STORE, conv_u, prev_snap, target_mid_u)
+                _sync_world_from_rulebook(cid_u, nrb_u, prev_snap)
+                ph_u = (LOCAL_STORE.get("conversation_phone") or {}).get(cid_u)
                 bank_after_u = None
-                if isinstance(prev_snap, dict):
-                    conv_u = get_conversation_by_id(cid_u)
-                    if isinstance(conv_u, dict):
-                        target_mid_u = phone_os._mirror_snapshot_to_conv(LOCAL_STORE, conv_u, prev_snap, active_msg_id=req_mid_u)
-                        ch_u = enrich_character(find_char(conv_u.get("character_id")))
-                        per_u = find_persona(conv_u.get("user_persona_id"))
-                        nrb_u, _, _ = resolve_active_rulebook(ch_u or {}, per_u, cid_u)
-                        _sync_world_from_rulebook(cid_u, nrb_u, prev_snap)
-                        ph_u = (LOCAL_STORE.get("conversation_phone") or {}).get(cid_u)
-                        if isinstance(ph_u, dict):
-                            if str(last_tx.get("reason") or "").startswith("iPhone"):
-                                txs_u = ((ph_u.get("bank") or {}).get("transactions") or [])
-                                if txs_u:
-                                    txs_u.pop()
-                            bank_after_u = phone_os.resolve_bank_state(ph_u, nrb_u, prev_snap)
-                    else:
-                        c_set = _ensure_conv_rulebook_dict(cid_u)
-                        c_set["snapshot"] = copy.deepcopy(prev_snap)
+                if isinstance(ph_u, dict):
+                    tx_id = last_tx.get("bank_tx_id")
+                    if tx_id:
+                        txs_u = ph_u["bank"].get("transactions") or []
+                        txs_u[:] = [tx for tx in txs_u if tx.get("id") != tx_id]
+                    bank_after_u = phone_os.resolve_bank_state(ph_u, nrb_u, prev_snap)
                 save_local_store()
                 self._send_json({
                     "ok": True,
@@ -6058,16 +6088,10 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 if r_target and r_target.get("prev_id"):
                     prev_id_req = r_target["prev_id"]
 
-            # If user committed an alternative reply (sending a new message after swiping), prune superseded siblings
-            if alt_message_id:
-                chosen = next((m for m in conv["messages"] if m.get("id") == alt_message_id), None)
-                if chosen and chosen.get("prev_id"):
-                    cp = chosen["prev_id"]
-                    chosen["is_alternative"] = False
-                    conv["messages"] = [
-                        m for m in conv["messages"]
-                        if not (m.get("role") == "bot" and m.get("prev_id") == cp and m.get("id") != alt_message_id)
-                    ]
+            # Keep siblings intact until the selected reply has been generated successfully.
+            if alt_message_id and not _has_bot(conv, alt_message_id):
+                self._send_json({"error": "Seçilen yanıt artık yok."}, 409)
+                return True
 
             # IMPORTANT: SpicyChat sends BOTH `continue_chat: true` AND `prev_id: <user_msg_id>` when regenerating a bot reply!
             # Therefore `regenerate` (prev_id_req or regenerate_flag without user_text) MUST take priority over `continue_chat`!
@@ -6132,24 +6156,13 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
             current_snap = None
             if norm_rb and rb_hud:
                 init_state = rb_hud["initial_state"]
-                if chat_mode == "regenerate":
-                    prior_bot_snaps = [
-                        m.get("rulebook") for m in history_msgs
-                        if m.get("role") == "bot" and isinstance(m.get("rulebook"), dict)
-                        and m["rulebook"].get("rulebook_id") == norm_rb["id"]
-                    ]
-                    current_snap = copy.deepcopy(prior_bot_snaps[-1]) if prior_bot_snaps else copy.deepcopy(init_state)
-                else:
-                    saved_snap = conv_rb_settings.get("snapshot") if isinstance(conv_rb_settings, dict) else None
-                    if isinstance(saved_snap, dict) and saved_snap.get("rulebook_id") == norm_rb["id"]:
-                        current_snap = copy.deepcopy(saved_snap)
-                    else:
-                        prior_bot_snaps = [
-                            m.get("rulebook") for m in history_msgs
-                            if m.get("role") == "bot" and isinstance(m.get("rulebook"), dict)
-                            and m["rulebook"].get("rulebook_id") == norm_rb["id"]
-                        ]
-                        current_snap = copy.deepcopy(prior_bot_snaps[-1]) if prior_bot_snaps else copy.deepcopy(init_state)
+                # A regenerated answer starts at its parent. A committed swipe starts
+                # at the selected answer, even when another swipe was edited last.
+                tail = next((m for m in reversed(history_msgs) if m.get("role") == "bot"), {})
+                current_snap, _ = _resolve_live_rulebook_snapshot(
+                    {"messages": history_msgs}, norm_rb, rb_hud,
+                    {} if chat_mode == "regenerate" else conv_rb_settings, tail.get("id", "")
+                )
                 # Sync version, prune removed meters, merge newly added meters, and backfill clock.minute_of_day
                 current_snap["version"] = int(norm_rb.get("version") or 1)
                 snap_meters = current_snap.setdefault("meters", {})
@@ -6211,10 +6224,14 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 if prior_world:
                     cur_world_state = copy.deepcopy(prior_world[-1])
 
+            cur_world_state = _world_view(cur_world_state, norm_rb, current_snap)
             phone_call_ctx = phone_os.format_recent_calls_context(
                 (LOCAL_STORE.get("conversation_phone") or {}).get(conv["conversation_id"])
             )
 
+            # A phone or HUD edit can finish while the model is still generating.
+            settings_before = copy.deepcopy(conv_rb_settings)
+            world_before = copy.deepcopy((LOCAL_STORE.get("conversation_world") or {}).get(conv["conversation_id"]))
             gen = LMS_BRIDGE.generate_chat_reply(
                 character=ch,
                 persona=persona,
@@ -6268,6 +6285,24 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                     }
                 })
                 return True
+
+            latest_settings = (LOCAL_STORE.get("conversation_rulebooks") or {}).get(conv["conversation_id"]) or {}
+            latest_world = (LOCAL_STORE.get("conversation_world") or {}).get(conv["conversation_id"])
+            if latest_settings != (settings_before or {}) or latest_world != world_before:
+                self._send_json({"error": "Yanıt hazırlanırken Rulebook veya dünya değişti. Tekrar deneyin.",
+                                 "errorCode": "RULEBOOK_STATE_CHANGED"}, 409)
+                return True
+
+            # If user committed an alternative reply (sending a new message after swiping), prune superseded siblings
+            if alt_message_id:
+                chosen = next((m for m in conv["messages"] if m.get("id") == alt_message_id), None)
+                if chosen and chosen.get("prev_id"):
+                    cp = chosen["prev_id"]
+                    chosen["is_alternative"] = False
+                    conv["messages"] = [
+                        m for m in conv["messages"]
+                        if not (m.get("role") == "bot" and m.get("prev_id") == cp and m.get("id") != alt_message_id)
+                    ]
 
             for m_old in conv["messages"]:
                 m_old["is_last_id"] = False
@@ -6323,13 +6358,17 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 if not isinstance(c_set, dict):
                     c_set = {}
                     conv_rb_store[conv["conversation_id"]] = c_set
-                c_set["snapshot"] = gen["rulebook_snapshot"]
+                c_set["snapshot"] = copy.deepcopy(gen["rulebook_snapshot"])
             if isinstance(gen.get("rb_history"), list) and gen.get("rb_history"):
+                latest_tx = gen["rb_history"][-1]
+                if latest_tx.get("id") and not any(tx.get("id") == latest_tx["id"] for tx in cur_rb_history):
+                    latest_tx["msg_id"] = bot_msg["id"]
                 LOCAL_STORE.setdefault("conversation_rb_history", {})[conv["conversation_id"]] = gen["rb_history"]
             if isinstance(gen.get("psych_state"), dict) and gen["psych_state"].get("characters"):
                 bot_msg["psych_snapshot"] = copy.deepcopy(gen["psych_state"])
                 LOCAL_STORE.setdefault("conversation_psych", {})[conv["conversation_id"]] = gen["psych_state"]
             if isinstance(gen.get("world_state"), dict) and gen["world_state"].get("time"):
+                gen["world_state"] = _world_view(gen["world_state"], norm_rb, bot_msg.get("rulebook"))
                 bot_msg["world_snapshot"] = copy.deepcopy(gen["world_state"])
                 LOCAL_STORE.setdefault("conversation_world", {})[conv["conversation_id"]] = gen["world_state"]
 
@@ -6748,10 +6787,10 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 ch = enrich_character(find_char(char_id))
                 persona = find_persona(conv.get("user_persona_id") if isinstance(conv, dict) else None)
                 norm_rb, rb_hud, _ = resolve_active_rulebook(ch or {}, persona, conv_id)
-                snap = copy.deepcopy(
-                    c_settings.get("snapshot")
-                    or (rb_hud["initial_state"] if rb_hud else {"rulebook_id": "", "version": 1, "meters": {}})
-                )
+                if not conv or not norm_rb or (msg_id and not _has_bot(conv, msg_id)):
+                    self._send_json({"error": "Sohbet, mesaj veya Rulebook değişti."}, 409)
+                    return True
+                snap, msg_id = _resolve_live_rulebook_snapshot(conv, norm_rb, rb_hud, c_settings, msg_id)
                 meters_map = dict(snap.get("meters") or {})
                 cur_m = dict(meters_map.get(meter_id) or {"value": 0})
                 mdef = next((m for m in ((norm_rb or {}).get("meters") or []) if isinstance(m, dict) and m.get("id") == meter_id), {})
@@ -6789,6 +6828,7 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                         cur_m["value"] = len(cur_m["items"])
                     elif isinstance(val, str):
                         if mtype == "select":
+                            cur_m.pop("text", None)
                             cur_m["selected"] = val
                             cur_m["value"] = 1
                         else:
@@ -6810,11 +6850,7 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                     cur_m["_user_modified"] = True
                 meters_map[meter_id] = cur_m
                 snap["meters"] = meters_map
-                c_settings["snapshot"] = snap
-                if isinstance(conv, dict):
-                    target_b = next((m for m in reversed(conv.get("messages") or []) if (msg_id and m.get("id") == msg_id) or (not msg_id and m.get("role") == "bot")), None)
-                    if target_b is not None:
-                        target_b["rulebook"] = copy.deepcopy(snap)
+                phone_os._mirror_snapshot_to_conv(LOCAL_STORE, conv, snap, msg_id)
                 _sync_world_from_rulebook(conv_id, norm_rb, snap)
                 save_local_store()
                 self._send_json({"message_id": msg_id, "rulebook": snap})

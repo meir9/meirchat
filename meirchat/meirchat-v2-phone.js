@@ -79,7 +79,7 @@
   let reduxSubscribed = false;
   let lastReduxRbFingerprint = "";
   let lastActiveMsgFingerprint = "";
-  let suppressReduxRefreshUntil = 0;
+  let pendingRefresh = 0; // 1 = selected conversation, 2 = re-read route
   let syncRefreshTimer = null;
   let syncInFlight = false;
   let isDraggingPsych = false;
@@ -189,7 +189,8 @@
       const store = findReduxStore();
       if (!store) return false;
       const activeMsg = getActiveBotMessageFromReact();
-      const msgId = (activeMsg && activeMsg.id) || String(targetMsgId || "");
+      const msgId = String(targetMsgId || (activeMsg && activeMsg.id) || "");
+      if (activeMsg && activeMsg.id !== msgId) return false;
       if (!msgId) return false;
 
       // Crucial: SpicyChat checks editedSnapshotByMessageId[msgId].replacedKey === JSON.stringify(msg.rulebook ?? null)
@@ -204,7 +205,6 @@
         try { replacedSnap = JSON.parse(existingEdit.replacedKey); } catch (e) { replacedSnap = null; }
       }
 
-      suppressReduxRefreshUntil = Date.now() + 900;
       store.dispatch({
         type: "rulebook/updateConversationRulebookMeter/fulfilled",
         payload: {
@@ -230,7 +230,11 @@
     if (syncRefreshTimer) clearTimeout(syncRefreshTimer);
     syncRefreshTimer = setTimeout(() => {
       syncRefreshTimer = null;
-      if (!isOpen || !isChatRoute() || syncInFlight || smsSending || chromeBusy || callDialing || callSending || isDraggingPsych) return;
+      if (!isOpen || !isChatRoute()) return;
+      if (smsSending || chromeBusy || callDialing || callSending || isDraggingPsych) {
+        scheduleLiveSyncRefresh(300);
+        return;
+      }
       loadAllData(false);
     }, delayMs || 220);
   }
@@ -256,9 +260,7 @@
           const cur = snapKey();
           if (cur !== lastReduxRbFingerprint) {
             lastReduxRbFingerprint = cur;
-            if (Date.now() > suppressReduxRefreshUntil) {
-              scheduleLiveSyncRefresh(180);
-            }
+            scheduleLiveSyncRefresh(180);
           }
         } catch (e) {}
       });
@@ -283,9 +285,7 @@
         );
         if (isStoryMutation && p && typeof p.then === "function") {
           p.then(() => {
-            if (Date.now() > suppressReduxRefreshUntil) {
-              scheduleLiveSyncRefresh(260);
-            }
+            scheduleLiveSyncRefresh(260);
           }).catch(() => {});
         }
       } catch (e) {}
@@ -301,7 +301,7 @@
       const hudChip = document.querySelector('[data-testid="RulebookHudChip"]');
       const hudTxt = hudChip ? (hudChip.textContent || "").trim().slice(0, 260) : "";
       const fp = (act ? act.id : "") + "|" + hudTxt;
-      if (lastActiveMsgFingerprint && fp !== lastActiveMsgFingerprint && Date.now() > suppressReduxRefreshUntil) {
+      if (lastActiveMsgFingerprint && fp !== lastActiveMsgFingerprint) {
         lastActiveMsgFingerprint = fp;
         scheduleLiveSyncRefresh(200);
       } else {
@@ -339,12 +339,36 @@
     return await r.json();
   }
 
-  function postJson(url, payload) {
-    return apiJson(url, {
+  async function postJson(url, payload) {
+    const scoped = /^\/__local_phone\/(bank|shop|sms|call|chrome)\//.test(url)
+      || /^\/__local_lms\/v2\/(world|rulebook\/undo)\//.test(url);
+    const cid = selectedConvId;
+    const route = window.location.pathname + window.location.search;
+    const visible = () => (getActiveBotMessageFromReact() || {}).id || "";
+    if (scoped && payload) {
+      const id = visible();
+      const expected = payload.active_msg_id || (phoneState && phoneState.active_message_id);
+      if ((id && expected && id !== expected) ||
+          (phoneState && phoneState.conversation_id && phoneState.conversation_id !== cid)) {
+        loadAllData(false);
+        return { ok: false, error: "Sohbet değişti. Yenilendikten sonra tekrar deneyin." };
+      }
+      payload = { ...payload, active_msg_id: id || expected || "" };
+    }
+    const result = await apiJson(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload || {}),
     });
+    if (scoped && payload) {
+      const id = visible();
+      if (cid !== selectedConvId || route !== window.location.pathname + window.location.search ||
+          (id && payload.active_msg_id && id !== payload.active_msg_id)) {
+        scheduleLiveSyncRefresh(100);
+        return { ok: false, error: "Görünüm değişti. İşlemi önceki yanıtta kontrol edin." };
+      }
+    }
+    return result;
   }
 
   function isChatRoute() {
@@ -389,7 +413,11 @@
   }
 
   async function loadAllData(forceFromUrl) {
-    if (syncInFlight) return;
+    if (syncInFlight) {
+      pendingRefresh = Math.max(pendingRefresh, forceFromUrl ? 2 : 1);
+      return;
+    }
+    const route = window.location.pathname + window.location.search;
     syncInFlight = true;
     try {
       ensureReduxSubscription();
@@ -412,6 +440,7 @@
       if (activeBot && activeBot.id) {
         params.set("active_msg_id", activeBot.id);
       }
+      const requestedCid = selectedConvId;
       const q = params.toString() ? ("?" + params.toString()) : "";
       const [v2, ph, tr, cl] = await Promise.all([
         apiJson("/__local_lms/v2/state" + q),
@@ -419,6 +448,18 @@
         apiJson("/__local_lms/trash"),
         apiJson("/__local_custom_local/status"),
       ]);
+      if (route !== window.location.pathname + window.location.search) {
+        pendingRefresh = 2;
+        return;
+      }
+      const current = getActiveBotMessageFromReact();
+      if (requestedCid !== selectedConvId || (current && activeBot && current.id !== activeBot.id)) {
+        pendingRefresh = Math.max(1, pendingRefresh);
+        return;
+      }
+      if (v2 && ph && v2.conversation_id !== ph.conversation_id) {
+        throw new Error("Telefon ve sohbet farklı konuşmalara bağlı.");
+      }
       v2State = v2;
       phoneState = ph;
       if (v2 && v2.conversation_id) selectedConvId = v2.conversation_id;
@@ -437,6 +478,11 @@
       toast("Telefon verisi yüklenemedi: " + e.message);
     } finally {
       syncInFlight = false;
+      if (pendingRefresh) {
+        const fromUrl = pendingRefresh === 2;
+        pendingRefresh = 0;
+        if (isOpen && isChatRoute()) loadAllData(fromUrl);
+      }
     }
   }
 
@@ -1626,7 +1672,11 @@
       rbMetersHtml +
       '<div class="mc-v2-card">' +
       '  <h4>🗺️ Konum & Hava Güncelle</h4>' +
-      '  <input class="mc-v2-input" id="mc-v2-w-loc" placeholder="Konum (ör. Miami / Sahil)" value="' + esc(liveLoc === "Belirtilmedi" ? "" : liveLoc) + '">' +
+      (phoneState && phoneState.location_options && phoneState.location_options.length
+        ? '<select class="mc-v2-select" id="mc-v2-w-loc">' +
+          phoneState.location_options.map(opt => '<option value="' + esc(opt.id) + '"' +
+            (opt.label === liveLoc ? ' selected' : '') + '>' + esc(opt.label) + '</option>').join("") + '</select>'
+        : '<input class="mc-v2-input" id="mc-v2-w-loc" placeholder="Konum (ör. Miami / Sahil)" value="' + esc(liveLoc === "Belirtilmedi" ? "" : liveLoc) + '">') +
       '  <select class="mc-v2-select" id="mc-v2-w-weather">' +
       ['Açık', 'Güneşli/Açık', 'Bulutlu', 'Yağmurlu', 'Rüzgarlı', 'Fırtınalı', 'Karlı'].map((opt) =>
         '<option value="' + esc(opt) + '"' + (liveWeather === opt ? ' selected' : '') + '>' + esc(opt) + '</option>'
@@ -1642,12 +1692,19 @@
       '</div></div>';
     bindAppBar(screen);
 
+    const initialLocation = screen.querySelector("#mc-v2-w-loc").value;
     screen.querySelector("#mc-v2-w-save").addEventListener("click", async () => {
       if (!selectedConvId) return;
-      await postJson("/__local_lms/v2/world/" + encodeURIComponent(selectedConvId), {
-        location: screen.querySelector("#mc-v2-w-loc").value,
+      const res = await postJson("/__local_lms/v2/world/" + encodeURIComponent(selectedConvId), {
+        ...(screen.querySelector("#mc-v2-w-loc").value !== initialLocation
+          ? { location: screen.querySelector("#mc-v2-w-loc").value } : {}),
         weather: screen.querySelector("#mc-v2-w-weather").value,
       });
+      if (!res || !res.ok) {
+        toast((res && res.error) || "Dünya durumu kaydedilemedi.");
+        return;
+      }
+      if (res.rulebook_snapshot) pushRulebookSnapshotToHud(res.target_message_id, res.rulebook_snapshot);
       toast("Dünya durumu güncellendi!");
       loadAllData(false);
     });

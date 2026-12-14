@@ -3,6 +3,24 @@ const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
+// Simulate a swipe while the original bank request is in flight.
+{
+  const js = fs.readFileSync(path.join(__dirname, '../meirchat/meirchat-v2-phone.js'), 'utf8');
+  const calls = [];
+  const ctx = {
+    selectedConvId: 'c', suppressReduxRefreshUntil: 0,
+    findReduxStore: () => ({getState: () => ({}), dispatch: a => calls.push(a)}),
+    getActiveBotMessageFromReact: () => ({id: 'second', rulebook: {version: 2}}),
+  };
+  vm.runInNewContext(js.slice(js.indexOf('  function pushRulebookSnapshotToHud'),
+    js.indexOf('  function scheduleLiveSyncRefresh')), ctx);
+  ctx.pushRulebookSnapshotToHud('first', {version: 1});
+  assert.equal(calls.length, 0);
+  ctx.pushRulebookSnapshotToHud('second', {version: 3});
+  assert.equal(calls[0].payload.message_id, 'second');
+  assert.equal(calls[0].meta.arg.replacedSnapshot.version, 2);
+}
+
 
 const source = fs.readFileSync(path.join(__dirname, '../meirchat/lmstudio-ui.js'), 'utf8');
 const start = source.indexOf('  if (document.readyState === "loading")');

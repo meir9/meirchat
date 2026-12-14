@@ -262,11 +262,36 @@ def find_all_money_meters(norm_rb: dict) -> list:
     return out
 
 
+def location_meter(norm_rb):
+    return find_rulebook_meter(norm_rb, _LOCATION_KEYS, types=("select", "text", "string", ""))
+
+
+def set_story_location(norm_rb, snapshot, location):
+    """Update a detached snapshot. Never invent a select option."""
+    meter = location_meter(norm_rb)
+    if not meter or not snapshot:
+        return False
+    state = snapshot.setdefault("meters", {}).setdefault(str(meter["id"]), {})
+    if meter.get("type") == "select":
+        options = [it for it in meter.get("items") or [] if isinstance(it, dict) and it.get("id")]
+        matches = [it for it in options if location == str(it["id"])] or [
+            it for it in options if _tr_lower(location) == _tr_lower(str(it.get("label") or it.get("name") or "").strip())
+        ]
+        if len(matches) != 1:
+            raise ValueError("Rulebook’taki konumlardan birini seçin.")
+        state.update(selected=matches[0]["id"], value=1)
+        state.pop("text", None)
+    else:
+        state["text"] = location
+    state["_user_modified"] = True
+    return True
+
+
 def extract_rulebook_live_context(norm_rb: dict = None, rb_snap: dict = None, world_state: dict = None) -> dict:
     """Authoritative live time, weekday, date, location & outfit directly from Rulebook snapshot (world_state fallback)."""
     w = world_state if isinstance(world_state, dict) else {}
     story_time = ""
-    story_date = ""
+    story_date = str(w.get("date") or "")
     story_weekday = ""
     story_day = 0
 
@@ -297,7 +322,7 @@ def extract_rulebook_live_context(norm_rb: dict = None, rb_snap: dict = None, wo
 
     # Resolve location directly from active Rulebook meter (select or text) first!
     story_location = ""
-    loc_meter = find_rulebook_meter(norm_rb, _LOCATION_KEYS, types=("select", "text", "string", ""))
+    loc_meter = location_meter(norm_rb)
     if isinstance(loc_meter, dict) and isinstance(rb_snap, dict):
         lmid = str(loc_meter.get("id") or "")
         lmstate = (rb_snap.get("meters") or {}).get(lmid)
@@ -740,6 +765,7 @@ def apply_money_change(
 
     cid = conv.get("conversation_id") or ""
     synced_msg_id = ""
+    tx_id = f"tx-{uuid.uuid4().hex[:10]}"
     if b_state["linked_rulebook"] and target_mid and isinstance(rb_snap, dict):
         before_snap = copy.deepcopy(rb_snap)
         m_entry = rb_snap.setdefault("meters", {}).setdefault(target_mid, {})
@@ -751,6 +777,7 @@ def apply_money_change(
         hist.append({
             "ts": int(time.time() * 1000),
             "reason": f"iPhone: {title[:60]}",
+            "msg_id": synced_msg_id, "bank_tx_id": tx_id,
             "prev_snapshot": before_snap,
             "before_snapshot": before_snap,
             "changes": [{"meter": acc_label, "before": cur_bal, "after": new_bal}],
@@ -762,7 +789,7 @@ def apply_money_change(
         phone["bank"]["currency"] = currency
 
     tx = {
-        "id": f"tx-{uuid.uuid4().hex[:10]}",
+        "id": tx_id,
         "kind": kind,
         "title": str(title)[:90],
         "party": str(party)[:60],
@@ -824,10 +851,12 @@ def apply_internal_transfer(
 
     synced_msg_id = _mirror_snapshot_to_conv(store, conv, rb_snap, active_msg_id=active_msg_id)
     cid = conv.get("conversation_id") or ""
+    tx_id = f"tx-{uuid.uuid4().hex[:10]}"
     hist = store.setdefault("conversation_rb_history", {}).setdefault(cid, [])
     hist.append({
         "ts": int(time.time() * 1000),
         "reason": f"iPhone Virman: {src['label']} -> {dst['label']}",
+        "msg_id": synced_msg_id, "bank_tx_id": tx_id,
         "prev_snapshot": before_snap,
         "before_snapshot": before_snap,
         "changes": [
@@ -839,7 +868,7 @@ def apply_internal_transfer(
         del hist[:-40]
 
     tx = {
-        "id": f"tx-{uuid.uuid4().hex[:10]}",
+        "id": tx_id,
         "kind": "internal",
         "title": f"Virman: {src['label']} → {dst['label']}" + (f" ({note})" if note else ""),
         "party": dst["label"],
@@ -884,12 +913,13 @@ def apply_outfit_to_rulebook(
     new_txt = str(outfit_name)[:180]
     rb_snap.setdefault("meters", {}).setdefault(mid, {})["text"] = new_txt
     rb_snap["meters"][mid]["_user_modified"] = True
-    _mirror_snapshot_to_conv(store, conv, rb_snap, active_msg_id=active_msg_id)
+    synced_msg_id = _mirror_snapshot_to_conv(store, conv, rb_snap, active_msg_id=active_msg_id)
     if cid:
         hist = store.setdefault("conversation_rb_history", {}).setdefault(cid, [])
         hist.append({
             "ts": int(time.time() * 1000),
             "reason": f"iPhone Kıyafet: {new_txt[:50]}",
+            "msg_id": synced_msg_id,
             "prev_snapshot": before_snap,
             "before_snapshot": before_snap,
             "changes": [{"meter": str(outfit_meter.get("label") or mid), "before": prev_txt, "after": new_txt}],
