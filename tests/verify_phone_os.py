@@ -239,6 +239,21 @@ class PhoneOSHTTP(unittest.TestCase):
 
     def test_market_hours_and_once_per_turn(self):
         ph = phone_os.get_or_init_phone({}, "c")
+        # Regression: Chrome story search & page reader MUST pass plain str (never tuple!) to utility LLM
+        seen_prompts = []
+        class _CapLLM:
+            def _complete_utility_llm(self, sp, up, **kw):
+                seen_prompts.append((sp, up))
+                return True, '{"featured_title":"Test","featured_summary":"Özet","results":[{"site":"t.tr","url":"https://t.tr","title":"Başlık","snippet":"Kısa"}]}'
+        s_res = phone_os.chrome_story_search(ph, "kahve", {"name": "Aile"}, {"location": "Kadıköy", "weather": "Açık"}, "10:00", [], _CapLLM())
+        self.assertTrue(s_res["ok"])
+        p_res = phone_os.chrome_story_open_page("kahve", "Başlık", "https://t.tr", "Kısa", {"name": "Aile"}, {"location": "Kadıköy", "weather": "Açık"}, "10:00", _CapLLM())
+        self.assertTrue(p_res["ok"])
+        self.assertEqual(len(seen_prompts), 2)
+        for sp, up in seen_prompts:
+            self.assertIsInstance(sp, str)
+            self.assertIsInstance(up, str)
+            self.assertNotIn("caller's age", up)
         rb = {"meters": [{"id": "yatirim", "label": "Borsa", "type": "number", "unit": "₺"}]}
         snap = {"meters": {"yatirim": {"value": 10000}}}
         for day, hour in (("2026-12-12", "12:00"), ("2026-12-14", "08:59"), ("2026-12-14", "17:00")):

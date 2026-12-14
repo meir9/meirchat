@@ -5013,7 +5013,7 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 if conv_w.get("studio"):
                     scene = conv_w["studio"]
                     live = scene["live"]
-                    live.update(at=cur_w["at"], location=cur_w.get("location", live["location"]),
+                    live.update(at=cur_w.get("at") or live["at"], location=cur_w.get("location", live["location"]),
                                 phone_weather=cur_w.get("weather") if cur_w.get("manual_weather") else "")
                     scene["rev"] += 1
                     studio.capture(conv_w)

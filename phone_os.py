@@ -1429,8 +1429,6 @@ def chrome_story_search(
         '{"featured_title":"...","featured_summary":"2-3 concise sentences in Turkish","results":[{"site":"haberler.com","url":"https://haberler.com/...","title":"...","snippet":"..."}]}'
     )
     usr_p = (
-        "Adapt register and pace to the caller's age, relationship and tone. Respect time, duties and boundaries.",
-        f"Weather: {(world_state or {}).get('weather', '')}",
         f"Story World: {str((ch or {}).get('name') or 'Hikâye')} | Location: {w_loc} | Date/Time: {w_date} {story_time} | Weather: {w_weather}\n"
         + (f"World Entities: {', '.join(lb_names)}\n" if lb_names else "")
         + f"User Chrome Search Query: {q}\n"
@@ -1512,9 +1510,7 @@ def chrome_story_open_page(
         "Write an authentic, concise Turkish webpage body (3-5 short paragraphs, natural journalism/review/profile style, no markdown code blocks)."
     )
     usr_p = (
-        "Adapt register and pace to the caller's age, relationship and tone. Respect time, duties and boundaries.",
-        f"Weather: {(world_state or {}).get('weather', '')}",
-        f"Story World: {str((ch or {}).get('name') or 'Hikâye')} | Location: {(world_state or {}).get('location') or ''} | Time: {story_time}\n"
+        f"Story World: {str((ch or {}).get('name') or 'Hikâye')} | Location: {(world_state or {}).get('location') or ''} | Time: {story_time} | Weather: {(world_state or {}).get('weather') or 'Açık'}\n"
         f"URL: {url}\nTitle: {title}\nSnippet: {snippet}\nSearch Query: {query}\n"
         "Write the Turkish webpage content:"
     )

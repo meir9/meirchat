@@ -674,7 +674,8 @@
     const ph = phoneState || {};
     const w = v2State?.world || {};
     const date = ph.story_date || w.date;
-    const day = date ? new Date(date + "T12:00").toLocaleDateString("tr-TR", {day:"numeric", month:"long"}) : "Bugün";
+    const validDate = /^\d{4}-\d{2}-\d{2}$/.test(String(date || ""));
+    const day = validDate ? new Date(date + "T12:00").toLocaleDateString("tr-TR", {day:"numeric", month:"long"}) : "Bugün";
     const app = (id, label, badge) => `<button type="button" class="mc-ios-app-btn" data-open-app="${id}" aria-label="${label}">
       <span class="mc-ios-icon ico-${id}"><svg aria-hidden="true" viewBox="0 0 56 56">${glyphs[id]}</svg>
       ${badge ? `<span class="mc-ios-badge-dot">${esc(badge)}</span>` : ""}</span>
@@ -717,7 +718,7 @@
     const {bank, shop} = phoneState || {bank:{}, shop:{}};
     const listings = shop.listings || [];
     const cards = listings.map(it => {
-      const owned = shop.inventory.some(row => row.listing_id === it.id);
+      const owned = (shop.inventory || []).some(row => row.listing_id === it.id);
       return `<div class="mc-v2-card"><h4>${esc(it.emoji)} ${esc(it.name)} <span class="mc-v2-badge">${esc(it.category)}</span></h4>
         <p class="mc-v2-muted">${esc(it.desc)}</p><div class="mc-v2-row"><b>${esc(fmtMoney(it.price, it.currency))}</b>
         <button class="mc-v2-btn" data-buy="${esc(it.id)}" type="button" ${owned ? "disabled" : ""}>${owned ? "Sahibisin" : "Satın al"}</button></div></div>`;
@@ -1264,7 +1265,7 @@
           '  <h4>📊 Hesaplarım <span class="mc-v2-badge good">Toplam ' + esc(fmtMoney(bank.total_net_worth != null ? bank.total_net_worth : bank.balance, bank.currency)) + '</span></h4>' +
           accounts.map((a) =>
             '<div class="mc-bank-acc-row">' +
-            '  <span>' + (a.kind === "investment" ? "📈 " : "🏦 ") + esc(a.label) + (a.local && a.meter_id ? " · " + esc(bank.account_types?.[a.kind]) : "") + (a.kind === "primary" ? ' <span class="mc-v2-badge good" style="font-size:9px">Ana</span>' : '') + '</span>' +
+            '  <span>' + (a.kind === "investment" ? "📈 " : "🏦 ") + esc(a.label) + (a.local && bank.account_types?.[a.kind] ? " · " + esc(bank.account_types[a.kind]) : "") + (a.kind === "primary" ? ' <span class="mc-v2-badge good" style="font-size:9px">Ana</span>' : '') + '</span>' +
             '  <strong>' + esc(fmtMoney(a.balance, a.currency)) + '</strong>' +
             '</div>'
           ).join("") +
