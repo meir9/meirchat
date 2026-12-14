@@ -55278,77 +55278,7 @@
         "born": 0
       }
     ],
-    "conv-27782e7f-7333-4dc2-96ff-3a40953a83be": [
-      {
-        "id": "mem-42963ddd-a418-4d68-b882-794963efb2d0",
-        "conversation_id": "conv-27782e7f-7333-4dc2-96ff-3a40953a83be",
-        "content": "Aile — Valeria’ya doğru hafifçe eğilerek sesini iyice alçalttı, sanki sadece ikisinin duyabileceği karanlık bir anlaşma yapıyormuş gibi.",
-        "category": "event",
-        "known_by": [
-          "Aile",
-          "Valeria"
-        ],
-        "source_message_id": "msg-82752ecf-17c8-4ab5-9d6a-bed23b97ef25",
-        "source_id": "msg-82752ecf-17c8-4ab5-9d6a-bed23b97ef25",
-        "is_pinned": false,
-        "memory_type": "auto",
-        "owners": [
-          "Aile",
-          "Valeria"
-        ],
-        "rating": null,
-        "reason": null,
-        "corrected": false,
-        "createdAt": 1797213412097,
-        "is_last_id": false
-      },
-      {
-        "id": "mem-b7c41e41-9f64-4581-aa80-2f678ebec7bf",
-        "conversation_id": "conv-27782e7f-7333-4dc2-96ff-3a40953a83be",
-        "content": "Aile — Annenle yaptığım anlaşmayı bozmaya çalışmanın bedelini gerçektenten çekmek istemezsin.",
-        "category": "event",
-        "known_by": [
-          "Aile",
-          "Annenle"
-        ],
-        "source_message_id": "msg-0538ab28-097a-44d4-a2bb-4199b6cd7007",
-        "source_id": "msg-0538ab28-097a-44d4-a2bb-4199b6cd7007",
-        "is_pinned": false,
-        "memory_type": "auto",
-        "owners": [
-          "Aile",
-          "Annenle"
-        ],
-        "rating": null,
-        "reason": null,
-        "corrected": false,
-        "createdAt": 1797214484300,
-        "is_last_id": false
-      },
-      {
-        "id": "mem-e42b1b2f-2d90-4d82-94e1-75cf36f6fb60",
-        "conversation_id": "conv-27782e7f-7333-4dc2-96ff-3a40953a83be",
-        "content": "Anya Petrova  — Hapse gireceksin sikik!",
-        "category": "event",
-        "known_by": [
-          "Anya Petrova",
-          "Hapse"
-        ],
-        "source_message_id": "msg-9ade819b-9f21-43d3-b640-d3465c13bcee",
-        "source_id": "msg-9ade819b-9f21-43d3-b640-d3465c13bcee",
-        "is_pinned": false,
-        "memory_type": "auto",
-        "owners": [
-          "Anya Petrova",
-          "Hapse"
-        ],
-        "rating": null,
-        "reason": null,
-        "corrected": false,
-        "createdAt": 1797214786391,
-        "is_last_id": false
-      }
-    ]
+    "conv-27782e7f-7333-4dc2-96ff-3a40953a83be": []
   },
   "conversation_summaries": {
     "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436": "Miami'deki evlerinde 5 Haziran 2026 sabahı gergin bir hava vardı. Deniz, Maria Irina'yı gizlice izliyordu. Mutfakta, Deniz'in sert sözleri üzerine Maria Irina hiddetle masaya vurdu, kısa eteğini sıkıca buruşturdu.\n\nVilla bahçesine çıkarken Deniz, arabayı hazırladı. Maria Irina, hırs dolu bir ifadeyle camdaki yansımasına odaklanmıştı. Deniz, \"Özür dilerim,\" dedi ancak Maria Irina'nın omuzları düşmüştü. \"Katlanılmaz olan ben değilim, senin hakaretlerin!\" diye karşılık verdi.\n\nDeniz, arabayı kenara çekip Maria Irina'nın koluna dokundu. \"Kardeş kavgası gibi geliyor bana,\" dedi. Maria Irina, \"Biz kardeş değiliz,\" diye yanıtladı. Deniz şaşkınlıkla, \"Gece kendini parçalamayı düşünüyorum,\" itirafını duyduktan sonra Maria'nın yanağını öptü.\n\nDerin bir nefes alan Deniz, \"Bak tamam. Özür dilerim Maria,\" dedi. Maria Irina, \"Üzerime oynamıyor musun?\" diye sordu. Deniz, \"Ne yapsam affedersin peki?\" diye sordu. Maria Irina, \"Biz kardeş değiliz,\" diye tekrar etti. Deniz, \"16 yaşındasın, ergenlik düşünceleri bunlar,\" diyerek onu sakinleştirmeye çalıştı.\n\nDeniz, Maria'nın yanağını öptü ve \"Şşşş... Ağl | Deniz: /cmd Maria, kızgın olmayı bırakıp aldığı vaat ardından daha şehvetli ve arsız davranmaya başlar. O sırada Tarih öğretmeni genç Jane White sınıfa girer | Üvey: Jane White, elindeki ders materyallerini masaya sertçe bırakarak sınıfa girdiğinde, Maria'nın az önceki o hırçın, isyankar duruşunun yerini çok daha k | Üvey: Maria Irina, Jane White'ın bu iğneleyici yorumu üzerine omuzlarını silkerek saçlarını geriye doğru attı; boynunun açıkta bıraktığı o bembeyaz teni, sı | Deniz: /cmd Okuldaki ve çevredeki herkes Maria ve Deniz’in üvey kardeş olduklarını bilmektedir. Deniz, Tyler’a döner. Eğer sesini kesmezsen okul çıkışı ben k | Üvey: Tyler, üzerine dikilen o sert ve tehditkar bakış karşısında oturduğu yerden hafifçe geriye doğru sarsıldı; ağzındaki o küstah gülümseme, yüzündeki kas | Üvey: Jane White, sınıfın bu gergin ve asayişi bozan atmosferine karşılık kaşlarını çatarak elindeki dosyaları masaya bıraktı; Deniz'in Tyler üzerindeki o b | Deniz: /cmd Maria Irina, eve yaklaşmalarıyla heyecanlanmakta ve biraz da korkmaktadır. 1 Saat Sonra Deniz ve Maria okuldan çıkmış arabada eve",
