@@ -54,6 +54,24 @@ class Studio(unittest.TestCase):
         self.do("settings",city="İzmir",location="Ev",currency="₺",salary=4000,
             bills=500,payday=1,balance=100,debt=0,auto=auto,auto_lore=True)
 
+    def test_phone_edits_reach_studio_turn(self):
+        self.settings()
+        cid = fixtures.CID
+        self.request(f"/__local_lms/v2/world/{cid}", dict(date="2026-12-14", time="10:00",
+                     location="Kütüphane", weather="Sisli", manual_weather=True))
+        self.request("/__local_phone/bank/open", dict(conv_id=cid, label="Fonum", kind="fund"))
+        bank = self.request(f"/__local_phone/state?conv_id={cid}")["bank"]
+        self.request("/__local_phone/bank/internal-transfer", dict(conv_id=cid,
+                     from_meter_id="para", to_meter_id=bank["accounts"][-1]["meter_id"], amount=50))
+        self.load(cid)
+        self.assertEqual(self.w["balance"], 50)
+        with patch.object(self.app.LMS_BRIDGE, "generate_chat_reply", return_value={
+                "ok": True, "content": "Geliyorum."}) as generate, patch("phone_os.random.uniform", return_value=1):
+            self.do("send", message="Kütüphanedeyim.")
+        self.assertIn("Sisli", generate.call_args.kwargs["scene_context"])
+        self.assertIn("Fonum", generate.call_args.kwargs["phone_context"])
+        self.assertAlmostEqual(self.request(f"/__local_phone/state?conv_id={cid}")["bank"]["accounts"][-1]["balance"], 50.1)
+
     def test_chrome_and_private_endpoint(self):
         self.assertEqual(self.before,self.store)
         self.assertEqual(json.loads((self.base/"local_data.json").read_text()),self.before)

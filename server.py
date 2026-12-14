@@ -2271,6 +2271,20 @@ def _world_view(world, norm_rb, snap):
     return view
 
 
+def _phone_world(conv, norm, snap):
+    cid = (conv or {}).get("conversation_id")
+    world = (LOCAL_STORE.get("conversation_world") or {}).get(cid)
+    scene = (conv or {}).get("studio")
+    if scene:
+        live = scene["live"]
+        world = WorldStateEngine.sync_world_state(world, {"clock": {"at": live["at"]}})
+        world.update(location=live["location"], weather=studio.sim.weather(live),
+                     manual_weather=bool(live.get("phone_weather")))
+    elif not (world or {}).get("date") and not (snap or {}).get("clock") and cid:
+        world = WorldStateEngine.sync_world_state(world or {})
+    return _world_view(world, norm, snap)
+
+
 def _sync_world_from_rulebook(conv_id: str, norm_rb: dict, rb_snap: dict):
     if conv_id and norm_rb and rb_snap:
         worlds = LOCAL_STORE.setdefault("conversation_world", {})
@@ -3307,9 +3321,9 @@ RUNTIME_SHIM = rb"""<meta name="apple-mobile-web-app-capable" content="yes">
 })();
 </script>
 <link rel="stylesheet" href="/meirchat/lmstudio-ui.css?v=39">
-<link rel="stylesheet" href="/meirchat/meirchat-v2-phone.css?v=9">
+<link rel="stylesheet" href="/meirchat/meirchat-v2-phone.css?v=10">
 <script defer src="/meirchat/lmstudio-ui.js?v=39"></script>
-<script defer src="/meirchat/meirchat-v2-phone.js?v=13"></script>"""
+<script defer src="/meirchat/meirchat-v2-phone.js?v=14"></script>"""
 
 
 def run_typesense_search(search_req):
@@ -4290,7 +4304,7 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                         if cl_obj and cl_obj.get("id") not in seen_lb:
                             seen_lb.add(cl_obj["id"])
                             lbs_x.append(normalize_lorebook(cl_obj))
-                world_x = _world_view((LOCAL_STORE.get("conversation_world") or {}).get(cid_x), norm_rb_x, rb_snap_x)
+                world_x = _phone_world(target_c, norm_rb_x, rb_snap_x)
                 raw_psych_x = (LOCAL_STORE.get("conversation_psych") or {}).get(cid_x) or {"characters": {}}
                 live_ctx_x = phone_os.extract_rulebook_live_context(norm_rb_x, rb_snap_x, world_x)
                 story_time_x = live_ctx_x["story_time"]
@@ -4332,9 +4346,25 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 self._send_json({"ok": False, "error": "Mesaj değişti. Telefonu yenileyin."}, 409)
                 return True
 
+            if method == "POST" and ph_path in ("/bank/open", "/shop/product"):
+                state = phone_os.resolve_bank_state(ph_x, norm_rb_x, rb_snap_x)
+                try:
+                    if ph_path == "/bank/open":
+                        phone_os.open_account(ph_x, state, body_ph.get("label"), str(body_ph.get("kind")))
+                    else:
+                        phone_os.add_product(ph_x, body_ph, state["currency"])
+                except ValueError as err:
+                    self._send_json({"ok": False, "error": str(err)}, 400)
+                    return True
+                save_local_store()
+                self._send_json({"ok": True})
+                return True
+
             if ph_path == "/state":
                 user_nm = str((per_x or {}).get("name") or "Deniz").strip()
                 bank_st = phone_os.resolve_bank_state(ph_x, norm_rb_x, rb_snap_x)
+                bank_st["market_open"] = phone_os.market_open(world_x)
+                bank_st["account_types"] = phone_os.ACCOUNT_TYPES
                 contacts_st = phone_os.discover_contacts(ph_x, ch_x, lbs_x, psych_x, user_name=user_nm, conv=target_c)
                 unread_tot = sum(c.get("unread", 0) for c in contacts_st)
                 calls_st = ph_x.get("calls") or {"active": None, "history": []}
@@ -4369,7 +4399,8 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                     ],
                     "bank": bank_st,
                     "shop": {
-                        "catalog": phone_os.scaled_catalog(bank_st["currency"], ph_x["shop"].get("custom_catalog")),
+                        "catalog": phone_os.catalog_for(ph_x, bank_st["currency"]),
+                        "listings": phone_os.listings(bank_st["currency"]),
                         "cart": ph_x["shop"].get("cart") or [],
                         "inventory": ph_x["shop"].get("inventory") or [],
                     },
@@ -4379,6 +4410,10 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                     },
                 })
                 return True
+
+            if ph_path in ("/call/start", "/call/speak", "/sms/send"):
+                target_c = dict(target_c, messages=build_linear_history(
+                    target_c.get("messages", []), chosen_alt_id=req_active_mid))
 
             if ph_path == "/call/start" and method == "POST":
                 res_cs = phone_os.start_phone_call(
@@ -4524,7 +4559,7 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 phone_os.append_story_memory(
                     LOCAL_STORE, cid_x,
                     f"{u_nm}, banka uygulamasından {to_nm} hesabına {amt:g} {new_bank['currency']} gönderdi" + (f" (Açıklama: {note})." if note else "."),
-                    owners=[u_nm, to_nm], is_pinned=False,
+                    owners=[u_nm, to_nm], is_pinned=False, bank_tx_id=tx_or_err["id"],
                 )
                 save_local_store()
                 self._send_json({
@@ -4556,7 +4591,7 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 phone_os.append_story_memory(
                     LOCAL_STORE, cid_x,
                     f"{u_nm}, banka uygulamasında {tx_or_err['title']} yaptı ({amt:g} {tx_or_err['currency']}).",
-                    owners=[u_nm], is_pinned=False,
+                    owners=[u_nm], is_pinned=False, bank_tx_id=tx_or_err["id"],
                 )
                 save_local_store()
                 self._send_json({
@@ -4583,6 +4618,9 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                     delta=amt, title=title_d, party="Hesap", kind="credit", story_time=story_time_x, require_sufficient=False,
                     meter_id=dst_mid, active_msg_id=req_active_mid or active_mid_x,
                 )
+                if not ok_m:
+                    self._send_json({"ok": False, "error": tx_or_err}, 400)
+                    return True
                 save_local_store()
                 self._send_json({
                     "ok": True,
@@ -4629,6 +4667,15 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
             if ph_path == "/shop/checkout" and method == "POST":
                 cart = ph_x["shop"].get("cart") or []
                 direct_item = body_ph.get("item")
+                if isinstance(direct_item, dict):
+                    direct_item = {k: v for k, v in direct_item.items() if k != "listing_id"}
+                listing = body_ph.get("listing_id")
+                if listing:
+                    currency = phone_os.resolve_bank_state(ph_x, norm_rb_x, rb_snap_x)["currency"]
+                    direct_item = next((a for a in phone_os.listings(currency) if a["id"] == listing), None)
+                    if not direct_item or any(a.get("listing_id") == listing for a in ph_x["shop"]["inventory"]):
+                        self._send_json({"ok": False, "error": "İlan artık satışta değil."}, 409)
+                        return True
                 buy_list = [direct_item] if (isinstance(direct_item, dict) and direct_item.get("name")) else list(cart)
                 if not buy_list:
                     self._send_json({"ok": False, "error": "Sepet boş."}, 400)
@@ -4651,6 +4698,9 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 now_ms = int(time.time() * 1000)
                 for it in buy_list:
                     inv.append({
+                        "desc": str(it.get("desc") or "")[:100],
+                        "listing_id": it.get("listing_id"),
+                        "purchase_id": tx_or_err["id"],
                         "inv_id": f"inv-{uuid.uuid4().hex[:10]}",
                         "name": str(it.get("name") or "Ürün")[:70],
                         "category": str(it.get("category") or "Genel")[:24],
@@ -4670,8 +4720,8 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 u_nm = str((per_x or {}).get("name") or "Deniz").strip()
                 phone_os.append_story_memory(
                     LOCAL_STORE, cid_x,
-                    f"{u_nm}, telefondaki alışveriş uygulamasından {names_joined} satın aldı ({total_cost:g} {new_bank['currency']}).",
-                    owners=[u_nm], is_pinned=False,
+                    f"{u_nm}, {names_joined} satın aldı ({total_cost:g} {new_bank['currency']}).",
+                    owners=[u_nm], is_pinned=False, bank_tx_id=tx_or_err["id"],
                 )
                 save_local_store()
                 self._send_json({
@@ -4842,7 +4892,7 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                     "character_name": (ch_v2 or {}).get("name") or "",
                     "user_name": (per_v2 or {}).get("name") or "Deniz",
                     "psych": psych_v2,
-                    "world": _world_view((LOCAL_STORE.get("conversation_world") or {}).get(cid_v2), norm_rb_v2, rb_snap_v2),
+                    "world": _phone_world(target_conv, norm_rb_v2, rb_snap_v2),
                     "rulebook_clock": (rb_snap_v2 or {}).get("clock") if isinstance(rb_snap_v2, dict) else None,
                     "rulebook_meters": rb_meters_out,
                     "rb_history": list(((LOCAL_STORE.get("conversation_rb_history") or {}).get(cid_v2) or []))[-20:],
@@ -4916,26 +4966,63 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                     return True
                 norm_w, snap_w, target_w = _conversation_snapshot(conv_w, mid_w)
                 w_map = LOCAL_STORE.setdefault("conversation_world", {})
-                cur_w = _world_view(w_map.get(cid_w), norm_w, snap_w)
-                changed_location = False
+                cur_w = _phone_world(conv_w, norm_w, snap_w)
+                snapshot_changed = False
                 location = str(body.get("location") or "").strip()
                 if body.get("location") is not None and location != cur_w.get("location", ""):
                     try:
-                        changed_location = phone_os.set_story_location(norm_w, snap_w, location)
+                        snapshot_changed = phone_os.set_story_location(norm_w, snap_w, location)
                     except ValueError as exc:
                         self._send_json({"ok": False, "error": str(exc)}, 400)
                         return True
-                for k_w in ("weather", "location", "season", "time_of_day", "time", "date", "weekday"):
+                if "date" in body or "time" in body:
+                    try:
+                        dt = datetime.datetime.strptime(
+                            f"{body.get('date', cur_w.get('date'))}T{body.get('time', cur_w.get('time'))}",
+                            "%Y-%m-%dT%H:%M")
+                        if not 1 < dt.year < 9999:
+                            raise ValueError
+                    except ValueError:
+                        self._send_json({"ok": False, "error": "Tarih ve saati kontrol et."}, 400)
+                        return True
+                    at = dt.isoformat(timespec="minutes")
+                    if snap_w and isinstance(snap_w.get("clock"), dict):
+                        clock = snap_w["clock"]
+                        if clock.get("at"):
+                            old_day = lmstudio_bridge._parse_clock_dt(clock["at"]).date()
+                            clock["day"] = max(1, int(clock.get("day") or 1) + (dt.date() - old_day).days)
+                        clock.update(at=at, minute_of_day=dt.hour * 60 + dt.minute, label=at.replace("T", " · "))
+                        for meter in norm_w.get("meters", []):
+                            if meter.get("type") == "clock" and meter.get("start"):
+                                start = lmstudio_bridge._parse_clock_dt(meter["start"])
+                                elapsed = int((dt - start.replace(tzinfo=None)).total_seconds() // 60)
+                                snap_w.setdefault("meters", {}).setdefault(meter["id"], {}).update(
+                                    value=elapsed, _user_modified=True)
+                        snapshot_changed = True
+                    cur_w = WorldStateEngine.sync_world_state(cur_w, {"clock": {"at": at}})
+                if "weather" in body:
+                    cur_w["manual_weather"] = bool(body.get("manual_weather", True))
+                for k_w in ("weather", "location"):
                     if k_w in body and body[k_w] is not None:
                         cur_w[k_w] = str(body[k_w]).strip()[:80]
-                if changed_location:
+                if snapshot_changed:
                     phone_os._mirror_snapshot_to_conv(LOCAL_STORE, conv_w, snap_w, target_w)
                 cur_w = _world_view(cur_w, norm_w, snap_w)
                 cur_w["updated_at"] = int(time.time() * 1000)
                 w_map[cid_w] = cur_w
+                if conv_w.get("studio"):
+                    scene = conv_w["studio"]
+                    live = scene["live"]
+                    live.update(at=cur_w["at"], location=cur_w.get("location", live["location"]),
+                                phone_weather=cur_w.get("weather") if cur_w.get("manual_weather") else "")
+                    scene["rev"] += 1
+                    studio.capture(conv_w)
+                active = phone_os.get_active_bot_message(conv_w, active_msg_id=mid_w)
+                if active:
+                    active["world_snapshot"] = copy.deepcopy(cur_w)
                 save_local_store()
                 self._send_json({"ok": True, "world": cur_w, "target_message_id": target_w,
-                                 "rulebook_snapshot": snap_w if changed_location else None})
+                                 "rulebook_snapshot": snap_w if snapshot_changed else None})
                 return True
             if lms_path.startswith("/v2/rulebook/undo/") and method == "POST":
                 cid_u = urllib.parse.unquote(lms_path[len("/v2/rulebook/undo/"):].strip("/"))
@@ -4965,6 +5052,12 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 if isinstance(ph_u, dict):
                     tx_id = last_tx.get("bank_tx_id")
                     if tx_id:
+                        for account in last_tx.get("local_before", []):
+                            phone_os._set_balance(ph_u, prev_snap, account, account["balance"])
+                        inv = ph_u.get("shop", {}).get("inventory", [])
+                        inv[:] = [i for i in inv if i.get("purchase_id") != tx_id]
+                        mems = LOCAL_STORE.get("conversation_memories", {}).get(cid_u, [])
+                        mems[:] = [m for m in mems if m.get("bank_tx_id") != tx_id]
                         txs_u = ph_u["bank"].get("transactions") or []
                         txs_u[:] = [tx for tx in txs_u if tx.get("id") != tx_id]
                     bank_after_u = phone_os.resolve_bank_state(ph_u, nrb_u, prev_snap)
@@ -6229,6 +6322,12 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 (LOCAL_STORE.get("conversation_phone") or {}).get(conv["conversation_id"])
             )
 
+            current_phone = (LOCAL_STORE.get("conversation_phone") or {}).get(conv["conversation_id"])
+            transactions_before = list((current_phone or {}).get("bank", {}).get("transactions", []))
+            assets_before = phone_os.story_assets(current_phone, norm_rb, current_snap)
+            if assets_before:
+                phone_call_ctx = (phone_call_ctx + "\n" + assets_before).strip()
+
             # A phone or HUD edit can finish while the model is still generating.
             settings_before = copy.deepcopy(conv_rb_settings)
             world_before = copy.deepcopy((LOCAL_STORE.get("conversation_world") or {}).get(conv["conversation_id"]))
@@ -6288,7 +6387,9 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
 
             latest_settings = (LOCAL_STORE.get("conversation_rulebooks") or {}).get(conv["conversation_id"]) or {}
             latest_world = (LOCAL_STORE.get("conversation_world") or {}).get(conv["conversation_id"])
-            if latest_settings != (settings_before or {}) or latest_world != world_before:
+            live_phone = (LOCAL_STORE.get("conversation_phone") or {}).get(conv["conversation_id"])
+            if (latest_settings != (settings_before or {}) or latest_world != world_before
+                    or (live_phone or {}).get("bank", {}).get("transactions", []) != transactions_before):
                 self._send_json({"error": "Yanıt hazırlanırken Rulebook veya dünya değişti. Tekrar deneyin.",
                                  "errorCode": "RULEBOOK_STATE_CHANGED"}, 409)
                 return True
@@ -6351,6 +6452,11 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 "created_at": now_iso,
                 "model": gen.get("model") or "",
             }
+            if chat_mode in ("normal", "continue") and not conv.get("studio") and not rb_is_frozen:
+                market_world = gen.get("world_state") or cur_world_state
+                if phone_os.market_open(market_world) and (live_phone or phone_os.find_all_money_meters(norm_rb)):
+                    portfolio = phone_os.get_or_init_phone(LOCAL_STORE, conv["conversation_id"])
+                    phone_os.settle_market(portfolio, norm_rb, gen.get("rulebook_snapshot"), market_world, bot_msg["id"])
             if gen.get("rulebook_snapshot"):
                 bot_msg["rulebook"] = gen["rulebook_snapshot"]
                 conv_rb_store = LOCAL_STORE.setdefault("conversation_rulebooks", {})
@@ -6390,17 +6496,24 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
             # Immediately persist any pivotal inline memories emitted by the LLM (<memory_add>) linked to bot_msg["id"]!
             if chat_mode in ("normal", "continue", "regenerate") and gen.get("new_memories"):
                 convo_mems = _ensure_conv_memories_list(conv["conversation_id"])
+                visible = list(conv_memories)
                 added_inline = 0
                 for im in gen["new_memories"]:
                     if not isinstance(im, dict):
                         continue
                     itxt = str(im.get("text") or "").strip()[:320]
-                    if not itxt or LMS_BRIDGE._is_duplicate_memory(itxt, convo_mems):
+                    if not itxt:
+                        continue
+                    if im.get("npc_name"):
+                        if any(m.get("content") == itxt and m.get("npc_name") == im["npc_name"] for m in visible):
+                            continue
+                    elif LMS_BRIDGE._is_duplicate_memory(itxt, visible):
                         continue
                     iowners = [str(o).strip() for o in (im.get("owners") or []) if str(o).strip()]
                     if not iowners:
                         iowners = [x for x in [str((persona or {}).get("name") or "").strip(), str(ch.get("name") or "").strip()] if x]
-                    stale_ids = set(MemoryV2Engine.find_contradicted_auto_memory_ids(itxt, iowners, convo_mems))
+                    stale_ids = set(MemoryV2Engine.find_contradicted_auto_memory_ids(
+                        itxt, iowners, [m for m in visible if not m.get("npc_name")]))
                     if stale_ids:
                         convo_mems[:] = [cm for cm in convo_mems if cm.get("id") not in stale_ids]
                     cat_v2 = MemoryV2Engine.classify_category(itxt, im.get("category") or "")
@@ -6408,6 +6521,7 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                         "id": f"mem-{uuid.uuid4()}",
                         "conversation_id": conv["conversation_id"],
                         "content": itxt,
+                        "npc_name": im.get("npc_name", ""),
                         "category": cat_v2,
                         "known_by": list(iowners[:5]),
                         "source_message_id": bot_msg["id"],
@@ -6420,6 +6534,7 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                         "createdAt": now_ms + 2 + added_inline,
                         "is_last_id": False,
                     })
+                    visible.append(convo_mems[-1])
                     added_inline += 1
                 if added_inline:
                     LMS_BRIDGE._log(f"Anlik otomatik hafiza: {added_inline} onemli olay kaydedildi ({conv['conversation_id'][:16]}).")
@@ -7427,7 +7542,15 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
         self.end_headers()
 
     def do_POST(self):
-        if self._handle_local_api("POST"):
+        # Serialize short ledger operations, including validation and persistence.
+        # Model generation, network searches and phone calls never hold this lock.
+        path = urllib.parse.urlsplit(self.path).path
+        if path.startswith(("/__local_phone/bank/", "/__local_lms/v2/rulebook/undo/")) or path in (
+                "/__local_phone/shop/product", "/__local_phone/shop/checkout", "/__local_phone/shop/cart"):
+            with STORE_LOCK:
+                if self._handle_local_api("POST"):
+                    return
+        elif self._handle_local_api("POST"):
             return
         self.send_response(204)
         self.end_headers()

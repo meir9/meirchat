@@ -237,6 +237,59 @@ class PhoneOSHTTP(unittest.TestCase):
     def setUp(self):
         fixtures.LocalHTTP.setUp(self)
 
+    def test_market_hours_and_once_per_turn(self):
+        ph = phone_os.get_or_init_phone({}, "c")
+        rb = {"meters": [{"id": "yatirim", "label": "Borsa", "type": "number", "unit": "₺"}]}
+        snap = {"meters": {"yatirim": {"value": 10000}}}
+        for day, hour in (("2026-12-12", "12:00"), ("2026-12-14", "08:59"), ("2026-12-14", "17:00")):
+            phone_os.settle_market(ph, rb, snap, dict(date=day, time=hour), "closed")
+        self.assertEqual(snap["meters"]["yatirim"]["value"], 10000)
+        with patch.object(phone_os.random, "uniform", return_value=0.5):
+            for turn in ("open", "open"):
+                phone_os.settle_market(ph, rb, snap, dict(date="2026-12-14", time="09:00"), turn)
+        self.assertEqual(snap["meters"]["yatirim"]["value"], 10020)
+        self.assertEqual(len(ph["bank"]["transactions"]), 1)
+
+    def test_custom_accounts_world_assets_and_chat_commit(self):
+        cid = fixtures.CID
+        def post(path, code=200, **data):
+            return self.request("/__local_phone/" + path, dict(conv_id=cid, **data), code=code)
+
+        def state():
+            return self.request(f"/__local_phone/state?conv_id={cid}")
+
+        post("bank/open", kind="stock", label="Hisse")
+        post("bank/open", 400, kind="stock", label="Hisse")
+        post("bank/open", 400, kind="invalid", label="Yanlış")
+        source, target = state()["bank"]["accounts"]
+        post("bank/internal-transfer", from_meter_id=source["meter_id"], to_meter_id=target["meter_id"], amount=1000)
+        self.assertEqual(state()["bank"]["balance"], 4000)
+        post("shop/product", 400, name="Geçersiz", price="nan")
+        post("shop/product", name="Mor atkı", price=95, category="Kışlık", is_outfit=True)
+        self.assertEqual(state()["shop"]["catalog"][0]["name"], "Mor atkı")
+        post("shop/checkout", 400, listing_id="flat")
+        post("bank/deposit", amount=3000000)
+        result = post("shop/checkout", listing_id="flat")
+        self.assertEqual(result["bank"]["balance"], 1154000)
+        post("shop/checkout", 409, listing_id="flat")
+        self.request(f"/__local_lms/v2/world/{cid}", {"date":"2026-02-30", "time":"10:00"}, code=400)
+        world = self.request(f"/__local_lms/v2/world/{cid}", {
+            "date":"2026-12-14", "time":"10:00", "weather":"Sisli", "location":"Üsküdar"})["world"]
+        self.assertEqual(world["weekday"], "Pazartesi")
+        self.assertTrue(state()["bank"]["market_open"])
+        with patch.object(self.app.LMS_BRIDGE, "generate_chat_reply", return_value={
+                "ok": True, "content": "Günaydın.", "world_state": world,
+                "new_memories": [{"text":"Ece, 32 yaşında bir pilot.", "npc_name":"Ece", "owners":["Ece"]}]
+        }) as generate, patch.object(self.app.LMS_BRIDGE, "schedule_auto_memory_and_summary"), patch.object(
+                phone_os.random, "uniform", return_value=-1):
+            self.request("/__local_api/v2/chat", dict(character_id=fixtures.CHAR, conversation_id=cid, message="Selam"))
+            self.assertIn("Bahçeli stüdyo", generate.call_args.kwargs["phone_context"])
+            self.assertEqual(generate.call_args.kwargs["world_state"]["weather"], "Sisli")
+            self.assertEqual(state()["bank"]["accounts"][1]["balance"], 991)
+            self.assertEqual(self.app.LOCAL_STORE["conversation_memories"][cid][-1]["npc_name"], "Ece")
+            self.request("/__local_api/v2/chat", dict(character_id=fixtures.CHAR, conversation_id=cid, regenerate=True))
+            self.assertEqual(state()["bank"]["accounts"][1]["balance"], 991)
+
     def test_http_phone_endpoints(self):
         st = self.request(f"/__local_phone/state?conv_id={fixtures.CID}")
         self.assertTrue(st["ok"])
@@ -352,6 +405,12 @@ class PhoneOSHTTP(unittest.TestCase):
         v2 = self.request(f"/__local_lms/v2/state?conv_id={fixtures.CID}&active_msg_id=bot-s2")
         self.assertEqual(v2["world"]["time"], "22:54")
         self.assertEqual(conv["messages"][1]["rulebook"]["meters"]["banka"]["value"], 61234.5)
+        manual = self.request(f"/__local_lms/v2/world/{fixtures.CID}", {
+            "active_msg_id": "bot-s2", "date": "2026-12-14", "time": "09:17", "weather": "Sisli"})
+        self.assertEqual(manual["rulebook_snapshot"]["clock"]["minute_of_day"], 557)
+        self.assertEqual(conv["messages"][-1]["rulebook"]["clock"]["at"], "2026-12-14T09:17")
+        self.assertEqual(manual["world"]["weekday"], "Pazartesi")
+
         # An invalid conversation or a deleted swipe cannot redirect a deposit.
         deposit = "/__local_phone/bank/deposit"
         self.request(deposit, {"conv_id": "missing", "amount": 100}, code=400)

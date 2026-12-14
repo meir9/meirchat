@@ -12,6 +12,8 @@ import datetime
 import html as html_lib
 import ipaddress
 import json
+import math
+import random
 import re
 import socket
 import time
@@ -80,6 +82,12 @@ _TR_WEEKDAYS = ("Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumart
 
 # Curated base catalog priced in TRY (automatically scaled cleanly for EUR/USD/GBP!)
 BASE_SHOP_CATALOG = [
+    {"id": "daily-1", "name": "Kahve makinesi", "category": "Ev", "price_try": 2750, "emoji": "☕", "desc": "Çelik termoslu filtre kahve makinesi"},
+    {"id": "daily-2", "name": "Şehir bisikleti", "category": "Spor", "price_try": 8900, "emoji": "🚲", "desc": "Yedi vitesli, sepetli"},
+    {"id": "daily-3", "name": "Yağmurluk", "category": "Kıyafet", "price_try": 980, "emoji": "🧥", "desc": "Haki, kapüşonlu", "is_outfit": True},
+    {"id": "daily-4", "name": "Kedi maması", "category": "Evcil hayvan", "price_try": 340, "emoji": "🐈", "desc": "1 kg somonlu kuru mama"},
+    {"id": "daily-5", "name": "Piknik sepeti", "category": "Yemek", "price_try": 520, "emoji": "🧺", "desc": "İki kişilik kahvaltı"},
+    {"id": "daily-6", "name": "Akustik gitar", "category": "Müzik", "price_try": 4600, "emoji": "🎸", "desc": "Kılıfı ve akort cihazıyla"},
     # Kıyafet
     {"id": "shop-k1", "name": "Siyah Deri Ceket", "category": "Kıyafet", "price_try": 3200, "emoji": "🧥", "desc": "Slim fit hakiki deri ceket", "is_outfit": True},
     {"id": "shop-k2", "name": "Beyaz Oversize Tişört & Jean", "category": "Kıyafet", "price_try": 1450, "emoji": "👕", "desc": "Günlük rahat kombin", "is_outfit": True},
@@ -552,7 +560,7 @@ def discover_contacts(phone: dict, ch: dict = None, attached_lbs: list = None, p
     )
     for lb in (attached_lbs or []):
         for ent in ((lb or {}).get("entries") or []):
-            if not isinstance(ent, dict):
+            if not isinstance(ent, dict) or ent.get("enabled") is False or ent.get("secret_for"):
                 continue
             enm = CharacterPsychEngine.clean_character_name(ent.get("name") or "")
             econt = str(ent.get("content") or "").strip()
@@ -646,11 +654,142 @@ def _mirror_snapshot_to_conv(store: dict, conv: dict, rb_snap: dict, active_msg_
             rb_store["rulebook_id"] = rb_snap["rulebook_id"]
         rb_store["snapshot"] = snap_copy
 
+    scene = conv.get("studio")
+    if scene and scene["live"].get("primary") == rb_snap.get("rulebook_id") and rb_snap.get("rulebook_id"):
+        live = scene["live"]
+        live["books"][live["primary"]] = copy.deepcopy(rb_snap)
+        for key in ("para", "money", "balance"):
+            value = (rb_snap.get("meters", {}).get(key) or {}).get("value")
+            if isinstance(value, (int, float)):
+                live["balance"] = value
+                break
+        if (rb_snap.get("clock") or {}).get("at"):
+            live["at"] = rb_snap["clock"]["at"]
+        scene["rev"] += 1
     target_msg = get_active_bot_message(conv, rb_snap, active_msg_id=active_msg_id)
     if target_msg is not None:
         target_msg["rulebook"] = copy.deepcopy(rb_snap)
         return str(target_msg.get("id") or "")
     return ""
+
+
+
+# Per-story accounts coexist with native Rulebook meters. Only native balances go into the HUD.
+ACCOUNT_TYPES = {"cash": "Vadesiz", "investment": "Yatırım", "stock": "Borsa", "crypto": "Kripto", "fund": "Fon"}
+VOLATILITY = {"investment": .004, "stock": .009, "crypto": .018, "fund": .002}
+
+
+def open_account(phone, state, label, kind):
+    name = " ".join(str(label or "").split())
+    if kind not in ACCOUNT_TYPES or not 1 <= len(name) <= 36:
+        raise ValueError("Hesap türünü ve adını kontrol et.")
+    if any(_tr_lower(a["label"]) == _tr_lower(name) for a in state["accounts"]) or _tr_lower(name) == _tr_lower(state["meter_label"]):
+        raise ValueError("Bu isimde bir hesap zaten var.")
+    phone["bank"].setdefault("extra", []).append({
+        "label": name, "kind": kind, "meter_id": "local-" + uuid.uuid4().hex,
+        "currency": state["currency"], "balance": 0.0, "local": True,
+        "decimals": 2, "spendable": kind == "cash",
+    })
+
+
+def _set_balance(phone, snap, account, value):
+    if account.get("local"):
+        if account["meter_id"] == "local-main":
+            phone["bank"]["balance"] = value
+        else:
+            entry = next(a for a in phone["bank"]["extra"] if a["meter_id"] == account["meter_id"])
+            entry["balance"] = value
+    else:
+        snap.setdefault("meters", {}).setdefault(account["meter_id"], {}).update(value=value, _user_modified=True)
+
+
+def market_open(world):
+    try:
+        dt = datetime.datetime.strptime(world["date"] + "T" + world["time"], "%Y-%m-%dT%H:%M")
+    except (KeyError, ValueError, TypeError):
+        return False
+    return dt.weekday() < 5 and 9 <= dt.hour < 17
+
+
+def settle_market(phone, norm, snap, world, turn_id):
+    """One simulated return per accepted story turn. Screen refreshes never trade."""
+    bank = phone["bank"]
+    if not market_open(world) or bank.get("market_turn") == turn_id:
+        return
+    bank["market_turn"] = turn_id
+    for acc in resolve_bank_state(phone, norm, snap)["accounts"]:
+        kind, old = acc["kind"], acc["balance"]
+        if kind not in VOLATILITY or old <= 0:
+            continue
+        rate = random.uniform(-1, 1) * VOLATILITY[kind]
+        new = round(old * (1 + rate), 2)
+        if new == old:
+            continue
+        _set_balance(phone, snap, acc, new)
+        bank["transactions"].append({
+            "id": "tx-" + uuid.uuid4().hex, "meter_id": acc["meter_id"], "kind": "market",
+            "account": acc["label"], "title": f"{acc['label']} · %{rate * 100:+.2f}",
+            "amount": round(new - old, 2), "currency": acc["currency"], "balance_after": new,
+            "story_time": world["date"] + " " + world["time"], "ts": int(time.time() * 1000),
+        })
+    del bank["transactions"][:-60]
+
+
+def story_assets(phone, norm, snap):
+    if not phone or not phone.get("bank"):
+        return ""
+    state = resolve_bank_state(phone, norm, snap)
+    if not state["transactions"] and not phone["bank"].get("extra") and not any(
+            phone.get("shop", {}).get(k) for k in ("manual", "inventory")):
+        return ""
+    shop = phone.get("shop") or {}
+    worn = [i["name"] for i in shop.get("inventory", []) if i.get("equipped")]
+    assets = [i["name"] for i in shop.get("inventory", []) if i.get("listing_id")]
+    products = [i["name"] for i in shop.get("manual", [])[-3:]]
+    recent = [i["name"] for i in shop.get("inventory", [])[-6:] if i["name"] not in assets]
+    balances = [f"{a['label']} {a['balance']} {a['currency']}" for a in state["accounts"]]
+    events = [str(t.get("title", "")) for t in state["transactions"][-3:]]
+    return ("PRIVATE PLAYER STATE (narrator only, never grant NPCs this knowledge or charge again). "
+            "Account balances: " + (", ".join(balances) or f"{state['balance']} {state['currency']}") +
+            ". Owned: " + ", ".join(assets + recent) + ". Wearing: " + ", ".join(worn) +
+            ". Recent: " + ", ".join(events) + ". Available to buy: " + ", ".join(products))[:1200]
+
+
+def add_product(phone, body, currency):
+    name = str(body.get("name") or "").strip()[:70]
+    category = str(body.get("category") or "").strip()[:24] or "Genel"
+    try:
+        price = round(float(body.get("price")), 2)
+    except (TypeError, ValueError, OverflowError):
+        price = 0
+    if not name or not 0 < price <= 1e12:
+        raise ValueError("Ürün adı ve geçerli bir fiyat gir.")
+    phone["shop"].setdefault("manual", []).append({
+        "id": "manual-" + uuid.uuid4().hex, "name": name, "category": category,
+        "price": price, "currency": currency, "is_outfit": bool(body.get("is_outfit")),
+        "emoji": "👕" if body.get("is_outfit") else "📦", "desc": str(body.get("desc") or "")[:100],
+    })
+
+
+def catalog_for(phone, currency):
+    shop = phone["shop"]
+    manual = [x for x in shop.get("manual", []) if x.get("currency") == currency]
+    return list(reversed(manual)) + scaled_catalog(currency, shop.get("custom_catalog"))
+
+
+def listings(currency):
+    rows = [
+        ("flat", "Ev", "Bahçeli stüdyo", "35 m² · 1+0 · giriş katı", 1850000),
+        ("loft", "Ev", "Merkezde loft", "90 m² · 2+1 · teraslı", 4250000),
+        ("villa", "Ev", "Sahil villası", "230 m² · 4+1 · müstakil", 12750000),
+        ("compact", "Araç", "Şehir otomobili", "2016 · benzinli · 128.000 km", 485000),
+        ("sedan", "Araç", "Hibrit sedan", "2022 · otomatik · 38.000 km", 1340000),
+        ("suv", "Araç", "Elektrikli SUV", "2026 · dört çeker · sıfır", 2550000),
+    ]
+    return [{"listing_id": key, "id": key, "name": name, "desc": desc, "category": cat,
+             "price": _round_nice_price(price * _currency_scale_from_try(currency), currency),
+             "currency": currency, "emoji": "🏡" if cat == "Ev" else "🚙"}
+            for key, cat, name, desc, price in rows]
 
 
 def resolve_bank_state(phone: dict, norm_rb: dict = None, rb_snap: dict = None) -> dict:
@@ -714,6 +853,11 @@ def resolve_bank_state(phone: dict, norm_rb: dict = None, rb_snap: dict = None) 
             except (TypeError, ValueError):
                 pass
 
+    if bank.get("extra"):
+        if not accounts:
+            accounts.append(dict(meter_id="local-main", local=True, label=meter_label, balance=balance,
+                                 currency=currency, kind="primary", spendable=True, decimals=2))
+        accounts.extend(dict(a) for a in bank["extra"] if a["currency"] == currency)
     total_net_worth = round(sum(a["balance"] for a in accounts) - debt, 2) if accounts else round(balance - debt, 2)
 
     return {
@@ -751,6 +895,8 @@ def apply_money_change(
     target_acc = None
     if meter_id and b_state.get("accounts"):
         target_acc = next((a for a in b_state["accounts"] if a["meter_id"] == meter_id), None)
+    if (meter_id and target_acc is None) or not math.isfinite(delta):
+        return False, "Geçersiz hesap veya tutar.", b_state
     if target_acc is None and b_state.get("accounts"):
         target_acc = b_state["accounts"][0]
 
@@ -766,7 +912,9 @@ def apply_money_change(
     cid = conv.get("conversation_id") or ""
     synced_msg_id = ""
     tx_id = f"tx-{uuid.uuid4().hex[:10]}"
-    if b_state["linked_rulebook"] and target_mid and isinstance(rb_snap, dict):
+    if target_acc and target_acc.get("local"):
+        _set_balance(phone, rb_snap, target_acc, new_bal)
+    elif b_state["linked_rulebook"] and target_mid and isinstance(rb_snap, dict):
         before_snap = copy.deepcopy(rb_snap)
         m_entry = rb_snap.setdefault("meters", {}).setdefault(target_mid, {})
         m_entry["value"] = new_bal
@@ -825,17 +973,17 @@ def apply_internal_transfer(
     story_time: str = "",
     active_msg_id: str = "",
 ) -> tuple:
-    """Atomically move money between two linked Rulebook accounts (e.g., Banka Hesabı <-> Yatırım Hesabı)."""
+    """Move money between native Rulebook meters and/or phone accounts."""
     b_state = resolve_bank_state(phone, norm_rb, rb_snap)
     accs = b_state.get("accounts") or []
     src = next((a for a in accs if a["meter_id"] == from_meter_id), None)
     dst = next((a for a in accs if a["meter_id"] == to_meter_id), None)
     if not src or not dst:
-        return False, "Kaynak veya hedef Rulebook hesabı bulunamadı.", b_state
+        return False, "Kaynak veya hedef hesap bulunamadı.", b_state
     if src["meter_id"] == dst["meter_id"]:
         return False, "Aynı hesaba virman yapılamaz.", b_state
     amt = round(float(amount or 0), 2)
-    if amt <= 0:
+    if not math.isfinite(amt) or amt <= 0 or src["currency"] != dst["currency"]:
         return False, "Geçerli bir tutar girin.", b_state
     if src["balance"] < amt:
         return False, f"Yetersiz bakiye ({src['label']})! Mevcut: {src['balance']:,.2f} {src['currency']}", b_state
@@ -843,17 +991,15 @@ def apply_internal_transfer(
     before_snap = copy.deepcopy(rb_snap)
     new_src = round(src["balance"] - amt, 2)
     new_dst = round(dst["balance"] + amt, 2)
-    meters_map = rb_snap.setdefault("meters", {})
-    meters_map.setdefault(src["meter_id"], {})["value"] = new_src
-    meters_map[src["meter_id"]]["_user_modified"] = True
-    meters_map.setdefault(dst["meter_id"], {})["value"] = new_dst
-    meters_map[dst["meter_id"]]["_user_modified"] = True
+    _set_balance(phone, rb_snap, src, new_src)
+    _set_balance(phone, rb_snap, dst, new_dst)
 
     synced_msg_id = _mirror_snapshot_to_conv(store, conv, rb_snap, active_msg_id=active_msg_id)
     cid = conv.get("conversation_id") or ""
     tx_id = f"tx-{uuid.uuid4().hex[:10]}"
-    hist = store.setdefault("conversation_rb_history", {}).setdefault(cid, [])
+    hist = store.setdefault("conversation_rb_history", {}).setdefault(cid, []) if b_state["linked_rulebook"] else []
     hist.append({
+        "local_before": [a for a in (src, dst) if a.get("local")],
         "ts": int(time.time() * 1000),
         "reason": f"iPhone Virman: {src['label']} -> {dst['label']}",
         "msg_id": synced_msg_id, "bank_tx_id": tx_id,
@@ -976,7 +1122,7 @@ def sync_shop_items_to_rulebook_inventory(
     return changed
 
 
-def append_story_memory(store: dict, conv_id: str, content: str, owners: list, is_pinned: bool = False):
+def append_story_memory(store: dict, conv_id: str, content: str, owners: list, is_pinned: bool = False, bank_tx_id: str = ""):
     mems = store.setdefault("conversation_memories", {}).setdefault(conv_id, [])
     if not isinstance(mems, list):
         mems = []
@@ -985,6 +1131,7 @@ def append_story_memory(store: dict, conv_id: str, content: str, owners: list, i
     mems.append({
         "id": f"mem-{uuid.uuid4()}",
         "conversation_id": conv_id,
+        "bank_tx_id": bank_tx_id,
         "content": str(content)[:420],
         "category": MemoryV2Engine.classify_category(content),
         "known_by": list(clean_owners),
@@ -997,6 +1144,18 @@ def append_story_memory(store: dict, conv_id: str, content: str, owners: list, i
         "createdAt": int(time.time() * 1000),
         "is_last_id": False,
     })
+
+
+def _contact_memory(conv, memories, name, user_name):
+    messages = conv.get("messages", [])
+    ids = {m["id"] for m in messages if m.get("id")}
+    active = MemoryV2Engine.filter_active_branch_memories(memories, ids)
+    visible, _ = MemoryV2Engine.apply_epistemic_isolation(active, [name], user_name, name)
+    visible = [m for m in visible if not m.get("bank_tx_id") or name in m.get("owners", [])]
+    profiles = CharacterPsychEngine.profile_context([name], visible) if name.strip() else ""
+    other = [m for m in visible if not m.get("npc_name")]
+    other.sort(key=lambda m: (bool(m.get("is_pinned")), name in m.get("owners", [])))
+    return ([{"content": profiles}] if profiles else []) + other[-7:]
 
 
 def send_sms_message(
@@ -1050,9 +1209,7 @@ def send_sms_message(
 
     # Build epistemically isolated context for this NPC ONLY!
     all_mems = (store.get("conversation_memories") or {}).get(cid) or []
-    visible_mems, _ = MemoryV2Engine.apply_epistemic_isolation(
-        all_mems, scene_npcs=[canonical_name], user_name=user_name, char_name=canonical_name
-    )
+    visible_mems = _contact_memory(conv, all_mems, canonical_name, user_name)
     mem_lines = [f"- {m.get('content', '')}" for m in visible_mems[-10:] if isinstance(m, dict) and m.get("content")]
 
     # Inject ALL 13 psychology & libido axes + vivid Turkish behavioral cues via canonical lookup!
@@ -1062,7 +1219,7 @@ def send_sms_message(
 
     recent_chat = []
     for cm in (conv.get("messages") or [])[-4:]:
-        if isinstance(cm, dict) and cm.get("content"):
+        if isinstance(cm, dict) and cm.get("content") and "/cmd" not in cm["content"].lower():
             who = user_name if cm.get("role") == "user" else (ch or {}).get("name") or "Anlatıcı"
             recent_chat.append(f"{who}: {str(cm['content'])[:260]}")
 
@@ -1163,7 +1320,7 @@ def send_sms_message(
 def shop_search_or_generate(phone: dict, query: str, currency: str, lms_bridge) -> list:
     """Search curated catalog; if query has few matches, generate realistic priced items via LLM or fallback."""
     q = str(query or "").strip()
-    cat = scaled_catalog(currency, phone["shop"].get("custom_catalog"))
+    cat = catalog_for(phone, currency)
     if not q:
         return cat
     ql = _tr_lower(q)
@@ -1272,6 +1429,8 @@ def chrome_story_search(
         '{"featured_title":"...","featured_summary":"2-3 concise sentences in Turkish","results":[{"site":"haberler.com","url":"https://haberler.com/...","title":"...","snippet":"..."}]}'
     )
     usr_p = (
+        "Adapt register and pace to the caller's age, relationship and tone. Respect time, duties and boundaries.",
+        f"Weather: {(world_state or {}).get('weather', '')}",
         f"Story World: {str((ch or {}).get('name') or 'Hikâye')} | Location: {w_loc} | Date/Time: {w_date} {story_time} | Weather: {w_weather}\n"
         + (f"World Entities: {', '.join(lb_names)}\n" if lb_names else "")
         + f"User Chrome Search Query: {q}\n"
@@ -1353,6 +1512,8 @@ def chrome_story_open_page(
         "Write an authentic, concise Turkish webpage body (3-5 short paragraphs, natural journalism/review/profile style, no markdown code blocks)."
     )
     usr_p = (
+        "Adapt register and pace to the caller's age, relationship and tone. Respect time, duties and boundaries.",
+        f"Weather: {(world_state or {}).get('weather', '')}",
         f"Story World: {str((ch or {}).get('name') or 'Hikâye')} | Location: {(world_state or {}).get('location') or ''} | Time: {story_time}\n"
         f"URL: {url}\nTitle: {title}\nSnippet: {snippet}\nSearch Query: {query}\n"
         "Write the Turkish webpage content:"
@@ -1603,10 +1764,8 @@ def _build_call_llm_context(
     if target.get("is_service"):
         mem_lines = ""
     else:
-        iso_mems, _ = MemoryV2Engine.apply_epistemic_isolation(
-            raw_mems, scene_npcs=[target["name"]], user_name=user_name, char_name=target["name"]
-        )
-        mem_lines = "\n".join(f"- {m.get('content')}" for m in iso_mems[-6:] if isinstance(m, dict) and m.get("content"))
+        iso_mems = _contact_memory(conv, raw_mems, target["name"], user_name)
+        mem_lines = "\n".join(f"- {m.get('content')}" for m in iso_mems if isinstance(m, dict) and m.get("content"))
 
     npc_psych_blk = ""
     if not target.get("is_service") and isinstance(psych_state, dict):
@@ -1618,11 +1777,13 @@ def _build_call_llm_context(
     recent_lines = []
     if not target.get("is_service"):
         for m in (conv.get("messages") or [])[-3:]:
-            if isinstance(m, dict) and m.get("content"):
+            if isinstance(m, dict) and m.get("content") and "/cmd" not in m["content"].lower():
                 rl = user_name if m.get("role") == "user" else (ch.get("name") or "Sahne")
                 recent_lines.append(f"{rl}: {str(m['content'])[:200]}")
 
     parts = [
+        "Adapt register and pace to the caller's age, relationship and tone. Respect time, duties and boundaries.",
+        f"Weather: {(world_state or {}).get('weather', '')}",
         f"Story World: {str((ch or {}).get('name') or 'Hikâye')} | Time: {story_time} {world_day} | Caller's Location: {world_loc or 'Belirtilmedi'}",
         f"Caller: {user_name} ({str((persona or {}).get('description') or '')[:220]})",
         f"Callee (YOU PLAY THIS PERSON ON THE PHONE): {target['name']} ({target['role']})",

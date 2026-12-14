@@ -240,6 +240,39 @@ class TestPsych13AxisAndSync(unittest.TestCase):
         self.assertLessEqual(updated["characters"]["Valeria"]["axes"]["anger"], v_anger_0)
         self.assertGreater(updated["characters"]["Valeria"]["axes"]["love"], v_love_0)
 
+    def test_npc_profile_memory_across_modes_and_phone(self):
+        store = {"ai_provider": "colab"}
+        bridge = lmstudio_bridge.LMStudioBridge(lambda: store, lambda: None)
+        bridge.colab = fake = _FakeColabCapture('Ece: "Bugün nöbetçiyim, sonra konuşalım."')
+        base = dict(character={"name":"Aile", "type":"META"}, persona={"name":"Deniz"},
+                    lorebooks=[{"entries":[{"name":"Ece Yalçın", "content":"Ece 32 yaşında bir doktor."},
+                                           {"name":"Ece", "content":"ESKI_KAYIT", "enabled":False},
+                                           {"name":"Bora", "content":"GIZLI_KAYIT", "secret_for":["Deniz"]}]}],
+                    world_state={"weather":"Sisli", "time":"10:15"}, language="tr")
+        first = bridge.generate_chat_reply(**base, history_messages=[],
+            user_message="/cmd Ece: kısa ve sakin konuşur.\\n/cmd Yeni NPC: Bora Demir, 29 yaşında, içine kapanık bir terzi.")
+        self.assertTrue(first["ok"])
+        facts = [dict(content=m["text"], **m) for m in first["new_memories"] if m.get("npc_name")]
+        self.assertTrue(any(m["npc_name"] == "Bora Demir" for m in facts), facts)
+        facts.extend({"content": "Kalabalık bir gün."} for _ in range(85))
+        for mode in ("normal", "continue", "regenerate"):
+            hist = [{"role":"bot", "content":'Bora: "Buyurun."'}]
+            if mode == "regenerate":
+                hist.append({"role":"user", "content":"Ece ve Bora burada."})
+            bridge.generate_chat_reply(**base, history_messages=hist, memories=facts,
+                user_message="Ece ve Bora burada." if mode == "normal" else "", mode=mode, phone_context="Araç alındı")
+            prompt = "\\n".join(m["content"] for m in fake.last_messages)
+            self.assertIn("içine kapanık", prompt)
+            self.assertIn("Araç alındı", prompt)
+            self.assertIn("Sisli", prompt)
+            self.assertNotIn("ESKI_KAYIT", prompt)
+            self.assertNotIn("GIZLI_KAYIT", prompt)
+            self.assertIn("SOCIAL REALISM", prompt)
+        known = phone_os._contact_memory({}, facts, "Bora Demir", "Deniz")
+        self.assertIn("terzi", known[0]["content"])
+        self.assertNotIn("terzi", str(phone_os._contact_memory({}, facts, "Ece", "Deniz")))
+        self.assertFalse(CharacterPsychEngine.capture_profiles("Deniz: 28 yaşında", "Deniz", [], []))
+
     def test_llm_prompt_includes_all_13_axes_behavioral_cues_in_normal_and_continue(self):
         store = {
             "ai_provider": "colab",

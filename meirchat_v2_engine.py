@@ -515,6 +515,73 @@ class CharacterPsychEngine:
                         sections.append((nm, m_b.group(2).strip()[:600]))
         return sections
 
+
+    @classmethod
+    def capture_profiles(cls, text, user_name, known_names, existing, director=False):
+        """Only collect explicit introductions, profile lines and newly named speakers."""
+        names = list(known_names)
+        saved = {tr_ascii_fold(m.get("npc_name") or "") for m in existing if isinstance(m, dict)}
+        person = r"[A-ZÇĞİÖŞÜ][a-zçğıöşü]{1,20}(?: +[A-ZÇĞİÖŞÜ][a-zçğıöşü]{1,20})?"
+        intro = re.compile(r"(?i:\b(?:yeni\s+)?(?:karakter|npc|adı|ismi|adım)\s*[:=-]?\s+)(" + person + r")\b")
+        named = re.compile(r"\b(" + person + r")\s+(?:adında|isminde|isimli)\b")
+        lead = re.compile(r"^(" + person + r")(?=\s*[:,–-]|\s+\d{1,3}\s+yaş)")
+        out = []
+        for raw in str(text or "").splitlines():
+            line = re.sub(r"[*_]+", "", raw).strip()
+            if not line or line.startswith(("<", "/cmd")):
+                continue
+            for fragment in re.split(r";\s*|(?<=[.!?])\s+(?=(?:Yeni |[A-ZÇĞİÖŞÜ]\w+\s*[:,]))", line):
+                match = intro.search(fragment) or named.search(fragment) or lead.match(fragment)
+                if not match:
+                    continue
+                name = match[1]
+                if not cls.is_valid_person_name(name, user_name=user_name):
+                    continue
+                canon = cls.resolve_canonical_name(name, names)
+                if len(name.split()) > len(canon.split()):
+                    canon = name
+                key = tr_ascii_fold(canon)
+                dialogue = re.match(r'^.*?:\s*["“«]', fragment)
+                if dialogue and not (intro.search(fragment) or named.search(fragment)):
+                    if key in saved or canon in known_names:
+                        continue
+                    detail = f"{canon} hikâyede konuşan bir karakter."
+                else:
+                    if not director and match.re is lead and not re.search(
+                        r"\b(?:\d{1,3}\s+yaş|mesleği|kişiliği|boyu|saçlı|gözlü|karakteri)", tr_lower(fragment)
+                    ):
+                        continue
+                    detail = fragment[:285].strip()
+                    if len(detail) <= len(name) + 2:
+                        detail = f"{canon} hikâyeye katıldı."
+                if any(tr_lower(m.get("content") or m.get("text", "")) == tr_lower(detail) for m in existing + out):
+                    continue
+                saved.add(key)
+                names.append(canon)
+                out.append({"text": detail, "npc_name": canon, "owners": [canon],
+                            "category": "secret" if MemoryV2Engine.classify_category(detail) == "secret" else "identity"})
+        return out[:10]
+
+    @classmethod
+    def profile_context(cls, active, memories, commands=()):
+        """Look beyond the recent memory window. Never equate two people sharing a first name."""
+        rows = []
+        for name in active:
+            if not tr_ascii_fold(name).strip():
+                continue
+            def matches(candidate):
+                return tr_ascii_fold(cls.resolve_canonical_name(candidate, active)) == tr_ascii_fold(name)
+            facts = [m["content"] for m in memories if m.get("npc_name") and matches(m["npc_name"])]
+            first = tr_ascii_fold(name).split()[0]
+            aliases = [tr_ascii_fold(name)]
+            if sum(tr_ascii_fold(n).split()[0] == first for n in active) == 1:
+                aliases.append(first)
+            cmds = [c for c in commands if any(re.search(rf"\b{re.escape(a)}\b", tr_ascii_fold(c)) for a in aliases)]
+            details = list(dict.fromkeys(facts[:1] + facts[-2:] + cmds[-2:]))
+            if details:
+                rows.append(name + " → " + " | ".join(d[:185] for d in details))
+        return "\n".join(rows)[:1250]
+
     @classmethod
     def extract_speakers_from_text(cls, text: str, user_name: str = "") -> list:
         """Detect speaking or newly introduced character names from chat dialogue & /cmd directives."""
@@ -647,7 +714,7 @@ class CharacterPsychEngine:
             if not isinstance(lb, dict):
                 continue
             for ent in (lb.get("entries") or []):
-                if not isinstance(ent, dict):
+                if not isinstance(ent, dict) or ent.get("enabled") is False:
                     continue
                 enm = cls.clean_character_name(ent.get("name") or "")
                 econt = str(ent.get("content") or "").strip()
@@ -673,6 +740,11 @@ class CharacterPsychEngine:
         for enm in (extra_npcs or []):
             ebio = str((extra_profiles or {}).get(enm) or "")
             candidates.append((enm, ebio[:600], 70))
+
+        # Keep durable identity records discoverable even after the last 60 events roll off.
+        for mem in memories or []:
+            if isinstance(mem, dict) and mem.get("npc_name") and mem.get("category") == "identity":
+                candidates.append((mem["npc_name"], str(mem.get("content") or "")[:320], 75))
 
         # Memories owners
         for mem in (memories or [])[-60:]:
@@ -710,12 +782,20 @@ class CharacterPsychEngine:
                 chars.pop(ek, None)
                 changed = True
 
+        full_names = {tr_ascii_fold(n) for n in list(chars) + [row[0] for row in valid_cands] if " " in n}
+        seen_first, ambiguous = set(), set()
+        for full in full_names:
+            first = full.split()[0]
+            if first in seen_first:
+                ambiguous.add(first)
+            seen_first.add(first)
+
         # Upgrade/merge existing keys toward preferred full names (e.g. "Valeria" -> "Valeria Akdova")
         for cnm, bio, _ in valid_cands:
             c_fold = tr_ascii_fold(cnm)
             c_first = c_fold.split()[0] if c_fold else ""
             # Check if an existing key is a first-name alias of this full name
-            if len(c_fold.split()) >= 2 and len(c_first) >= 3:
+            if len(c_fold.split()) >= 2 and len(c_first) >= 3 and c_first not in ambiguous:
                 short_key = next((k for k in list(chars.keys()) if tr_ascii_fold(k) == c_first), None)
                 exact_key = next((k for k in list(chars.keys()) if tr_ascii_fold(k) == c_fold), None)
                 if short_key and not exact_key:
@@ -740,7 +820,7 @@ class CharacterPsychEngine:
             kf = tr_ascii_fold(k)
             if len(kf.split()) >= 2:
                 k_first = kf.split()[0]
-                if len(k_first) >= 3:
+                if len(k_first) >= 3 and k_first not in ambiguous:
                     dup = next((dk for dk in list(chars.keys()) if dk != k and tr_ascii_fold(dk) == k_first), None)
                     if dup:
                         dup_ent = chars.pop(dup)
@@ -751,7 +831,7 @@ class CharacterPsychEngine:
 
         # Seed any missing discovered characters & collect best profile for every canonical key
         for cnm, bio, _ in valid_cands:
-            canon = cls.resolve_canonical_name(cnm, chars.keys())
+            canon = cnm if tr_ascii_fold(cnm).split()[0] in ambiguous else cls.resolve_canonical_name(cnm, chars.keys())
             if canon not in chars:
                 chars[canon] = cls.seed_from_profile(canon, bio)
                 changed = True
@@ -880,7 +960,7 @@ class CharacterPsychEngine:
             return False
         nf = tr_ascii_fold(name)
         lf = tr_ascii_fold(low_text)
-        if nf in lf:
+        if nf and re.search(rf"\b{re.escape(nf)}\b", lf):
             return True
         first = nf.split()[0] if nf else ""
         if len(first) >= 3:
@@ -1294,10 +1374,16 @@ class MemoryV2Engine:
 
             m_copy = dict(m)
             m_copy["_v2_category"] = cat
+            if cat == "secret" and knowers and not scene_clean:
+                withheld.append(m_copy)
+                continue
             if cat == "secret" and scene_clean and knowers:
                 npc_knowers_in_scene = [
                     orig for low_n, orig in scene_lows.items()
-                    if any(low_n in kl or kl in low_n for kl in knower_lows) and low_n not in excl_lows
+                    if any(low_n == kl or (
+                        low_n.split()[0] == kl.split()[0] and (" " not in low_n or " " not in kl)
+                        and sum(n.split()[0] == kl.split()[0] for n in scene_lows) == 1
+                    ) for kl in knower_lows if kl != u_low) and low_n not in excl_lows
                 ]
                 npc_unknowing_in_scene = [
                     orig for low_n, orig in scene_lows.items()
@@ -1424,10 +1510,11 @@ class SemanticLorebookEngine:
 
         # Optional secret_for gate: withhold character-private lore if none of those characters are in scene
         secret_for = entry.get("secret_for")
-        if isinstance(secret_for, list) and secret_for and scene_npcs:
-            sf_lows = {tr_lower(x) for x in secret_for if str(x).strip()}
-            sc_lows = {tr_lower(x) for x in scene_npcs if str(x).strip()}
-            if sf_lows and sc_lows and not any(s in k or k in s for s in sc_lows for k in sf_lows):
+        if isinstance(secret_for, list) and secret_for:
+            active = {tr_ascii_fold(n) for n in scene_npcs or [] if str(n).strip()}
+            allowed = {tr_ascii_fold(CharacterPsychEngine.resolve_canonical_name(n, scene_npcs))
+                       for n in secret_for if str(n).strip()}
+            if not (active & allowed):
                 return 0, "secret_for_blocked", True
 
         score = 0
@@ -1551,7 +1638,7 @@ class WorldStateEngine:
             if rx.search(combined):
                 detected_weather = w_lbl
                 break
-        if detected_weather:
+        if detected_weather and not ws.get("manual_weather"):
             ws["weather"] = detected_weather
         elif not ws.get("weather"):
             ws["weather"] = "Açık"

@@ -8,6 +8,7 @@ import uuid
 from datetime import datetime
 
 import world as sim
+import phone_os
 from world import Problem, check, ident, text, num, fold, event, npc
 
 app = None  # assigned by server during startup
@@ -302,6 +303,8 @@ def add_fact(c,body,mid="",auto=False):
            known=owners,owners=names,createdAt=now(),weight=int(num(body.get("weight",2),1,3)),
            is_pinned=bool(body.get("pinned")),born=w["elapsed"],source_id=mid,
            memory_type="auto" if auto else "user")
+    if auto and body.get("npc_name"):
+        f.update(npc_name=body["npc_name"], category=body.get("category") or "identity")
     if body.get("edit"):
         old=get(w["facts"],body["edit"])
         f.update(id=old["id"],createdAt=old.get("createdAt",now()),source_id=old.get("source_id",""))
@@ -350,14 +353,14 @@ def context(w,s):
     known=[f for f in w["facts"] if memory_state(w,f) in ("fixed","active")]
     fixed=[m["content"] for m in known if memory_state(w,m)=="fixed"]
     relevant=[q["text"] for q in w["consequences"] if q.get("who") in (None,p["id"])]
-    lines=["SAHNE KAYDI. Anlatımı bu gerçeklerle tutarlı tut. Bilmediğin olayları uydurma.",
+    lines=["SAHNE KAYDI / SCENE RECORD. Follow established facts. Never invent unknown events or disclose private thoughts.",
         f"Tarih ve saat {w['at']}, şehir {w['city']}, kullanıcının konumu {w['location']}, hava {sim.weather(w)}.",
         f"Bakiye {w['balance']} {w['currency']}, borç {w['debt']}. "+
         ", ".join(f"{sim.NEEDS[k]} {v:.0f}/100" for k,v in w["needs"].items()),
-        f"Şimdi {p['name']} olarak konuş. {p['role']}. Konumun {p['location']}. Planın {p['plan']}. Hedefin {p['goal']}.",
+        f"Speak as {p['name']}. {p['role']}. Konumun {p['location']}. Planın {p['plan']}. Hedefin {p['goal']}.",
         "Davranışın "+p["habit"]+", ruh halin "+p["mood"]+". "+
         ", ".join(f"{sim.TRAITS[k]} {v}" for k,v in p["traits"].items()),
-        "İç düşünce (dile getirme): "+p["thought"]+" "+p.get("private",""),
+        "Private thought (never speak it aloud): "+p["thought"]+" "+p.get("private",""),
         "Kesin bilgiler: "+" | ".join(fixed[-12:]),
         "Kalıcı sonuçlar: "+" / ".join(relevant[-8:]),
         "Özel telefon: "+" / ".join(("Sen " if m["side"]=="in" else "Kullanıcı ")+m["body"][:240]
@@ -502,22 +505,30 @@ def turn(db,c,b):
     if p.get("character_id"):
         speaker=copy.deepcopy(find(db["custom_characters"],p["character_id"]) or speaker)
     # The real provider remains the user's existing selection. No simulation advances on an error.
+    phone = db.get("conversation_phone", {}).get(c["conversation_id"])
+    phone_context = phone_os.story_assets(phone, norm, preview)
     gen=app.LMS_BRIDGE.generate_chat_reply(character=speaker,persona=user,history_messages=history,
         user_message=raw,memories=memories,rolling_summary=w["summary"] if w["summary_owner"]==p["id"] and len(w["people"])==1 else "",
         mode="continue" if mode=="continue" else "normal",story_mode=c.get("mode")=="story",
         lorebooks=lorebooks,rulebook_norm=norm,rulebook_snapshot=preview,rulebook_frozen=w["frozen"],
-        image_key=image,language="tr",scene_context=prompt)
+        image_key=image,language="tr",scene_context=prompt,phone_context=phone_context)
     check(gen.get("ok"),str(gen.get("error") or "Model yanıt vermedi.")[:500])
     answer=check_reply(s,gen["content"])
     update_books(db,s,raw,answer,gen.get("rulebook_snapshot"),mode!="continue",raw[:130] or "Devam")
     sim.run_rules(s)
     reply=record(c,"bot",answer,t+1,speaker=p["name"],model=gen.get("model",""))
+    if not w["frozen"]:
+        market_world = dict(date=w["at"][:10], time=w["at"][11:16])
+        if phone_os.market_open(market_world) and (phone or phone_os.find_all_money_meters(norm)):
+            portfolio = phone_os.get_or_init_phone(db, c["conversation_id"], w["currency"])
+            phone_os.settle_market(portfolio, norm, w["books"].get(primary), market_world, reply["id"])
     if w["auto_lore"]: harvest(w,reply)
     if primary: reply["rulebook"]=copy.deepcopy(w["books"][primary])
     if mode!="continue" and gen.get("image_description"): row["image_description"]=gen["image_description"]
     for item in gen.get("new_memories") or []:
         if isinstance(item,dict) and item.get("text"):
-            add_fact(c,{"content":item["text"][:480]},reply["id"],True)
+            add_fact(c,dict(content=item["text"][:480], npc_name=item.get("npc_name"),
+                            category=item.get("category")),reply["id"],True)
     if gen.get("trimmed_messages") and len(w["people"])==1:
         w["summary"]=app.LMS_BRIDGE._fallback_rolling_summary(w.get("summary",""),gen["trimmed_messages"][-12:],p["name"],user["name"])[:2400]
     capture(c)
@@ -807,6 +818,8 @@ def dispatch(b):
         elif op not in ("load","new"):
             if not adjust(db,c,b): return {"unchanged":True}
         token=copy.deepcopy(original)
+        if op=="send":
+            bank_before=copy.deepcopy(db.get("conversation_phone",{}).get(c["conversation_id"],{}).get("bank"))
     if op=="send":
         turn(db,c,b)
     with app.STORE_LOCK:
@@ -835,7 +848,16 @@ def dispatch(b):
         if op in ("send","fork","rewind","new"):
             proposed.setdefault("latest_conv_by_char",{})[c["character_id"]]=c["conversation_id"]
         if op=="publish_lore": proposed["lorebooks"].append(db["lorebooks"][-1])
+        if op=="send":
+            cid=c["conversation_id"]
+            current=proposed.get("conversation_phone",{}).get(cid,{})
+            check(current.get("bank")==bank_before,"Hesap hareketleri değişti. Yeniden dene.")
+            portfolio=db.get("conversation_phone",{}).get(cid)
+            if portfolio and portfolio.get("bank",{}).get("market_turn")==c["messages"][-1]["id"]:
+                phone_os.get_or_init_phone(proposed,cid)["bank"]=portfolio["bank"]
         app.write_store_snapshot(proposed)
+        if op=="send" and cid in proposed.get("conversation_phone",{}):
+            live.setdefault("conversation_phone",{})[cid]=proposed["conversation_phone"][cid]
         for k in ("conversations","conversation_memories","conversation_summaries","conversation_memory_meta",
                   "conversation_rulebooks","lorebook_attachments","latest_conv_by_char"):
             if k in proposed:

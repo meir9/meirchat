@@ -81,6 +81,8 @@ def iso(d):
 
 
 def weather(w):
+    if w.get("phone_weather"):
+        return w["phone_weather"]
     d=dt(w["at"])
     city=fold(w["city"])
     mean,span=next((v for k,v in CLIMATE.items() if k in city), (16,10))

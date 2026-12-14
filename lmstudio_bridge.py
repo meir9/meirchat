@@ -1882,7 +1882,7 @@ class LMStudioBridge:
 
         blocks = []
         total_chars = 0
-        for title, line in (tier_const + tier_prio + tier_bg + tier_hop2):
+        for title, line in (tier_prio + tier_const + tier_bg + tier_hop2):
             if total_chars + len(line) > budget:
                 # Never silently break over smaller remaining entries; keep packing & list skipped titles in directory
                 if title and title not in unmatched_names:
@@ -2750,7 +2750,7 @@ class LMStudioBridge:
                         meter_update_hints.append(f"{mid} (text): {dh[:240]}")
                         d0_triggers.append(f"{mid}(text: {dh[:48]})")
                     else:
-                        meter_update_hints.append(f"{mid} (text): {label} bilgisini hikayedeki güncel duruma göre kısa metin (max 60 karakter) olarak güncelle")
+                        meter_update_hints.append(f"{mid} (text): {label} update with the current value (max 60 characters)")
                         d0_triggers.append(f"{mid}(text: {label[:32]})")
             elif mtype == "number":
                 unit = m.get("unit") or ""
@@ -2777,12 +2777,12 @@ class LMStudioBridge:
                         row_parts = [self._format_ai_row_hint(r, char_name, user_name) for r in ai_cfg["rows"][:10] if isinstance(r, dict)]
                         row_parts = [rp for rp in row_parts if rp]
                         if row_parts:
-                            meter_update_hints.append(f"{mid} (row veya delta): " + " ; ".join(row_parts))
+                            meter_update_hints.append(f"{mid} (row or delta): " + " ; ".join(row_parts))
                         rids = [str(r.get("id")) for r in ai_cfg["rows"][:6] if isinstance(r, dict) and r.get("id")]
                         if rids:
                             d0_triggers.append(f"{mid}(row: {'/'.join(rids)})")
                     else:
-                        meter_update_hints.append(f"{mid} (delta): {label}{(' (' + unit + ')') if unit else ''} harcandıysa negatif, kazanıldıysa pozitif net farkı delta olarak yaz")
+                        meter_update_hints.append(f"{mid} (delta): {label}{(' (' + unit + ')') if unit else ''} use a negative delta for spending, positive for income")
                         d0_triggers.append(f"{mid}(delta)")
             elif mtype == "select":
                 sel = st.get("selected") or m.get("default") or ""
@@ -2808,7 +2808,7 @@ class LMStudioBridge:
                     if dh:
                         meter_update_hints.append(f"{mid} (selected): {dh[:240]}")
                     elif all_items:
-                        meter_update_hints.append(f"{mid} (selected): {label} değiştiyse listedeki en uygun seçeneği yaz")
+                        meter_update_hints.append(f"{mid} (selected): {label} if changed, select the matching option from the list")
                     d0_triggers.append(f"{mid}(selected: {label[:24]})")
             elif mtype in ("journal", "collection"):
                 items_def = {it.get("id"): it for it in (m.get("items") or []) if isinstance(it, dict) and it.get("id")}
@@ -2867,7 +2867,7 @@ class LMStudioBridge:
                         row_parts = [self._format_ai_row_hint(r, char_name, user_name) for r in ai_cfg["rows"][:10] if isinstance(r, dict)]
                         row_parts = [rp for rp in row_parts if rp]
                         if row_parts:
-                            meter_update_hints.append(f"{mid} (row veya delta): " + " ; ".join(row_parts))
+                            meter_update_hints.append(f"{mid} (row or delta): " + " ; ".join(row_parts))
                         rids = [str(r.get("id")) for r in ai_cfg["rows"][:6] if isinstance(r, dict) and r.get("id")]
                         if rids:
                             d0_triggers.append(f"{mid}(row: {'/'.join(rids)})")
@@ -5071,7 +5071,7 @@ class LMStudioBridge:
         pinned_floor = 650 if compact else 1200
         char_budget = 950 if compact else 2100
 
-        chosen_pinned = list(pinned[:max_pinned])
+        chosen_pinned = _score_bucket(pinned)[:max_pinned]
         chosen_rest = []
         if len(chosen_pinned) < max_total and manual_unpinned:
             rem_m = min(max_manual, max_total - len(chosen_pinned))
@@ -5574,7 +5574,7 @@ class LMStudioBridge:
             c = next((c for c in (store.get("conversations") or {}).values()
                       if isinstance(c, dict) and (c.get("conversation_id") == conv_id or c.get("id") == conv_id)), None)
             return bool(c and not c.get("studio") and
-                        (not last_source or any(isinstance(m, dict) and m.get("id") == last_source for m in c.get("messages", []))))
+                        (not last_source or any(isinstance(m, dict) and m.get("id") == last_source and not m.get("is_alternative") for m in c.get("messages", []))))
 
         def _worker():
             try:
@@ -5610,16 +5610,9 @@ class LMStudioBridge:
                         store.setdefault("conversation_memory_meta", {}).setdefault(conv_id, {})["last_utility_llm_ts"] = time.time()
                         if ok_r and raw:
                             parsed = _extract_json_from_cli(raw)
-                    # On Colab (where background utility LLM is skipped to protect KV cache), extract clean 3rd-person milestone facts deterministically
+                    # Use the same offline fallback on every provider if utility output is unavailable.
                     if not isinstance(parsed, list):
-                        if self.get_active_provider() == "colab":
-                            fb_items = self._fallback_extract_memories(recent_copy, char_name, user_name)
-                            parsed = [
-                                it for it in fb_items
-                                if isinstance(it, dict) and self._is_valid_auto_memory(it.get("text") or "", char_name=char_name, user_name=user_name)
-                            ]
-                        else:
-                            parsed = []
+                        parsed = self._fallback_extract_memories(recent_copy, char_name, user_name)
 
                     if not _conv_still_exists():
                         return
@@ -5943,6 +5936,9 @@ class LMStudioBridge:
             min_w = max(40, int(round(tok * 0.52)))
             max_w = max(min_w + 30, int(round(tok * 0.68)))
         rb_s = " (story prose only; <rulebook_update> is appended right after)" if has_rb_tag else ""
+        if r == "dialogue_heavy":
+            return (f"Use up to {tok} tokens{rb_s}. Aim for 65% dialogue across the scene. "
+                    "Let a short answer stand. End at a natural handoff without filling the budget.")
         if is_dial_heavy and dial_share:
             d_min = max(20, int(round(min_w * dial_share)))
             d_max = max(d_min + 15, int(round(max_w * dial_share)))
@@ -6038,6 +6034,27 @@ class LMStudioBridge:
         use_reactive_law = r_flags.get("rule-reactive-world-anti-loop", True)
         use_img_law = has_image and r_flags.get("rule-chat-image-vision", True)
 
+        if use_realism_law or use_re_v1:
+            parts.append(
+                "### SOCIAL REALISM\n"
+                "Before speaking, identify the speaker, listener, witnesses and each person's immediate goal. "
+                "For NPC-to-NPC and NPC-to-player dialogue, adapt address (sen/siz), pace, vocabulary and distance "
+                "to their ages, roles, familiarity, visible appearance, conduct and actual words. Avoid stereotypes. "
+                "Let NPCs disagree, interrupt, misunderstand or pursue plans without waiting for the player. "
+                "Vary occupations, backgrounds, humor, habits and priorities across new arrivals. Introduce them only when plausible. "
+                "Account for commutes, queues, work shifts, sleep, money and weather when relevant. Carry costs and delays forward. "
+                "Build relationships through small reciprocal choices, awkward pauses, repair and follow-through. "
+                "A refusal changes what happens next. Attraction never implies permission or overrides fear, fatigue or trust."
+            )
+        if use_recall_law:
+            parts.append(
+                "### RESOLVE FACTS BEFORE WRITING\n"
+                f"Only the active persona defines {user_name}. Match each NPC to their own card and enabled lore by full name "
+                "or an unambiguous alias. Apply the latest explicit director correction to that fact only. "
+                "Live Rulebook and world values supersede old summaries. Preserve other established traits and pinned facts. "
+                "Keep unknown facts open. A private note or a name mention does not make someone a witness."
+            )
+
         # Always issue system instructions in crisp, authoritative ENGLISH (highest LLM instruction-following accuracy & ~40% lower token overhead!),
         # while locking output language strictly to 100% natural living Turkish when `is_tr=True` (with Turkish vocabulary & Turkish few-shot templates!).
         mandate_hdr = (
@@ -6105,7 +6122,7 @@ class LMStudioBridge:
             "dialogue_pure": "DIALOGUE/NARRATION RATIO (90% DIALOGUE / 10% GESTURE): `*3-8 word micro-gesture*` -> `\"3-5 lively spoken sentences\"` (x2). Full prose paragraphs & consecutive *narration* FORBIDDEN!",
             "dialogue_max": "DIALOGUE/NARRATION RATIO (80% DIALOGUE / 20% ACTION): `*1 short action (8-12 words)*` -> `\"3-4 rich spoken sentences\"` (x2). 2+ sentence narration blocks & consecutive *narration* FORBIDDEN!",
             "cinematic_script": "DIALOGUE/NARRATION RATIO (75% DIALOGUE / 25% CAMERA): 3 rapid beats of `*1 visual action (max 12 words)*` -> `\"2-3 punchy lines\"`. Heavy description walls FORBIDDEN!",
-            "dialogue_heavy": "DIALOGUE/NARRATION RATIO (65% DIALOGUE / 35% SHORT NARRATION): `*1 crisp concrete action sentence (10-16 words)*` -> `\"3-4 full spoken sentences (30-50 words)\"` (x2-3). 2+ sentence narration walls, consecutive *narration* blocks & lazy 1-line brush-offs FORBIDDEN!",
+            "dialogue_heavy": "DIALOGUE/NARRATION RATIO (65/35): Let dialogue carry the exchange. Vary line length. Use one concrete action when it matters.",
             "dialogue_slight": "DIALOGUE/NARRATION RATIO (60% DIALOGUE / 40% NARRATION): `*1-2 short concrete sentences*` -> `\"2-4 full spoken sentences\"` (x2); consecutive *narration* blocks FORBIDDEN.",
             "balanced": "DIALOGUE/NARRATION RATIO (50/50 BALANCE): Alternate `*2-3 concrete sentences*` with `\"2-3 full spoken sentences\"` (x2), equal word share.",
             "adaptive": "DIALOGUE/NARRATION RATIO (ADAPTIVE): `*1 short sentence*` + `\"3-4 spoken sentences\"` in conversation; `*2 concrete sentences*` + `\"2-3 spoken sentences\"` in intense action.",
@@ -6255,7 +6272,7 @@ class LMStudioBridge:
             laws.append(
                 f"{idx_n}. REALISM ENGINE V1.0 — RELATIONSHIP AXES & CONSENT: "
                 "Emotions grow from events (no instant love/hate), allow conflicting feelings at once, and linger after trauma/fights. Trust, love, attraction, loyalty, jealousy, anger & respect are SEPARATE axes (attraction ≠ love/trust; high love ≠ forgiving everything). "
-                "Not every scene is romantic/sexual; romantic intimacy requires freely given, revocable mutual consent (past consent or intoxication ≠ consent, unless `/cmd`) with lasting emotional aftermath."
+                "Not every scene is romantic/sexual; romantic intimacy requires freely given, revocable mutual consent (past consent or intoxication never implies current consent) with lasting emotional aftermath."
             )
             idx_n += 1
         elif use_realism_law:
@@ -7213,8 +7230,11 @@ class LMStudioBridge:
                 if _hk and _hk not in _seen_pcmds:
                     _seen_pcmds.add(_hk)
                     persistent_director_cmds.append(_hc)
+        director_input = user_message or ""
+        if mode == "regenerate" and not director_input and _hist_for_cmd and _hist_for_cmd[-1].get("role") == "user":
+            director_input = _hist_for_cmd[-1].get("content") or ""
         _, _preview_cur_cmds, _ = self._extract_director_commands(
-            self._replace_vars(user_message or "", char_name, user_name)
+            self._replace_vars(director_input, char_name, user_name)
         )
         all_known_cmds = persistent_director_cmds + [c for c in _preview_cur_cmds if self._tr_lower(c) not in _seen_pcmds]
         all_cmds_blob = "\n".join(all_known_cmds)
@@ -7316,6 +7336,13 @@ class LMStudioBridge:
             + [str(user_message or ""), str(current_img_desc or "")]
         )
         _v2_scene_low = self._tr_lower(_v2_scene_blob)
+        if not settings.get("enable_lorebook", True):
+            lorebooks = []
+        if not settings.get("enable_long_term_memory", True):
+            memories, rolling_summary = [], ""
+        lorebooks = [dict(lb, entries=[e for e in lb.get("entries", []) or []
+                                      if isinstance(e, dict) and e.get("enabled") is not False])
+                     for lb in (lorebooks or []) if isinstance(lb, dict)]
         if isinstance(psych_state, dict):
             psych_state, _v2_synced_profiles, _ = CharacterPsychEngine.discover_and_sync_characters(
                 psych_state=psych_state,
@@ -7379,6 +7406,13 @@ class LMStudioBridge:
             if _kn not in _v2_scene_npcs and CharacterPsychEngine._name_in_text(_kn, _v2_scene_low):
                 _add_scene_npc(_kn)
 
+        # Filter once for all consumers, including character and kinship summaries.
+        lorebooks = [dict(lb, entries=[
+            entry for entry in lb["entries"]
+            if not entry.get("secret_for") or not SemanticLorebookEngine.score_semantic_entry(
+                entry, set(), scene_npcs=_v2_scene_npcs)[2]
+        ]) for lb in lorebooks]
+
         # Code-level Epistemic Isolation: withhold secret memories when NO present NPC knows them!
         _v2_active_memories, _v2_withheld_secrets = MemoryV2Engine.apply_epistemic_isolation(
             memories=(memories or []),
@@ -7386,6 +7420,15 @@ class LMStudioBridge:
             user_name=user_name,
             char_name=char_name,
         )
+
+        # A global summary can contain hidden facts. Retain visible source memories instead.
+        if _v2_withheld_secrets:
+            rolling_summary = ""
+        profile_context = CharacterPsychEngine.profile_context(
+            _v2_scene_npcs, _v2_active_memories, all_known_cmds)
+        if profile_context:
+            profile_context = self._replace_vars(profile_context, char_name, user_name)
+            sys_parts.append("### ACTIVE NPC FACTS (private canon, newest corrections last)\n" + profile_context)
 
         # Compute current world clock/location for Semantic Lorebook V2 triggers
         _v2_cur_loc = str((world_state or {}).get("location") or "") if isinstance(world_state, dict) else ""
@@ -7477,7 +7520,7 @@ class LMStudioBridge:
 
         user_settings_store = (self._get_store().get("user_settings") or {})
         use_inline_mem = bool(
-            mode == "normal"
+            mode in ("normal", "continue", "regenerate")
             and settings.get("enable_long_term_memory", True)
             and settings.get("auto_memory_extract", True)
             and user_settings_store.get("auto_memory_enabled", True)
@@ -7489,7 +7532,8 @@ class LMStudioBridge:
                 "If a concrete future-relevant fact happened this turn (new character/kinship bond, secret/confession, promise/agreement, spare key/gift/money, fight/reconciliation, move, breakup, engagement, pregnancy, injury), "
                 f"append at the very end (`text` written {mem_lang}):\n"
                 "<memory_add>[{\"text\": \"<concise 3rd-person fact — WHO did WHAT>\", \"owners\": [\"" + user_name + "\", \"<NPC>\"]}]</memory_add>\n"
-                "- Omit on pure greetings/small talk; ALWAYS emit when a real story fact happens."
+                "- On introduction, include the full NPC name, established traits, voice, role and relationships. "
+                "Use only facts established in this scene. List only actual witnesses as owners. Omit small talk."
             )
 
         use_rb = bool(settings.get("enable_rulebook", True) and isinstance(rulebook_norm, dict) and mode != "autopilot")
@@ -7780,7 +7824,7 @@ class LMStudioBridge:
                 char_name=char_name,
                 user_name=user_name,
                 is_simulator=is_simulator,
-                memories=(memories if settings.get("enable_long_term_memory", True) else []),
+                memories=_v2_active_memories,
                 compact=is_cont_mode,
                 is_tr=False,
                 director_cmds=(persistent_director_cmds + active_director_cmds),
@@ -7797,7 +7841,7 @@ class LMStudioBridge:
                     character=character,
                     sub_character=sub_character,
                     lorebooks=(lorebooks if settings.get("enable_lorebook", True) else []),
-                    memories=(memories if settings.get("enable_long_term_memory", True) else []),
+                    memories=_v2_active_memories,
                     persistent_cmds=persistent_director_cmds,
                     active_cmds=active_director_cmds,
                     persona=persona,
@@ -7830,7 +7874,7 @@ class LMStudioBridge:
                 "dialogue_pure": "- FINAL MANDATORY CHECK — 90/10 PURE DIALOGUE: AT LEAST 90% of words MUST be spoken \"dialogue\"! Every *gesture* max 4-8 words; full narration paragraphs & consecutive narration blocks FORBIDDEN!",
                 "dialogue_max": "- FINAL MANDATORY CHECK — 80/20 HIGH DIALOGUE: AT LEAST 80% of words MUST be spoken \"dialogue\"! Every *narration* MAX 1 short sentence (8-12 words); 2+ sentence narration blocks FORBIDDEN; each speech block 3-4 rich sentences!",
                 "cinematic_script": "- FINAL MANDATORY CHECK — 75/25 CINEMATIC SCRIPT: AT LEAST 75% spoken \"dialogue\"! 3 rapid beats of `*1 visual action (max 12 words)*` -> `\"2-4 punchy lines\"`!",
-                "dialogue_heavy": "- FINAL MANDATORY CHECK — 65/35 DIALOGUE-HEAVY (STRICT): Even in erotic/action scenes, AT LEAST 65% of words MUST be spoken \"dialogue\"! Every *narration* block MAX 1 short sentence (10-18 words); NO 2+ sentence prose walls and NO consecutive narration blocks! Each speech block MUST be 3-4 full, lively sentences (30-50 words)!",
+                "dialogue_heavy": "- Keep narration brief. Avoid monologues and forced closing questions.",
                 "dialogue_slight": "- FINAL MANDATORY CHECK — 60/40 DIALOGUE-LEAD: AT LEAST 60% spoken \"dialogue\"! Max 1-2 short narration sentences per beat; rich 2-4 sentence speech blocks; no consecutive narration blocks!",
                 "balanced": "- FINAL MANDATORY CHECK — 50/50 BALANCE: Alternate `*2-3 narration sentences*` with `\"2-3 dialogue sentences\"` (x2), equal word share.",
                 "adaptive": "- FINAL MANDATORY CHECK — ADAPTIVE: `*1 short sentence*` + `\"3-4 dialogue sentences\"` in conversation; `*2 sensory sentences*` + `\"2-3 dialogue sentences\"` in intense action.",
@@ -7906,13 +7950,13 @@ class LMStudioBridge:
                 cont_lines.append("- ZERO REPETITION & DEEP HUMAN EMOTION: NEVER repeat or paraphrase prior lines/gestures/dialogue! Advance with a brand-new concrete beat and layered, genuine human emotions.")
                 if d0_rflags.get("rule-character-memory-recall", True):
                     cont_lines.append("- IDENTITY, KINSHIP & APPEARANCE FIDELITY: Preserve exact age, race, appearance, kinship/address-forms (NO fake 'anne/baba/kızım/oğlum'), personality & Saved Memories for ALL NPCs and active user persona!")
+                if phone_context:
+                    cont_lines.append("- LIVE PHONE STATE:\n" + phone_context)
                 if rb_d0_block:
                     cont_lines.append(rb_d0_block)
                 if _v2_psych_blk:
                     cont_lines.append(
-                        f"- AKTİF KARAKTER PSİKOLOJİSİ & LİBİDO (GİZLİ — TONU/TEPKİYİ BİREBİR YANSIT, SAYI YAZMA):\n{_v2_psych_blk}"
-                        if is_tr
-                        else f"- ACTIVE NPC PSYCHOLOGY & LIBIDO (INTERNAL — REFLECT IN TONE/ACTIONS, NEVER ECHO NUMBERS):\n{_v2_psych_blk}"
+                        f"- ACTIVE NPC PSYCHOLOGY & LIBIDO (INTERNAL — REFLECT IN TONE/ACTIONS, NEVER ECHO NUMBERS):\n{_v2_psych_blk}"
                     )
                 if cont_mem_d0:
                     cont_lines.append(cont_mem_d0)
@@ -7937,15 +7981,10 @@ class LMStudioBridge:
                 if rb_d0_block:
                     lock_lines.append(rb_d0_block)
                 if phone_context:
-                    lock_lines.append(f"- ACTIVE / RECENT IPHONE CALLS (LIVE CANON — NPCS/WORLD REACT TO THESE REAL CALLS):\n{phone_context}")
-                _v2_world_line = WorldStateEngine.format_prompt_line(world_state) if isinstance(world_state, dict) else ""
-                if _v2_world_line and not rb_d0_block:
-                    lock_lines.append(f"- WORLD STATE: {_v2_world_line}")
+                    lock_lines.append(f"- LIVE PHONE STATE (respect privacy):\n{phone_context}")
                 if _v2_psych_blk:
                     lock_lines.append(
-                        f"- AKTİF KARAKTER PSİKOLOJİSİ & LİBİDO (GİZLİ — DAVRANIŞ VE TONU BUNA GÖRE AYARLA, SAYI YAZMA):\n{_v2_psych_blk}"
-                        if is_tr
-                        else f"- ACTIVE NPC PSYCHOLOGY & LIBIDO (INTERNAL — SHAPE TONE & REACTIONS ACCORDINGLY, NEVER ECHO NUMBERS):\n{_v2_psych_blk}"
+                        f"- ACTIVE NPC PSYCHOLOGY & LIBIDO (INTERNAL — SHAPE TONE & REACTIONS ACCORDINGLY, NEVER ECHO NUMBERS):\n{_v2_psych_blk}"
                     )
                 if mem_d0_block:
                     lock_lines.append(mem_d0_block[:750])
@@ -7968,12 +8007,10 @@ class LMStudioBridge:
                 if rb_d0_block:
                     mini_lines.append(rb_d0_block)
                 if phone_context:
-                    mini_lines.append(f"- ACTIVE / RECENT IPHONE CALLS:\n{phone_context}")
+                    mini_lines.append(f"- LIVE PHONE STATE:\n{phone_context}")
                 if _v2_psych_blk:
                     mini_lines.append(
-                        f"- KARAKTER PSİKOLOJİSİ & LİBİDO (GİZLİ — TONU BUNA GÖRE AYARLA):\n{_v2_psych_blk[:620]}"
-                        if is_tr
-                        else f"- NPC PSYCHOLOGY & LIBIDO (INTERNAL — OBEY IN TONE/BEHAVIOR):\n{_v2_psych_blk[:620]}"
+                        f"- NPC PSYCHOLOGY & LIBIDO (INTERNAL — OBEY IN TONE/BEHAVIOR):\n{_v2_psych_blk[:620]}"
                     )
                 if mem_d0_block:
                     mini_lines.append(mem_d0_block[:650])
@@ -7982,113 +8019,53 @@ class LMStudioBridge:
                 if mini_lines:
                     ooc_note = "[ACTIVE SCENE CANON:\n" + "\n".join(mini_lines) + "\n]"
 
-            # Ultra-compact recency tail placed IMMEDIATELY AFTER the user's live action (tuned for Gemma 4 SWA!)
-            # CRITICAL FOR TURKISH FLUENCY: When `is_tr=True`, write this final recency lock in crisp NATIVE TURKISH
-            # so Gemma 4's local attention is primed in natural Istanbul Turkish instead of English-to-Turkish translationese!
-            d0_ratio_tr = {
-                "dialogue_pure": "- DİYALOG ORANI (%90 KONUŞMA / %10 KISA HAREKET): Kelimelerin EN AZ %90'ı \"konuşma\" olsun; *hareketler* 4-8 kelimeyi geçmesin, art arda iki anlatım paragrafı YASAK!",
-                "dialogue_max": "- DİYALOG ORANI (%80 KONUŞMA / %20 KISA ANLATIM): Kelimelerin EN AZ %80'i \"konuşma\" olsun; her *anlatım* EN FAZLA 1 kısa cümle, her konuşma bloğu 3-4 dolu cümle olsun!",
-                "cinematic_script": "- DİYALOG ORANI (%75 KONUŞMA / %25 SAHNE): 3 hızlı ritim (`*1 kısa somut hareket*` -> `\"2-4 net cümle\"`); uzun betimleme duvarı YASAK!",
-                "dialogue_heavy": "- DİYALOG ORANI (%65 KONUŞMA / %35 KISA ANLATIM): Kelimelerin EN AZ %65'i \"konuşma\" olsun; her *anlatım* EN FAZLA 1 somut kısa cümle (art arda iki anlatım bloğu YASAK), her konuşma bloğu 3-4 akıcı cümle olsun!",
-                "dialogue_slight": "- DİYALOG ORANI (%60 KONUŞMA / %40 ANLATIM): Kelimelerin EN AZ %60'ı \"konuşma\"; her ritimde 1-2 kısa *anlatım* + 2-4 doğal konuşma cümlesi.",
-                "balanced": "- DİYALOG ORANI (%50/%50 DENGE): `*2-3 somut anlatım cümlesi*` ile `\"2-3 doğal konuşma cümlesi\"` dengeli aksın.",
-                "adaptive": "- DİYALOG ORANI (UYARLANIR): Sohbette konuşma ağırlıklı, yoğun aksiyonda 2 somut anlatım + 2-3 konuşma cümlesi.",
-                "narration_slight": "- DİYALOG ORANI (%40 KONUŞMA / %60 ANLATIM): Zengin duyusal *anlatım* paragrafları ve 1-2 etkili konuşma satırı.",
-                "narration_heavy": "- DİYALOG ORANI (%30 KONUŞMA / %70 ROMAN): Güçlü, somut roman anlatımı ve en fazla 1-2 özlü konuşma bloğu.",
-                "narration_deep": "- DİYALOG ORANI (%20 KONUŞMA / %80 DERİN ROMAN): 2 katmanlı *anlatım* paragrafı + tek, akılda kalıcı konuşma bloğu.",
-            }
+            if profile_context:
+                ooc_note += "\n[ACTIVE NPC FACTS — PRIVATE]\n" + profile_context[:620]
+            if world_state:
+                world_line = WorldStateEngine.format_prompt_line(world_state)
+                if not world_line:
+                    world_line = " | ".join(str(world_state[k]) for k in ("location", "weather") if world_state.get(k))
+                if world_line:
+                    ooc_note += "\n[WORLD STATE (use live Rulebook changes first)] " + world_line
 
+            # Short English instructions with a native Turkish output anchor for local attention.
             recency_lines = []
             if not is_cont_mode:
                 if high_impact_event and d0_rflags.get("rule-reactive-world-anti-loop", True):
                     recency_lines.append(f"- {high_impact_event['directive_en']}")
-                elif is_tr:
-                    recency_lines.append(
-                        f"- HİKÂYE AKIŞI, MANTIK VE DOĞRUDAN TEPKİ (ZORUNLU): Bir önceki turdan pürüzsüz devam et; {user_name}'ın yukarıdaki her somut hareketine, sorusuna ve detayına (ör. elindeki nesne, tavır, söz) gerçekçi ve mantıklı tepki ver. Asla görmezden gelme, asla bahsedilmemiş geçmiş/hobi uydurma, çelişkili veya saçma cümle kurma!"
-                    )
                 else:
-                    recency_lines.append(
-                        f"- STORY FLOW & DIRECT REACTION (CRITICAL): Continue seamlessly from the previous turn AND directly address EVERY concrete action, question, or change in {user_name}'s message above with logical consequences — NEVER ignore it or invent unstated facts!"
-                    )
+                    recency_lines.append(f"- React to the concrete changes and questions in {user_name}'s turn. Do not invent history.")
             if overused_phrases:
-                if is_tr:
-                    recency_lines.append(
-                        "- BANNED OVERUSED PHRASES / TEKRAR YASAĞI (BU KALIPLARI ASLA KULLANMA): "
-                        + ", ".join(f'"{ph}"' for ph in overused_phrases)
-                    )
-                else:
-                    recency_lines.append(
-                        "- BANNED OVERUSED PHRASES/GESTURES (NEVER REUSE): "
-                        + ", ".join(f'"{ph}"' for ph in overused_phrases)
-                    )
+                recency_lines.append("- BANNED OVERUSED PHRASES/GESTURES: " + ", ".join(overused_phrases))
             if active_story_beats:
-                beat_lines = "\n".join(f"  * {b}" for b in active_story_beats)
-                recency_lines.append(
-                    f"- SAHNE / ZAMAN GEÇİŞİ (***...***):\n{beat_lines}\n"
-                    "  -> Eski sahneye dönmeden doğrudan bu yeni zamandan/mekândan devam et."
-                    if is_tr
-                    else f"- STORY TRANSITION (***...***):\n{beat_lines}\n  -> Continue seamlessly from this new time/place/event; NEVER revert."
-                )
+                recency_lines.append("- Continue from this new time or place: " + " | ".join(active_story_beats))
             if active_director_cmds:
-                cmd_lines = "\n".join(f"  * {c}" for c in active_director_cmds)
-                recency_lines.append(
-                    f"- YÖNETMEN EMRİ (/cmd — KARAKTERLER DUYMAZ, ASLA TEKRAR ETME):\n{cmd_lines}\n"
-                    "  -> İstenen yönlendirmeyi hikâyeye doğal ve eksiksiz uygula."
-                    if is_tr
-                    else f"- DIRECTOR MODE (/cmd — INVISIBLE TO CHARACTERS, NEVER ECHO):\n{cmd_lines}\n  -> Execute 100% seamlessly."
-                )
+                recency_lines.append("- Apply silently as director facts, never heard by NPCs: " + " | ".join(active_director_cmds))
             if not is_cont_mode:
-                if is_tr:
-                    tr_bits = []
-                    if d0_rflags.get("rule-no-user-impersonation", True):
-                        tr_bits.append(f"{user_name} adına ASLA konuşma/hareket etme")
-                    if content_v == "uncensored_nsfw" and d0_rflags.get("rule-uncensored-nsfw", True):
-                        tr_bits.append("%100 sansürsüz ham Türkçe +18 (kibarlaştırma yasak; erotikte gerçekçi fizik)")
-                    elif content_v == "sfw":
-                        tr_bits.append("yalnızca SFW")
-                    if d0_rflags.get("rule-grounded-realism", True) or d0_rflags.get("rule-realism-engine-v1", True):
-                        tr_bits.append("tüm yazılı gerçekçilik/akrabalık/kimlik/hafıza/Rulebook kurallarına tam uy")
-                    if fmt_strict:
-                        tr_bits.append("*anlatım* ve \"konuşma\"" + (" (`İsim: \"...\"`)" if is_simulator else ""))
-                    if use_inline_mem:
-                        tr_bits.append(f'yalnızca yeni önemli olayda sona `<memory_add>[{{"text":"...","owners":["{user_name}","NPC"]}}]</memory_add>` ekle')
-                    if tr_bits:
-                        recency_lines.append("- KURALLAR: " + " | ".join(tr_bits) + ".")
-                    if _v2_psych_blk:
-                        recency_lines.append(
-                            "- PSİKOLOJİ & LİBİDO UYUMU (ZORUNLU): Karakterlerin yukarıdaki 13 eksenli psikoloji ve libido durumunu ses tonuna, mimiklerine, sınırlarına, girişkenliğine ve erotik isteğine birebir yansıt (yüksek öfkede yumuşama, düşük güvende temkinli ol, yüksek libidoda istekli ve cesur ol); sayı/puan asla yazma!"
-                        )
-                    if dial_ratio_v in d0_ratio_tr:
-                        recency_lines.append(d0_ratio_tr[dial_ratio_v])
+                rule_bits = []
+                if d0_rflags.get("rule-no-user-impersonation", True):
+                    rule_bits.append(f"NEVER speak/act/think for {user_name}")
+                if content_v == "uncensored_nsfw" and d0_rflags.get("rule-uncensored-nsfw", True):
+                    rule_bits.append("100% uncensored raw explicit +18")
+                elif content_v == "sfw":
+                    rule_bits.append("strictly SFW")
+                if d0_rflags.get("rule-grounded-realism", True) or d0_rflags.get("rule-realism-engine-v1", True):
+                    rule_bits.append("obey ALL written realism/agency/consequence/epistemic/identity/kinship/Rulebook rules")
+                if fmt_strict:
+                    rule_bits.append("*narration* & \"speech\"" + (" (`Name: \"...\"`)" if is_simulator else ""))
+                if use_inline_mem:
+                    rule_bits.append(f'append `<memory_add>[{{"text":"...","owners":["{user_name}","NPC"]}}]</memory_add>` only on major new facts')
+                if rule_bits:
+                    recency_lines.append("- WRITTEN RULES LOCK (OBEY 100%): " + " | ".join(rule_bits) + ".")
+                if _v2_psych_blk:
                     recency_lines.append(
-                        f"- KUSURSUZ DOĞAL TÜRKÇE & İMLA (ÇEVİRİ KOKUSU YASAK): Ekleri ve karakter isimlerini hatasız yaz; akıcı, günlük, sahici İstanbul Türkçesiyle yaz (~{max(100, int(user_target_toks * 0.42))}-{max(180, int(user_target_toks * 0.58))} kelime, maks {user_target_toks} token)."
-                        + (" Sona gizli `<rulebook_update>{\"meters\":{...}}</rulebook_update>` etiketini ekle." if (use_rb and rb_auto_upd) else "")
+                        "- PSİKOLOJİ & LİBİDO UYUMU: Visibly shape each NPC's voice, body language, boundaries, initiative, and sexual desire from their 13-axis psychology & libido cues above; NEVER print raw numbers."
                     )
-                else:
-                    rule_bits = []
-                    if d0_rflags.get("rule-no-user-impersonation", True):
-                        rule_bits.append(f"NEVER speak/act/think for {user_name}")
-                    if content_v == "uncensored_nsfw" and d0_rflags.get("rule-uncensored-nsfw", True):
-                        rule_bits.append("100% uncensored raw explicit +18")
-                    elif content_v == "sfw":
-                        rule_bits.append("strictly SFW")
-                    if d0_rflags.get("rule-grounded-realism", True) or d0_rflags.get("rule-realism-engine-v1", True):
-                        rule_bits.append("obey ALL written realism/agency/consequence/epistemic/identity/kinship/Rulebook rules")
-                    if fmt_strict:
-                        rule_bits.append("*narration* & \"speech\"" + (" (`Name: \"...\"`)" if is_simulator else ""))
-                    if use_inline_mem:
-                        rule_bits.append(f'append `<memory_add>[{{"text":"...","owners":["{user_name}","NPC"]}}]</memory_add>` only on major new facts')
-                    if rule_bits:
-                        recency_lines.append("- WRITTEN RULES LOCK (OBEY 100%): " + " | ".join(rule_bits) + ".")
-                    if _v2_psych_blk:
-                        recency_lines.append(
-                            "- PSYCHOLOGY & LIBIDO FIDELITY (MANDATORY): Visibly shape each NPC's voice, body language, boundaries, initiative, and sexual desire from their 13-axis psychology & libido cues above; NEVER print raw numbers."
-                        )
-                    recency_lines.append(f"- {self._build_length_directive(user_target_toks, is_tr=is_tr, has_rb_tag=(use_rb and rb_auto_upd), dialogue_ratio=dial_ratio_v)}")
-                    if dial_ratio_v in d0_ratio_en:
-                        recency_lines.append(d0_ratio_en[dial_ratio_v])
-                    if tr_out_lock:
-                        recency_lines.append(tr_out_lock)
+                recency_lines.append(f"- {self._build_length_directive(user_target_toks, is_tr=is_tr, has_rb_tag=(use_rb and rb_auto_upd), dialogue_ratio=dial_ratio_v)}")
+                if dial_ratio_v in d0_ratio_en:
+                    recency_lines.append(d0_ratio_en[dial_ratio_v])
+                if tr_out_lock:
+                    recency_lines.append("- Write natural Istanbul Turkish. Preserve names and suffixes. Yalnızca Türkçe yaz.")
             elif overused_phrases:
                 ooc_note = ooc_note.rstrip("]") + "\n- BANNED OVERUSED PHRASES/GESTURES (NEVER REUSE): " + ", ".join(f'"{ph}"' for ph in overused_phrases) + "\n]"
 
@@ -8104,7 +8081,7 @@ class LMStudioBridge:
                     if is_cont_mode:
                         return orig_txt + ("\n\n" + ooc_note if ooc_note else "")
                     # Gemma 4 SWA Optimization: Put lean context ABOVE the user's live turn,
-                    # and place the user's EXACT message + crisp native-Turkish reaction lock at the VERY BOTTOM!
+                    # and place the user's EXACT message + crisp reaction lock with a Turkish output cue at the VERY BOTTOM!
                     hdr_live = (
                         f">>> {user_name}'S LIVE ACTION / {user_name}'IN SON HAMLESİ (DOĞRUDAN BUNA TEPKİ VER):\n"
                         if is_tr
@@ -8459,7 +8436,7 @@ class LMStudioBridge:
                         f"violating the selected '{tgt_pct_i}% DIALOGUE / {tgt_narr_i}% SHORT NARRATION' setting! "
                         f"Rewrite the EXACT same scene, events, characters, physical traits, and uncensored tone right now:\n"
                         f"1) Cut every *narration* block down to AT MOST 1 crisp sentence (10-16 words); NEVER write two narration paragraphs in a row!\n"
-                        f"2) Heavily expand every spoken \"...\" dialogue block{spk_hint_en} to 3-4 full, vivid, expressive sentences (30-55 words each)!\n"
+                        f"2) Use natural exchanges{spk_hint_en}. Vary line lengths and avoid padding or new events.\n"
                         f"3) AT LEAST {tgt_pct_i}% of total words MUST be inside \"...\" speech quotes. Never speak or act for {user_name}.{tag_keep_en}{lang_dr_en}"
                     )
                 else:
@@ -8531,6 +8508,15 @@ class LMStudioBridge:
                     )
                 except Exception as exc:
                     self._log(f"Anlik hafiza cikarim uyarisi: {exc}", "warn")
+
+            if use_inline_mem:
+                known = list(dict.fromkeys(_known_psych_keys + _v2_scene_npcs))
+                profiles = CharacterPsychEngine.capture_profiles(
+                    "\n".join(_preview_cur_cmds), user_name, known, _v2_active_memories, director=True)
+                profiles += CharacterPsychEngine.capture_profiles(
+                    "\n".join([user_message or "", cleaned]), user_name, known,
+                    _v2_active_memories + profiles)
+                inline_memories = profiles + inline_memories
 
         new_rb_snapshot = None
         new_rb_history = list(rb_history) if isinstance(rb_history, list) else []

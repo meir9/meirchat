@@ -219,12 +219,72 @@ body.mc-v2-scroll-lock {
   background: #0c0d14;
   position: relative;
 }
-.mc-ios-screen.is-home {
-  background:
-    radial-gradient(circle at 20% 15%, rgba(99, 102, 241, 0.34), transparent 48%),
-    radial-gradient(circle at 82% 28%, rgba(236, 72, 153, 0.24), transparent 45%),
-    radial-gradient(circle at 50% 88%, rgba(16, 185, 129, 0.22), transparent 50%),
-    linear-gradient(180deg, #0b0d18 0%, #111324 52%, #090b12 100%);
+#mc-v2-phone-drawer.mc-on-home {
+  background: linear-gradient(#0003, transparent 40%, #0003), var(--mc-paper) center/cover;
+}
+.mc-on-home :is(.mc-ios-screen,.mc-ios-statusbar,.mc-ios-homebar-wrap) { background: transparent; }
+.mc-ios-statusbar .mc-ios-island { position: absolute; left: 50%; transform: translateX(-50%); }
+.mc-on-home .mc-ios-island:not(.is-on-call) { justify-content: flex-end; }
+.mc-on-home .mc-ios-island:not(.is-on-call) #mc-ios-island-lbl { display: none; }
+.mc-ios-statusbar .mc-ios-time { font-size: 15px; }
+.mc-on-home .mc-ios-close-x { color:white; background:#0002; border-color:#fff3; }
+.mc-on-home .mc-ios-right-status { font-size:12px; font-weight:600; }
+.mc-ios-signal { width:42px; height:13px; }
+.mc-widget-pair, .mc-papers {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 16px;
+  margin: 12px 4px 8px;
+}
+.mc-widget-pair button, .mc-papers button {
+  font: inherit;
+  text-align: left;
+  border: none;
+  cursor: pointer;
+  color: white;
+  background: transparent;
+  padding: 0;
+}
+.mc-widget-pair button {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  border-radius: 24px;
+  background: linear-gradient(155deg,#343545eb,#0b0a16f5);
+  padding: 15px;
+  box-shadow: 0 5px 14px #11082526, inset 0 1px #fff3;
+  min-width: 0;
+  aspect-ratio: 1.08;
+}
+.mc-widget-pair button + button { background: linear-gradient(#1962b7,#64baf1); }
+.mc-widget-pair strong { font-size: clamp(32px,10vw,43px); letter-spacing:-1.6px; font-weight:400; }
+.mc-widget-pair span { font-size:14px; font-weight:600; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.mc-widget-pair svg { width: 50px; margin-left: -5px; }
+.mc-papers span { display:block; aspect-ratio: 0.63; border-radius:20px; margin-bottom:6px; }
+.mc-photo { position:relative; overflow:hidden; text-align:center; }
+.mc-photo input { position:absolute; inset:0; width:100%; opacity:0; cursor:pointer; }
+#mc-v2-phone-drawer summary { cursor:pointer; font-size:15px; color:#7dbdff; padding:5px 0; }
+#mc-v2-phone-drawer details[open] summary { margin-bottom:10px; }
+#mc-v2-phone-drawer .mc-v2-body > * { flex-shrink:0; }
+#mc-v2-phone-drawer .mc-v2-body :is(input,select) { min-width:0; max-width:100%; }
+#mc-v2-phone-drawer .mc-v2-body { font-size:14px; }
+.mc-ios-icon svg { width:100%; height:100%; }
+.mc-ios-grid .ico-assets { background:linear-gradient(#ffde56,#ff8817); }
+.mc-ios-grid .ico-inventory { background:linear-gradient(#c89569,#734230); }
+.mc-ios-grid .ico-wallpaper { background:linear-gradient(#6348eb,#3ae5bf); }
+.mc-ios-grid .ico-psych { background:#fff; }
+.mc-ios-grid .ico-settings { background:linear-gradient(#f0f1f5,#9596a3); }
+.mc-ios-grid .ico-shop { background:linear-gradient(#56d5ff,#0076fc); }
+.mc-on-home .mc-ios-dock :is(.ico-sms,.ico-call) { background:linear-gradient(#65fa78,#09b934); }
+.mc-ios-home-wrap .mc-ios-grid { gap:22px 5px; grid-template-columns:repeat(4,minmax(0,1fr)); }
+.mc-ios-home-wrap .mc-ios-app-lbl { font-size:12px; font-weight:500; max-width:100%; }
+.mc-on-home .mc-ios-dock { padding:14px 9px; margin:0 10px 4px; border-radius:32px; background:#ffffff40; }
+#mc-v2-phone-drawer.mc-on-home .mc-ios-icon { width:min(16vw,60px); height:min(16vw,60px); border-radius:23%; box-shadow:0 3px 7px #0002; }
+.mc-ios-icon .mc-ios-badge-dot { border:none; background:#ff3b30; }
+@media(max-width:360px){
+  .mc-widget-pair button { padding:10px; }
+  .mc-ios-home-wrap .mc-ios-app-lbl { font-size:10px; }
+  .mc-ios-statusbar .mc-ios-island { min-width:84px; }
 }
 
 /* Home Screen Layout */
@@ -237,47 +297,6 @@ body.mc-v2-scroll-lock {
   display: flex;
   flex-direction: column;
   gap: 16px;
-}
-.mc-ios-widget {
-  background: rgba(20, 23, 38, 0.72);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 22px;
-  padding: 14px 15px;
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28);
-}
-.mc-ios-widget-top {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-}
-.mc-ios-widget-time {
-  font-size: 28px;
-  font-weight: 700;
-  letter-spacing: -0.8px;
-  color: #fff;
-  line-height: 1.05;
-}
-.mc-ios-widget-bal {
-  font-size: 13.5px;
-  font-weight: 700;
-  color: #6ee7b7;
-  background: rgba(16, 185, 129, 0.15);
-  border: 1px solid rgba(16, 185, 129, 0.3);
-  padding: 3px 9px;
-  border-radius: 999px;
-  cursor: pointer;
-}
-.mc-ios-widget-sub {
-  margin-top: 6px;
-  font-size: 12px;
-  color: #cbd5e1;
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  flex-wrap: wrap;
 }
 .mc-ios-grid {
   display: grid;
