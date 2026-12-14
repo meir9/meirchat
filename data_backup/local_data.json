@@ -54866,6 +54866,25 @@
         "corrected": false,
         "createdAt": 1797258253273,
         "is_last_id": false
+      },
+      {
+        "id": "mem-0793c15b-4a47-410f-bcaa-dd1ffcc5734e",
+        "conversation_id": "conv-27782e7f-7333-4dc2-96ff-3a40953a83be",
+        "content": "Anya Petrova, telefondan Güvenlik / Resepsiyon hattını aradı (22:54).",
+        "category": "event",
+        "known_by": [
+          "Anya Petrova"
+        ],
+        "owners": [
+          "Anya Petrova"
+        ],
+        "is_pinned": false,
+        "memory_type": "auto",
+        "rating": null,
+        "reason": null,
+        "corrected": false,
+        "createdAt": 1797264426861,
+        "is_last_id": false
       }
     ]
   },
@@ -75868,6 +75887,33 @@
             "ts": 1797258167340
           }
         ]
+      },
+      "calls": {
+        "active": {
+          "call_id": "call-346bbf0918",
+          "contact": "Güvenlik / Resepsiyon",
+          "role": "Site / Otel Güvenliği",
+          "number": "0212 555 0911",
+          "emoji": "🛡️",
+          "avatar_url": "",
+          "bio": "Bina, site veya otel özel güvenlik amiri. Rahatsızlık, izinsiz giriş veya acil yardım talebinde hızla kapıya/daireye güvenlik gönderir.",
+          "is_emergency": true,
+          "is_service": true,
+          "status": "connected",
+          "started_at": 1797264426860,
+          "story_time": "22:54",
+          "transcript": [
+            {
+              "id": "ct-cfc213c1",
+              "from": "npc",
+              "speaker": "Güvenlik / Resepsiyon",
+              "text": "*hat açıldı, arkada telsiz cızırtısı ve hafif bir koridor sesi var*\n\n\"Güvenlikten arıyorum, buyurun? Yardım mı lazım?\"",
+              "story_time": "22:54",
+              "ts": 1797264426860
+            }
+          ]
+        },
+        "history": []
       }
     }
   },
