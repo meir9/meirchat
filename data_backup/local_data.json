@@ -54974,7 +54974,7 @@
     ]
   },
   "colab_settings": {
-    "base_url": "https://blogs-switch-appearing-shield.trycloudflare.com/v1",
+    "base_url": "https://sites-exploring-legend-then.trycloudflare.com/v1",
     "api_key": "",
     "selected_model": "koboldcpp/gemma-4-12b-heretic-Q4_K_M",
     "max_context_length": 16384,
@@ -75707,7 +75707,59 @@
       },
       "chrome": {
         "story_history": [],
-        "web_history": []
+        "web_history": [
+          {
+            "id": "cw-76882d97",
+            "query": "google.com",
+            "summary": "Google Search is a search engine operated by Google. Launched in 1998 as the company's inaugural product and mostly developed by the company's co-founders, Larry Page and Sergey Brin, it allows users to search for information by entering keywords or queries into a search box on its website or applications, with results indexed by PageRank and other proprietary algorithms. Its homepage is recognized for its minimalist design, with the Google logo ",
+            "results": [
+              {
+                "site": "en.wikipedia.org",
+                "url": "https://en.wikipedia.org/wiki/Google_Search",
+                "title": "Google Search",
+                "snippet": "Google Search is a search engine operated by Google. Launched in 1998 as the company's inaugural product and mostly developed by the company's co-founders, Larry Page and Sergey Brin, it allows users to search for information by entering keywords or queries in"
+              },
+              {
+                "site": "duckduckgo.com",
+                "url": "https://duckduckgo.com/c/Google_Search",
+                "title": "Google Search Category",
+                "snippet": "Google Search Category"
+              },
+              {
+                "site": "duckduckgo.com",
+                "url": "https://duckduckgo.com/c/Websites_which_mirror_Wikipedia",
+                "title": "Websites which mirror Wikipedia",
+                "snippet": "Websites which mirror Wikipedia"
+              },
+              {
+                "site": "duckduckgo.com",
+                "url": "https://duckduckgo.com/c/Music_search_engines",
+                "title": "Music search engines",
+                "snippet": "Music search engines"
+              },
+              {
+                "site": "duckduckgo.com",
+                "url": "https://duckduckgo.com/c/Alphabet_Inc.",
+                "title": "Alphabet Inc.",
+                "snippet": "Alphabet Inc."
+              },
+              {
+                "site": "duckduckgo.com",
+                "url": "https://duckduckgo.com/c/Google_services",
+                "title": "Google services",
+                "snippet": "Google services"
+              },
+              {
+                "site": "duckduckgo.com",
+                "url": "https://duckduckgo.com/c/Multilingual_websites",
+                "title": "Multilingual websites",
+                "snippet": "Multilingual websites"
+              }
+            ],
+            "error_note": "",
+            "ts": 1797258167340
+          }
+        ]
       }
     }
   }
