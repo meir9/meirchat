@@ -3304,9 +3304,9 @@ RUNTIME_SHIM = rb"""<meta name="apple-mobile-web-app-capable" content="yes">
 })();
 </script>
 <link rel="stylesheet" href="/meirchat/lmstudio-ui.css?v=39">
-<link rel="stylesheet" href="/meirchat/meirchat-v2-phone.css?v=7">
+<link rel="stylesheet" href="/meirchat/meirchat-v2-phone.css?v=8">
 <script defer src="/meirchat/lmstudio-ui.js?v=39"></script>
-<script defer src="/meirchat/meirchat-v2-phone.js?v=9"></script>"""
+<script defer src="/meirchat/meirchat-v2-phone.js?v=10"></script>"""
 
 
 def run_typesense_search(search_req):
@@ -4305,7 +4305,7 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
 
             if not cid_x or not isinstance(target_c, dict) or ph_x is None:
                 if ph_path == "/state":
-                    self._send_json({"ok": True, "conversation_id": "", "contacts": [], "threads": {}, "bank": {"balance": 5000.0, "currency": "₺", "accounts": [], "transactions": []}, "shop": {"catalog": phone_os.scaled_catalog("₺"), "cart": [], "inventory": []}, "chrome": {"story_history": [], "web_history": []}, "unread_total": 0})
+                    self._send_json({"ok": True, "conversation_id": "", "contacts": [], "threads": {}, "calls": {"active": None, "history": []}, "service_lines": [{k: v for k, v in s.items() if k in ("id", "name", "number", "role", "emoji", "is_emergency")} for s in phone_os.SERVICE_LINES], "bank": {"balance": 5000.0, "currency": "₺", "accounts": [], "transactions": []}, "shop": {"catalog": phone_os.scaled_catalog("₺"), "cart": [], "inventory": []}, "chrome": {"story_history": [], "web_history": []}, "unread_total": 0})
                     return True
                 self._send_json({"ok": False, "error": "Aktif bir sohbet bulunamadı."}, 400)
                 return True
@@ -4315,6 +4315,7 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 bank_st = phone_os.resolve_bank_state(ph_x, norm_rb_x, rb_snap_x)
                 contacts_st = phone_os.discover_contacts(ph_x, ch_x, lbs_x, psych_x, user_name=user_nm)
                 unread_tot = sum(c.get("unread", 0) for c in contacts_st)
+                calls_st = ph_x.get("calls") or {"active": None, "history": []}
                 self._send_json({
                     "ok": True,
                     "conversation_id": cid_x,
@@ -4331,6 +4332,14 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                     "contacts": contacts_st,
                     "threads": ph_x.get("threads") or {},
                     "unread_total": unread_tot,
+                    "calls": {
+                        "active": calls_st.get("active"),
+                        "history": (calls_st.get("history") or [])[-25:],
+                    },
+                    "service_lines": [
+                        {k: v for k, v in s.items() if k in ("id", "name", "number", "role", "emoji", "is_emergency")}
+                        for s in phone_os.SERVICE_LINES
+                    ],
                     "bank": bank_st,
                     "shop": {
                         "catalog": phone_os.scaled_catalog(bank_st["currency"], ph_x["shop"].get("custom_catalog")),
@@ -4342,6 +4351,63 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                         "web_history": (ph_x["chrome"].get("web_history") or [])[-12:],
                     },
                 })
+                return True
+
+            if ph_path == "/call/start" and method == "POST":
+                res_cs = phone_os.start_phone_call(
+                    store=LOCAL_STORE,
+                    conv=target_c,
+                    phone=ph_x,
+                    target_name=body_ph.get("contact") or "",
+                    target_number=body_ph.get("number") or "",
+                    ch=ch_x or {},
+                    persona=per_x or {},
+                    attached_lbs=lbs_x,
+                    psych_state=psych_x,
+                    world_state=world_x,
+                    story_time=story_time_x,
+                    lms_bridge=LMS_BRIDGE,
+                )
+                if res_cs.get("ok"):
+                    save_local_store()
+                    self._send_json(res_cs)
+                else:
+                    self._send_json(res_cs, 400)
+                return True
+
+            if ph_path == "/call/speak" and method == "POST":
+                res_ct = phone_os.send_phone_call_turn(
+                    store=LOCAL_STORE,
+                    conv=target_c,
+                    phone=ph_x,
+                    text=body_ph.get("text") or "",
+                    ch=ch_x or {},
+                    persona=per_x or {},
+                    psych_state=psych_x,
+                    world_state=world_x,
+                    story_time=story_time_x,
+                    lms_bridge=LMS_BRIDGE,
+                )
+                if res_ct.get("ok"):
+                    save_local_store()
+                    self._send_json(res_ct)
+                else:
+                    self._send_json(res_ct, 400)
+                return True
+
+            if ph_path == "/call/end" and method == "POST":
+                res_ce = phone_os.end_phone_call(
+                    store=LOCAL_STORE,
+                    conv=target_c,
+                    phone=ph_x,
+                    persona=per_x or {},
+                    story_time=story_time_x,
+                )
+                if res_ce.get("ok"):
+                    save_local_store()
+                    self._send_json(res_ce)
+                else:
+                    self._send_json(res_ce, 400)
                 return True
 
             if ph_path == "/contacts/add" and method == "POST":
@@ -6067,6 +6133,10 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 if prior_world:
                     cur_world_state = copy.deepcopy(prior_world[-1])
 
+            phone_call_ctx = phone_os.format_recent_calls_context(
+                (LOCAL_STORE.get("conversation_phone") or {}).get(conv["conversation_id"])
+            )
+
             gen = LMS_BRIDGE.generate_chat_reply(
                 character=ch,
                 persona=persona,
@@ -6089,6 +6159,7 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 world_state=cur_world_state,
                 rb_history=cur_rb_history,
                 scene_context=scene_note,
+                phone_context=phone_call_ctx,
             )
 
             if not gen.get("ok"):

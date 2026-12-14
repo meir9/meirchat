@@ -854,15 +854,15 @@ class ColabLLMBridge:
             payload["min_p"] = 0.05
             boost = max(0.0, min(0.6, float(dry_boost or 0.0)))
             if is_kobold or is_gemma:
-                payload["dry_multiplier"] = round(min(1.2, 0.80 + boost), 2)
+                payload["dry_multiplier"] = round(min(1.25, 0.85 + boost), 2)
                 payload["dry_base"] = 1.75
                 payload["dry_allowed_length"] = 2
-                payload["dry_penalty_last_n"] = 2048
+                payload["dry_penalty_last_n"] = 3072
                 payload["dry_sequence_breakers"] = ["\n", ":", "\"", "*", "—", "…"]
-                payload["rep_pen_range"] = 1024
+                payload["rep_pen_range"] = 1536
             # Always apply gentle presence + frequency penalties on creative RP turns (even when repeat_penalty=1.10!)
-            base_pres = 0.35 if is_gemma else 0.25
-            base_freq = 0.22 if is_gemma else 0.16
+            base_pres = 0.38 if is_gemma else 0.28
+            base_freq = 0.26 if is_gemma else 0.18
             payload["presence_penalty"] = round(min(0.85, base_pres + boost * 0.65), 2)
             payload["frequency_penalty"] = round(min(0.75, base_freq + boost * 0.55), 2)
 

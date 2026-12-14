@@ -377,7 +377,68 @@ def get_or_init_phone(store: dict, conv_id: str, currency: str = "₺") -> dict:
     ch = ph.setdefault("chrome", {})
     ch.setdefault("story_history", [])
     ch.setdefault("web_history", [])
+    calls = ph.setdefault("calls", {})
+    calls.setdefault("active", None)
+    calls.setdefault("history", [])
     return ph
+
+
+def _deterministic_phone_number(name: str) -> str:
+    """Stable realistic Turkish mobile number derived deterministically from contact name."""
+    h = sum((i + 1) * ord(ch) for i, ch in enumerate(str(name or "x")))
+    p1 = 530 + (h % 25)
+    p2 = 100 + ((h * 7) % 899)
+    p3 = 10 + ((h * 13) % 89)
+    p4 = 10 + ((h * 19) % 89)
+    return f"0{p1} {p2} {p3} {p4}"
+
+
+SERVICE_LINES = [
+    {
+        "id": "svc-police",
+        "name": "Polis İmdat (155 / 112)",
+        "number": "155",
+        "aliases": ("155", "911", "polis", "emniyet", "karakol"),
+        "role": "Acil Polis Çağrı Hattı",
+        "emoji": "🚨",
+        "is_emergency": True,
+        "bio": "112/155 Acil Çağrı Merkezi Polis Operatörü. Soğukkanlı, profesyonel, hızlı bilgi alır (konum, olay, şüpheli, tehlike durumu) ve en yakın polis ekiplerini adrese yönlendirir.",
+        "fallback_greeting": '*Hat anında bağlandı; arka planda telsiz sesleri duyuluyor.* "112 Acil Çağrı Merkezi, polis hattı. Buyurun, ne oldu, şu an neredesiniz?"',
+    },
+    {
+        "id": "svc-ambulance",
+        "name": "Acil Ambulans (112)",
+        "number": "112",
+        "aliases": ("112", "ambulans", "acil", "sağlık", "saglik"),
+        "role": "Acil Sağlık & Kurtarma",
+        "emoji": "🚑",
+        "is_emergency": True,
+        "bio": "112 Acil Sağlık Operatörü. Yaralanma, bayılma veya acil tıbbi durumda sakin ve net sorular sorup ambulans sevk eder.",
+        "fallback_greeting": '*Hat açıldı.* "112 Acil Sağlık. Hastanın veya yaralının durumu nedir, açık adresinizi paylaşın hemen ekip çıkaralım."',
+    },
+    {
+        "id": "svc-taxi",
+        "name": "Özel Şoför / Taksi",
+        "number": "444 0 829",
+        "aliases": ("4440829", "taksi", "şoför", "sofor", "transfer"),
+        "role": "7/24 Ulaşım & VIP Transfer",
+        "emoji": "🚕",
+        "is_emergency": False,
+        "bio": "7/24 çalışan yerel taksi/özel şoför durağı. Hızlıca bulunduğu konumu sorup birkaç dakika içinde araç yönlendirir.",
+        "fallback_greeting": '*Telsiz cızırtısının ardından kibar bir ses açtı.* "İyi günler, taksi durağı buyurun. Nereden alalım sizi?"',
+    },
+    {
+        "id": "svc-security",
+        "name": "Güvenlik / Resepsiyon",
+        "number": "0212 555 0911",
+        "aliases": ("02125550911", "güvenlik", "guvenlik", "resepsiyon"),
+        "role": "Site / Otel Güvenliği",
+        "emoji": "🛡️",
+        "is_emergency": True,
+        "bio": "Bina, site veya otel özel güvenlik amiri. Rahatsızlık, izinsiz giriş veya acil yardım talebinde hızla kapıya/daireye güvenlik gönderir.",
+        "fallback_greeting": '*Telefon ikinci çalışta açıldı.* "Güvenlik merkezi, buyurun. Bir sorun mu var, hangi daire/konumdasınız?"',
+    },
+]
 
 
 def discover_contacts(phone: dict, ch: dict = None, attached_lbs: list = None, psych_state: dict = None, user_name: str = "") -> list:
@@ -404,6 +465,7 @@ def discover_contacts(phone: dict, ch: dict = None, attached_lbs: list = None, p
             "avatar_url": str(avatar_url or ""),
             "emoji": emoji or "👤",
             "bio": str(bio or "")[:600],
+            "phone_number": _deterministic_phone_number(nm),
             "custom": bool(custom),
             "unread": unread,
             "message_count": len(msgs),
@@ -1383,3 +1445,383 @@ def chrome_real_web_read(raw_url: str) -> dict:
     else:
         body = "\n\n".join(paras)[:3500]
     return {"ok": True, "title": title, "url": safe_url, "body": body}
+
+
+# ==================== TEXT-BASED PHONE CALL ENGINE (NO VOICE — WRITTEN CONVERSATION) ====================
+
+def _resolve_call_target(phone: dict, target_name: str, target_number: str, ch: dict, attached_lbs: list, psych_state: dict, user_name: str) -> dict:
+    """Resolve who is being called by name or dialed keypad number (supports 155/112/911, service lines, story contacts & unknown numbers)."""
+    raw_nm = str(target_name or "").strip()[:60]
+    raw_num = str(target_number or "").strip()[:32]
+    digits = re.sub(r"\D+", "", raw_num or raw_nm)
+    nm_low = _tr_lower(raw_nm or raw_num)
+
+    # 1. Check Emergency / Service lines first (155, 112, 911, etc.)
+    for svc in SERVICE_LINES:
+        svc_digits = re.sub(r"\D+", "", svc["number"])
+        if (digits and (digits == svc_digits or digits in svc["aliases"])) or any(
+            al == nm_low or (len(al) >= 4 and al in nm_low) for al in svc["aliases"]
+        ) or _tr_lower(svc["name"]) == nm_low:
+            return {
+                "name": svc["name"],
+                "role": svc["role"],
+                "number": svc["number"],
+                "emoji": svc["emoji"],
+                "avatar_url": "",
+                "bio": svc["bio"],
+                "is_emergency": bool(svc["is_emergency"]),
+                "is_service": True,
+                "fallback_greeting": svc["fallback_greeting"],
+            }
+
+    # 2. Match story contacts by name or phone number
+    contacts = discover_contacts(phone, ch, attached_lbs, psych_state, user_name=user_name)
+    for c in contacts:
+        c_digits = re.sub(r"\D+", "", c.get("phone_number") or "")
+        if (raw_nm and _tr_lower(c["name"]) == _tr_lower(raw_nm)) or (digits and c_digits and digits == c_digits):
+            return {
+                "name": c["name"],
+                "role": c.get("role") or "Hikâye Karakteri",
+                "number": c.get("phone_number") or _deterministic_phone_number(c["name"]),
+                "emoji": c.get("emoji") or "👤",
+                "avatar_url": c.get("avatar_url") or "",
+                "bio": c.get("bio") or "",
+                "is_emergency": False,
+                "is_service": False,
+                "fallback_greeting": f'*Telefon birkaç kez çaldıktan sonra açıldı.* "Alo? {user_name}, dinliyorum, ne oldu?"',
+            }
+
+    # 3. Direct custom name or dialed unknown number
+    display_name = raw_nm or (raw_num if raw_num else "Bilinmeyen Numara")
+    disp_num = raw_num or _deterministic_phone_number(display_name)
+    return {
+        "name": display_name,
+        "role": "Aranan Numara" if not raw_nm else "Kişi",
+        "number": disp_num,
+        "emoji": "📞",
+        "avatar_url": "",
+        "bio": "",
+        "is_emergency": False,
+        "is_service": False,
+        "fallback_greeting": '*Telefon açıldı.* "Alo? Buyurun, kiminle görüşüyorum?"',
+    }
+
+
+def _build_call_llm_context(
+    store: dict,
+    conv: dict,
+    target: dict,
+    ch: dict,
+    persona: dict,
+    psych_state: dict,
+    world_state: dict,
+    story_time: str,
+) -> str:
+    cid = conv.get("conversation_id") or ""
+    user_name = str((persona or {}).get("name") or "Deniz").strip()
+    world_loc = str((world_state or {}).get("location") or "").strip()
+    world_day = str((world_state or {}).get("weekday") or "").strip()
+
+    # Epistemically isolated memories (for emergency/service dispatchers, do NOT leak private secrets; for NPCs, strictly filter!)
+    raw_mems = (store.get("conversation_memories") or {}).get(cid) or []
+    if target.get("is_service"):
+        mem_lines = ""
+    else:
+        iso_mems = MemoryV2Engine.apply_epistemic_isolation(
+            raw_mems, scene_npcs=[target["name"]], user_name=user_name, char_name=target["name"]
+        )
+        mem_lines = "\n".join(f"- {m.get('content')}" for m in iso_mems[-6:] if isinstance(m, dict) and m.get("content"))
+
+    npc_mood = ""
+    if not target.get("is_service") and isinstance(psych_state, dict):
+        p_ent = (psych_state.get("characters") or {}).get(target["name"])
+        if isinstance(p_ent, dict):
+            npc_mood = str(p_ent.get("mood") or "")
+
+    # Recent story snippet for ambient realism (only when calling a story character, or location context for service lines)
+    recent_lines = []
+    if not target.get("is_service"):
+        for m in (conv.get("messages") or [])[-3:]:
+            if isinstance(m, dict) and m.get("content"):
+                rl = user_name if m.get("role") == "user" else (ch.get("name") or "Sahne")
+                recent_lines.append(f"{rl}: {str(m['content'])[:200]}")
+
+    parts = [
+        f"Story World: {str((ch or {}).get('name') or 'Hikâye')} | Time: {story_time} {world_day} | Caller's Location: {world_loc or 'Belirtilmedi'}",
+        f"Caller: {user_name} ({str((persona or {}).get('description') or '')[:220]})",
+        f"Callee (YOU PLAY THIS PERSON ON THE PHONE): {target['name']} ({target['role']})",
+    ]
+    if target.get("bio"):
+        parts.append(f"Callee Bio/Role: {target['bio'][:500]}")
+    if npc_mood:
+        parts.append(f"Current Emotional State: {npc_mood}")
+    if mem_lines:
+        parts.append(f"What {target['name']} actually knows:\n{mem_lines}")
+    if recent_lines:
+        parts.append("Recent story context (only use facts callee could plausibly know):\n" + "\n".join(recent_lines))
+    return "\n".join(parts)
+
+
+def start_phone_call(
+    store: dict,
+    conv: dict,
+    phone: dict,
+    target_name: str,
+    target_number: str,
+    ch: dict,
+    persona: dict,
+    attached_lbs: list,
+    psych_state: dict,
+    world_state: dict,
+    story_time: str,
+    lms_bridge,
+) -> dict:
+    """Start a live TEXT-BASED phone call (written conversation only, no voice/audio) and generate the callee's opening answer."""
+    user_name = str((persona or {}).get("name") or "Deniz").strip()
+    if not str(target_name or "").strip() and not str(target_number or "").strip():
+        return {"ok": False, "error": "Aranacak kişi veya numara girin."}
+
+    # If a previous call was left open, archive it cleanly first
+    if isinstance(phone.get("calls", {}).get("active"), dict):
+        end_phone_call(store, conv, phone, persona, story_time)
+
+    target = _resolve_call_target(phone, target_name, target_number, ch, attached_lbs, psych_state, user_name)
+    ctx = _build_call_llm_context(store, conv, target, ch, persona, psych_state, world_state, story_time)
+
+    sys_p = (
+        f"You are {target['name']} answering a LIVE PHONE CALL from {user_name} in a Turkish roleplay story.\n"
+        "STRICT RULES:\n"
+        "- This is a WRITTEN phone conversation transcript (NO voice/TTS, NO OOC/meta notes).\n"
+        "- Write 100% natural, living, uncensored Turkish.\n"
+        "- Format: optional 1 ultra-short phone cue in *italics* (e.g. *hat açıldı, arka planda müzik sesi var*) + natural spoken phone greeting inside \"double quotes\" (1-2 crisp sentences).\n"
+        "- Stay 100% true to callee's personality, current mood, time of day, and epistemic limits (never know secrets you weren't told).\n"
+        "- NEVER write or speak for the caller."
+    )
+    usr_p = (
+        ctx
+        + f"\n\n{user_name}'s phone is ringing on your line ({target['number']}) right now. Answer the call in Turkish:"
+    )
+
+    ok_llm, raw = lms_bridge._complete_utility_llm(
+        sys_p, usr_p, max_tokens=160, temperature=0.78, allow_horde=True, allow_colab=True
+    )
+    answer_txt = str(raw or "").strip() if ok_llm else ""
+    answer_txt = re.sub(r"^" + re.escape(target["name"]) + r"\s*:\s*", "", answer_txt, flags=re.I).strip()
+    if not answer_txt or len(answer_txt) < 4:
+        answer_txt = target["fallback_greeting"]
+
+    now_ms = int(time.time() * 1000)
+    call_obj = {
+        "call_id": f"call-{uuid.uuid4().hex[:10]}",
+        "contact": target["name"],
+        "role": target["role"],
+        "number": target["number"],
+        "emoji": target["emoji"],
+        "avatar_url": target.get("avatar_url") or "",
+        "bio": target.get("bio") or "",
+        "is_emergency": bool(target.get("is_emergency")),
+        "is_service": bool(target.get("is_service")),
+        "status": "connected",
+        "started_at": now_ms,
+        "story_time": str(story_time or ""),
+        "transcript": [
+            {
+                "id": f"ct-{uuid.uuid4().hex[:8]}",
+                "from": "npc",
+                "speaker": target["name"],
+                "text": answer_txt[:600],
+                "story_time": str(story_time or ""),
+                "ts": now_ms,
+            }
+        ],
+    }
+    phone.setdefault("calls", {})["active"] = call_obj
+
+    # For emergency calls (155 / 112 / Security), record immediate live memory so main story reacts even mid-call!
+    cid = conv.get("conversation_id") or ""
+    if cid and call_obj["is_emergency"]:
+        append_story_memory(
+            store, cid,
+            f"{user_name}, telefondan {target['name']} hattını aradı ({story_time}).",
+            owners=[user_name],
+            is_pinned=False,
+        )
+
+    return {"ok": True, "call": call_obj}
+
+
+def send_phone_call_turn(
+    store: dict,
+    conv: dict,
+    phone: dict,
+    text: str,
+    ch: dict,
+    persona: dict,
+    psych_state: dict,
+    world_state: dict,
+    story_time: str,
+    lms_bridge,
+) -> dict:
+    """Send a spoken line during an active TEXT-BASED phone call and get the callee's immediate written reply."""
+    active = (phone.get("calls") or {}).get("active")
+    if not isinstance(active, dict):
+        return {"ok": False, "error": "Aktif bir telefon araması yok."}
+    said = str(text or "").strip()[:700]
+    if not said:
+        return {"ok": False, "error": "Konuşma metni boş olamaz."}
+
+    user_name = str((persona or {}).get("name") or "Deniz").strip()
+    now_ms = int(time.time() * 1000)
+    user_turn = {
+        "id": f"ct-{uuid.uuid4().hex[:8]}",
+        "from": "user",
+        "speaker": user_name,
+        "text": said,
+        "story_time": str(story_time or ""),
+        "ts": now_ms,
+    }
+    transcript = active.setdefault("transcript", [])
+    transcript.append(user_turn)
+
+    target = {
+        "name": active["contact"],
+        "role": active.get("role") or "",
+        "number": active.get("number") or "",
+        "bio": active.get("bio") or "",
+        "is_emergency": bool(active.get("is_emergency")),
+        "is_service": bool(active.get("is_service")),
+    }
+    ctx = _build_call_llm_context(store, conv, target, ch, persona, psych_state, world_state, story_time)
+    recent_tr = "\n".join(
+        f"{t.get('speaker') or ('Ben' if t.get('from') == 'user' else target['name'])}: {t.get('text')}"
+        for t in transcript[-12:]
+    )
+
+    extra_emerg = (
+        "- You are an emergency/service dispatcher: take concrete action immediately (confirm address/threat, dispatch police/ambulance/security units with realistic ETA like 4-8 minutes, give clear safety instructions)!\n"
+        if target["is_emergency"]
+        else ""
+    )
+    sys_p = (
+        f"You are {target['name']} on a LIVE TEXT-BASED PHONE CALL with {user_name}.\n"
+        "STRICT RULES:\n"
+        "- Reply 100% in natural, living, uncensored Turkish (ZERO English, ZERO OOC/meta).\n"
+        "- Directly react to EVERY detail, threat, emergency, or question the caller just said on the line — NEVER ignore it or repeat previous lines!\n"
+        "- Keep it crisp and phone-natural: optional short *audio/tone cue* + 1-3 vivid spoken sentences in \"double quotes\".\n"
+        + extra_emerg
+        + f"- NEVER speak, act, or narrate for {user_name}."
+    )
+    usr_p = (
+        ctx
+        + "\n\nLive Phone Call Transcript so far:\n"
+        + recent_tr
+        + f"\n\nRespond immediately on the phone as {target['name']} in natural Turkish:"
+    )
+
+    ok_llm, raw = lms_bridge._complete_utility_llm(
+        sys_p, usr_p, max_tokens=220, temperature=0.80, allow_horde=True, allow_colab=True
+    )
+    reply_txt = str(raw or "").strip() if ok_llm else ""
+    reply_txt = re.sub(r"^" + re.escape(target["name"]) + r"\s*:\s*", "", reply_txt, flags=re.I).strip()
+    if not reply_txt or len(reply_txt) < 3:
+        if target["is_emergency"]:
+            reply_txt = '*Telsizden anons geçti.* "Bilgilerinizi aldım, en yakın ekipleri derhal adresinize yönlendirdim. Güvenli bir noktada kalın, hat açık."'
+        else:
+            reply_txt = f'"Anladım {user_name}, şu an tam duyuyorum. Birazdan yanına geliyorum, haberleşiriz."'
+
+    npc_turn = {
+        "id": f"ct-{uuid.uuid4().hex[:8]}",
+        "from": "npc",
+        "speaker": target["name"],
+        "text": reply_txt[:700],
+        "story_time": str(story_time or ""),
+        "ts": int(time.time() * 1000),
+    }
+    transcript.append(npc_turn)
+
+    # If emergency call received real report details, immediately record a concrete dispatch fact in story memory!
+    cid = conv.get("conversation_id") or ""
+    if cid and target["is_emergency"] and len(transcript) <= 4:
+        append_story_memory(
+            store, cid,
+            f"{user_name}, {target['name']} ile telefon görüşmesinde bildirdi: «{said[:140]}» — yanıt: «{reply_txt[:140]}»",
+            owners=[user_name],
+            is_pinned=False,
+        )
+
+    return {"ok": True, "call": active, "user_turn": user_turn, "reply": npc_turn}
+
+
+def end_phone_call(store: dict, conv: dict, phone: dict, persona: dict, story_time: str = "") -> dict:
+    """Hang up active phone call, save full transcript to history & write clean story memory."""
+    calls_bucket = phone.setdefault("calls", {"active": None, "history": []})
+    active = calls_bucket.get("active")
+    if not isinstance(active, dict):
+        return {"ok": False, "error": "Kapatılacak aktif arama yok."}
+
+    now_ms = int(time.time() * 1000)
+    dur_sec = max(1, int((now_ms - int(active.get("started_at") or now_ms)) / 1000))
+    transcript = active.get("transcript") or []
+    user_lines = [t.get("text") for t in transcript if t.get("from") == "user" and t.get("text")]
+    npc_lines = [t.get("text") for t in transcript if t.get("from") == "npc" and t.get("text")]
+    summary_bits = []
+    if user_lines:
+        summary_bits.append(f"«{user_lines[-1][:110]}»")
+    if npc_lines:
+        summary_bits.append(f"Yanıt: «{npc_lines[-1][:120]}»")
+    summary = " / ".join(summary_bits) if summary_bits else "Kısa telefon görüşmesi yapıldı."
+
+    ended = dict(active)
+    ended["status"] = "ended"
+    ended["ended_at"] = now_ms
+    ended["duration_sec"] = dur_sec
+    ended["summary"] = summary
+
+    hist = calls_bucket.setdefault("history", [])
+    hist.append(ended)
+    if len(hist) > 25:
+        del hist[:-25]
+    calls_bucket["active"] = None
+
+    cid = (conv or {}).get("conversation_id") or ""
+    user_name = str((persona or {}).get("name") or "Deniz").strip()
+    if cid and user_lines:
+        owners = [user_name] if ended.get("is_emergency") else [user_name, ended["contact"]]
+        append_story_memory(
+            store, cid,
+            f"Telefon Görüşmesi ({user_name} ↔ {ended['contact']}, {story_time or ended.get('story_time') or ''}): {summary[:260]}",
+            owners=owners,
+            is_pinned=False,
+        )
+
+    return {"ok": True, "ended_call": ended, "history": hist[-25:]}
+
+
+def format_recent_calls_context(phone: dict, max_items: int = 2) -> str:
+    """Format active or very recent iPhone calls into a concise canonical prompt line so the main story reacts to them."""
+    if not isinstance(phone, dict):
+        return ""
+    calls = phone.get("calls") or {}
+    lines = []
+    active = calls.get("active")
+    if isinstance(active, dict):
+        tr = active.get("transcript") or []
+        tail = " | ".join(f"{t.get('speaker')}: {str(t.get('text') or '')[:100]}" for t in tr[-2:])
+        lines.append(
+            f"  * [LIVE ONGOING CALL RIGHT NOW] Calling {active.get('contact')} ({active.get('number')}): {tail}"
+        )
+    hist = calls.get("history") or []
+    now_ms = int(time.time() * 1000)
+    # Include up to `max_items` recent ended calls (within last 45 min wall-clock) that actually had dialogue
+    for hc in reversed(hist):
+        if len(lines) >= max_items:
+            break
+        if not isinstance(hc, dict):
+            continue
+        if (now_ms - int(hc.get("ended_at") or 0)) > 45 * 60 * 1000:
+            continue
+        if hc.get("summary"):
+            lines.append(
+                f"  * [RECENT CALL ENDED] {hc.get('contact')} ({hc.get('number')}, {hc.get('story_time') or ''}): {hc.get('summary')[:180]}"
+            )
+    return "\n".join(lines)

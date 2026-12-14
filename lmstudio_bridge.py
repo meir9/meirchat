@@ -3053,53 +3053,41 @@ class LMStudioBridge:
         return "\n".join(l for l in lines if l)
 
     def _build_rulebook_depth0_block(self, norm_rb: dict, snapshot: dict, char_name: str, user_name: str, auto_update: bool, is_tr: bool = True, is_continuation: bool = False) -> str:
-        """Compact, high-salience English Depth-0 Rulebook anchor placed at the TOP of Depth-0 with exact [id] labels and valid JSON syntax."""
+        """Ultra-compact, SWA-friendly English Depth-0 Rulebook live state anchor (no verbose trigger duplication — full trigger guide lives in System Prompt!)."""
         info = self._collect_rulebook_state(norm_rb, snapshot, char_name, user_name, auto_update)
         if not info:
             return ""
         lines = []
         cs = info["compact_state"][:30]
-        state_chunks = [" | ".join(cs[i : i + 4]) for i in range(0, len(cs), 4)]
+        state_chunks = [" | ".join(cs[i : i + 5]) for i in range(0, len(cs), 5)]
         if state_chunks:
-            lines.append(f"- ACTIVE RULEBOOK LIVE STATE ({info['name']} — `[id]=value`, CLOCK/LOCATION/MONEY/OUTFIT/BARS MUST MATCH STORY 100%, NEVER CONTRADICT):")
+            lines.append(f"- LIVE RULEBOOK ({info['name']} — MUST MATCH 100%):")
             for sc in state_chunks:
                 lines.append(f"  * {sc}")
         if info["mandatory_rules"]:
-            lines.append("- MANDATORY RULEBOOK RULES (MUST APPLY TO STORY):")
-            for mr in info["mandatory_rules"][:14]:
-                lines.append(f"  * {mr}")
+            lines.append("- MANDATORY RULEBOOK RULES: " + " | ".join(info["mandatory_rules"][:10])[:480])
         if info["active_rules"]:
-            lines.append("- KEY ACTIVE RULEBOOK EFFECTS:")
-            for ar in info["active_rules"][:6]:
-                lines.append(f"  * {ar}")
+            lines.append("- ACTIVE EFFECTS: " + " | ".join(info["active_rules"][:5])[:360])
         if auto_update and info["updatable_ids"]:
-            empty_note = (f" Fill empty text meters ({', '.join(info['empty_text_ids'][:3])}) if shown in scene." if (info["empty_text_ids"] and not is_continuation) else "")
+            empty_note = (f" Fill empty text ({', '.join(info['empty_text_ids'][:3])}) if shown." if (info["empty_text_ids"] and not is_continuation) else "")
             short_ops = []
             if "rows" in info.get("has_types", ()):
-                short_ops.append('{"row":"ROW_ID"}')
+                short_ops.append('{"row":"ID"}')
             if "number" in info.get("has_types", ()) or "bar" in info.get("has_types", ()):
-                short_ops.append('{"delta":NUM}')
+                short_ops.append('{"delta":N}')
             if "select" in info.get("has_types", ()):
-                short_ops.append('{"selected":"OPTION"}')
+                short_ops.append('{"selected":"OPT"}')
             if "text" in info.get("has_types", ()):
-                short_ops.append('{"text":"SHORT_TEXT"}')
+                short_ops.append('{"text":"TXT"}')
             if "collection" in info.get("has_types", ()):
-                short_ops.append('{"add_item":"ITEM_ID"}')
-            clk_hint = ' ; explicit time jump only: "clock_set":"HH:MM"' if info.get("has_clock") else ""
-            trig_list = info.get("d0_triggers") or []
-            if trig_list and not is_continuation:
-                trig_str = " | ".join(trig_list[:16])[:540]
-                lines.append(f"- METER TRIGGER GUIDE: {trig_str}")
+                short_ops.append('{"add_item":"ID"}')
+            clk_hint = ' ; time jump only: "clock_set":"HH:MM"' if info.get("has_clock") else ""
             if is_continuation:
-                lines.append(
-                    "- RULEBOOK UPDATE TAG (ONLY IF A NEW COMPLETED CHANGE OCCURRED): Append `<rulebook_update>{\"meters\":{...}}</rulebook_update>` only on real changes."
-                )
+                lines.append("- RULEBOOK TAG: Append `<rulebook_update>{\"meters\":{...}}</rulebook_update>` only if a completed change occurred.")
             else:
                 lines.append(
-                    f"- MANDATORY HIDDEN RULEBOOK TAG (APPEND AT VERY END — EXEMPT FROM TURKISH-ONLY RULE): "
-                    f"Output `<rulebook_update>{{\"meters\":{{...}}}}</rulebook_update>` "
-                    f"(`{{\"meters\":{{}}}}` if nothing changed; ops: {' / '.join(short_ops)}{clk_hint}; no '+'). "
-                    f"Record ONLY completed events — NEVER proposals/refusals or fake deltas/clock jumps!{empty_note}"
+                    f"- HIDDEN RULEBOOK TAG (END OF REPLY): `<rulebook_update>{{\"meters\":{{...}}}}</rulebook_update>` "
+                    f"(`{{\"meters\":{{}}}}` if unchanged; ops: {'/'.join(short_ops)}{clk_hint}; completed events only).{empty_note}"
                 )
         return "\n".join(lines)
 
@@ -3839,9 +3827,10 @@ class LMStudioBridge:
                         return cand[:60]
                 m2 = re.search(r"([^,;:.]{4,70}?)\s+(?:giydim|giydi|giyer|giyiyor|giyindim|giyindi|giyinmiş|üzerime\s+geçirdim|üzerine\s+geçirdi)\b", s_clean, re.I)
                 if m2 and re.search(cloth_words, self._tr_lower(m2.group(1))):
-                    cand = re.sub(r"^(?:ben|ve|sonra|hemen|bir|üzerime|üstüne|üzerine|üstüme)\s+", "", m2.group(1).strip(), flags=re.I)
+                    cand = re.sub(r"^.*?\b\w+(?:ıp|ip|up|üp|arak|erek)\s+", "", m2.group(1).strip(), flags=re.I)
+                    cand = re.sub(r"^(?:ben|ve|sonra|hemen|bir|üzerime|üstüne|üzerine|üstüme)\s+", "", cand, flags=re.I)
                     cand = re.sub(r"\s+", " ", cand).strip(" ,;:-*")
-                    if len(cand) >= 4:
+                    if len(cand) >= 4 and re.search(cloth_words, self._tr_lower(cand)):
                         return cand[:60]
         return ""
 
@@ -6241,11 +6230,11 @@ class LMStudioBridge:
             idx_n += 1
         if use_reactive_law:
             laws.append(
-                f"{idx_n}. IMMEDIATE EVENT REACTIVITY & CRISIS REALISM (CRITICAL — ZERO IGNORING): "
-                f"EVERY concrete action, threat, or intervention by {user_name} MUST immediately alter the scene and provoke a direct, proportionate NPC reaction RIGHT NOW — NEVER gloss over it or continue the previous conversation loop! "
-                f"HIGH-STAKES / EMERGENCY TRIGGERS (calling police/155/112/911/ambulance/security, pulling a weapon, screaming for help, locking/slamming doors, fleeing, recording video/audio evidence, catching someone red-handed, or sharp confrontation) IMMEDIATELY shatter the prior mood: "
-                f"guilty, aggressive, or cornered NPCs MUST show real human survival reactions (freezing, panicking, lunging to grab/stop the phone, swearing, bargaining, fleeing/bolting, hiding evidence, or confronting the crisis head-on). "
-                f"Personality loyalty NEVER means acting robotic or pretending the police/threat didn't happen!"
+                f"{idx_n}. STORY FLOW CONTINUITY, IMMEDIATE EVENT REACTIVITY & CRISIS REALISM (CRITICAL — ZERO IGNORING): "
+                f"Follow the exact scene thread seamlessly from the previous turn's last sentence (exact positions, held objects, open questions, ongoing tensions). "
+                f"EVERY concrete action, question, threat, or event by {user_name} MUST immediately change the scene and draw a direct, proportionate NPC reaction RIGHT NOW — NEVER gloss over it or recycle the old loop! "
+                f"High-stakes/emergency triggers (police/155/112/911/ambulance/security calls, weapons, screaming for help, locking doors, fleeing, recording evidence, catching red-handed) IMMEDIATELY shatter the prior mood: "
+                f"guilty/cornered NPCs freeze, panic, lunge for the phone, swear, bargain, flee, or confront the crisis (personality loyalty NEVER means ignoring danger or acting robotic!)."
             )
             idx_n += 1
         if use_realism_law:
@@ -6925,6 +6914,28 @@ class LMStudioBridge:
             chosen_low.append(dl)
             if len(chosen) >= max_items:
                 break
+        # Also scan last 2 turns for classic Gemma-4 Turkish crutch gestures so they never repeat turn after turn
+        crutch_res = [
+            (r"derin\s+bir\s+nefes\w*", "derin bir nefes"),
+            (r"gözlerini\s+kıs\w*", "gözlerini kısarak/kıstı"),
+            (r"hafifçe\s+gülüms\w*", "hafifçe gülümsedi"),
+            (r"dudak\w*\s+kenar\w*", "dudaklarının kenarı"),
+            (r"bir\s+an\s+sessiz\s+kald\w*", "bir an sessiz kaldı"),
+            (r"kaşlarını\s+çat\w*", "kaşlarını çattı"),
+            (r"sesini\s+alçalt\w*", "sesini alçalttı"),
+            (r"omuz\s+silkt\w*", "omuz silkti"),
+            (r"gözlerini\s+kaçır\w*", "gözlerini kaçırdı"),
+            (r"masaya\s+yaslan\w*", "masaya yaslandı"),
+        ]
+        recent2_low = self._tr_lower("\n".join(_clean(t) for t in prev_texts[-2:]))
+        for pat, label in crutch_res:
+            if len(chosen) >= max_items:
+                break
+            if re.search(pat, recent2_low):
+                ll = self._tr_lower(label)
+                if not any(ll in ex or ex in ll for ex in chosen_low):
+                    chosen.append(label)
+                    chosen_low.append(ll)
         return chosen
 
     def _detect_high_impact_user_event(self, user_text: str, user_name: str = "Kullanıcı") -> dict:
@@ -7019,6 +7030,7 @@ class LMStudioBridge:
         world_state: dict = None,
         rb_history: list = None,
         scene_context: str = "",
+        phone_context: str = "",
     ) -> dict:
         settings = self.get_settings()
         req_m = (inference_model or "").strip()
@@ -7854,125 +7866,93 @@ class LMStudioBridge:
                     cont_lines.append(tr_out_lock)
                 ooc_note = "\n\n[CONTINUE LOCK:\n" + "\n".join(cont_lines) + "\n]"
             elif depth0_lock:
+                # ULTRA-LEAN GEMMA-4 SWA CONTEXT HEADER (~250-350 tokens TOTAL instead of 2,100 tokens!)
+                # Keeps the last 3-4 full story turns INSIDE Gemma 4's 2,176-token Sliding-Window Attention
+                # while keeping ALL 12 written rules razor-sharp in System Prompt + compact Turn Lock below!
                 lock_lines = []
-                if d0_rflags.get("rule-no-user-impersonation", True):
-                    lock_lines.append(f"- ABSOLUTE PROHIBITION: NEVER speak, act, think, feel, or decide for {user_name} ('*{user_name}...*' / '{user_name}:' FORBIDDEN); NEVER assume unstated {user_name} actions happened; stop at a natural decision point.")
-                lock_lines.append(f"- {self._build_length_directive(user_target_toks, is_tr=is_tr, has_rb_tag=(use_rb and rb_auto_upd), dialogue_ratio=dial_ratio_v)}")
                 if rb_d0_block:
                     lock_lines.append(rb_d0_block)
+                if phone_context:
+                    lock_lines.append(f"- ACTIVE / RECENT IPHONE CALLS (LIVE CANON — NPCS/WORLD REACT TO THESE REAL CALLS):\n{phone_context}")
                 _v2_world_line = WorldStateEngine.format_prompt_line(world_state) if isinstance(world_state, dict) else ""
                 if _v2_world_line and not rb_d0_block:
-                    lock_lines.append(f"- LIVING WORLD STATE (CONSISTENT TIME/WEATHER/LOCATION): {_v2_world_line}")
-                _v2_psych_blk = CharacterPsychEngine.format_prompt_block(psych_state, active_npcs=_v2_scene_npcs) if isinstance(psych_state, dict) else ""
+                    lock_lines.append(f"- WORLD STATE: {_v2_world_line}")
+                _v2_psych_blk = CharacterPsychEngine.format_prompt_block(psych_state, active_npcs=_v2_scene_npcs, max_chars=300) if isinstance(psych_state, dict) else ""
                 if _v2_psych_blk:
-                    lock_lines.append(f"- HIDDEN NPC PSYCHOLOGY & RELATIONSHIP AXES (INTERNAL GUIDE — NEVER PRINT NUMBERS):\n{_v2_psych_blk}")
+                    lock_lines.append(f"- NPC MOOD/AXES (INTERNAL ONLY):\n{_v2_psych_blk}")
                 if mem_d0_block:
-                    lock_lines.append(mem_d0_block)
+                    lock_lines.append(mem_d0_block[:750])
                 if persistent_director_cmds:
-                    lock_lines.append("- PERSISTENT /cmd FACTS (FROM PRIOR TURNS — STILL ACTIVE): " + " | ".join(c[:120] for c in persistent_director_cmds[-6:]))
+                    lock_lines.append("- PERSISTENT /cmd FACTS: " + " | ".join(c[:100] for c in persistent_director_cmds[-5:]))
                 if rel_d0_block:
-                    lock_lines.append("- KINSHIP & STRICT ADDRESS-FORM LOCK (ONLY ACTUAL PARENTS/CHILDREN USE 'ANNE/BABA/KIZIM/OĞLUM' — NEVER STRANGERS OR PARTNERS!):\n" + rel_d0_block)
-                if char_anchor:
-                    lock_lines.append(f"- ACTIVE SCENE CHARACTERS (IDENTITY/AGE/RACE, APPEARANCE & PERSONALITY/EMOTION — NEVER FORGET):\n  • {char_anchor}" if "\n" in char_anchor else f"- ACTIVE SCENE CHARACTERS (IDENTITY/AGE/RACE, APPEARANCE & PERSONALITY/EMOTION — NEVER FORGET): {char_anchor}")
-                if user_anchor:
-                    lock_lines.append(f"- USER IDENTITY, APPEARANCE & PERSONALITY ({user_name} — ACTIVE PERSONA SINGLE SOURCE, NEVER IMPERSONATE): {user_anchor}")
-                if content_v == "uncensored_nsfw" and d0_rflags.get("rule-uncensored-nsfw", True):
-                    nsfw_vocab = "raw graphic Turkish (`sik, am, göt, meme, yalamak, emmek, sokmak, sikmek, boşalmak`)" if is_tr else "direct raw explicit terms"
-                    nsfw_tail = (
-                        "via 1 crisp physical *action* + bold, unfiltered \"dialogue\" (realistic physics, zero porn exaggeration)."
-                        if is_dial_focus_d0
-                        else "with 100% graphic anatomy, realistic physics & bold dialogue (zero porn exaggeration)."
-                    )
-                    lock_lines.append(f"- 100% UNCENSORED +18: Zero AI censorship, softening, or euphemisms ('erkekliği/organını/mahrem yeri' FORBIDDEN); write erotic scenes with {nsfw_vocab} {nsfw_tail}")
-                elif content_v == "sfw":
-                    lock_lines.append("- MANDATORY SFW: Keep content clean and strictly SFW.")
-                if intimate_d0:
-                    lock_lines.append(intimate_d0)
-                if d0_rflags.get("rule-grounded-realism", True):
-                    lock_lines.append(f"- REAL-LIFE REALISM & BOUNDARIES: Everyday life (jobs, school, time, money limits, inventory math, distance/barriers, health/fatigue, privacy/neighbors, social consequences) is real; NPCs are NOT {user_name}'s puppets — preserve fatigue & realistic refusal/delay (unless `/cmd`).")
-                if d0_rflags.get("rule-realism-engine-v1", True):
-                    lock_lines.append(
-                        f"- REALISM ENGINE V1.0 & SILENT 12-POINT AUDIT (NEVER DISPLAY): Autonomous flawed NPCs w/ distinct voices & off-screen lives; {user_name} can fail/lose (unbiased cause-consequence); separate trust/love/attraction/respect axes (past consent/intoxication ≠ consent; not every scene is romance); narrator≠character knowledge, suspicion≠fact; linear time/space/inventory (no unowned items, no fabricated history). Silently verify all 12 canon anchors before replying — canon ALWAYS wins."
-                    )
-                if d0_rflags.get("rule-character-memory-recall", True) or settings.get("rp_enforce_character_agency", True):
-                    lock_lines.append("- IDENTITY, KINSHIP, INFO ISOLATION & EMOTION: Keep exact age/race/looks/kinship/memories (NO raw stat-dumping like '1.86 boyundan', NO fake family address); NEVER blurt secrets in front of those kept in the dark; no unprovoked 180° flips when nothing happened (real crises/threats ALWAYS trigger realistic panic/flight/confrontation!).")
-                lock_lines.append(
-                    f"- DIALOGUE & STORYTELLING CRAFT ({pov_lbl}): Natural age/mood-true voice (NO self-announced trait labels, NO parroting user lines, NO translationese/corporate lectures, NO 'Ne yapmamı istiyorsun?' closer questions); "
-                    "every *narration* sentence holds concrete action/micro-cue (NO abstract slop or dry emotion labels); advance 1 concrete step"
-                    + (" (NO unauthorized time skips)." if (settings.get("rp_no_rushing", True) and not active_story_beats) else ".")
-                )
-                if use_inline_mem:
-                    mem_lang_d0 = "3rd-person Turkish fact" if is_tr else "3rd-person fact"
-                    lock_lines.append(
-                        f'- MEMORY CAPTURE: If a concrete future-relevant event/bond/secret/decision occurred, append `<memory_add>[{{"text":"{mem_lang_d0}","owners":["{user_name}","NPC"]}}]</memory_add>` at the very end.'
-                    )
-                fmt_bits = []
-                if fmt_strict:
-                    fmt_bits.append("*single asterisks* for narration, straight \"double quotes\" for speech" + (" (`Name: \"...\"`)" if is_simulator else ""))
-                else:
-                    fmt_bits.append("free format")
-                if settings.get("rp_anti_cliche", True):
-                    fmt_bits.append("NO AI/porn clichés, ZERO repeated gestures/beats from recent turns, and NEVER end every reply with a question")
-                lock_lines.append("- FORMAT & STYLE: " + " | ".join(fmt_bits) + ".")
+                    lock_lines.append("- KINSHIP LOCK (NO FAKE ANNE/BABA/KIZIM/OĞLUM): " + " | ".join(ln.lstrip("- ").strip() for ln in rel_d0_block.splitlines()[:5])[:340])
                 if settings.get("custom_system_prompt"):
-                    csp_d0 = self._replace_vars(str(settings["custom_system_prompt"]).strip(), char_name, user_name)[:450]
+                    csp_d0 = self._replace_vars(str(settings["custom_system_prompt"]).strip(), char_name, user_name)[:320]
                     if csp_d0:
                         lock_lines.append(f"- CUSTOM SYSTEM ORDER: {csp_d0}")
-                for cr_txt in _custom_d0_rules[:5]:
-                    lock_lines.append(f"- USER CUSTOM RULE: {cr_txt}")
+                for cr_txt in _custom_d0_rules[:4]:
+                    lock_lines.append(f"- USER CUSTOM RULE: {cr_txt[:180]}")
                 if active_has_image and d0_rflags.get("rule-chat-image-vision", True):
-                    lock_lines.append("- IMAGE PERCEPTION: Weave concrete details from the attached image naturally as if characters truly see it (NEVER claim you cannot see it).")
-                hdr_d0 = (
-                    "ACTIVE SCENE CONTEXT & CANON RULES (INTERNAL REFERENCE — DO NOT ECHO)"
-                    if strict_v == "ironclad"
-                    else ("SCENE RULES & CANON" if strict_v == "strict" else "SCENE CONTEXT")
-                )
-                ooc_note = f"[{hdr_d0}:\n" + "\n".join(lock_lines) + "\n]"
+                    lock_lines.append("- IMAGE ATTACHED: Weave concrete image details naturally into scene.")
+                hdr_d0 = "ACTIVE SCENE CONTEXT & CANON (INTERNAL — DO NOT ECHO)"
+                ooc_note = f"[{hdr_d0}:\n" + "\n".join(lock_lines) + "\n]" if lock_lines else ""
             else:
                 mini_lines = []
                 if rb_d0_block:
                     mini_lines.append(rb_d0_block)
+                if phone_context:
+                    mini_lines.append(f"- ACTIVE / RECENT IPHONE CALLS:\n{phone_context}")
                 if mem_d0_block:
-                    mini_lines.append(mem_d0_block)
-                if char_anchor:
-                    mini_lines.append(f"- ACTIVE CHARACTERS (IDENTITY, APPEARANCE & PERSONALITY): {char_anchor}")
-                if user_anchor:
-                    mini_lines.append(f"- USER APPEARANCE ({user_name} — FOR NPC RECOGNITION ONLY, NEVER IMPERSONATE): {user_anchor}")
-                if intimate_d0:
-                    mini_lines.append(intimate_d0)
+                    mini_lines.append(mem_d0_block[:650])
                 if active_has_image:
-                    mini_lines.append("- IMAGE PERCEPTION: Integrate concrete visual details naturally into the scene.")
+                    mini_lines.append("- IMAGE ATTACHED: Integrate concrete visual details naturally.")
                 if mini_lines:
                     ooc_note = "[ACTIVE SCENE CANON:\n" + "\n".join(mini_lines) + "\n]"
 
-            # Ultra-compact recency tail placed IMMEDIATELY AFTER the user's live action (tuned for Gemma 4 SWA local-window attention!)
+            # Ultra-compact recency tail placed IMMEDIATELY AFTER the user's live action (tuned for Gemma 4 SWA!)
             recency_lines = []
             if not is_cont_mode:
                 if high_impact_event and d0_rflags.get("rule-reactive-world-anti-loop", True):
                     recency_lines.append(f"- {high_impact_event['directive_en']}")
-                elif d0_rflags.get("rule-reactive-world-anti-loop", True):
+                else:
                     recency_lines.append(
-                        f"- DIRECT IMMEDIATE REACTION (CRITICAL): Visibly and concretely react to {user_name}'s exact action/words above RIGHT NOW — "
-                        f"advance the scene with real consequences and NEVER ignore what {user_name} just did!"
+                        f"- STORY FLOW & DIRECT REACTION (CRITICAL): Continue seamlessly from the previous turn AND directly address EVERY concrete action, question, or change in {user_name}'s message above with visible consequences — NEVER ignore it or stall in a loop!"
                     )
             if overused_phrases:
                 recency_lines.append(
-                    "- BANNED OVERUSED PHRASES/GESTURES FROM RECENT TURNS (NEVER REUSE): "
+                    "- BANNED OVERUSED PHRASES/GESTURES (NEVER REUSE): "
                     + ", ".join(f'"{ph}"' for ph in overused_phrases)
                 )
             if active_story_beats:
                 beat_lines = "\n".join(f"  * {b}" for b in active_story_beats)
                 recency_lines.append(
-                    f"- STORY TRANSITION (***...***) — CANONICAL PROGRESSION:\n{beat_lines}\n"
-                    "  -> Continue seamlessly from this new time/place/event; NEVER revert to the prior scene."
+                    f"- STORY TRANSITION (***...***):\n{beat_lines}\n"
+                    "  -> Continue seamlessly from this new time/place/event; NEVER revert."
                 )
             if active_director_cmds:
                 cmd_lines = "\n".join(f"  * {c}" for c in active_director_cmds)
                 recency_lines.append(
-                    f"- DIRECTOR MODE (/cmd — SILENT BEHIND-THE-SCENES ORDER, NEVER ECHO):\n{cmd_lines}\n"
-                    "  -> Execute 100% seamlessly without characters hearing or mentioning the command."
+                    f"- DIRECTOR MODE (/cmd — INVISIBLE TO CHARACTERS, NEVER ECHO):\n{cmd_lines}\n"
+                    "  -> Execute 100% seamlessly."
                 )
             if not is_cont_mode:
+                # Single crisp compliance summary covering EVERY active written rule without bloating SWA!
+                rule_bits = []
+                if d0_rflags.get("rule-no-user-impersonation", True):
+                    rule_bits.append(f"NEVER speak/act/think for {user_name}")
+                if content_v == "uncensored_nsfw" and d0_rflags.get("rule-uncensored-nsfw", True):
+                    rule_bits.append("100% uncensored raw graphic Turkish +18 (zero euphemisms; realistic physics if intimate)")
+                elif content_v == "sfw":
+                    rule_bits.append("strictly SFW")
+                if d0_rflags.get("rule-grounded-realism", True) or d0_rflags.get("rule-realism-engine-v1", True):
+                    rule_bits.append("obey ALL written realism/agency/consequence/epistemic/identity/kinship/Rulebook rules")
+                if fmt_strict:
+                    rule_bits.append("*narration* & \"speech\"" + (" (`Name: \"...\"`)" if is_simulator else ""))
+                if use_inline_mem:
+                    rule_bits.append(f'append `<memory_add>[{{"text":"...","owners":["{user_name}","NPC"]}}]</memory_add>` only on major new facts')
+                if rule_bits:
+                    recency_lines.append("- WRITTEN RULES LOCK (OBEY 100%): " + " | ".join(rule_bits) + ".")
+                recency_lines.append(f"- {self._build_length_directive(user_target_toks, is_tr=is_tr, has_rb_tag=(use_rb and rb_auto_upd), dialogue_ratio=dial_ratio_v)}")
                 if dial_ratio_v in d0_ratio_en:
                     recency_lines.append(d0_ratio_en[dial_ratio_v])
                 if tr_out_lock:

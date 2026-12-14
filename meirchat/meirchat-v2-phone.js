@@ -38,9 +38,16 @@
   let selectedConvId = "";
   let isOpen = false;
   let userClosedInSession = false;
-  let activeApp = "home"; // home | sms | bank | shop | chrome | world | psych | notes | settings
+  let activeApp = "home"; // home | call | sms | bank | shop | chrome | world | psych | notes | settings
 
   // Sub-app UI state
+  let callTab = "contacts"; // contacts | keypad | recents
+  let callDialValue = "";
+  let callDialing = false;
+  let callSending = false;
+  let callExpandedHistoryId = "";
+  let callTimerInterval = null;
+
   let activeSmsContact = "";
   let smsSending = false;
   let showAddContact = false;
@@ -221,7 +228,7 @@
     if (syncRefreshTimer) clearTimeout(syncRefreshTimer);
     syncRefreshTimer = setTimeout(() => {
       syncRefreshTimer = null;
-      if (!isOpen || !isChatRoute() || syncInFlight || smsSending || chromeBusy) return;
+      if (!isOpen || !isChatRoute() || syncInFlight || smsSending || chromeBusy || callDialing || callSending) return;
       loadAllData(false);
     }, delayMs || 220);
   }
@@ -470,6 +477,10 @@
           render();
         }
       });
+      dr.querySelector("#mc-ios-island").addEventListener("click", () => {
+        const actCall = phoneState && phoneState.calls && phoneState.calls.active;
+        if (actCall) openApp("call");
+      });
     }
   }
 
@@ -546,6 +557,7 @@
     const bank = (phoneState && phoneState.bank) || { balance: 0, currency: "₺" };
     const unread = (phoneState && phoneState.unread_total) || 0;
     const cartCount = ((phoneState && phoneState.shop && phoneState.shop.cart) || []).length;
+    const hasActiveCall = Boolean(phoneState && phoneState.calls && phoneState.calls.active);
     const tStr = (phoneState && phoneState.story_time) || (clk.at ? String(clk.at).slice(11, 16) : (w.time || "19:30"));
     const locStr = (phoneState && phoneState.story_location) || w.location || ((phoneState && phoneState.character_name) || (v2State && v2State.character_name) || "Meirchat");
     const weatherStr = (phoneState && phoneState.story_weather) || w.weather || "Açık";
@@ -570,6 +582,7 @@
       '    </div>',
       '  </div>',
       '  <div class="mc-ios-grid">',
+      appBtn("call", "ico-call", "📞", "Telefon", hasActiveCall ? "●" : ""),
       appBtn("sms", "ico-sms", "💬", "Mesajlar", unread > 0 ? unread : ""),
       appBtn("bank", "ico-bank", "🏦", "Banka", ""),
       appBtn("shop", "ico-shop", "🛍️", "Alışveriş", cartCount > 0 ? cartCount : ""),
@@ -581,15 +594,338 @@
       '  </div>',
       '</div>',
       '<div class="mc-ios-dock">',
+      appBtn("call", "ico-call", "📞", "Telefon", hasActiveCall ? "●" : ""),
       appBtn("sms", "ico-sms", "💬", "Mesajlar", unread > 0 ? unread : ""),
       appBtn("bank", "ico-bank", "🏦", "Banka", ""),
-      appBtn("shop", "ico-shop", "🛍️", "Alışveriş", cartCount > 0 ? cartCount : ""),
       appBtn("chrome", "ico-chrome", "🌐", "Chrome", ""),
       '</div>',
     ].join("");
 
     screen.querySelectorAll("[data-open-app]").forEach((el) => {
       el.addEventListener("click", () => openApp(el.getAttribute("data-open-app")));
+    });
+  }
+
+  /* ==================== APP 0.5: TELEFON (Yazılı Arama — Sesli Değil) ==================== */
+  function fmtCallDuration(sec) {
+    const s = Math.max(0, Math.floor(Number(sec || 0)));
+    const mm = String(Math.floor(s / 60)).padStart(2, "0");
+    const ss = String(s % 60).padStart(2, "0");
+    return mm + ":" + ss;
+  }
+
+  function startCallTimer(startedAtMs) {
+    if (callTimerInterval) { clearInterval(callTimerInterval); callTimerInterval = null; }
+    callTimerInterval = setInterval(() => {
+      const el = document.getElementById("mc-call-live-timer");
+      if (!el) {
+        clearInterval(callTimerInterval);
+        callTimerInterval = null;
+        return;
+      }
+      const sec = Math.max(0, Math.floor((Date.now() - Number(startedAtMs || Date.now())) / 1000));
+      el.textContent = fmtCallDuration(sec) + " · Yazılı Görüşme";
+    }, 1000);
+  }
+
+  async function initiateWrittenCall(contactName, phoneNumber) {
+    if (callDialing) return;
+    if (!contactName && !phoneNumber) { toast("Aranacak kişi veya numara girin."); return; }
+    callDialing = true;
+    activeApp = "call";
+    render();
+    try {
+      const res = await postJson("/__local_phone/call/start", {
+        conv_id: selectedConvId,
+        contact: contactName || "",
+        number: phoneNumber || "",
+      });
+      callDialing = false;
+      if (res && res.ok && res.call) {
+        if (!phoneState.calls) phoneState.calls = { active: null, history: [] };
+        phoneState.calls.active = res.call;
+        callDialValue = "";
+        render();
+        loadAllData(false);
+      } else {
+        toast((res && res.error) || "Arama başlatılamadı.");
+        render();
+      }
+    } catch (e) {
+      callDialing = false;
+      toast("Bağlantı hatası: " + e.message);
+      render();
+    }
+  }
+
+  function renderCallApp(screen) {
+    const callsObj = (phoneState && phoneState.calls) || { active: null, history: [] };
+    const activeCall = callsObj.active;
+    const history = (callsObj.history || []).slice().reverse();
+    const contacts = (phoneState && phoneState.contacts) || [];
+    const services = (phoneState && phoneState.service_lines) || [
+      { id: "svc-police", name: "Polis İmdat (155 / 112)", number: "155", role: "Acil Polis Çağrı Hattı", emoji: "🚨", is_emergency: true },
+      { id: "svc-ambulance", name: "Acil Ambulans (112)", number: "112", role: "Acil Sağlık & Kurtarma", emoji: "🚑", is_emergency: true },
+      { id: "svc-taxi", name: "Özel Şoför / Taksi", number: "444 0 829", role: "7/24 Ulaşım & Transfer", emoji: "🚕", is_emergency: false },
+      { id: "svc-security", name: "Güvenlik / Resepsiyon", number: "0212 555 0911", role: "Site / Otel Güvenliği", emoji: "🛡️", is_emergency: true },
+    ];
+
+    if (callDialing) {
+      screen.innerHTML = appBarHtml("Aranıyor...") +
+        '<div class="mc-call-ringing">' +
+        '  <div class="mc-call-pulse">📞</div>' +
+        '  <div class="mc-call-ring-title">Hat Bağlanıyor...</div>' +
+        '  <div class="mc-v2-muted">Karşı taraf telefonu açtığında yazılı konuşma başlayacak.</div>' +
+        '</div>';
+      bindAppBar(screen);
+      return;
+    }
+
+    // LIVE ACTIVE WRITTEN PHONE CALL VIEW
+    if (activeCall && typeof activeCall === "object") {
+      const tr = activeCall.transcript || [];
+      const elapsedSec = Math.max(0, Math.floor((Date.now() - Number(activeCall.started_at || Date.now())) / 1000));
+      let avSrc = String(activeCall.avatar_url || "").trim();
+      if (avSrc && !/^https?:\/\/|^\//i.test(avSrc)) avSrc = "/" + avSrc.replace(/^\/+/, "");
+      const avHtml = avSrc
+        ? '<img src="' + esc(avSrc) + '" alt="" onerror="this.remove()">'
+        : esc(activeCall.emoji || "📞");
+
+      const linesHtml = tr.map((t) => {
+        const isU = t.from === "user";
+        return '<div class="mc-call-bubble ' + (isU ? 'user' : 'npc') + '">' +
+          '<div class="mc-call-spk">' + esc(isU ? ((phoneState && phoneState.user_name) || "Sen") : (t.speaker || activeCall.contact)) + '</div>' +
+          '<div>' + esc(t.text) + '</div>' +
+          '<div class="mc-sms-ts">' + esc(t.story_time || "") + '</div>' +
+          '</div>';
+      }).join("") + (callSending ? '<div class="mc-call-bubble npc" style="opacity:0.75">••• konuşuyor...</div>' : '');
+
+      screen.innerHTML = appBarHtml(
+        "Görüşmede",
+        '<button type="button" class="mc-ios-appact" id="mc-call-to-chat" title="Konuşmayı ana hikâyeye aktar">↩ Hikâye</button>'
+      ) +
+        '<div class="mc-call-live-head' + (activeCall.is_emergency ? ' is-emerg' : '') + '">' +
+        '  <div class="mc-call-av">' + avHtml + '</div>' +
+        '  <div class="mc-call-meta">' +
+        '    <div class="mc-call-name">' + esc(activeCall.contact) + '</div>' +
+        '    <div class="mc-call-sub">' + esc(activeCall.number || activeCall.role || "") + '</div>' +
+        '    <div class="mc-call-status"><span class="mc-call-dot"></span><span id="mc-call-live-timer">' + esc(fmtCallDuration(elapsedSec)) + ' · Yazılı Görüşme</span></div>' +
+        '  </div>' +
+        '  <button type="button" class="mc-call-hangup-btn" id="mc-call-hangup" title="Aramayı Kapat">📵</button>' +
+        '</div>' +
+        '<div class="mc-call-transcript" id="mc-call-transcript">' + linesHtml + '</div>' +
+        '<div class="mc-sms-composer">' +
+        '  <input class="mc-v2-input" id="mc-call-input" placeholder="Telefonda söyleyeceğin sözü yaz..."' + (callSending ? ' disabled' : '') + '>' +
+        '  <button type="button" class="mc-call-send-btn" id="mc-call-send"' + (callSending ? ' disabled' : '') + '>↑</button>' +
+        '</div>';
+      bindAppBar(screen);
+      startCallTimer(activeCall.started_at);
+
+      const trEl = screen.querySelector("#mc-call-transcript");
+      if (trEl) trEl.scrollTop = trEl.scrollHeight;
+
+      const doSpeak = async () => {
+        if (callSending) return;
+        const inp = screen.querySelector("#mc-call-input");
+        const txt = (inp ? inp.value : "").trim();
+        if (!txt) return;
+        callSending = true;
+        activeCall.transcript.push({
+          from: "user",
+          speaker: (phoneState && phoneState.user_name) || "Sen",
+          text: txt,
+          story_time: (phoneState && phoneState.story_time) || "",
+        });
+        render();
+        try {
+          const res = await postJson("/__local_phone/call/speak", { conv_id: selectedConvId, text: txt });
+          callSending = false;
+          if (res && res.ok && res.call) {
+            phoneState.calls.active = res.call;
+            render();
+            loadAllData(false);
+          } else {
+            toast((res && res.error) || "Yanıt alınamadı.");
+            render();
+          }
+        } catch (e) {
+          callSending = false;
+          toast("Bağlantı hatası: " + e.message);
+          render();
+        }
+      };
+
+      screen.querySelector("#mc-call-send").addEventListener("click", doSpeak);
+      screen.querySelector("#mc-call-input").addEventListener("keydown", (ev) => {
+        if (ev.key === "Enter" && !ev.shiftKey) { ev.preventDefault(); doSpeak(); }
+      });
+      screen.querySelector("#mc-call-hangup").addEventListener("click", async () => {
+        const res = await postJson("/__local_phone/call/end", { conv_id: selectedConvId });
+        if (res && res.ok) {
+          if (callTimerInterval) { clearInterval(callTimerInterval); callTimerInterval = null; }
+          phoneState.calls.active = null;
+          if (res.history) phoneState.calls.history = res.history;
+          toast("Arama sonlandırıldı ve hikâye hafızasına işlendi.");
+          callTab = "recents";
+          render();
+          loadAllData(false);
+        } else toast((res && res.error) || "Kapatılamadı.");
+      });
+      screen.querySelector("#mc-call-to-chat").addEventListener("click", () => {
+        const lastNpc = tr.slice().reverse().find((x) => x.from === "npc");
+        const lastUsr = tr.slice().reverse().find((x) => x.from === "user");
+        const line = activeCall.is_emergency
+          ? `*Telefonda ${activeCall.contact} ile konuştu${lastUsr ? ` ("${lastUsr.text.slice(0, 90)}")` : ""} — hattın diğer ucundan ekip yönlendirildiği bildirildi.*`
+          : `*Telefonda ${activeCall.contact} ile görüşüyordu${lastNpc ? ` (${activeCall.contact}: ${lastNpc.text.slice(0, 100)})` : ""}.*`;
+        injectChatText(line);
+      });
+      return;
+    }
+
+    if (callTimerInterval) { clearInterval(callTimerInterval); callTimerInterval = null; }
+
+    // IDLE PHONE APP (3 TABS: KİŞİLER | KLAVYE | SON ARAMALAR)
+    let tabHtml = "";
+    if (callTab === "keypad") {
+      const keys = [
+        ["1", ""], ["2", "ABC"], ["3", "DEF"],
+        ["4", "GHI"], ["5", "JKL"], ["6", "MNO"],
+        ["7", "PQRS"], ["8", "TUV"], ["9", "WXYZ"],
+        ["*", ""], ["0", "+"], ["#", ""],
+      ];
+      tabHtml = [
+        '<div class="mc-dial-wrap">',
+        '  <div class="mc-dial-display" id="mc-dial-disp">' + esc(callDialValue || "Numara çevir") + '</div>',
+        '  <div class="mc-dial-quick">',
+        '    <button type="button" class="mc-v2-chip mc-dial-qbtn" data-num="155">🚨 155 Polis</button>',
+        '    <button type="button" class="mc-v2-chip mc-dial-qbtn" data-num="112">🚑 112 Acil</button>',
+        '    <button type="button" class="mc-v2-chip mc-dial-qbtn" data-num="4440829">🚕 Taksi</button>',
+        '  </div>',
+        '  <div class="mc-dial-grid">',
+        keys.map(([d, sub]) =>
+          '<button type="button" class="mc-dial-key" data-digit="' + d + '"><span>' + d + '</span><small>' + sub + '</small></button>'
+        ).join(""),
+        '  </div>',
+        '  <div class="mc-dial-actions">',
+        '    <button type="button" class="mc-dial-clear" id="mc-dial-clear" title="Temizle">C</button>',
+        '    <button type="button" class="mc-dial-call-btn" id="mc-dial-go" title="Yazılı Arama Başlat">📞</button>',
+        '    <button type="button" class="mc-dial-back" id="mc-dial-back" title="Sil">⌫</button>',
+        '  </div>',
+        '</div>',
+      ].join("");
+    } else if (callTab === "recents") {
+      tabHtml = history.length
+        ? history.map((h) => {
+            const isExp = callExpandedHistoryId === h.call_id;
+            const trRows = isExp
+              ? '<div class="mc-call-hist-tr">' +
+                (h.transcript || []).map((t) =>
+                  '<div><strong>' + esc(t.speaker || (t.from === "user" ? "Sen" : h.contact)) + ':</strong> ' + esc(t.text) + '</div>'
+                ).join("") +
+                '</div>'
+              : "";
+            return '<div class="mc-v2-card">' +
+              '  <div class="mc-call-row-top">' +
+              '    <div style="min-width:0">' +
+              '      <div style="font-weight:700;font-size:13px">' + esc(h.emoji || "📞") + ' ' + esc(h.contact) + '</div>' +
+              '      <div class="mc-v2-muted">' + esc(h.story_time || "") + ' · ' + esc(fmtCallDuration(h.duration_sec)) + ' · ' + esc(h.number || "") + '</div>' +
+              '    </div>' +
+              '    <button type="button" class="mc-call-mini-btn mc-call-start-btn" data-cname="' + esc(h.contact) + '" data-cnum="' + esc(h.number || "") + '" title="Tekrar Ara">📞</button>' +
+              '  </div>' +
+              '  <div class="mc-v2-muted" style="margin-top:6px;color:#d4d4d8">' + esc(h.summary || "") + '</div>' +
+              trRows +
+              '  <div class="mc-v2-btn-row" style="margin-top:6px">' +
+              '    <button type="button" class="mc-v2-btn secondary mc-call-toggle-tr" data-cid="' + esc(h.call_id) + '" style="padding:4px 8px;font-size:11px">' + (isExp ? 'Gizle' : '📜 Döküm') + '</button>' +
+              '    <button type="button" class="mc-v2-btn secondary mc-call-inject-hist" data-cname="' + esc(h.contact) + '" data-sum="' + esc(h.summary || "") + '" style="padding:4px 8px;font-size:11px">↩ Hikâyeye Aktar</button>' +
+              '  </div>' +
+              '</div>';
+          }).join("")
+        : '<div class="mc-v2-card"><p class="mc-v2-muted">Henüz arama kaydı yok. Kişiler veya Klavye sekmesinden yazılı arama başlatabilirsin.</p></div>';
+    } else {
+      const charRows = contacts.length
+        ? contacts.map((c) => {
+            let avSrc = String(c.avatar_url || "").trim();
+            if (avSrc && !/^https?:\/\/|^\//i.test(avSrc)) avSrc = "/" + avSrc.replace(/^\/+/, "");
+            const av = avSrc ? '<img src="' + esc(avSrc) + '" alt="" onerror="this.remove()">' : esc(c.emoji || "👤");
+            return '<div class="mc-call-contact-row">' +
+              '<div class="mc-sms-av">' + av + '</div>' +
+              '<div class="mc-sms-info">' +
+              '  <div class="mc-sms-name"><span>' + esc(c.name) + '</span></div>' +
+              '  <div class="mc-sms-prev">' + esc(c.phone_number || c.role || "") + '</div>' +
+              '</div>' +
+              '<button type="button" class="mc-call-mini-btn mc-call-start-btn" data-cname="' + esc(c.name) + '" data-cnum="' + esc(c.phone_number || "") + '" title="Yazılı Ara">📞 Ara</button>' +
+              '</div>';
+          }).join("")
+        : '<div class="mc-v2-card"><p class="mc-v2-muted">Rehberde karakter yok. Mesajlar uygulamasından + Kişi ekleyebilir veya Klavye ile doğrudan numara çevirebilirsin.</p></div>';
+
+      const svcRows = services.map((s) =>
+        '<div class="mc-call-contact-row">' +
+        '<div class="mc-sms-av" style="background:' + (s.is_emergency ? 'rgba(239,68,68,0.22)' : 'rgba(16,185,129,0.2)') + '">' + esc(s.emoji || "📞") + '</div>' +
+        '<div class="mc-sms-info">' +
+        '  <div class="mc-sms-name"><span>' + esc(s.name) + '</span></div>' +
+        '  <div class="mc-sms-prev">' + esc(s.number + ' · ' + (s.role || '')) + '</div>' +
+        '</div>' +
+        '<button type="button" class="mc-call-mini-btn' + (s.is_emergency ? ' emerg' : '') + ' mc-call-start-btn" data-cname="' + esc(s.name) + '" data-cnum="' + esc(s.number) + '">📞 Ara</button>' +
+        '</div>'
+      ).join("");
+
+      tabHtml =
+        '<div class="mc-v2-card" style="padding:10px 10px 4px"><h4>🚨 Acil & Servis Hatları (Yazılı Görüşme)</h4>' + svcRows + '</div>' +
+        '<div class="mc-v2-card" style="padding:10px 10px 4px"><h4>👥 Hikâye Rehberi</h4>' + charRows + '</div>';
+    }
+
+    screen.innerHTML = appBarHtml("Telefon") +
+      '<div class="mc-v2-body">' +
+      '  <div class="mc-ios-seg">' +
+      '    <button type="button" data-calltab="contacts" class="' + (callTab === "contacts" ? "active" : "") + '">👥 Kişiler</button>' +
+      '    <button type="button" data-calltab="keypad" class="' + (callTab === "keypad" ? "active" : "") + '">⌨️ Klavye</button>' +
+      '    <button type="button" data-calltab="recents" class="' + (callTab === "recents" ? "active" : "") + '">🕘 Son (' + history.length + ')</button>' +
+      '  </div>' +
+      tabHtml +
+      '</div>';
+    bindAppBar(screen);
+
+    screen.querySelectorAll("[data-calltab]").forEach((b) => {
+      b.addEventListener("click", () => { callTab = b.getAttribute("data-calltab"); render(); });
+    });
+    screen.querySelectorAll(".mc-call-start-btn").forEach((b) => {
+      b.addEventListener("click", () => initiateWrittenCall(b.getAttribute("data-cname"), b.getAttribute("data-cnum")));
+    });
+    screen.querySelectorAll(".mc-dial-key").forEach((b) => {
+      b.addEventListener("click", () => {
+        if (callDialValue.length < 18) {
+          callDialValue += b.getAttribute("data-digit") || "";
+          const disp = screen.querySelector("#mc-dial-disp");
+          if (disp) disp.textContent = callDialValue || "Numara çevir";
+        }
+      });
+    });
+    screen.querySelectorAll(".mc-dial-qbtn").forEach((b) => {
+      b.addEventListener("click", () => {
+        callDialValue = b.getAttribute("data-num") || "";
+        initiateWrittenCall("", callDialValue);
+      });
+    });
+    const dClr = screen.querySelector("#mc-dial-clear");
+    if (dClr) dClr.addEventListener("click", () => { callDialValue = ""; render(); });
+    const dBk = screen.querySelector("#mc-dial-back");
+    if (dBk) dBk.addEventListener("click", () => { callDialValue = callDialValue.slice(0, -1); render(); });
+    const dGo = screen.querySelector("#mc-dial-go");
+    if (dGo) dGo.addEventListener("click", () => initiateWrittenCall("", callDialValue));
+
+    screen.querySelectorAll(".mc-call-toggle-tr").forEach((b) => {
+      b.addEventListener("click", () => {
+        const id = b.getAttribute("data-cid");
+        callExpandedHistoryId = (callExpandedHistoryId === id) ? "" : id;
+        render();
+      });
+    });
+    screen.querySelectorAll(".mc-call-inject-hist").forEach((b) => {
+      b.addEventListener("click", () => {
+        const cn = b.getAttribute("data-cname") || "Kişi";
+        const sm = b.getAttribute("data-sum") || "";
+        injectChatText(`*${cn} ile yaptığı telefon görüşmesini kapattı (${sm.slice(0, 120)}).*`);
+      });
     });
   }
 
@@ -1560,12 +1896,16 @@
     const clk = (v2State && v2State.rulebook_clock) || {};
     const tStr = (phoneState && phoneState.story_time) || (clk.at ? String(clk.at).slice(11, 16) : (w.time || "19:30"));
     dr.querySelector("#mc-v2-clock-lbl").textContent = tStr;
-    const appTitles = { home: "iPhone", sms: "Mesajlar", bank: "MeirBank", shop: "MeirShop", chrome: "Chrome", world: "Dünya", psych: "İlişkiler", notes: "Notlar", settings: "Ayarlar" };
-    dr.querySelector("#mc-ios-island-lbl").textContent = appTitles[activeApp] || "MeirOS";
+    const appTitles = { home: "iPhone", call: "Telefon", sms: "Mesajlar", bank: "MeirBank", shop: "MeirShop", chrome: "Chrome", world: "Dünya", psych: "İlişkiler", notes: "Notlar", settings: "Ayarlar" };
+    const hasLiveCall = Boolean(phoneState && phoneState.calls && phoneState.calls.active);
+    const islandEl = dr.querySelector("#mc-ios-island");
+    if (islandEl) islandEl.classList.toggle("is-on-call", hasLiveCall);
+    dr.querySelector("#mc-ios-island-lbl").textContent = hasLiveCall ? "📞 Görüşmede" : (appTitles[activeApp] || "MeirOS");
 
     const screen = dr.querySelector("#mc-ios-screen");
     screen.classList.toggle("is-home", activeApp === "home");
     if (activeApp === "home") renderHomeScreen(screen);
+    else if (activeApp === "call") renderCallApp(screen);
     else if (activeApp === "sms") renderSmsApp(screen);
     else if (activeApp === "bank") renderBankApp(screen);
     else if (activeApp === "shop") renderShopApp(screen);
