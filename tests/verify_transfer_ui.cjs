@@ -104,3 +104,33 @@ async function test() {
   console.log('PASS: listing, download, preview, cancellation, duplicates, escaping and confirmation');
 }
 test().catch(e => { console.error(e); process.exitCode = 1; });
+
+function verifyLife(js, assert) {
+  const html = {};
+  const el = () => ({style:{},classList:{toggle(){},add(){},remove(){}},querySelectorAll:()=>[],addEventListener(){},prepend(){},querySelector:node});
+  function node(id) {return html[id] ||= el();}
+  const api={location:{pathname:"/chat/abc",search:""}};
+  const source = js.slice(0,js.lastIndexOf("  if (document.readyState"))+
+    'window.launch = (app, p) => { isOpen=true; phoneState=p; v2State={world:{temperature:"17"}}; selectedConvId="abc"; openApp(app); };})();';
+  new Function('window','document','localStorage',source)(api,{createElement:el,getElementById:node},{getItem:()=> "Şafak"});
+  const p={story_date:"2026-06-05",story_location:"<script>",story_time:"15:30",bank:{balance:8000,currency:"₺",accounts:[],transactions:[]},
+    listings:[{id:"loft",name:"Merkez Loft",price:4000}],portfolio:[{id:"a",kind:"Borsa",name:"Denge",currency:"₺",value:100,basis:90,history:[90,100]}],
+    shop:{cart:[],inventory:[],catalog:[]}};
+  const show = app=>{api.launch(app,p);return node("#mc-ios-screen").innerHTML;};
+  const home=show("home");
+  assert.equal((home.match(/data-open-app="/g)||[]).length,14);
+  assert.ok(!home.includes("<script>"));
+  assert.ok(show("invest").includes("Denge"));
+  assert.ok(show("invest").includes("disabled"));
+  p.market_open=true;
+  assert.ok(!show("invest").includes(" disabled"));
+  assert.ok(show("world").includes("mc-date"));
+  assert.ok(show("assets").includes("Satın al"));
+  p.shop.inventory.push({listing_id:"loft",name:"Merkez Loft"});
+  assert.ok(!show("assets").includes("Satın al"));
+  assert.ok(show("wallpaper").includes("Duvar Kâğıdı"));
+  assert.ok(show("shop").includes("MeirShop"));
+  assert.ok(show("bank").includes("MeirBank"));
+  assert.ok(show("settings").includes("Ayarlar"));
+}
+verifyLife(fs.readFileSync(path.join(__dirname,"../meirchat/meirchat-v2-phone.js"),"utf8"), assert);

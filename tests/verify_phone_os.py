@@ -237,6 +237,58 @@ class PhoneOSHTTP(unittest.TestCase):
     def setUp(self):
         fixtures.LocalHTTP.setUp(self)
 
+    def test_market_session_and_profile_memory(self):
+        import story_life as life
+        for at, expected in (("2026-06-05T08:59", False), ("2026-06-05T09:00", True),
+                             ("2026-06-05T16:59", True), ("2026-06-05T17:00", False),
+                             ("2026-06-06T10:00", False), ("2026-06-07T13:00", False)):
+            self.assertEqual(life.market_open({"at": at}), expected)
+        world = {"at": "2026-06-05T10:00"}
+        rows, cash, _ = life.trade([], dict(action="open", kind="Borsa", name="Fon", amount=100), "$", world)
+        self.assertEqual(cash, -100)
+        phone = {"portfolio": rows}
+        turn = {}
+        with patch.object(life.random, "gauss", return_value=.01):
+            life.advance(phone, {}, turn, world, "normal")
+            self.assertEqual(turn["portfolio"][0]["value"], 101)
+            life.advance(phone, turn, {}, world, "regenerate")
+            self.assertEqual(phone["portfolio"][0]["value"], 101)
+        with self.assertRaises(ValueError):
+            life.trade(rows, dict(action="sell", id=rows[0]["id"], amount=120), "$", world)
+        with self.assertRaises(ValueError):
+            life.amount("NaN")
+        books = [{"entries": [{"name": "Selin Kaya", "content": "Mimar"}]}]
+        mem = []
+        life.remember_cast(mem, "Deniz", books, "/cmd Selin, 29 yaşında, sakin.", 'Mert: "Merhaba!"', "turn", "c")
+        context = life.cast_context("Selin Kaya ve Mert", books, mem, "Deniz")
+        for expected in ("Mimar", "29 yaşında", "Mert"):
+            self.assertIn(expected, context)
+        self.assertFalse(any(m["npc"] == "Deniz" for m in mem))
+        self.assertTrue(all(m["source_message_id"] == "turn" for m in mem))
+
+    def test_world_portfolio_catalog_and_assets(self):
+        cid = fixtures.CID
+        def post(route, **data):
+            return self.request("/__local_phone/" + route, dict(conv_id=cid, **data))
+        world = self.request("/__local_lms/v2/world/" + cid, {
+            "date": "2026-06-05", "time": "10:15", "weather": "Karlı", "temperature": "-1", "wind": "Kuzey"})
+        self.assertEqual(world["world"]["at"], "2026-06-05T10:15")
+        self.assertEqual(world["world"]["weekday"], "Cuma")
+        post("shop/product", name="Keten gömlek", category="Kıyafet", price=100, is_outfit=True)
+        state = self.request("/__local_phone/state?conv_id=" + cid)
+        self.assertTrue(state["market_open"])
+        self.assertTrue(any(i["name"] == "Keten gömlek" for i in state["shop"]["catalog"]))
+        balance = post("bank/deposit", amount=20000000)["bank"]["balance"]
+        account = post("bank/portfolio", action="open", name="Birikim", kind="Yatırım", amount=1000)
+        self.assertEqual(account["bank"]["balance"], balance-1000)
+        sale = post("bank/portfolio", action="sell", id=account["portfolio"][0]["id"], amount=300)
+        self.assertEqual(sale["bank"]["balance"], balance-700)
+        listing = state["listings"][0]
+        order = post("shop/checkout", listing_id=listing["id"])
+        self.assertEqual(order["inventory"][-1]["name"], listing["name"])
+        self.assertEqual(order["bank"]["balance"], balance-700-listing["price"])
+        self.request("/__local_phone/shop/checkout", {"conv_id": cid, "listing_id": listing["id"]}, code=400)
+
     def test_http_phone_endpoints(self):
         st = self.request(f"/__local_phone/state?conv_id={fixtures.CID}")
         self.assertTrue(st["ok"])
