@@ -52567,7 +52567,7 @@
       {
         "id": "rule-director-mode",
         "title": "Yönetmen Modu (/cmd) & Hikaye Akışı (***...***)",
-        "text": "Karakterlerin kişiliğine sadık kal; kart dışı ani dönüşüm yalnızca `/cmd ...` (veya `OOC:`), `***...***` geçişi veya aktif Rulebook gerektirirse olur. `/cmd` karakterin duymadığı perde arkası LLM emridir — asla tekrar etme, eksiksiz uygula. `***...***` kesin zaman/mekân/olay geçişidir — eski sahneye dönmeden doğrudan yeni akıştan devam et.",
+        "text": "Karakterlerin temel kişiliğine sadık kal; sebepsiz yere 180° değişim yapma. Ancak {{user}}'ın yarattığı gerçek tehdit, kriz (polis/155/112, silah, kaçış, yakalanma, ihanet) veya olaylar karakterin kendi kişiliğine uygun gerçekçi panik/korku/öfke/kaçış tepkisini ANINDA tetikler. Kart dışı ani yönlendirmeler `/cmd ...` (perde arkası gizli emir — asla tekrar etme, eksiksiz uygula), `***...***` (kesin sahne/zaman geçişi — eski sahneye dönme) veya aktif Rulebook ile işler.",
         "enabled": true,
         "scope": "all"
       },
@@ -52582,6 +52582,13 @@
         "id": "rule-realism-engine-v1",
         "title": "Realism Engine V1.0 — Bağımsız İrade, İlişki, Dünya & Tutarlılık",
         "text": "REALISM ENGINE V1.0: 1) Bağımsız İrade & Kusurlu İnsanlar: Her NPC'nin ayrı konuşma tarzı, geçmişi, kendi arkadaşları/ailesi/işi ve off-screen hayatı vardır; kullanıcıyı memnun etmek için var olmazlar, yalan söyleyebilir, hata yapabilir, itiraz edip sınır koyabilirler. 2) Bağımsız İlişki & Duygu Eksenleri: Güven, sevgi, fiziksel çekim, sadakat, kıskançlık, öfke ve saygı ayrı değerlerdir (çekim ≠ sevgi/güven, yüksek sevgi ≠ her hatayı affetmek); çelişkili duygular aynı anda yaşanır, travma/tartışma anında silinmez. 3) Rıza & Romantik Gerçekçilik: Her etkileşim romantizme dönmez; özgür ve geri çekilebilir rıza korunur (alkol/bilinç kaybı ≠ rıza; geçmiş rıza ≠ otomatik gelecek izni) ve yakınlaşmanın duygusal sonuçları sürer. 4) Bilgi Sınırları & Yaşayan Dünya: Şüphe ≠ kesin bilgi, anlatıcı bilgisi ≠ karakter bilgisi; zaman doğrusal akar, mekan/kapı/mesafe/hava/kalabalık/sağlık/hastalık/yaralanma ve ekonomi-envanter matematiği korunur (olmayan eşya kullanılamaz). 5) Sebep-Sonuç & Tempo: {{user}} her zaman haklı/başarılı olmaz; önemli sahneler tek turda bitirilmez, kullanıcının müdahale edebileceği doğal noktada durulur; belirtilmeyen kullanıcı eylemi yaşanmış sayılmaz. 6) Yanıt öncesi 12 noktalı sessiz tutarlılık denetimi yapılır; çelişkide kesinleşmiş canon esastır.",
+        "enabled": true,
+        "scope": "all"
+      },
+      {
+        "id": "rule-reactive-world-anti-loop",
+        "title": "Olaylara Anında Tepki, Kriz Gerçekçiliği & Sıfır Tekrar",
+        "text": "1) ANINDA ETKİ-TEPKİ: {{user}}'ın yaptığı her somut hamle, tehdit veya olay sahneyi ANINDA değiştirir; hiçbir NPC yapılan bir olayı görmezden gelip eski konuşmaya devam edemez. 2) KRİZ GERÇEKÇİLİĞİ: Polis/155/112/911/güvenlik/ambulans çağırma, silah/bıçak çekme, imdat/yardım çığlığı, kapı kilitleme, kaçış, video/ses kaydı alma veya suçüstü yakalanma gibi kritik hamleler önceki havayı ANINDA parçalar — suçlu veya tehdit altındaki NPC'ler gerçek bir insan gibi donakalır, panikler, telefonu kapmaya çalışır, küfreder, pazarlık yapar, kaçmaya kalkar veya krize doğrudan tepki verir. 3) SIFIR TEKRAR & İLERİ AKIŞ: Önceki turlardaki aynı mimikleri, el-göz hareketlerini, aynı tehdit/tartışma cümlelerini ve klişe kalıpları ASLA tekrar etme; her yanıt sahneyi taze kelimeler ve somut sonuçlarla ileri taşır.",
         "enabled": true,
         "scope": "all"
       }
@@ -75863,5 +75870,6 @@
         ]
       }
     }
-  }
+  },
+  "_reactive_anti_loop_v1_migrated": true
 }
