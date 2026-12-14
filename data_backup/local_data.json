@@ -75889,31 +75889,36 @@
         ]
       },
       "calls": {
-        "active": {
-          "call_id": "call-346bbf0918",
-          "contact": "Güvenlik / Resepsiyon",
-          "role": "Site / Otel Güvenliği",
-          "number": "0212 555 0911",
-          "emoji": "🛡️",
-          "avatar_url": "",
-          "bio": "Bina, site veya otel özel güvenlik amiri. Rahatsızlık, izinsiz giriş veya acil yardım talebinde hızla kapıya/daireye güvenlik gönderir.",
-          "is_emergency": true,
-          "is_service": true,
-          "status": "connected",
-          "started_at": 1797264426860,
-          "story_time": "22:54",
-          "transcript": [
-            {
-              "id": "ct-cfc213c1",
-              "from": "npc",
-              "speaker": "Güvenlik / Resepsiyon",
-              "text": "*hat açıldı, arkada telsiz cızırtısı ve hafif bir koridor sesi var*\n\n\"Güvenlikten arıyorum, buyurun? Yardım mı lazım?\"",
-              "story_time": "22:54",
-              "ts": 1797264426860
-            }
-          ]
-        },
-        "history": []
+        "active": null,
+        "history": [
+          {
+            "call_id": "call-346bbf0918",
+            "contact": "Güvenlik / Resepsiyon",
+            "role": "Site / Otel Güvenliği",
+            "number": "0212 555 0911",
+            "emoji": "🛡️",
+            "avatar_url": "",
+            "bio": "Bina, site veya otel özel güvenlik amiri. Rahatsızlık, izinsiz giriş veya acil yardım talebinde hızla kapıya/daireye güvenlik gönderir.",
+            "is_emergency": true,
+            "is_service": true,
+            "status": "ended",
+            "started_at": 1797264426860,
+            "story_time": "22:54",
+            "transcript": [
+              {
+                "id": "ct-cfc213c1",
+                "from": "npc",
+                "speaker": "Güvenlik / Resepsiyon",
+                "text": "*hat açıldı, arkada telsiz cızırtısı ve hafif bir koridor sesi var*\n\n\"Güvenlikten arıyorum, buyurun? Yardım mı lazım?\"",
+                "story_time": "22:54",
+                "ts": 1797264426860
+              }
+            ],
+            "ended_at": 1797264440013,
+            "duration_sec": 13,
+            "summary": "Yanıt: «*hat açıldı, arkada telsiz cızırtısı ve hafif bir koridor sesi var*\n\n\"Güvenlikten arıyorum, buyurun? Yardım mı lazım?\"»"
+          }
+        ]
       }
     }
   },
