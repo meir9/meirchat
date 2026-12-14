@@ -67758,21 +67758,21 @@
         "Tom": {
           "name": "Tom",
           "axes": {
-            "trust": 52,
-            "love": 82,
+            "trust": 50,
+            "love": 35,
             "attraction": 40,
-            "loyalty": 63,
-            "jealousy": 27,
-            "anger": 16,
-            "hurt": 23,
+            "loyalty": 50,
+            "jealousy": 15,
+            "anger": 10,
+            "hurt": 10,
             "longing": 20,
-            "courage": 35,
-            "shyness": 75,
-            "stress": 19,
-            "fatigue": 0
+            "courage": 55,
+            "shyness": 30,
+            "stress": 20,
+            "fatigue": 20
           },
-          "mood": "çekingen",
-          "updated_at": 1797213193587
+          "mood": "doğal/dengeli",
+          "updated_at": 1797213232288
         }
       },
       "updated_at": 1797213193587
