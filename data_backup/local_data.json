@@ -38985,21 +38985,22 @@
                   "anger": 48,
                   "hurt": 62,
                   "longing": 20,
-                  "courage": 78,
+                  "courage": 100,
                   "shyness": 14,
                   "stress": 13,
                   "fatigue": 20
                 },
                 "mood": "kırgın, istekli",
-                "updated_at": 1797269802700,
+                "updated_at": 1797269809760,
                 "manual_axes": {
                   "libido": 1797269798563,
-                  "attraction": 1797269802700
+                  "attraction": 1797269802700,
+                  "courage": 1797269809760
                 }
               }
             },
-            "updated_at": 1797269802700,
-            "manual_updated_at": 1797269802700
+            "updated_at": 1797269809760,
+            "manual_updated_at": 1797269809760
           },
           "world_snapshot": {
             "at": "2026-06-05T22:03",
@@ -72156,21 +72157,22 @@
             "anger": 48,
             "hurt": 62,
             "longing": 20,
-            "courage": 78,
+            "courage": 100,
             "shyness": 14,
             "stress": 13,
             "fatigue": 20
           },
           "mood": "kırgın, istekli",
-          "updated_at": 1797269802700,
+          "updated_at": 1797269809760,
           "manual_axes": {
             "libido": 1797269798563,
-            "attraction": 1797269802700
+            "attraction": 1797269802700,
+            "courage": 1797269809760
           }
         }
       },
-      "updated_at": 1797269802700,
-      "manual_updated_at": 1797269802700
+      "updated_at": 1797269809760,
+      "manual_updated_at": 1797269809760
     }
   },
   "conversation_world": {
