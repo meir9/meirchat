@@ -820,9 +820,12 @@ class ColabLLMBridge:
 
         eff_temp = float(max(0.0, min(2.0, temperature)))
         eff_top_p = float(max(0.05, min(1.0, top_p)))
-        # Gemma 4 official sweet spot: top_p ~0.95, top_k >= 64, min_p 0.05 + DRY sampling kills phrase loops cleanly!
+        # Gemma 4 / Q4_K_M Turkish coherence sweet spot: stabilize overly high temp (>0.88) slightly so 12B/26B models
+        # don't hallucinate nonsensical Turkish phrases or mangled suffixes while staying expressive & natural!
+        if is_gemma and eff_temp > 0.88:
+            eff_temp = round(0.84 + (eff_temp - 0.88) * 0.25, 2)
         if is_gemma and eff_temp >= 0.5:
-            eff_top_p = max(eff_top_p, 0.94)
+            eff_top_p = min(max(eff_top_p, 0.88), 0.92)
 
         payload = {
             "model": model_id or "default",
@@ -838,44 +841,44 @@ class ColabLLMBridge:
             try:
                 tk = int(top_k)
                 if is_gemma and eff_temp >= 0.5:
-                    tk = max(tk, 64)
+                    tk = max(tk, 50)
                 if tk > 0:
                     payload["top_k"] = tk
             except Exception:
                 pass
         elif is_gemma and eff_temp >= 0.5:
-            payload["top_k"] = 64
+            payload["top_k"] = 50
 
-        # Modern anti-repetition stack for Colab (KoboldCpp / llama.cpp / Gemma 4 / Qwen3+):
-        # 1) min_p prevents low-probability garbage while keeping expressive vocabulary open
-        # 2) KoboldCpp DRY sampler breaks multi-token phrase/cliché loops WITHOUT breaking Turkish grammar!
-        # 3) Mild presence_penalty + frequency_penalty prevent recycling the same crutch verbs/gestures across turns!
+        # Turkish-safe anti-repetition stack for Colab (KoboldCpp / Gemma 4 / Qwen3+):
+        # CRITICAL FOR TURKISH SENTENCEPIECE TOKENIZERS:
+        # - dry_allowed_length=4 (NEVER 2! 2 subword tokens breaks Turkish names like Valeria->Valeriye & suffixes like bahset->bahsetten!)
+        # - min_p=0.08 prunes low-probability gibberish/typo tails cleanly while keeping rich literary Turkish open
+        # - NEVER stack heavy frequency_penalty + presence_penalty + high repeat_penalty on top of DRY!
         if eff_temp >= 0.45:
-            payload["min_p"] = 0.05
-            boost = max(0.0, min(0.6, float(dry_boost or 0.0)))
+            payload["min_p"] = 0.08
+            boost = max(0.0, min(0.5, float(dry_boost or 0.0)))
             if is_kobold or is_gemma:
-                payload["dry_multiplier"] = round(min(1.25, 0.85 + boost), 2)
+                payload["dry_multiplier"] = round(min(1.05, 0.65 + boost * 0.85), 2)
                 payload["dry_base"] = 1.75
-                payload["dry_allowed_length"] = 2
-                payload["dry_penalty_last_n"] = 3072
+                payload["dry_allowed_length"] = 4
+                payload["dry_penalty_last_n"] = 1536
                 payload["dry_sequence_breakers"] = ["\n", ":", "\"", "*", "—", "…"]
-                payload["rep_pen_range"] = 1536
-            # Always apply gentle presence + frequency penalties on creative RP turns (even when repeat_penalty=1.10!)
-            base_pres = 0.38 if is_gemma else 0.28
-            base_freq = 0.26 if is_gemma else 0.18
-            payload["presence_penalty"] = round(min(0.85, base_pres + boost * 0.65), 2)
-            payload["frequency_penalty"] = round(min(0.75, base_freq + boost * 0.55), 2)
+                payload["rep_pen_range"] = 1024
+                # Ultra-light presence_penalty only (zero frequency_penalty so Turkish suffixes/names stay 100% intact!)
+                payload["presence_penalty"] = round(min(0.30, 0.08 + boost * 0.55), 2)
+            else:
+                payload["presence_penalty"] = round(min(0.35, 0.12 + boost * 0.55), 2)
 
         if repeat_penalty is not None:
             try:
                 rp = float(repeat_penalty)
                 if 1.0 <= rp <= 2.0:
-                    # Gemma 4 produces Turkish suffix typos if repeat_penalty > 1.20 while DRY is active; cap gently
-                    if is_gemma and payload.get("dry_multiplier"):
-                        rp = round(max(1.06, min(rp, 1.16 + max(0.0, float(dry_boost or 0.0)) * 0.12)), 2)
+                    # When DRY is active on Gemma/KoboldCpp, keep repeat_penalty gentle (1.04-1.10) to avoid Turkish suffix/name typos!
+                    if (is_gemma or is_kobold) and payload.get("dry_multiplier"):
+                        rp = round(max(1.04, min(rp, 1.06 + max(0.0, float(dry_boost or 0.0)) * 0.14)), 2)
                     payload["repeat_penalty"] = rp
                     if rp >= 1.15 and "presence_penalty" not in payload:
-                        payload["presence_penalty"] = round(min(0.65, (rp - 1.0) * 1.1), 2)
+                        payload["presence_penalty"] = round(min(0.35, (rp - 1.0) * 0.7), 2)
             except Exception:
                 pass
         if hide_thinking:

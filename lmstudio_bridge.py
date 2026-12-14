@@ -6237,24 +6237,36 @@ class LMStudioBridge:
                 f"guilty/cornered NPCs freeze, panic, lunge for the phone, swear, bargain, flee, or confront the crisis (personality loyalty NEVER means ignoring danger or acting robotic!)."
             )
             idx_n += 1
-        if use_realism_law:
+        if use_realism_law or use_re_v1:
             laws.append(
-                f"{idx_n}. GROUNDED REAL-LIFE REALISM, DAILY LIFE & BOUNDARIES: Everyday life (jobs, school, sleep, hunger, traffic, limited money, thirst, illness/injury, calls, family/neighbors, closed doors/locks, privacy) is 100% real; NO teleportation, superhuman stamina (unless fantasy), or conjuring items/money! "
-                f"NPCs are NOT {user_name}'s yes-puppets: preserve real fatigue, pride, flaws, refusal/delay & lasting consequences (unless `/cmd`)."
+                f"{idx_n}. LOGICAL, PHYSICAL & SCENE COHERENCE (ZERO HALLUCINATION — CRITICAL!): "
+                f"Every spoken line MUST make 100% real-world logical sense in context — NEVER invent unmentioned hobbies, skills, past events, or relationships about {user_name} or NPCs, NEVER write self-contradicting excuses ('şaşırma diye söylemedim' / 'birbirlerini tanıma aşamasını geçtiler' for strangers), and NEVER lazily brush off striking user actions ('dikkatini çekti ancak görmezden geldi')! "
+                f"Every physical action must be anatomically and spatially coherent (NO impossible/clunky phrasing like 'omzunun üzerinden koltuğa yaslandı'). Spell EVERY character's exact name accurately."
             )
             idx_n += 1
-        if use_re_v1:
+        if use_realism_law and use_re_v1:
             laws.append(
-                f"{idx_n}. REALISM ENGINE V1.0 — INDEPENDENT WILL, LIVING WORLD & CAUSE-CONSEQUENCE: Every NPC has autonomous will, past history, human flaws (can lie, err, envy, argue, forgive, set boundaries, or end a bond), & their own friends/family/job/goals off-screen — they do NOT exist to please {user_name}. "
-                f"LIVING WORLD: World moves off-screen (organic calls/messages/invites/developments; NO forced crisis every turn). "
-                f"UNBIASED CAUSE-CONSEQUENCE: {user_name} is NOT immune to world rules and does NOT always succeed or win — mistakes trigger real social, economic, legal, physical & emotional fallout (never bend outcomes to flatter {user_name}, unless `/cmd`)."
+                f"{idx_n}. REALISM ENGINE V1.0 — REAL LIFE, INDEPENDENT WILL & UNBIASED CAUSE-CONSEQUENCE: "
+                f"Everyday life (jobs, school, sleep, hunger, fatigue, illness/injury, traffic, limited money/inventory math, closed doors/locks, privacy, neighbors, linear clock/date/weather) is 100% real — NO teleportation, bilocation, conjuring unowned items/money, or altering user assets unasked. "
+                f"NPCs have autonomous will, flaws (can lie, err, envy, argue, refuse, delay, set boundaries, or end a bond), distinct voices & off-screen lives — they are NOT {user_name}'s yes-puppets. "
+                f"{user_name} is NOT immune to world rules and does NOT always succeed/win; mistakes trigger real social, legal, economic, physical & emotional fallout (unless `/cmd`)."
             )
             idx_n += 1
             laws.append(
-                f"{idx_n}. REALISM ENGINE V1.0 — RELATIONSHIP AXES, CONSENT & WORLD CONSERVATION: "
-                "EMOTIONS & RELATIONSHIPS: Emotions grow from events (no instant love/hate), allow mixed/contradictory feelings at once, & linger after trauma/fights. Trust, love, physical attraction, loyalty, jealousy, anger & respect are SEPARATE axes (attraction ≠ love/trust; high love ≠ forgiving everything). "
-                "ROMANTIC REALISM & CONSENT: Not every interaction turns romantic/sexual & story doesn't revolve nonstop around intimacy; romantic intimacy requires freely given, revocable mutual consent (past consent ≠ future permission; alcohol/unconsciousness/impaired judgment ≠ consent; unless `/cmd`) with lasting emotional aftermath. "
-                "TIME/SPACE/ECONOMY: Linear chronological time (clock/date/weekday/season & realistic durations); NO bilocation, logical travel, weather/temp/light/sound/crowds & physical barriers obeyed; exact money/inventory math (spend deducts, buy adds, lost/used leaves, cannot use unowned items, never alter user assets unasked)."
+                f"{idx_n}. REALISM ENGINE V1.0 — RELATIONSHIP AXES & CONSENT: "
+                "Emotions grow from events (no instant love/hate), allow conflicting feelings at once, and linger after trauma/fights. Trust, love, attraction, loyalty, jealousy, anger & respect are SEPARATE axes (attraction ≠ love/trust; high love ≠ forgiving everything). "
+                "Not every scene is romantic/sexual; romantic intimacy requires freely given, revocable mutual consent (past consent or intoxication ≠ consent, unless `/cmd`) with lasting emotional aftermath."
+            )
+            idx_n += 1
+        elif use_realism_law:
+            laws.append(
+                f"{idx_n}. GROUNDED REAL-LIFE REALISM & BOUNDARIES: Everyday life (jobs, school, sleep, hunger, traffic, limited money, illness/injury, privacy, closed doors) is 100% real; NO teleportation or conjuring items/money. "
+                f"NPCs are NOT {user_name}'s puppets: preserve real fatigue, pride, flaws, refusal/delay & lasting consequences (unless `/cmd`)."
+            )
+            idx_n += 1
+        elif use_re_v1:
+            laws.append(
+                f"{idx_n}. REALISM ENGINE V1.0: Autonomous flawed NPCs w/ distinct voices & off-screen lives; unbiased cause-consequence ({user_name} can fail); separate trust/love/attraction/respect axes; freely given revocable consent; linear time/space/economy/inventory conservation (no unowned items)."
             )
             idx_n += 1
         if use_intimacy_law:
@@ -6294,9 +6306,9 @@ class LMStudioBridge:
         if strict_tr:
             rb_ex = " (ONLY the hidden trailing `<rulebook_update>{...}</rulebook_update>` / `<memory_add>[...]</memory_add>` JSON tags use English JSON keys.)" if has_rb_tag else " (ONLY hidden trailing `<memory_add>[...]</memory_add>` JSON keys are exempt.)"
             laws.append(
-                f"{idx_n}. STRICT OUTPUT LANGUAGE — 100% NATURAL LIVING TURKISH ONLY (CRITICAL!): "
-                f"All system directives above are in English solely for maximum precision — YOUR ENTIRE STORY & DIALOGUE OUTPUT MUST BE 100% FLAWLESS, IDIOMATIC, LIVING TURKISH! "
-                f"ZERO English words, zero translationese, zero OOC/meta text, zero `<think>` tags.{rb_ex}"
+                f"{idx_n}. STRICT OUTPUT LANGUAGE — NATIVE, IDIOMATIC ISTANBUL TURKISH ONLY (CRITICAL!): "
+                f"THINK AND WRITE DIRECTLY IN NATURAL, FLUENT, LITERARY TURKISH — NEVER translate English idioms word-for-word! "
+                f"ZERO English words, ZERO mangled Turkish suffixes ('bahsetten'), ZERO misspelled character names ('Valeriye' instead of 'Valeria'), ZERO stiff translationese ('eteği hareket ederek bacaklarına dolandı', 'tanıma aşamasını geçtiler'), ZERO OOC/meta text, ZERO `<think>` tags.{rb_ex}"
             )
             idx_n += 1
         if target_tokens:
@@ -7910,58 +7922,109 @@ class LMStudioBridge:
                     ooc_note = "[ACTIVE SCENE CANON:\n" + "\n".join(mini_lines) + "\n]"
 
             # Ultra-compact recency tail placed IMMEDIATELY AFTER the user's live action (tuned for Gemma 4 SWA!)
+            # CRITICAL FOR TURKISH FLUENCY: When `is_tr=True`, write this final recency lock in crisp NATIVE TURKISH
+            # so Gemma 4's local attention is primed in natural Istanbul Turkish instead of English-to-Turkish translationese!
+            d0_ratio_tr = {
+                "dialogue_pure": "- DİYALOG ORANI (%90 KONUŞMA / %10 KISA HAREKET): Kelimelerin EN AZ %90'ı \"konuşma\" olsun; *hareketler* 4-8 kelimeyi geçmesin, art arda iki anlatım paragrafı YASAK!",
+                "dialogue_max": "- DİYALOG ORANI (%80 KONUŞMA / %20 KISA ANLATIM): Kelimelerin EN AZ %80'i \"konuşma\" olsun; her *anlatım* EN FAZLA 1 kısa cümle, her konuşma bloğu 3-4 dolu cümle olsun!",
+                "cinematic_script": "- DİYALOG ORANI (%75 KONUŞMA / %25 SAHNE): 3 hızlı ritim (`*1 kısa somut hareket*` -> `\"2-4 net cümle\"`); uzun betimleme duvarı YASAK!",
+                "dialogue_heavy": "- DİYALOG ORANI (%65 KONUŞMA / %35 KISA ANLATIM): Kelimelerin EN AZ %65'i \"konuşma\" olsun; her *anlatım* EN FAZLA 1 somut kısa cümle (art arda iki anlatım bloğu YASAK), her konuşma bloğu 3-4 akıcı cümle olsun!",
+                "dialogue_slight": "- DİYALOG ORANI (%60 KONUŞMA / %40 ANLATIM): Kelimelerin EN AZ %60'ı \"konuşma\"; her ritimde 1-2 kısa *anlatım* + 2-4 doğal konuşma cümlesi.",
+                "balanced": "- DİYALOG ORANI (%50/%50 DENGE): `*2-3 somut anlatım cümlesi*` ile `\"2-3 doğal konuşma cümlesi\"` dengeli aksın.",
+                "adaptive": "- DİYALOG ORANI (UYARLANIR): Sohbette konuşma ağırlıklı, yoğun aksiyonda 2 somut anlatım + 2-3 konuşma cümlesi.",
+                "narration_slight": "- DİYALOG ORANI (%40 KONUŞMA / %60 ANLATIM): Zengin duyusal *anlatım* paragrafları ve 1-2 etkili konuşma satırı.",
+                "narration_heavy": "- DİYALOG ORANI (%30 KONUŞMA / %70 ROMAN): Güçlü, somut roman anlatımı ve en fazla 1-2 özlü konuşma bloğu.",
+                "narration_deep": "- DİYALOG ORANI (%20 KONUŞMA / %80 DERİN ROMAN): 2 katmanlı *anlatım* paragrafı + tek, akılda kalıcı konuşma bloğu.",
+            }
+
             recency_lines = []
             if not is_cont_mode:
                 if high_impact_event and d0_rflags.get("rule-reactive-world-anti-loop", True):
                     recency_lines.append(f"- {high_impact_event['directive_en']}")
+                elif is_tr:
+                    recency_lines.append(
+                        f"- HİKÂYE AKIŞI, MANTIK VE DOĞRUDAN TEPKİ (ZORUNLU): Bir önceki turdan pürüzsüz devam et; {user_name}'ın yukarıdaki her somut hareketine, sorusuna ve detayına (ör. elindeki nesne, tavır, söz) gerçekçi ve mantıklı tepki ver. Asla görmezden gelme, asla bahsedilmemiş geçmiş/hobi uydurma, çelişkili veya saçma cümle kurma!"
+                    )
                 else:
                     recency_lines.append(
-                        f"- STORY FLOW & DIRECT REACTION (CRITICAL): Continue seamlessly from the previous turn AND directly address EVERY concrete action, question, or change in {user_name}'s message above with visible consequences — NEVER ignore it or stall in a loop!"
+                        f"- STORY FLOW & DIRECT REACTION (CRITICAL): Continue seamlessly from the previous turn AND directly address EVERY concrete action, question, or change in {user_name}'s message above with logical consequences — NEVER ignore it or invent unstated facts!"
                     )
             if overused_phrases:
-                recency_lines.append(
-                    "- BANNED OVERUSED PHRASES/GESTURES (NEVER REUSE): "
-                    + ", ".join(f'"{ph}"' for ph in overused_phrases)
-                )
+                if is_tr:
+                    recency_lines.append(
+                        "- BANNED OVERUSED PHRASES / TEKRAR YASAĞI (BU KALIPLARI ASLA KULLANMA): "
+                        + ", ".join(f'"{ph}"' for ph in overused_phrases)
+                    )
+                else:
+                    recency_lines.append(
+                        "- BANNED OVERUSED PHRASES/GESTURES (NEVER REUSE): "
+                        + ", ".join(f'"{ph}"' for ph in overused_phrases)
+                    )
             if active_story_beats:
                 beat_lines = "\n".join(f"  * {b}" for b in active_story_beats)
                 recency_lines.append(
-                    f"- STORY TRANSITION (***...***):\n{beat_lines}\n"
-                    "  -> Continue seamlessly from this new time/place/event; NEVER revert."
+                    f"- SAHNE / ZAMAN GEÇİŞİ (***...***):\n{beat_lines}\n"
+                    "  -> Eski sahneye dönmeden doğrudan bu yeni zamandan/mekândan devam et."
+                    if is_tr
+                    else f"- STORY TRANSITION (***...***):\n{beat_lines}\n  -> Continue seamlessly from this new time/place/event; NEVER revert."
                 )
             if active_director_cmds:
                 cmd_lines = "\n".join(f"  * {c}" for c in active_director_cmds)
                 recency_lines.append(
-                    f"- DIRECTOR MODE (/cmd — INVISIBLE TO CHARACTERS, NEVER ECHO):\n{cmd_lines}\n"
-                    "  -> Execute 100% seamlessly."
+                    f"- YÖNETMEN EMRİ (/cmd — KARAKTERLER DUYMAZ, ASLA TEKRAR ETME):\n{cmd_lines}\n"
+                    "  -> İstenen yönlendirmeyi hikâyeye doğal ve eksiksiz uygula."
+                    if is_tr
+                    else f"- DIRECTOR MODE (/cmd — INVISIBLE TO CHARACTERS, NEVER ECHO):\n{cmd_lines}\n  -> Execute 100% seamlessly."
                 )
             if not is_cont_mode:
-                # Single crisp compliance summary covering EVERY active written rule without bloating SWA!
-                rule_bits = []
-                if d0_rflags.get("rule-no-user-impersonation", True):
-                    rule_bits.append(f"NEVER speak/act/think for {user_name}")
-                if content_v == "uncensored_nsfw" and d0_rflags.get("rule-uncensored-nsfw", True):
-                    rule_bits.append("100% uncensored raw graphic Turkish +18 (zero euphemisms; realistic physics if intimate)")
-                elif content_v == "sfw":
-                    rule_bits.append("strictly SFW")
-                if d0_rflags.get("rule-grounded-realism", True) or d0_rflags.get("rule-realism-engine-v1", True):
-                    rule_bits.append("obey ALL written realism/agency/consequence/epistemic/identity/kinship/Rulebook rules")
-                if fmt_strict:
-                    rule_bits.append("*narration* & \"speech\"" + (" (`Name: \"...\"`)" if is_simulator else ""))
-                if use_inline_mem:
-                    rule_bits.append(f'append `<memory_add>[{{"text":"...","owners":["{user_name}","NPC"]}}]</memory_add>` only on major new facts')
-                if rule_bits:
-                    recency_lines.append("- WRITTEN RULES LOCK (OBEY 100%): " + " | ".join(rule_bits) + ".")
-                recency_lines.append(f"- {self._build_length_directive(user_target_toks, is_tr=is_tr, has_rb_tag=(use_rb and rb_auto_upd), dialogue_ratio=dial_ratio_v)}")
-                if dial_ratio_v in d0_ratio_en:
-                    recency_lines.append(d0_ratio_en[dial_ratio_v])
-                if tr_out_lock:
-                    recency_lines.append(tr_out_lock)
+                if is_tr:
+                    tr_bits = []
+                    if d0_rflags.get("rule-no-user-impersonation", True):
+                        tr_bits.append(f"{user_name} adına ASLA konuşma/hareket etme")
+                    if content_v == "uncensored_nsfw" and d0_rflags.get("rule-uncensored-nsfw", True):
+                        tr_bits.append("%100 sansürsüz ham Türkçe +18 (kibarlaştırma yasak; erotikte gerçekçi fizik)")
+                    elif content_v == "sfw":
+                        tr_bits.append("yalnızca SFW")
+                    if d0_rflags.get("rule-grounded-realism", True) or d0_rflags.get("rule-realism-engine-v1", True):
+                        tr_bits.append("tüm yazılı gerçekçilik/akrabalık/kimlik/hafıza/Rulebook kurallarına tam uy")
+                    if fmt_strict:
+                        tr_bits.append("*anlatım* ve \"konuşma\"" + (" (`İsim: \"...\"`)" if is_simulator else ""))
+                    if use_inline_mem:
+                        tr_bits.append(f'yalnızca yeni önemli olayda sona `<memory_add>[{{"text":"...","owners":["{user_name}","NPC"]}}]</memory_add>` ekle')
+                    if tr_bits:
+                        recency_lines.append("- KURALLAR: " + " | ".join(tr_bits) + ".")
+                    if dial_ratio_v in d0_ratio_tr:
+                        recency_lines.append(d0_ratio_tr[dial_ratio_v])
+                    recency_lines.append(
+                        f"- KUSURSUZ DOĞAL TÜRKÇE & İMLA (ÇEVİRİ KOKUSU YASAK): Ekleri ve karakter isimlerini hatasız yaz; akıcı, günlük, sahici İstanbul Türkçesiyle yaz (~{max(100, int(user_target_toks * 0.42))}-{max(180, int(user_target_toks * 0.58))} kelime, maks {user_target_toks} token)."
+                        + (" Sona gizli `<rulebook_update>{\"meters\":{...}}</rulebook_update>` etiketini ekle." if (use_rb and rb_auto_upd) else "")
+                    )
+                else:
+                    rule_bits = []
+                    if d0_rflags.get("rule-no-user-impersonation", True):
+                        rule_bits.append(f"NEVER speak/act/think for {user_name}")
+                    if content_v == "uncensored_nsfw" and d0_rflags.get("rule-uncensored-nsfw", True):
+                        rule_bits.append("100% uncensored raw explicit +18")
+                    elif content_v == "sfw":
+                        rule_bits.append("strictly SFW")
+                    if d0_rflags.get("rule-grounded-realism", True) or d0_rflags.get("rule-realism-engine-v1", True):
+                        rule_bits.append("obey ALL written realism/agency/consequence/epistemic/identity/kinship/Rulebook rules")
+                    if fmt_strict:
+                        rule_bits.append("*narration* & \"speech\"" + (" (`Name: \"...\"`)" if is_simulator else ""))
+                    if use_inline_mem:
+                        rule_bits.append(f'append `<memory_add>[{{"text":"...","owners":["{user_name}","NPC"]}}]</memory_add>` only on major new facts')
+                    if rule_bits:
+                        recency_lines.append("- WRITTEN RULES LOCK (OBEY 100%): " + " | ".join(rule_bits) + ".")
+                    recency_lines.append(f"- {self._build_length_directive(user_target_toks, is_tr=is_tr, has_rb_tag=(use_rb and rb_auto_upd), dialogue_ratio=dial_ratio_v)}")
+                    if dial_ratio_v in d0_ratio_en:
+                        recency_lines.append(d0_ratio_en[dial_ratio_v])
+                    if tr_out_lock:
+                        recency_lines.append(tr_out_lock)
             elif overused_phrases:
                 ooc_note = ooc_note.rstrip("]") + "\n- BANNED OVERUSED PHRASES/GESTURES (NEVER REUSE): " + ", ".join(f'"{ph}"' for ph in overused_phrases) + "\n]"
 
             recency_tail = (
-                "\n\n[IMMEDIATE REACTION LOCK — ZERO EXCEPTIONS:\n" + "\n".join(recency_lines) + "\n]"
+                "\n\n[IMMEDIATE REACTION LOCK — BU TUR KİLİDİ:\n" + "\n".join(recency_lines) + "\n]"
                 if (recency_lines and not is_cont_mode)
                 else ""
             )
@@ -7971,9 +8034,14 @@ class LMStudioBridge:
                 def _wrap_user_text(orig_txt: str) -> str:
                     if is_cont_mode:
                         return orig_txt + ("\n\n" + ooc_note if ooc_note else "")
-                    # Gemma 4 SWA Optimization: Put heavy context ABOVE the user's live turn,
-                    # and place the user's EXACT message + compact 3-line reaction spotlight at the VERY BOTTOM!
-                    prefix_blk = (ooc_note + f"\n\n>>> {user_name}'S LIVE ACTION / WORDS RIGHT NOW (PRIMARY FOCUS — MUST REACT DIRECTLY TO THIS):\n") if ooc_note else ""
+                    # Gemma 4 SWA Optimization: Put lean context ABOVE the user's live turn,
+                    # and place the user's EXACT message + crisp native-Turkish reaction lock at the VERY BOTTOM!
+                    hdr_live = (
+                        f">>> {user_name}'S LIVE ACTION / {user_name}'IN SON HAMLESİ (DOĞRUDAN BUNA TEPKİ VER):\n"
+                        if is_tr
+                        else f">>> {user_name}'S LIVE ACTION / WORDS RIGHT NOW (PRIMARY FOCUS — MUST REACT DIRECTLY TO THIS):\n"
+                    )
+                    prefix_blk = (ooc_note + "\n\n" + hdr_live) if ooc_note else ""
                     return prefix_blk + orig_txt + recency_tail
 
                 if isinstance(last_u.get("content"), str):
