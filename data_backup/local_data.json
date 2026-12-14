@@ -84458,9 +84458,10 @@
       },
       "dating": {
         "decisions": {
-          "0": "match"
+          "0": "match",
+          "32": "pass"
         },
-        "last": "2026-06-05 22:09 · Aylin Erden · karşılıklı eşleşti",
+        "last": "2026-06-05 22:09 · Aras Ilgaz · profili geçti",
         "active": "Aylin Erden"
       }
     }
