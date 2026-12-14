@@ -231,13 +231,22 @@
           ],
           "content": "Eric, 38 yaşında Nijerya asıllı Amerikalı bir siyahidir. Eric, 1.95m boyunda, iri yapılı ve kaslıdır. Ericin Valentina adında 16 yaşında beyaz bir kadından olan Tom adında Afro-Amerikalı bir oğlu vardır. Eric'in penisinin uzunluğu 24cm, kalınlığı ise 8cm'dir. Eric ve Valeria sevgilidirler. Eric, dominant, sert, ve öfkeli bir adamdır.",
           "id": "51aa65bc-d666-463d-82d9-fb5c7ea6f045"
+        },
+        {
+          "name": "Tom",
+          "keywords": [
+            "Tom",
+            "Tommy"
+          ],
+          "content": "Tom 16 yaşında, Afro-Amerikalı, açık kahverengi tenli, siyahi bir babadan ve beyaz bir anneden doğma melez bir erkek çocuğudur. Tom, 170cm boyundadır. Sporcu vücudu vardır daha şimdiden. Tom'un penisinin uzunluğu 18cm, kalınlığı ise 4cm'dir. Tom, lise 3. sınıf öğrencisidir. Tom'un annesi Valentina, babası Eric'dir. Tom, sakin, rahat ama aynı zamanda çekingendir.",
+          "id": "8dffe40f-7727-4f1d-8d98-3a2620eb79cf"
         }
       ],
-      "num_entries": 2,
+      "num_entries": 3,
       "creator_user_id": "kp_local_user_001",
       "creator_username": "meirchat",
       "created_at": 1797210090,
-      "updated_at": 1797210275,
+      "updated_at": 1797210499,
       "createdAt": 1796634468000,
       "updatedAt": 1796634468000
     }
