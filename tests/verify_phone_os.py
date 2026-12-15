@@ -12,7 +12,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import chat_transfer as tr
 import dating
-import iptv
 import onlyfans
 import phone_os
 import uber
@@ -528,42 +527,6 @@ class PhoneOSHTTP(unittest.TestCase):
         ctx = uber.context(self.app.LOCAL_STORE["conversation_phone"][cid])
         self.assertIn("Ocakbaşı 34", ctx)
         self.assertIn("Kadıköy Sahil", ctx)
-
-    def test_iptv_m3u_hls_rewrite_and_ssrf_block(self):
-        sample_m3u = (
-            "#EXTM3U\n"
-            '#EXTINF:-1 tvg-logo="https://example.com/a.png" group-title="Spor",Spor HD\n'
-            "https://example.com/live/spor.m3u8\n"
-            '#EXTINF:-1 group-title="Haber",Haber TV\n'
-            "https://example.com/live/haber.m3u8\n"
-        )
-        res = self.request("/__local_phone/iptv/m3u", dict(m3u_text=sample_m3u))
-        self.assertEqual(res["total"], 2)
-        self.assertEqual(len(res["categories"]), 2)
-        self.assertEqual(res["channels"][0]["name"], "Spor HD")
-
-        # Strict SSRF defense on Xtream API and Stream Proxy
-        for bad_url in ("http://127.0.0.1:8080", "http://localhost:8090", "http://192.168.1.1", "http://169.254.169.254"):
-            self.request("/__local_phone/iptv/xtream", dict(server_url=bad_url, username="u", password="p", action=""), code=400)
-        self.request("/__local_phone/iptv/stream?url=http%3A%2F%2F127.0.0.1%3A8090%2Ftr", code=400)
-
-        # HLS manifest relative segment & key URI rewriting
-        manifest = '#EXTM3U\n#EXT-X-KEY:METHOD=AES-128,URI="enc.key"\n#EXTINF:6.0,\nseg001.ts\n'
-        rewritten = iptv.rewrite_hls_manifest(manifest, "http://cdn.example.com/live/ch1/index.m3u8")
-        self.assertIn('/__local_phone/iptv/stream?url=http%3A%2F%2Fcdn.example.com%2Flive%2Fch1%2Fenc.key', rewritten)
-        self.assertIn('/__local_phone/iptv/stream?url=http%3A%2F%2Fcdn.example.com%2Flive%2Fch1%2Fseg001.ts', rewritten)
-
-        # Normalize get.php / panel_api.php pasted into server_url
-        self.assertEqual(iptv.normalize_server_base("http://tv.example.com:8080/get.php?username=a&password=b"), "http://tv.example.com:8080")
-
-        # HTTP 403 returns clear actionable Turkish guidance after UA profile retries
-        import io, urllib.error
-        err403 = urllib.error.HTTPError("http://tv.example.com:8080/player_api.php", 403, "Forbidden", {}, io.BytesIO(b"Forbidden"))
-        with patch.object(iptv, "_safe_open", side_effect=err403):
-            resp403 = self.request("/__local_phone/iptv/xtream",
-                                   dict(server_url="http://tv.example.com:8080", username="u", password="p", action=""), code=400)
-            self.assertIn("HTTP 403", resp403["error"])
-            self.assertIn("M3U", resp403["error"])
 
     def test_international_dating_identity(self):
         contacts = [dict(name=p["name"], role="Tinder", dating_id=p["id"], bio=dating.description(p))

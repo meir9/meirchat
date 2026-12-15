@@ -32,7 +32,6 @@ import phone_os
 import dating
 import onlyfans
 import uber
-import iptv
 import studio
 studio.app = sys.modules[__name__]
 import lmstudio_bridge
@@ -3350,9 +3349,9 @@ RUNTIME_SHIM = rb"""<meta name="apple-mobile-web-app-capable" content="yes">
 })();
 </script>
 <link rel="stylesheet" href="/meirchat/lmstudio-ui.css?v=40">
-<link rel="stylesheet" href="/meirchat/meirchat-v2-phone.css?v=19">
+<link rel="stylesheet" href="/meirchat/meirchat-v2-phone.css?v=20">
 <script defer src="/meirchat/lmstudio-ui.js?v=39"></script>
-<script defer src="/meirchat/meirchat-v2-phone.js?v=23"></script>"""
+<script defer src="/meirchat/meirchat-v2-phone.js?v=24"></script>"""
 
 
 def run_typesense_search(search_req):
@@ -4362,25 +4361,6 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
 
             if ph_path == "/chrome/read" and method == "POST":
                 self._send_json(phone_os.chrome_real_web_read(body_ph.get("url") or ""))
-                return True
-
-            if ph_path == "/iptv/xtream" and method == "POST":
-                try:
-                    self._send_json(iptv.xtream_request(body_ph))
-                except ValueError as err:
-                    self._send_json({"ok": False, "error": str(err)}, 400)
-                return True
-
-            if ph_path == "/iptv/m3u" and method == "POST":
-                try:
-                    self._send_json(iptv.fetch_m3u(body_ph))
-                except ValueError as err:
-                    self._send_json({"ok": False, "error": str(err)}, 400)
-                return True
-
-            if ph_path == "/iptv/stream" and method == "GET":
-                stream_url = str((qs_ph.get("url") or [""])[0] or "").strip()
-                iptv.stream_proxy(self, stream_url)
                 return True
 
             if not cid_x or not isinstance(target_c, dict) or ph_x is None:

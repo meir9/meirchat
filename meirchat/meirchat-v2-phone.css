@@ -1497,7 +1497,6 @@ body.mc-v2-scroll-lock {
 /* ==================== New Home Screen Icons ==================== */
 .mc-ios-grid .ico-ubereats { background: linear-gradient(155deg, #06c167, #047857 82%); }
 .mc-ios-grid .ico-uber { background: linear-gradient(155deg, #27272a, #09090b 82%); }
-.mc-ios-grid .ico-xciptv { background: linear-gradient(155deg, #3b82f6, #6d28d9 82%); }
 
 /* ==================== UBER EATS ==================== */
 .mc-ue {
@@ -1673,132 +1672,9 @@ body.mc-v2-scroll-lock {
 .mc-ub .ub-hist-route { margin: 0; font-weight: 600; font-size: 13.5px; }
 .mc-ub .ub-hint { text-align: center; color: #9ca3af; font-size: 12.5px; line-height: 1.45; padding: 8px 6px; }
 
-/* ==================== WEB XCIPTV PLAYER ==================== */
-.mc-xc {
-  display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: auto;
-  overscroll-behavior: contain; padding: 11px 12px 18px; gap: 10px;
-  background: linear-gradient(180deg, #0b1024, #070a16); color: #eef2ff; font-size: 13.5px;
-}
-.mc-xc .xc-hero {
-  background: linear-gradient(145deg, #1d2859, #2b1852); border: 1px solid #4c5296;
-  border-radius: 16px; padding: 12px 13px; display: grid; gap: 5px;
-}
-.mc-xc .xc-logo { display: flex; align-items: center; gap: 7px; font-size: 19px; font-weight: 800; }
-.mc-xc .xc-logo em {
-  font-style: normal; font-size: 10.5px; font-weight: 700; background: #22d3ee24;
-  color: #67e8f9; border: 1px solid #22d3ee55; border-radius: 999px; padding: 2px 8px;
-}
-.mc-xc .xc-hero small { color: #c7d2fe; font-size: 11.5px; line-height: 1.4; }
-.mc-xc .xc-tabs { display: flex; gap: 5px; flex-shrink: 0; }
-.mc-xc .xc-tabs button {
-  flex: 1; border: 1px solid #29335c; background: #121833; color: #a5b4fc;
-  border-radius: 11px; padding: 8px 4px; font: 600 12px inherit; cursor: pointer; white-space: nowrap;
-}
-.mc-xc .xc-tabs [aria-pressed="true"] {
-  background: linear-gradient(135deg, #3b82f6, #7c3aed); color: #fff; border-color: transparent;
-}
-.mc-xc .xc-card {
-  display: grid; gap: 9px; background: #111731; border: 1px solid #27325c;
-  border-radius: 15px; padding: 12px;
-}
-.mc-xc .xc-form label { display: grid; gap: 4px; font-size: 12px; color: #c7d2fe; }
-.mc-xc .xc-form :is(input,textarea),
-.mc-xc .xc-filters :is(input,select) {
-  width: 100%; font: inherit; font-size: 16px; color: #fff; background: #090d1f;
-  border: 1px solid #2e3a6b; border-radius: 10px; padding: 8px 10px; min-width: 0;
-}
-.mc-xc .xc-primary {
-  width: 100%; border: none; border-radius: 12px; padding: 11px;
-  background: linear-gradient(135deg, #38bdf8, #6366f1); color: #fff;
-  font: 700 14px inherit; cursor: pointer;
-}
-.mc-xc .xc-primary:disabled { opacity: 0.55; cursor: default; }
-.mc-xc .xc-err {
-  background: #451220; border: 1px solid #be123c; color: #fecdd3;
-  border-radius: 12px; padding: 9px 11px; font-size: 12.5px;
-}
-.mc-xc .xc-saved-row { display: flex; align-items: center; gap: 6px; }
-.mc-xc .xc-saved-open {
-  flex: 1; min-width: 0; text-align: left; display: grid; gap: 2px;
-  background: #172044; border: 1px solid #2d3b70; border-radius: 11px; padding: 8px 10px;
-  color: inherit; cursor: pointer;
-}
-.mc-xc .xc-saved-open small { color: #94a3b8; font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mc-xc .xc-del {
-  width: 34px; height: 34px; border-radius: 10px; border: 1px solid #4c1d2c;
-  background: #2c101b; color: #fda4af; cursor: pointer;
-}
-.mc-xc .xc-shell { display: flex; flex-direction: column; gap: 10px; flex: 1; min-height: 0; }
-.mc-xc .xc-main-col { display: flex; flex-direction: column; gap: 8px; flex-shrink: 0; }
-.mc-xc .xc-list-col { display: flex; flex-direction: column; gap: 8px; flex: 1; min-height: 0; }
-.mc-xc .xc-topbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.mc-xc .xc-topbar small { display: block; color: #94a3b8; font-size: 11px; }
-.mc-xc .xc-out {
-  border: 1px solid #334155; background: #1e293b; color: #e2e8f0;
-  border-radius: 10px; padding: 6px 10px; font: 600 12px inherit; cursor: pointer;
-}
-.mc-xc .xc-player-wrap {
-  background: #000; border-radius: 14px; overflow: hidden; border: 1px solid #313f73;
-}
-.mc-xc .xc-player-wrap video {
-  display: block; width: 100%; aspect-ratio: 16 / 9; background: #000; max-height: 240px;
-}
-.mc-xc .xc-pbar {
-  display: flex; align-items: center; justify-content: space-between; gap: 6px;
-  padding: 7px 10px; background: #0e142a;
-}
-.mc-xc .xc-pbar b { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mc-xc .xc-pbar > div { display: flex; gap: 5px; flex: none; }
-.mc-xc .xc-pbar button {
-  border: 1px solid #313f73; background: #182246; color: #e0e7ff;
-  border-radius: 8px; width: 30px; height: 28px; cursor: pointer; font-size: 13px;
-}
-.mc-xc .xc-stage-idle {
-  display: grid; place-items: center; gap: 4px; padding: 18px 12px; text-align: center;
-  border-radius: 14px; background: #0e1530; border: 1px dashed #313f73; color: #94a3b8;
-}
-.mc-xc .xc-stage-idle span { font-size: 24px; }
-.mc-xc .xc-filters { display: grid; gap: 6px; }
-.mc-xc .xc-list { display: grid; gap: 6px; overflow: auto; max-height: 280px; }
-.mc-xc .xc-ch {
-  display: flex; align-items: center; gap: 9px; width: 100%; text-align: left;
-  background: #121936; border: 1px solid #24305c; border-radius: 11px; padding: 8px 10px;
-  color: inherit; cursor: pointer;
-}
-.mc-xc .xc-ch.active { border-color: #38bdf8; background: #182856; }
-.mc-xc .xc-ch > div { min-width: 0; display: grid; gap: 2px; }
-.mc-xc .xc-ch b { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mc-xc .xc-ch small { color: #94a3b8; font-size: 11px; }
-.mc-xc .xc-more, .mc-xc .xc-back-s {
-  border: 1px solid #33427a; background: #182147; color: #a5b4fc;
-  border-radius: 10px; padding: 8px; font: 600 12px inherit; cursor: pointer;
-}
-.mc-xc .xc-season { display: grid; gap: 5px; padding-top: 6px; border-top: 1px solid #24305c; }
-.mc-xc .xc-empty { text-align: center; color: #94a3b8; padding: 18px 8px; font-size: 12.5px; }
-
-/* XCIPTV Cinema Split-Screen in Landscape Mode + iPhone Safari Touch Polish */
-.mc-xc .xc-file-btn {
-  display: grid !important; place-items: center; text-align: center; padding: 10px 12px;
-  border-radius: 12px; border: 1px dashed #4f63b8; background: #141d42; color: #a5b4fc;
-  font-weight: 700; cursor: pointer;
-}
-.mc-xc .xc-pbar .xc-mode-btn {
-  width: auto; padding: 0 8px; font-size: 11px; font-weight: 700; color: #7dd3fc;
-}
-#mc-v2-phone-drawer.is-landscape .mc-xc { overflow: hidden; padding: 8px 12px 10px; }
-#mc-v2-phone-drawer.is-landscape .mc-xc .xc-shell { flex-direction: row; gap: 12px; }
-#mc-v2-phone-drawer.is-landscape .mc-xc .xc-main-col { flex: 1.35; min-width: 0; }
-#mc-v2-phone-drawer.is-landscape .mc-xc .xc-list-col { flex: 1; min-width: 0; }
-#mc-v2-phone-drawer.is-landscape .mc-xc .xc-player-wrap video { max-height: 270px; }
-#mc-v2-phone-drawer.is-landscape .mc-xc .xc-list { max-height: none; flex: 1; }
-
-/* Physical iPhone Landscape Cinema Mode (auto-adapts even if button not pressed) */
+/* Physical iPhone Landscape Grid Auto-Adapt */
 @media (pointer: coarse) and (orientation: landscape) and (max-height: 520px) {
   #mc-v2-phone-drawer .mc-ios-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px 6px; }
-  #mc-v2-phone-drawer .mc-xc .xc-shell { flex-direction: row; gap: 10px; }
-  #mc-v2-phone-drawer .mc-xc .xc-main-col { flex: 1.35; min-width: 0; }
-  #mc-v2-phone-drawer .mc-xc .xc-list-col { flex: 1; min-width: 0; }
-  #mc-v2-phone-drawer .mc-xc .xc-list { max-height: none; flex: 1; }
 }
 
 /* iOS Safari Smooth Momentum Scrolling & Zero 300ms Tap Delay */
@@ -1815,9 +1691,7 @@ body.mc-v2-scroll-lock {
 #mc-v2-phone-drawer .of-chat,
 #mc-v2-phone-drawer .ue-body,
 #mc-v2-phone-drawer .ue-cats,
-#mc-v2-phone-drawer .ub-body,
-#mc-v2-phone-drawer .mc-xc,
-#mc-v2-phone-drawer .xc-list {
+#mc-v2-phone-drawer .ub-body {
   -webkit-overflow-scrolling: touch;
 }
 .mc-ue .ue-cats { scrollbar-width: none; }

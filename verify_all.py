@@ -23,7 +23,6 @@ PY_FILES = [
     "dating.py",
     "onlyfans.py",
     "uber.py",
-    "iptv.py",
     "colab_bridge.py",
     "cloud_sync.py",
     "chat_transfer.py",

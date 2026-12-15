@@ -535,7 +535,6 @@
       });
       dr.querySelector("#mc-ios-homebar").addEventListener("click", () => {
         if (activeApp !== "home") {
-          stopXcPlayer();
           activeApp = "home";
           activeSmsContact = "";
           chromeReaderPage = null;
@@ -617,7 +616,6 @@
 
   function closeDrawer(manual) {
     if (manual) userClosedInSession = true;
-    stopXcPlayer();
     isOpen = false;
     const wasLocked = document.body.classList.contains("mc-v2-scroll-lock");
     document.documentElement.classList.remove("mc-v2-scroll-lock");
@@ -641,11 +639,9 @@
   }
 
   function openApp(appId) {
-    if (activeApp === "xciptv" && appId !== "xciptv") stopXcPlayer();
     activeApp = appId;
     if (appId !== "sms") activeSmsContact = "";
     if (appId !== "chrome") chromeReaderPage = null;
-    if (appId === "xciptv") xcNeedsRender = true;
     render();
   }
 
@@ -738,7 +734,6 @@
     wallpaper: '<circle cx="37" cy="18" r="6" fill="#ffdc68"/><path d="M4 46 20 19l10 16 7-7 15 18Z" fill="white"/>',
     ubereats: '<path d="M13 33a15 15 0 0 1 30 0Z" fill="white"/><rect x="10" y="36" width="36" height="4.5" rx="2.2" fill="white"/><circle cx="28" cy="15" r="3" fill="white"/><path d="M21 26c2-3 5-5 7-5" stroke="#06c167" stroke-width="2.5" stroke-linecap="round" fill="none"/>',
     uber: '<rect x="10" y="23" width="36" height="14" rx="5" fill="white"/><path d="M16 23l4-9h16l4 9Z" fill="white"/><circle cx="18" cy="38" r="4" fill="#111"/><circle cx="38" cy="38" r="4" fill="#111"/><rect x="20" y="17" width="16" height="5" rx="2" fill="#111"/>',
-    xciptv: '<rect x="8" y="13" width="40" height="27" rx="5" fill="none" stroke="white" stroke-width="3.2"/><path d="M24 21l11 5.5-11 5.5Z" fill="#67e8f9"/><path d="M20 44h16" stroke="white" stroke-width="3.2" stroke-linecap="round"/>',
     settings: '<g fill="none" stroke="#474851"><circle cx="28" cy="28" r="20" stroke-width="6" stroke-dasharray="3 2.24"/><circle cx="28" cy="28" r="16" stroke-width="4"/><circle cx="28" cy="28" r="11" stroke-dasharray="3 2.76" stroke-width="7"/><circle cx="28" cy="28" r="7" stroke-width="3"/></g>',
   };
 
@@ -764,7 +759,7 @@
       <div class="mc-ios-grid">
         ${app("world","Dünya")}${app("psych","İlişkiler")}${app("notes","Notlar")}${app("settings","Ayarlar")}
         ${app("shop","Alışveriş",ph.shop?.cart?.length)}${app("assets","Ev & Araç")}${app("inventory","Envanter")}${app("dating","Tinder",datingInbox(ph).unread)}
-        ${app("onlyfans","OnlyFans",ph.onlyfans?.unread)}${app("ubereats","Uber Eats",eatsCount || "")}${app("uber","Uber",ph.uber?.active_ride ? "●" : "")}${app("xciptv","XCIPTV")}
+        ${app("onlyfans","OnlyFans",ph.onlyfans?.unread)}${app("ubereats","Uber Eats",eatsCount || "")}${app("uber","Uber",ph.uber?.active_ride ? "●" : "")}
         ${app("wallpaper","Duvar Kâğıdı")}
       </div></div>
       <div class="mc-ios-dock">${app("call","Telefon",ph.calls?.active ? "●" : "")}${app("sms","Mesajlar",ph.unread_total)}
@@ -3397,504 +3392,6 @@
     };
   }
 
-  /* ==================== WEB XCIPTV PLAYER ==================== */
-  const xcProfilesKey = "meirchat.xciptv.profiles.v1";
-  const xcFavsKey = "meirchat.xciptv.favs.v1";
-  let xcHlsInstance = null;
-  let xcHlsLoaderPromise = null;
-  let xcNeedsRender = false;
-  const xcState = {
-    loginTab: "xtream", // xtream | m3u | direct
-    activeProfile: null,
-    section: "live", // live | vod | series | favs
-    categories: [],
-    items: [],
-    selectedCat: "",
-    query: "",
-    limit: 80,
-    seriesInfo: null,
-    playing: null, // {title, url, fallbackUrl, kind, id, logo}
-    directPlay: false,
-    directApi: false,
-    loading: false,
-    error: "",
-  };
-
-  function loadXcJson(key, fallback) {
-    try { return JSON.parse(localStorage.getItem(key) || "null") || fallback; } catch { return fallback; }
-  }
-  function saveXcJson(key, val) {
-    try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
-  }
-
-  function stopXcPlayer() {
-    if (xcHlsInstance) {
-      try { xcHlsInstance.destroy(); } catch {}
-      xcHlsInstance = null;
-    }
-    const vid = document.getElementById("xc-video");
-    if (vid) {
-      try { vid.pause(); vid.removeAttribute("src"); vid.load(); } catch {}
-    }
-    xcState.playing = null;
-  }
-
-  function loadHlsJs() {
-    if (window.Hls) return Promise.resolve(window.Hls);
-    if (xcHlsLoaderPromise) return xcHlsLoaderPromise;
-    xcHlsLoaderPromise = new Promise((resolve, reject) => {
-      const s = document.createElement("script");
-      s.src = "https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js";
-      s.async = true;
-      s.onload = () => resolve(window.Hls);
-      s.onerror = () => reject(new Error("HLS oynatıcı yüklenemedi."));
-      document.head.appendChild(s);
-    });
-    return xcHlsLoaderPromise;
-  }
-
-  async function attachXcVideo(videoEl, rawUrl, fallbackUrl="") {
-    if (!videoEl || !rawUrl) return;
-    if (xcHlsInstance) { try { xcHlsInstance.destroy(); } catch {} xcHlsInstance = null; }
-    const canDirect = location.protocol === "http:" || /^https:\/\//i.test(rawUrl);
-    const useDirect = xcState.directPlay && canDirect;
-    const playUrl = useDirect ? rawUrl : ("/__local_phone/iptv/stream?url=" + encodeURIComponent(rawUrl));
-    const isM3u8 = /\.m3u8(?:$|\?)/i.test(rawUrl);
-    const tryFallback = () => {
-      if (fallbackUrl && fallbackUrl !== rawUrl) {
-        attachXcVideo(videoEl, fallbackUrl, "");
-      }
-    };
-    if (isM3u8) {
-      if (videoEl.canPlayType("application/vnd.apple.mpegurl")) {
-        videoEl.src = playUrl;
-        videoEl.onerror = tryFallback;
-        videoEl.play().catch(() => {});
-        return;
-      }
-      try {
-        const Hls = await loadHlsJs();
-        if (Hls && Hls.isSupported()) {
-          const hls = new Hls({enableWorker: true, lowLatencyMode: true});
-          xcHlsInstance = hls;
-          hls.loadSource(playUrl);
-          hls.attachMedia(videoEl);
-          hls.on(Hls.Events.MANIFEST_PARSED, () => videoEl.play().catch(() => {}));
-          hls.on(Hls.Events.ERROR, (_, data) => {
-            if (data && data.fatal) {
-              try { hls.destroy(); } catch {}
-              if (xcHlsInstance === hls) xcHlsInstance = null;
-              tryFallback();
-            }
-          });
-          return;
-        }
-      } catch {}
-    }
-    videoEl.src = playUrl;
-    videoEl.onerror = tryFallback;
-    videoEl.play().catch(() => {});
-  }
-
-  async function xcXtreamCall(creds, action, extra={}) {
-    const baseRaw = String(creds.server_base || creds.server_url || "").trim().replace(/\/+(?:player_api\.php|get\.php)?$/i, "");
-    const baseUrl = /^https?:\/\//i.test(baseRaw) ? baseRaw : ("http://" + baseRaw);
-    const canDirect = location.protocol === "http:" || /^https:\/\//i.test(baseUrl);
-    const tryDirect = async () => {
-      const qs = new URLSearchParams({username: creds.username, password: creds.password, ...(action ? {action} : {}), ...extra});
-      const r = await fetch(`${baseUrl}/player_api.php?${qs.toString()}`);
-      if (!r.ok) throw new Error(`HTTP ${r.status}`);
-      const payload = await r.json();
-      if (!action) {
-        const ui = payload && payload.user_info;
-        if (!ui || String(ui.auth || "0") === "0") return {ok: false, error: "Giriş başarısız."};
-        return {ok: true, server_base: baseUrl, user_info: ui, direct: true};
-      }
-      return {ok: true, server_base: baseUrl, data: Array.isArray(payload) ? payload.slice(0, 4000) : payload, direct: true};
-    };
-    if (xcState.directApi && canDirect) {
-      try { return await tryDirect(); } catch {}
-    }
-    const res = await postJson("/__local_phone/iptv/xtream", {
-      server_url: creds.server_url, username: creds.username, password: creds.password, action, ...extra,
-    });
-    if (res && res.ok) return res;
-    if (canDirect) {
-      try {
-        const dRes = await tryDirect();
-        if (dRes && dRes.ok) { xcState.directApi = true; xcState.directPlay = true; return dRes; }
-      } catch {}
-    }
-    return res;
-  }
-
-  function renderXciptv(screen) {
-    xcNeedsRender = false;
-    const st = xcState;
-    const profiles = loadXcJson(xcProfilesKey, []);
-    const favs = loadXcJson(xcFavsKey, []);
-    const rerender = () => { xcNeedsRender = true; render(); };
-
-    const playStream = item => {
-      st.playing = item;
-      rerender();
-    };
-
-    const loadXtreamSection = async (sec) => {
-      const prof = st.activeProfile;
-      if (!prof || prof.type !== "xtream") return;
-      st.section = sec; st.selectedCat = ""; st.query = ""; st.limit = 80; st.seriesInfo = null; st.error = "";
-      if (sec === "favs") { st.categories = []; st.items = []; rerender(); return; }
-      st.loading = true; rerender();
-      const catAct = sec === "live" ? "get_live_categories" : sec === "vod" ? "get_vod_categories" : "get_series_categories";
-      const listAct = sec === "live" ? "get_live_streams" : sec === "vod" ? "get_vod_streams" : "get_series";
-      try {
-        const creds = {server_url: prof.server_url, server_base: prof.server_base, username: prof.username, password: prof.password};
-        const [cRes, lRes] = await Promise.all([
-          xcXtreamCall(creds, catAct),
-          xcXtreamCall(creds, listAct),
-        ]);
-        if (!lRes?.ok) { st.error = lRes?.error || "Liste yüklenemedi."; }
-        else {
-          st.categories = Array.isArray(cRes?.data) ? cRes.data : [];
-          st.items = Array.isArray(lRes.data) ? lRes.data : [];
-        }
-      } catch { st.error = "IPTV sunucusuna bağlanılamadı."; }
-      finally { st.loading = false; rerender(); }
-    };
-
-    const buildXtreamItemUrl = (prof, item, kind) => {
-      const base = prof.server_base || prof.server_url.replace(/\/+$/, "");
-      const u = encodeURIComponent(prof.username), p = encodeURIComponent(prof.password);
-      if (kind === "live") {
-        return {
-          url: `${base}/live/${u}/${p}/${item.stream_id}.m3u8`,
-          fallbackUrl: `${base}/live/${u}/${p}/${item.stream_id}.ts`,
-        };
-      }
-      if (kind === "vod") {
-        const ext = item.container_extension || "mp4";
-        return {url: `${base}/movie/${u}/${p}/${item.stream_id}.${ext}`, fallbackUrl: ""};
-      }
-      return {url: "", fallbackUrl: ""};
-    };
-
-    const rightBar = `<button type="button" class="mc-ios-appact" data-xc-rot title="Yan çevir">${isLandscape ? "📱 Dikey" : "⟳ Yatay"}</button>`;
-    let content = "";
-
-    if (!st.activeProfile) {
-      const savedHtml = profiles.length ? `<div class="xc-card"><b>Kayıtlı Hesaplar / Listeler</b>
-        ${profiles.map((p, idx) => `<div class="xc-saved-row">
-          <button type="button" class="xc-saved-open" data-xc-open="${idx}">
-            <b>${esc(p.label || p.username || "IPTV Liste")}</b>
-            <small>${p.type === "xtream" ? `Xtream · ${esc(p.server_url)}` : `M3U · ${esc((p.m3u_url || "Yapıştırılan liste").slice(0, 44))}`}</small>
-          </button>
-          <button type="button" class="xc-del" data-xc-rm="${idx}" title="Sil">✕</button></div>`).join("")}</div>` : "";
-      const lt = st.loginTab;
-      let formHtml = "";
-      if (lt === "xtream") {
-        formHtml = `<form class="xc-card xc-form" data-xc-login="xtream">
-          <label>Profil adı (isteğe bağlı)<input name="label" maxlength="50" placeholder="Ev TV / Spor…"></label>
-          <label>Sunucu URL (Xtream Codes)<input name="server_url" required placeholder="http://sunucu.com:8080"></label>
-          <label>Kullanıcı adı<input name="username" required autocomplete="off" placeholder="Kullanıcı adı"></label>
-          <label>Şifre<input name="password" type="password" required autocomplete="off" placeholder="Şifre"></label>
-          <button type="submit" class="xc-primary"${st.loading ? " disabled" : ""}>${st.loading ? "Bağlanıyor…" : "XCIPTV Giriş Yap"}</button>
-        </form>`;
-      } else if (lt === "m3u") {
-        formHtml = `<form class="xc-card xc-form" data-xc-login="m3u">
-          <label>Liste adı (isteğe bağlı)<input name="label" maxlength="50" placeholder="M3U Listem"></label>
-          <label class="xc-file-btn"><input type="file" accept=".m3u,.m3u8,text/plain" hidden data-xc-m3u-file>📁 Cihazdan .m3u / .m3u8 Dosyası Seç</label>
-          <label>veya M3U / M3U8 URL<input name="m3u_url" placeholder="https://.../playlist.m3u8"></label>
-          <label>veya M3U içeriğini yapıştır<textarea name="m3u_text" rows="3" placeholder="#EXTM3U&#10;#EXTINF:-1,Kanal&#10;https://..."></textarea></label>
-          <button type="submit" class="xc-primary"${st.loading ? " disabled" : ""}>${st.loading ? "Yükleniyor…" : "M3U Listesini Yükle"}</button>
-        </form>`;
-      } else {
-        formHtml = `<form class="xc-card xc-form" data-xc-login="direct">
-          <label>Yayın adı<input name="title" maxlength="80" placeholder="Canlı Yayın / Video"></label>
-          <label>Doğrudan Yayın URL (.m3u8 / .mp4)<input name="url" required placeholder="https://.../stream.m3u8"></label>
-          <button type="submit" class="xc-primary">▶ Hemen Oynat</button>
-        </form>`;
-      }
-      content = `<div class="xc-hero">
-          <div class="xc-logo">📺 <span>XCIPTV</span><em>Web Player</em></div>
-          <small>Xtream Codes API, M3U/M3U8 ve HLS yayın oynatıcı. Giriş bilgilerin yalnızca kendi tarayıcında saklanır, sunucuya kaydedilmez.</small>
-        </div>
-        ${st.playing ? `<div class="xc-player-wrap" id="xc-player-wrap">
-          <video id="xc-video" controls playsinline webkit-playsinline x-webkit-airplay="allow" autoplay></video>
-          <div class="xc-pbar"><b>${esc(st.playing.title)}</b>
-            <div><button type="button" class="xc-mode-btn" data-xc-mode title="Oynatma modu">${st.directPlay ? "Direkt" : "Proxy"}</button><button type="button" data-xc-fs>⛶</button><button type="button" data-xc-stop>■</button></div>
-          </div></div>` : ""}
-        <div class="xc-tabs">
-          <button type="button" data-xc-ltab="xtream" aria-pressed="${lt==="xtream"}">Xtream API</button>
-          <button type="button" data-xc-ltab="m3u" aria-pressed="${lt==="m3u"}">M3U Liste</button>
-          <button type="button" data-xc-ltab="direct" aria-pressed="${lt==="direct"}">Direkt URL</button>
-        </div>
-        ${st.error ? `<div class="xc-err">${esc(st.error)}</div>` : ""}
-        ${formHtml}${savedHtml}`;
-    } else {
-      const prof = st.activeProfile;
-      const isXt = prof.type === "xtream";
-      const secTabs = isXt
-        ? [["live", "📺 Canlı"], ["vod", "🎬 Film"], ["series", "🎞️ Dizi"], ["favs", `⭐ ${favs.length}`]]
-        : [["live", "📺 Kanallar"], ["favs", `⭐ ${favs.length}`]];
-
-      const q = ofFoldTr(st.query.trim());
-      const renderList = () => {
-        if (st.loading) return '<div class="xc-empty">Yükleniyor…</div>';
-        if (st.error) return `<div class="xc-err">${esc(st.error)}</div>`;
-        if (st.seriesInfo) {
-          const info = st.seriesInfo;
-          const eps = info.episodes || {};
-          const seasons = Object.keys(eps).sort((a, b) => Number(a) - Number(b));
-          return `<button type="button" class="xc-back-s" data-xc-series-back>‹ Dizilere dön</button>
-            <div class="xc-card"><b>${esc(info.title || "Dizi")}</b>
-              ${seasons.map(sn => `<div class="xc-season"><small>Sezon ${esc(sn)}</small>
-                ${(eps[sn] || []).map(ep => `<button type="button" class="xc-ch" data-xc-ep="${esc(ep.id)}" data-xc-ep-ext="${esc(ep.container_extension || "mp4")}" data-xc-ep-title="${esc(`${info.title} S${sn}B${ep.episode_num || ""} ${ep.title || ""}`.trim())}">
-                  <span>▶</span><b>${esc(ep.title || `Bölüm ${ep.episode_num || ""}`)}</b></button>`).join("")}
-              </div>`).join("") || '<small>Bölüm bulunamadı.</small>'}</div>`;
-        }
-        const rawList = st.section === "favs" ? favs : st.items;
-        const filtered = rawList.filter(it => {
-          const catVal = String(it.category_id || it.group || "");
-          if (st.section !== "favs" && st.selectedCat && catVal !== st.selectedCat) return false;
-          if (!q) return true;
-          return ofFoldTr(it.name || it.title || "").includes(q);
-        });
-        if (!filtered.length) return '<div class="xc-empty">Kanal veya içerik bulunamadı.</div>';
-        const visible = filtered.slice(0, st.limit);
-        return visible.map((it, idx) => {
-          const title = it.name || it.title || "Yayın";
-          const sub = it.group || (st.section === "vod" ? (it.rating ? `⭐ ${it.rating}` : "Film") : st.section === "series" ? "Dizi" : "Canlı");
-          const itemId = String(it.stream_id || it.series_id || it.id || idx);
-          const activePlay = st.playing && st.playing.id === itemId;
-          return `<button type="button" class="xc-ch${activePlay ? " active" : ""}" data-xc-idx="${idx}" data-xc-id="${esc(itemId)}">
-            <span>${st.section === "series" ? "🎞️" : activePlay ? "🔊" : "▶"}</span>
-            <div><b>${esc(title)}</b><small>${esc(sub)}</small></div></button>`;
-        }).join("") + (filtered.length > st.limit ? `<button type="button" class="xc-more" data-xc-more>Daha fazla göster (${filtered.length - st.limit} kaldı)</button>` : "");
-      };
-
-      const isFavNow = st.playing && favs.some(f => f.url === st.playing.url);
-      content = `<div class="xc-shell">
-        <div class="xc-main-col">
-          <div class="xc-topbar">
-            <div><b>${esc(prof.label || prof.username || "XCIPTV")}</b>
-              <small>${prof.user_info ? `${esc(prof.user_info.status)} · ${esc(prof.server_base || prof.server_url)}` : "M3U Liste"}</small></div>
-            <button type="button" class="xc-out" data-xc-logout>Çıkış</button>
-          </div>
-          ${st.playing ? `<div class="xc-player-wrap" id="xc-player-wrap">
-            <video id="xc-video" controls playsinline webkit-playsinline x-webkit-airplay="allow" autoplay></video>
-            <div class="xc-pbar"><b>${esc(st.playing.title)}</b>
-              <div>
-                <button type="button" class="xc-mode-btn" data-xc-mode title="Proxy / Direkt oynatma">${st.directPlay ? "Direkt" : "Proxy"}</button>
-                <button type="button" data-xc-fav title="Favori">${isFavNow ? "★" : "☆"}</button>
-                <button type="button" data-xc-rot title="Yan çevir">⟳</button>
-                <button type="button" data-xc-fs title="Tam ekran">⛶</button>
-                <button type="button" data-xc-stop title="Durdur">■</button>
-              </div>
-            </div></div>` : '<div class="xc-stage-idle"><span>📺</span><small>İzlemek için bir kanal, film veya bölüm seç.</small></div>'}
-        </div>
-        <div class="xc-list-col">
-          <div class="xc-tabs">${secTabs.map(([k, l]) => `<button type="button" data-xc-sec="${k}" aria-pressed="${st.section===k}">${l}</button>`).join("")}</div>
-          ${st.section !== "favs" && !st.seriesInfo ? `<div class="xc-filters">
-            <input id="xc-search" maxlength="80" value="${esc(st.query)}" placeholder="🔍 Kanal / film ara…">
-            ${st.categories.length ? `<select id="xc-cat"><option value="">Tüm kategoriler (${st.categories.length})</option>
-              ${st.categories.map(c => `<option value="${esc(c.category_id)}" ${st.selectedCat===String(c.category_id)?"selected":""}>${esc(c.category_name)}</option>`).join("")}</select>` : ""}
-          </div>` : ""}
-          <div class="xc-list" id="xc-list">${renderList()}</div>
-        </div>
-      </div>`;
-    }
-
-    screen.innerHTML = appBarHtml("XCIPTV", rightBar) + `<div class="mc-xc" id="xc-root">${content}</div>`;
-    bindAppBar(screen);
-    const root = screen.querySelector("#xc-root");
-    screen.querySelectorAll("[data-xc-rot]").forEach(b => b.onclick = () => toggleLandscape());
-
-    if (st.playing) {
-      const vid = root.querySelector("#xc-video");
-      attachXcVideo(vid, st.playing.url, st.playing.fallbackUrl || "");
-      const fsBtn = root.querySelector("[data-xc-fs]");
-      if (fsBtn && vid) fsBtn.onclick = () => {
-        if (vid.requestFullscreen) vid.requestFullscreen().catch(() => {});
-        else if (vid.webkitEnterFullscreen) vid.webkitEnterFullscreen();
-      };
-      const stopBtn = root.querySelector("[data-xc-stop]");
-      if (stopBtn) stopBtn.onclick = () => { stopXcPlayer(); rerender(); };
-      const modeBtn = root.querySelector("[data-xc-mode]");
-      if (modeBtn) modeBtn.onclick = () => {
-        st.directPlay = !st.directPlay;
-        toast(st.directPlay ? "Doğrudan cihaz IP oynatma açıldı." : "Sunucu proxy oynatma açıldı.");
-        rerender();
-      };
-      const favBtn = root.querySelector("[data-xc-fav]");
-      if (favBtn) favBtn.onclick = () => {
-        const list = loadXcJson(xcFavsKey, []);
-        const idx = list.findIndex(f => f.url === st.playing.url);
-        if (idx >= 0) { list.splice(idx, 1); toast("Favorilerden çıkarıldı."); }
-        else { list.unshift({id: st.playing.id, name: st.playing.title, url: st.playing.url, fallbackUrl: st.playing.fallbackUrl || "", group: "Favoriler"}); toast("⭐ Favorilere eklendi."); }
-        saveXcJson(xcFavsKey, list.slice(0, 120));
-        rerender();
-      };
-    }
-
-    root.querySelectorAll("[data-xc-ltab]").forEach(b => b.onclick = () => { st.loginTab = b.dataset.xcLtab; st.error = ""; rerender(); });
-    root.querySelectorAll("[data-xc-rm]").forEach(b => b.onclick = () => {
-      const idx = Number(b.dataset.xcRm);
-      profiles.splice(idx, 1);
-      saveXcJson(xcProfilesKey, profiles);
-      rerender();
-    });
-
-    const connectProfile = async (prof, saveIt=false) => {
-      st.loading = true; st.error = ""; st.directApi = false; rerender();
-      try {
-        if (prof.type === "xtream") {
-          const res = await xcXtreamCall(prof, "");
-          if (!res?.ok) { st.error = res?.error || "Giriş yapılamadı."; st.loading = false; rerender(); return; }
-          prof.server_base = res.server_base;
-          prof.user_info = res.user_info;
-          if (saveIt) {
-            const clean = {type: "xtream", label: prof.label || prof.username, server_url: prof.server_url, server_base: res.server_base, username: prof.username, password: prof.password};
-            const list = loadXcJson(xcProfilesKey, []).filter(x => !(x.type === "xtream" && x.server_url === clean.server_url && x.username === clean.username));
-            list.unshift(clean);
-            saveXcJson(xcProfilesKey, list.slice(0, 10));
-          }
-          st.activeProfile = prof;
-          st.loading = false;
-          await loadXtreamSection("live");
-        } else {
-          const res = await postJson("/__local_phone/iptv/m3u", {m3u_url: prof.m3u_url || "", m3u_text: prof.m3u_text || ""});
-          if (!res?.ok) { st.error = res?.error || "M3U listesi okunamadı."; st.loading = false; rerender(); return; }
-          if (saveIt && prof.m3u_url) {
-            const clean = {type: "m3u", label: prof.label || "M3U Liste", m3u_url: prof.m3u_url};
-            const list = loadXcJson(xcProfilesKey, []).filter(x => !(x.type === "m3u" && x.m3u_url === clean.m3u_url));
-            list.unshift(clean);
-            saveXcJson(xcProfilesKey, list.slice(0, 10));
-          }
-          st.activeProfile = prof;
-          st.section = "live"; st.categories = res.categories || []; st.items = res.channels || []; st.selectedCat = ""; st.query = ""; st.limit = 80;
-          st.loading = false; rerender();
-        }
-      } catch { st.error = "Sunucuya bağlanılamadı."; st.loading = false; rerender(); }
-    };
-
-    root.querySelectorAll("[data-xc-open]").forEach(b => b.onclick = () => {
-      const p = profiles[Number(b.dataset.xcOpen)];
-      if (p) connectProfile({...p}, false);
-    });
-
-    const m3uFile = root.querySelector("[data-xc-m3u-file]");
-    if (m3uFile) m3uFile.onchange = () => {
-      const f = m3uFile.files?.[0];
-      if (!f) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        const labelInp = root.querySelector('form[data-xc-login="m3u"] input[name="label"]');
-        connectProfile({type: "m3u", label: (labelInp && labelInp.value.trim()) || f.name.replace(/\.m3u8?$/i, ""), m3u_text: String(reader.result || "")}, false);
-      };
-      reader.onerror = () => toast("M3U dosyası okunamadı.");
-      reader.readAsText(f, "utf-8");
-    };
-
-    const loginForm = root.querySelector("[data-xc-login]");
-    if (loginForm) loginForm.onsubmit = ev => {
-      ev.preventDefault();
-      const fd = Object.fromEntries(new FormData(loginForm));
-      const mode = loginForm.dataset.xcLogin;
-      if (mode === "direct") {
-        const u = String(fd.url || "").trim();
-        if (!u) return;
-        playStream({id: "direct", title: String(fd.title || "Canlı Yayın").trim(), url: u, fallbackUrl: ""});
-        return;
-      }
-      if (mode === "xtream") connectProfile({type: "xtream", label: fd.label, server_url: fd.server_url, username: fd.username, password: fd.password}, true);
-      else connectProfile({type: "m3u", label: fd.label, m3u_url: fd.m3u_url, m3u_text: fd.m3u_text}, true);
-    };
-
-    const logoutBtn = root.querySelector("[data-xc-logout]");
-    if (logoutBtn) logoutBtn.onclick = () => {
-      stopXcPlayer();
-      st.activeProfile = null; st.categories = []; st.items = []; st.seriesInfo = null; st.error = "";
-      rerender();
-    };
-    root.querySelectorAll("[data-xc-sec]").forEach(b => b.onclick = () => {
-      const sec = b.dataset.xcSec;
-      if (st.activeProfile?.type === "xtream") loadXtreamSection(sec);
-      else { st.section = sec; st.selectedCat = ""; st.query = ""; st.limit = 80; rerender(); }
-    });
-
-    const bindChannels = () => {
-      const rawList = st.section === "favs" ? favs : st.items;
-      const q = ofFoldTr(st.query.trim());
-      const filtered = rawList.filter(it => {
-        const catVal = String(it.category_id || it.group || "");
-        if (st.section !== "favs" && st.selectedCat && catVal !== st.selectedCat) return false;
-        if (!q) return true;
-        return ofFoldTr(it.name || it.title || "").includes(q);
-      });
-      root.querySelectorAll("[data-xc-idx]").forEach(b => b.onclick = async () => {
-        const it = filtered[Number(b.dataset.xcIdx)];
-        if (!it) return;
-        const prof = st.activeProfile;
-        if (st.section === "favs") {
-          playStream({id: String(it.id || it.url), title: it.name, url: it.url, fallbackUrl: it.fallbackUrl || ""});
-          return;
-        }
-        if (prof.type === "m3u") {
-          playStream({id: String(it.id), title: it.name, url: it.url, fallbackUrl: ""});
-          return;
-        }
-        if (st.section === "series") {
-          st.loading = true; rerender();
-          try {
-            const res = await xcXtreamCall(prof, "get_series_info", {series_id: it.series_id});
-            if (res?.ok && res.data) st.seriesInfo = {title: it.name, episodes: res.data.episodes || {}};
-            else toast(res?.error || "Dizi bölümleri alınamadı.");
-          } catch { toast("Bağlantı hatası."); }
-          finally { st.loading = false; rerender(); }
-          return;
-        }
-        const built = buildXtreamItemUrl(prof, it, st.section);
-        playStream({id: String(it.stream_id), title: it.name || "Yayın", url: built.url, fallbackUrl: built.fallbackUrl});
-      });
-      root.querySelectorAll("[data-xc-ep]").forEach(b => b.onclick = () => {
-        const prof = st.activeProfile;
-        const base = prof.server_base || prof.server_url.replace(/\/+$/, "");
-        const epUrl = `${base}/series/${encodeURIComponent(prof.username)}/${encodeURIComponent(prof.password)}/${b.dataset.xcEp}.${b.dataset.xcEpExt || "mp4"}`;
-        playStream({id: "ep-" + b.dataset.xcEp, title: b.dataset.xcEpTitle || "Bölüm", url: epUrl, fallbackUrl: ""});
-      });
-      const backS = root.querySelector("[data-xc-series-back]");
-      if (backS) backS.onclick = () => { st.seriesInfo = null; rerender(); };
-      const moreBtn = root.querySelector("[data-xc-more]");
-      if (moreBtn) moreBtn.onclick = () => { st.limit += 80; rerender(); };
-    };
-    bindChannels();
-
-    const xcSrch = root.querySelector("#xc-search");
-    if (xcSrch) xcSrch.oninput = () => {
-      st.query = xcSrch.value; st.limit = 80;
-      const listEl = root.querySelector("#xc-list");
-      if (listEl) {
-        const rawList = st.section === "favs" ? favs : st.items;
-        const q = ofFoldTr(st.query.trim());
-        const filtered = rawList.filter(it => {
-          const catVal = String(it.category_id || it.group || "");
-          if (st.selectedCat && catVal !== st.selectedCat) return false;
-          return !q || ofFoldTr(it.name || it.title || "").includes(q);
-        });
-        listEl.innerHTML = filtered.length ? filtered.slice(0, st.limit).map((it, idx) => {
-          const title = it.name || it.title || "Yayın";
-          const sub = it.group || (st.section === "vod" ? "Film" : st.section === "series" ? "Dizi" : "Canlı");
-          const itemId = String(it.stream_id || it.series_id || it.id || idx);
-          return `<button type="button" class="xc-ch" data-xc-idx="${idx}" data-xc-id="${esc(itemId)}"><span>${st.section==="series"?"🎞️":"▶"}</span><div><b>${esc(title)}</b><small>${esc(sub)}</small></div></button>`;
-        }).join("") : '<div class="xc-empty">Sonuç bulunamadı.</div>';
-        bindChannels();
-      }
-    };
-    const xcCat = root.querySelector("#xc-cat");
-    if (xcCat) xcCat.onchange = () => { st.selectedCat = xcCat.value; st.limit = 80; rerender(); };
-  }
-
   /* ==================== MASTER RENDER ==================== */
   function render() {
     if (!isOpen) return;
@@ -3904,7 +3401,7 @@
     const clk = (v2State && v2State.rulebook_clock) || {};
     const tStr = (phoneState && phoneState.story_time) || (clk.at ? String(clk.at).slice(11, 16) : (w.time || "19:30"));
     dr.querySelector("#mc-v2-clock-lbl").textContent = tStr;
-    const appTitles = { onlyfans: "OnlyFans", dating: "Tinder", ubereats: "Uber Eats", uber: "Uber", xciptv: "XCIPTV", home: "iPhone", assets: "Ev & Araç", wallpaper: "Duvar Kâğıdı", call: "Telefon", sms: "Mesajlar", bank: "MeirBank", shop: "MeirShop", chrome: "Chrome", world: "Dünya", psych: "İlişkiler", notes: "Notlar", settings: "Ayarlar" };
+    const appTitles = { onlyfans: "OnlyFans", dating: "Tinder", ubereats: "Uber Eats", uber: "Uber", home: "iPhone", assets: "Ev & Araç", wallpaper: "Duvar Kâğıdı", call: "Telefon", sms: "Mesajlar", bank: "MeirBank", shop: "MeirShop", chrome: "Chrome", world: "Dünya", psych: "İlişkiler", notes: "Notlar", settings: "Ayarlar" };
     const hasLiveCall = Boolean(phoneState && phoneState.calls && phoneState.calls.active);
     const islandEl = dr.querySelector("#mc-ios-island");
     if (islandEl) islandEl.classList.toggle("is-on-call", hasLiveCall);
@@ -3913,9 +3410,6 @@
     const screen = dr.querySelector("#mc-ios-screen");
     dr.classList.toggle("mc-on-home", activeApp === "home");
     screen.classList.toggle("is-home", activeApp === "home");
-    if (activeApp === "xciptv" && xcState.playing && screen.querySelector("#xc-video") && !xcNeedsRender) {
-      return;
-    }
     if (activeApp === "home") renderHomeScreen(screen);
     else if (activeApp === "assets") renderAssets(screen);
     else if (activeApp === "wallpaper") renderWallpaper(screen);
@@ -3924,7 +3418,6 @@
     else if (activeApp === "dating") renderDating(screen);
     else if (activeApp === "ubereats") renderUberEats(screen);
     else if (activeApp === "uber") renderUberRide(screen);
-    else if (activeApp === "xciptv") renderXciptv(screen);
     else if (activeApp === "sms") renderSmsApp(screen);
     else if (activeApp === "bank") renderBankApp(screen);
     else if (activeApp === "shop") renderShopApp(screen);
