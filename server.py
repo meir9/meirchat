@@ -30,6 +30,7 @@ except Exception:
 import chat_transfer
 import phone_os
 import dating
+import onlyfans
 import studio
 studio.app = sys.modules[__name__]
 import lmstudio_bridge
@@ -3322,9 +3323,9 @@ RUNTIME_SHIM = rb"""<meta name="apple-mobile-web-app-capable" content="yes">
 })();
 </script>
 <link rel="stylesheet" href="/meirchat/lmstudio-ui.css?v=39">
-<link rel="stylesheet" href="/meirchat/meirchat-v2-phone.css?v=12">
+<link rel="stylesheet" href="/meirchat/meirchat-v2-phone.css?v=13">
 <script defer src="/meirchat/lmstudio-ui.js?v=39"></script>
-<script defer src="/meirchat/meirchat-v2-phone.js?v=16"></script>"""
+<script defer src="/meirchat/meirchat-v2-phone.js?v=17"></script>"""
 
 
 def run_typesense_search(search_req):
@@ -4347,6 +4348,34 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 self._send_json({"ok": False, "error": "Mesaj değişti. Telefonu yenileyin."}, 409)
                 return True
 
+            if ph_path == "/onlyfans/action" and method == "POST":
+                if not req_cid or req_cid != cid_x:
+                    self._send_json({"ok": False, "error": "Önce bir sohbet seç."}, 400)
+                    return True
+                try:
+                    reply = ""
+                    if body_ph.get("action") == "reply":
+                        with STORE_LOCK:
+                            account = ph_x.get("onlyfans") or onlyfans.empty()
+                            if body_ph.get("rev") != account["rev"]:
+                                raise ValueError("Mesajlar değişti. Yenileyip tekrar dene.")
+                            prompt = onlyfans.reply_prompt(account, body_ph)
+                        # Do not hold the store lock during inference.
+                        reply = onlyfans.generate_reply(LMS_BRIDGE, prompt)
+                    with STORE_LOCK:
+                        ctx = _resolve_phone_ctx()
+                        conv_now, cid_now, _, _, norm, snap, mid, _, world, _, _, _, phone = ctx
+                        if cid_now != req_cid or (req_active_mid and not _has_bot(conv_now, req_active_mid)):
+                            raise ValueError("Sohbet değişti. Telefonu yenile.")
+                        result = onlyfans.apply(LOCAL_STORE, conv_now, phone, norm, snap, world,
+                                                req_active_mid or mid, body_ph, reply)
+                        save_local_store()
+                except ValueError as err:
+                    self._send_json({"ok": False, "error": str(err)}, 400)
+                    return True
+                self._send_json(result)
+                return True
+
             if ph_path == "/dating/choose" and method == "POST":
                 user = str((per_x or {}).get("name") or "Deniz").strip()
                 contacts = phone_os.discover_contacts(ph_x, ch_x, lbs_x, psych_x, user_name=user, conv=target_c)
@@ -4405,6 +4434,7 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                     "story_weather": live_ctx_x["weather"],
                     "contacts": contacts_st,
                     "dating": dating.state(ph_x, user_nm, contacts_st, cid_x),
+                    "onlyfans": onlyfans.state(ph_x, bank_st["currency"]),
                     "threads": ph_x.get("threads") or {},
                     "unread_total": unread_tot,
                     "calls": {
@@ -5072,6 +5102,7 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                     if tx_id:
                         for account in last_tx.get("local_before", []):
                             phone_os._set_balance(ph_u, prev_snap, account, account["balance"])
+                        onlyfans.undo(ph_u, last_tx)
                         inv = ph_u.get("shop", {}).get("inventory", [])
                         inv[:] = [i for i in inv if i.get("purchase_id") != tx_id]
                         mems = LOCAL_STORE.get("conversation_memories", {}).get(cid_u, [])
@@ -6342,6 +6373,9 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
 
             current_phone = (LOCAL_STORE.get("conversation_phone") or {}).get(conv["conversation_id"])
             transactions_before = list((current_phone or {}).get("bank", {}).get("transactions", []))
+            creator_before = ((current_phone or {}).get("onlyfans") or {}).get("rev")
+            if creator_before:
+                phone_call_ctx = (phone_call_ctx + "\n" + onlyfans.context(current_phone)).strip()
             dating_before = dating.context(current_phone, user_text, history_msgs)
             if dating_before:
                 phone_call_ctx = (phone_call_ctx + "\n" + dating_before).strip()
@@ -6410,6 +6444,7 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
             latest_world = (LOCAL_STORE.get("conversation_world") or {}).get(conv["conversation_id"])
             live_phone = (LOCAL_STORE.get("conversation_phone") or {}).get(conv["conversation_id"])
             if (latest_settings != (settings_before or {}) or latest_world != world_before
+                    or ((live_phone or {}).get("onlyfans") or {}).get("rev") != creator_before
                     or dating.context(live_phone, user_text, history_msgs) != dating_before
                     or (live_phone or {}).get("bank", {}).get("transactions", []) != transactions_before):
                 self._send_json({"error": "Yanıt hazırlanırken telefon, Rulebook veya dünya değişti. Tekrar deneyin.",
@@ -6510,6 +6545,8 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 studio.capture(conv, bot_msg["id"])
                 studio.sync(LOCAL_STORE, conv)
 
+            if chat_mode in ("normal", "continue") and live_phone and live_phone.get("onlyfans"):
+                onlyfans.advance(live_phone, _phone_world(conv, norm_rb, bot_msg.get("rulebook")), bot_msg["id"])
             conv["messages"].append(bot_msg)
             conv["updatedAt"] = now_ms + 1
             if char_id:

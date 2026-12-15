@@ -12,6 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import chat_transfer as tr
 import dating
+import onlyfans
 import phone_os
 import verify_chat_transfer as fixtures
 
@@ -155,6 +156,9 @@ class PhoneOSUnit(unittest.TestCase):
         ex = fixtures.example()
         ex["conversation_phone"] = {fixtures.CID: {"contacts": [{"name": "Mert", "role": "Dost"}], "threads": {"Mert": [{"from": "user", "text": "Naber"}]}, "bank": {"balance": 3200, "currency": "₺", "transactions": []}, "shop": {"cart": [], "inventory": [], "custom_catalog": []}, "chrome": {"story_history": [], "web_history": []}}}
         dating.choose(ex, fixtures.CID, ex["conversation_phone"][fixtures.CID], "Deniz", [], "0", "like", "12:10")
+        onlyfans.apply(ex, {"conversation_id": fixtures.CID}, ex["conversation_phone"][fixtures.CID],
+                       None, None, {"date": "2026-12-15"}, "", dict(action="publish", text="Merhaba!",
+                       rev=0, currency="₺"))
         import tempfile
         with tempfile.TemporaryDirectory() as td:
             src = Path(td) / "src"
@@ -171,6 +175,7 @@ class PhoneOSUnit(unittest.TestCase):
             ph = target["conversation_phone"][fixtures.CID]
             self.assertEqual(ph["dating"]["decisions"]["0"], "match")
             self.assertTrue(dating.matched(ph, "Aylin Erden"))
+            self.assertEqual(ph["onlyfans"], ex["conversation_phone"][fixtures.CID]["onlyfans"])
 
     def test_multi_account_priority_virman_and_rulebook_live_context(self):
         # Mirrors the exact user Rulebook layout: Yatırım comes BEFORE Banka in meter order!
@@ -241,6 +246,93 @@ class PhoneOSHTTP(unittest.TestCase):
 
     def setUp(self):
         fixtures.LocalHTTP.setUp(self)
+
+    def test_creator_post_private_dm_and_wallet(self):
+        cid = fixtures.CID
+        url = "/__local_phone/onlyfans/action"
+        def state():
+            return self.request(f"/__local_phone/state?conv_id={cid}")
+        def action(verb, code=200, **kw):
+            account = state()["onlyfans"]
+            body = dict(conv_id=cid, currency=account["currency"], rev=account["rev"], action=verb)
+            return self.request(url, {**body, **kw}, code=code)
+
+        before = state()["bank"]["balance"]
+        action("payout", 400, amount=500)
+        for price in ("-1", "nan", "2.555", "1e10", ""):
+            action("price", 400, price=price)
+        action("price", price="129,90")
+        action("publish", 400, text="  ")
+        action("publish", 400, text="A" * 3001)
+        action("publish", text="Kıyıda yeni bir öykü", amount=99999)
+        action("publish", 400, text="Kıyıda yeni bir öykü", rev=1)
+        page = state()["onlyfans"]
+        self.assertEqual(page["fees"], 12990)
+        self.assertTrue(0 < page["tips"] <= 25000)
+        self.assertEqual(page["available"], 12990 + page["tips"])
+        self.assertEqual(page["unread"], 1)
+        self.assertEqual(page["subscribers"], 1)
+        self.assertEqual(page, state()["onlyfans"])
+        handle = page["threads"][0]["handle"]
+        action("read", handle=handle)
+        self.assertEqual(state()["onlyfans"]["unread"], 0)
+        with patch.object(self.app.LMS_BRIDGE, "_complete_utility_llm", return_value=(True, "Yazını okudum.")) as model:
+            action("reply", 400, handle="@unknown", text="Selam")
+            model.assert_not_called()
+            action("reply", handle=handle, text="Yarın yeni bölüm!")
+            self.assertIn("Kıyıda yeni bir öykü", model.call_args.args[1])
+            self.assertNotIn("Deniz", model.call_args.args[1])
+            self.assertNotIn("12990", model.call_args.args[1])
+        self.assertEqual(state()["onlyfans"]["threads"][0]["messages"][-1]["text"], "Yazını okudum.")
+        with patch.object(self.app.LMS_BRIDGE, "_complete_utility_llm", return_value=(False, "")):
+            self.assertFalse(action("reply", handle=handle, text="Teşekkürler.")["answered"])
+        self.assertEqual(state()["bank"]["balance"], before)
+        paid = action("payout", amount=1000000)
+        self.assertEqual(paid["transaction"]["amount"], page["available"] / 100)
+        self.assertAlmostEqual(paid["bank"]["balance"], before + page["available"] / 100)
+        action("payout", 400)
+        self.assertEqual(state()["onlyfans"]["available"], 0)
+        self.assertEqual(len([t for t in state()["bank"]["transactions"] if t.get("party")=="OnlyFans"]), 1)
+        with patch.object(self.app.LMS_BRIDGE, "generate_chat_reply", return_value={
+                "ok":True, "content":"Telefonumu bıraktım."}) as model, patch.object(
+                self.app.LMS_BRIDGE, "schedule_auto_memory_and_summary"):
+            self.request("/__local_api/v2/chat", dict(character_id=fixtures.CHAR, conversation_id=cid,
+                                                     message="Telefonuma baktım."))
+            context = model.call_args.kwargs["phone_context"]
+            self.assertIn("PRIVATE ONLYFANS", context)
+            self.assertIn("Kıyıda yeni bir öykü", context)
+            ph = self.app.LOCAL_STORE["conversation_phone"][cid]
+            self.assertEqual(ph["onlyfans"]["turns"], 1)
+            self.request("/__local_api/v2/chat", dict(character_id=fixtures.CHAR, conversation_id=cid,
+                                                      regenerate=True))
+            self.assertEqual(ph["onlyfans"]["turns"], 1)
+
+    def test_creator_renewal_and_later_engagement(self):
+        phone = phone_os.get_or_init_phone({}, "story")
+        world = dict(date="2026-12-01", time="08:30")
+        def post(verb, **kw):
+            onlyfans.apply({}, {}, phone, None, None, world, "", dict(action=verb, currency="₺",
+                           rev=onlyfans.state(phone, "₺")["rev"], **kw))
+        post("publish", text="Duyuru")
+        self.assertEqual(onlyfans.state(phone, "₺")["fees"], 0)
+        post("price", price="80")
+        world["date"] = "2026-12-30"
+        rev = phone["onlyfans"]["rev"]
+        onlyfans.advance(phone, world, "one")
+        self.assertEqual(phone["onlyfans"]["rev"], rev)
+        self.assertEqual(onlyfans.state(phone, "₺")["fees"], 0)
+        world["date"] = "2026-12-31"
+        onlyfans.advance(phone, world, "two")
+        onlyfans.advance(phone, world, "two")
+        self.assertEqual(onlyfans.state(phone, "₺")["fees"], 8000)
+        with patch.object(onlyfans.random, "random", return_value=0):
+            onlyfans.advance(phone, world, "three")
+        state = onlyfans.state(phone, "₺")
+        self.assertEqual(state["fees"], 16000)
+        self.assertEqual((state["subscribers"], state["unread"]), (2,2))
+        self.assertEqual(onlyfans.state(phone, "$")["available"], 0)
+        self.assertNotIn(state["threads"][1]["handle"], onlyfans.reply_prompt(
+            phone["onlyfans"], dict(handle=state["threads"][0]["handle"], text="Selam")))
 
     def test_international_dating_identity(self):
         contacts = [dict(name=p["name"], role="Tinder", dating_id=p["id"], bio=dating.description(p))
@@ -473,6 +565,21 @@ class PhoneOSHTTP(unittest.TestCase):
 
         st_s2 = self.request(f"/__local_phone/state?conv_id={fixtures.CID}&active_msg_id=bot-s2")
         self.assertEqual(st_s2["bank"]["balance"], 47570.0)
+
+        # Creator payout and Undo must hit this swipe only and return the full wallet.
+        base = dict(conv_id=fixtures.CID, currency="$", active_msg_id="bot-s2")
+        endpoint = "/__local_phone/onlyfans/action"
+        self.request(endpoint, dict(base, action="publish", text="İlk paylaşım", rev=0))
+        paid = self.request(endpoint, dict(base, action="payout", rev=1))
+        credit = paid["transaction"]["amount"]
+        self.assertEqual(paid["target_message_id"], "bot-s2")
+        self.assertEqual(paid["rulebook_snapshot"]["meters"]["banka"]["value"], 47570 + credit)
+        self.assertEqual(conv["messages"][0]["rulebook"]["meters"]["banka"]["value"], 50000)
+        self.request(f"/__local_lms/v2/rulebook/undo/{fixtures.CID}", {"active_msg_id":"bot-s2"})
+        restored = self.request(f"/__local_phone/state?conv_id={fixtures.CID}&active_msg_id=bot-s2")
+        self.assertEqual(restored["bank"]["balance"], 47570)
+        self.assertEqual(restored["onlyfans"]["available"], round(credit * 100))
+        self.assertFalse(any(e["kind"] == "payout" for e in restored["onlyfans"]["events"]))
 
         # 2. Internal transfer returns live rulebook_snapshot + target_message_id for Redux HUD push!
         vir = self.request("/__local_phone/bank/internal-transfer", {

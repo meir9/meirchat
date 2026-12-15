@@ -66,6 +66,17 @@ class Studio(unittest.TestCase):
         private = [m for m in self.app.LOCAL_STORE["conversation_memories"][cid] if m.get("phone_private")]
         self.assertEqual([m["known_by"] for m in private], [["Deniz", "Aylin Erden"]])
 
+    def test_creator_studio_turn(self):
+        cid = fixtures.CID
+        state = self.request(f"/__local_phone/state?conv_id={cid}")
+        self.request("/__local_phone/onlyfans/action", dict(conv_id=cid, rev=0, action="publish",
+                     currency=state["bank"]["currency"], text="Gece yazısı"))
+        with patch.object(self.app.LMS_BRIDGE, "generate_chat_reply", return_value={
+                "ok":True, "content":"Balkona çıktım."}) as generate:
+            self.do("send", message="Telefonu kontrol ettim.")
+        self.assertIn("Gece yazısı", generate.call_args.kwargs["phone_context"])
+        self.assertEqual(self.app.LOCAL_STORE["conversation_phone"][cid]["onlyfans"]["turns"], 1)
+
     def test_phone_edits_reach_studio_turn(self):
         self.settings()
         cid = fixtures.CID

@@ -340,7 +340,7 @@
   }
 
   async function postJson(url, payload) {
-    const scoped = /^\/__local_phone\/(bank|shop|sms|call|chrome|dating)\//.test(url)
+    const scoped = /^\/__local_phone\/(bank|shop|sms|call|chrome|dating|onlyfans)\//.test(url)
       || /^\/__local_lms\/v2\/(world|rulebook\/undo)\//.test(url);
     const cid = selectedConvId;
     const route = window.location.pathname + window.location.search;
@@ -461,6 +461,7 @@
         throw new Error("Telefon ve sohbet farklı konuşmalara bağlı.");
       }
       if (phoneState?.conversation_id !== ph?.conversation_id) {
+        creator = newCreatorView();
         datingSelected = ""; datingTab = "cards"; datingReturn = false; activeSmsContact = ""; datingFilter = allProfiles;
         shopCategory = "Tümü"; shopQuery = ""; shopSearchResults = null;
       }
@@ -658,6 +659,7 @@
   }
 
   const glyphs = {
+    onlyfans: '<circle cx="24" cy="30" r="16" fill="none" stroke="white" stroke-width="6"/><path d="M31 18Q39 6 53 9Q50 21 39 23L48 23Q44 31 36 31" fill="white"/><circle cx="24" cy="28" r="4.5" fill="white"/><path d="M24 30V36" stroke="white" stroke-width="4" stroke-linecap="round"/>',
     dating: '<path fill="white" d="M27 6c2 10-6 15-8 16 0-4-3-7-4-8-2 10-8 13-6 22 4 18 34 19 38-1C49 23 40 12 27 6Z"/><path fill="#ff426d" d="M28 42C9 30 23 23 28 30 34 23 47 30 28 42"/>',
     call: '<path fill="white" d="M14 8q4-1 5 2l4 10q1 3-5 6 4 9 12 12 4-6 6-5l10 4q4 2 0 8-3 6-12 3C21 44 10 33 7 19Q5 11 14 8"/>',
     sms: '<path fill="white" d="M15 40C-5 26 11 7 28 8c28 0 31 35 0 36l-6-1-12 5Z"/>',
@@ -693,7 +695,7 @@
       <div class="mc-ios-grid">
         ${app("world","Dünya")}${app("psych","İlişkiler")}${app("notes","Notlar")}${app("settings","Ayarlar")}
         ${app("shop","Alışveriş",ph.shop?.cart?.length)}${app("assets","Ev & Araç")}${app("inventory","Envanter")}${app("dating","Tinder")}
-        ${app("wallpaper","Duvar Kâğıdı")}
+        ${app("onlyfans","OnlyFans",ph.onlyfans?.unread)}${app("wallpaper","Duvar Kâğıdı")}
       </div></div>
       <div class="mc-ios-dock">${app("call","Telefon",ph.calls?.active ? "●" : "")}${app("sms","Mesajlar",ph.unread_total)}
         ${app("chrome","Chrome")}${app("bank","Banka")}</div>`;
@@ -1060,6 +1062,132 @@
         injectChatText(`*${cn} ile yaptığı telefon görüşmesini kapattı (${sm.slice(0, 120)}).*`);
       });
     });
+  }
+
+  /* ==================== OnlyFans ==================== */
+  const newCreatorView = () => ({tab:"feed", handle:"", drafts:new Map(), busy:false});
+  let creator = newCreatorView();
+
+  function renderOnlyFans(screen) {
+    const data = phoneState?.onlyfans;
+    const view = creator;
+    const cid = selectedConvId;
+    if (!cid || !data) {
+      screen.innerHTML = appBarHtml("OnlyFans") + '<div class="mc-v2-body">Önce bir sohbet aç.</div>';
+      bindAppBar(screen);
+      return;
+    }
+    const money = (cents, currency=data.currency) => esc(fmtMoney(cents/100, currency));
+    const fee = data.price ? money(data.price) : "Ücretsiz";
+    const fan = data.threads.find(t => t.handle === view.handle);
+    const name = esc(phoneState.user_name);
+    const unread = data.unread ? ` · ${data.unread}` : "";
+    const tabs = [["feed","Sayfam"],["inbox","DM"+unread],["wallet","Kazanç"]];
+    const nav = `<nav>${tabs.map(([k,t]) => `<button data-of-tab="${k}" aria-pressed="${view.tab===k}">${t}</button>`).join("")}</nav>`;
+    const avatar = s => `<span class="of-avatar">${esc(s.replace(/^@/,"").slice(0,2).toLocaleUpperCase("tr"))}</span>`;
+    const draftKey = fan?.handle || view.tab;
+    const draft = esc(view.drafts.get(draftKey) || "");
+    let content;
+    if (view.tab === "feed") {
+      content = `<div class="of-cover"><div>${avatar(phoneState.user_name)}<strong>${name}</strong></div>
+        <div><span><b>${data.subscribers}</b> abone</span>
+        <button data-of-tab="wallet">${fee} / 30 gün ›</button></div></div>
+        <form class="of-card" data-of-form="publish">
+          <label for="of-text">Yeni gönderi</label>
+          <textarea id="of-text" name="text" rows="4" maxlength="3000" required placeholder="Abonelerinle ne paylaşmak istersin?">${draft}</textarea>
+          <div class="of-row"><small>Yalnızca aboneler</small><button class="of-action">Paylaş</button></div>
+        </form>
+        <div class="of-row"><b>Gönderiler</b><small>${data.posts.length}</small></div>
+        ${data.posts.map(p => `<article class="of-card"><div class="of-row"><b>${name}</b><small>${esc(p.at)}</small></div>
+          <p>${esc(p.text)}</p>${p.tips ? `<span class="of-plus">+${money(p.tips,p.currency)} bağış</span>` : ""}</article>`).join("") ||
+          '<div class="of-empty">İlk yazını paylaşınca hikâyendeki aboneler sana mesaj ve bağış gönderebilir.</div>'}`;
+    } else if (view.tab === "inbox" && !fan) {
+      content = data.threads.map(t => `<button class="of-thread" data-of-handle="${esc(t.handle)}">
+        ${avatar(t.handle)}<span><b>${esc(t.handle)}</b><small>${esc(t.messages.at(-1).text)}</small></span>
+        ${t.unread ? `<i>${t.unread}</i>` : "›"}</button>`).join("") ||
+        '<div class="of-empty">Henüz mesajın yok. Abonelerinden gelen özel mesajlar burada görünecek.</div>';
+    } else if (fan) {
+      content = `<button class="of-person" data-of-tab="inbox">‹ ${avatar(fan.handle)} ${esc(fan.handle)}</button>
+        <div class="of-chat">${fan.messages.map(m => `<div class="of-bubble ${m.sender==="creator"?"mine":""}">${esc(m.text)}<small>${esc(m.at)}</small></div>`).join("")}</div>
+        <form class="of-compose" data-of-form="reply">
+          <textarea rows="2" name="text" maxlength="800" required placeholder="Özel mesaj yaz…" aria-label="Özel mesaj">${draft}</textarea>
+          <button class="of-action">Gönder</button></form>`;
+    } else {
+      const labels = {sub:"Yeni abonelik", renew:"Yenileme", tip:"Bağış", payout:"MeirBank’a aktarım"};
+      const price = view.drafts.get("wallet") ?? (data.price/100).toFixed(2).replace(".",",");
+      content = `<div class="of-cover"><small>Aktarılabilir bakiye</small><strong>${money(data.available)}</strong>
+        <div><span>Abonelik<br><b>${money(data.fees)}</b></span><span>Bağış<br><b>${money(data.tips)}</b></span></div>
+        <button data-of-pay ${data.available ? "" : "disabled"}>MeirBank’a aktar</button></div>
+        <button class="of-row of-link" data-of-bank><span>${esc(phoneState.bank.meter_label || "Ana hesap")}</span>
+          <b>${esc(fmtMoney(phoneState.bank.balance,data.currency))} ›</b></button>
+        <form class="of-card" data-of-form="price">
+          <label for="of-price">30 günlük abonelik (${esc(data.currency)})</label>
+          <div class="of-row"><input id="of-price" name="price" inputmode="decimal" maxlength="9" required value="${esc(price)}">
+          <button class="of-action">Kaydet</button></div>
+          <small>0 girersen abonelik ücretsiz olur. Ücret yeni aboneliklerde ve yenilemelerde geçerli.</small>
+        </form>
+        <b>Son hareketler</b>
+        ${data.events.map(e => `<div class="of-row of-event"><span>${labels[e.kind]}<small>${esc(e.source)} · ${esc(e.at)}</small></span>
+          <b class="${e.amount>0?"of-plus":""}">${e.amount>0?"+":""}${money(e.amount,e.currency)}</b></div>`).join("") ||
+          '<div class="of-empty">Abonelikler, bağışlar ve banka aktarımları burada listelenir.</div>'}`;
+    }
+    screen.innerHTML = appBarHtml("OnlyFans") + `<div class="mc-of">${nav}<div class="of-body ${fan?"of-dialog":""}">${content}</div></div>`;
+    bindAppBar(screen);
+    const root = screen.querySelector(".mc-of");
+    const find = s => root.querySelector(s);
+    const buttons = enabled => root.querySelectorAll("button:not([data-of-tab])").forEach(b => {
+      b.disabled = !enabled || (b.hasAttribute("data-of-pay") && !data.available);
+    });
+    buttons(!view.busy);
+    async function act(action, values={}) {
+      if (view.busy || view!==creator || cid!==selectedConvId) return;
+      view.busy = true;
+      buttons(false);
+      const submit = find("form button");
+      if (submit && action==="reply") submit.textContent = "Bekle…";
+      try {
+        const result = await postJson("/__local_phone/onlyfans/action",
+          {conv_id:cid, rev:data.rev, currency:data.currency, action, ...values});
+        if (view!==creator || cid!==selectedConvId) return;
+        if (!result.ok) toast(result.error || "İşlem tamamlanamadı.");
+        else {
+          if (["publish","reply","price"].includes(action)) view.drafts.delete(draftKey);
+          if (result.rulebook_snapshot) pushRulebookSnapshotToHud(result.target_message_id,result.rulebook_snapshot);
+          if (action==="payout") toast("Kazancın MeirBank’a aktarıldı.");
+          if (action==="price") toast("Abonelik ücreti kaydedildi.");
+          if (action==="publish") toast("Gönderi paylaşıldı.");
+          if (action==="reply" && !result.answered) toast("Mesaj kaydedildi. Modelden yanıt gelmedi.");
+        }
+      } catch { toast("Bağlantı kesildi. İşlemi kontrol et."); }
+      finally {
+        view.busy = false;
+        if (view===creator && cid===selectedConvId) {
+          buttons(true);
+          if (submit && action==="reply") submit.textContent = "Gönder";
+          await loadAllData(false);
+        }
+      }
+    }
+    root.querySelectorAll("[data-of-tab]").forEach(b => b.onclick = () => {
+      view.tab=b.dataset.ofTab; view.handle=""; render();
+    });
+    root.querySelectorAll("[data-of-handle]").forEach(b => b.onclick = () => {
+      const handle = b.dataset.ofHandle;
+      view.handle = handle;
+      if (data.threads.find(t=>t.handle===handle).unread) act("read",{handle});
+      else render();
+    });
+    const form = find("form");
+    if (form) {
+      form.oninput = ev => view.drafts.set(draftKey,ev.target.value);
+      form.onsubmit = ev => {
+        ev.preventDefault();
+        act(form.dataset.ofForm,{handle:fan?.handle,...Object.fromEntries(new FormData(form))});
+      };
+    }
+    if (fan) find(".of-chat").scrollTop = find(".of-chat").scrollHeight;
+    if (find("[data-of-pay]")) find("[data-of-pay]").onclick = () => act("payout");
+    if (find("[data-of-bank]")) find("[data-of-bank]").onclick = () => openApp("bank");
   }
 
   /* ==================== Tinder ==================== */
@@ -2321,7 +2449,7 @@
     const clk = (v2State && v2State.rulebook_clock) || {};
     const tStr = (phoneState && phoneState.story_time) || (clk.at ? String(clk.at).slice(11, 16) : (w.time || "19:30"));
     dr.querySelector("#mc-v2-clock-lbl").textContent = tStr;
-    const appTitles = { dating: "Tinder", home: "iPhone", assets: "Ev & Araç", wallpaper: "Duvar Kâğıdı", call: "Telefon", sms: "Mesajlar", bank: "MeirBank", shop: "MeirShop", chrome: "Chrome", world: "Dünya", psych: "İlişkiler", notes: "Notlar", settings: "Ayarlar" };
+    const appTitles = { onlyfans: "OnlyFans", dating: "Tinder", home: "iPhone", assets: "Ev & Araç", wallpaper: "Duvar Kâğıdı", call: "Telefon", sms: "Mesajlar", bank: "MeirBank", shop: "MeirShop", chrome: "Chrome", world: "Dünya", psych: "İlişkiler", notes: "Notlar", settings: "Ayarlar" };
     const hasLiveCall = Boolean(phoneState && phoneState.calls && phoneState.calls.active);
     const islandEl = dr.querySelector("#mc-ios-island");
     if (islandEl) islandEl.classList.toggle("is-on-call", hasLiveCall);
@@ -2334,6 +2462,7 @@
     else if (activeApp === "assets") renderAssets(screen);
     else if (activeApp === "wallpaper") renderWallpaper(screen);
     else if (activeApp === "call") renderCallApp(screen);
+    else if (activeApp === "onlyfans") renderOnlyFans(screen);
     else if (activeApp === "dating") renderDating(screen);
     else if (activeApp === "sms") renderSmsApp(screen);
     else if (activeApp === "bank") renderBankApp(screen);

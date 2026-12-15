@@ -1136,6 +1136,61 @@ body.mc-v2-scroll-lock {
   cursor: grab;
 }
 
+/* OnlyFans • per-story creator page */
+.mc-ios-grid .ico-onlyfans { background:linear-gradient(150deg,#21ceff,#007cd9); }
+.mc-of { display:flex; flex-direction:column; flex:1; min-height:0; color:#f5faff; background:#09121c; font-size:14px; }
+.mc-of :is(button,input,textarea) {
+  border:0; border-radius:13px; padding:10px 14px; font:inherit; color:inherit;
+  min-width:0; min-height:42px; background:transparent; box-sizing:border-box;
+}
+.mc-of button { cursor:pointer; font-weight:600; }
+.mc-of button:disabled { opacity:.5; cursor:default; }
+.mc-of :is(textarea,input) { background:#091521; width:100%; resize:none; font-size:16px; line-height:1.4; }
+.mc-of :is(textarea,input):focus { outline:1px solid #55cfff; }
+.mc-of nav { display:flex; padding:3px 9px 0; border-bottom:1px solid #263645; }
+.mc-of nav button { flex:1; font-size:13px; padding:9px 0; border-bottom:3px solid transparent; border-radius:0; color:#9bafc3; }
+.mc-of nav [aria-pressed=true] { color:#59d2ff; border-color:currentColor; }
+.mc-of .of-body { flex:1; min-height:0; overflow:auto; overscroll-behavior:contain; padding:14px 14px 26px; overflow-wrap:anywhere; }
+.mc-of .of-body > * + * { margin-top:14px; }
+.mc-of .of-body > b { display:block; }
+.mc-of .of-cover {
+  background:radial-gradient(circle at 103% -24%,#ffffff20 0 30%,transparent 30.5% 35%,#ffffff12 35.5% 48%,transparent 48.5%),
+    linear-gradient(130deg,#005fbb,#007fbc 68%,#009eaf);
+  border-radius:21px; padding:17px; display:grid; gap:14px;
+}
+.mc-of .of-cover > div,.mc-of .of-row { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.mc-of .of-cover > div:first-child { justify-content:flex-start; }
+.mc-of .of-cover strong { font-size:24px; line-height:1.1; letter-spacing:-.6px; }
+.mc-of .of-cover b { font-size:17px; }
+.mc-of .of-cover span { font-size:13px; line-height:1.5; }
+.mc-of .of-cover button { background:#05234f66; color:white; padding:8px 12px; min-height:37px; font-size:13px; }
+.mc-of .of-cover [data-of-pay] { background:white; color:#005996; font-size:15px; min-height:43px; }
+.mc-of .of-avatar { display:grid; place-items:center; width:44px; height:44px; flex:none; font-weight:700;
+  background:linear-gradient(145deg,#c4f6ff,#6cc4ff); border:2px solid #ffffff80; color:#003767; border-radius:50%; }
+.mc-of .of-card { display:grid; gap:11px; border-radius:18px; padding:15px; background:#142330; border:1px solid #243645; }
+.mc-of .of-card label { font-weight:650; }
+.mc-of .of-card p { white-space:pre-wrap; margin:0; font-size:15px; line-height:1.5; }
+.mc-of small { color:#a0b5ca; display:block; font-size:12px; line-height:1.45; }
+.mc-of .of-cover small { color:#e0f7ff; }
+.mc-of .of-action { flex:none; white-space:nowrap; border-radius:24px; background:#39c3fc; color:#002c46; padding:10px 19px; }
+.mc-of .of-plus { color:#5bebbf; font-size:13px; }
+.mc-of .of-empty { text-align:center; color:#a4b9cf; padding:24px 10px; line-height:1.55; }
+.mc-of .of-link { width:100%; background:#162a3b; color:#75d9ff; }
+.mc-of .of-event { padding-bottom:12px; border-bottom:1px solid #233649; font-size:13px; }
+.mc-of .of-event small { margin-top:5px; }
+.mc-of .of-thread,.mc-of .of-person { display:flex; gap:11px; padding:8px 3px; align-items:center; text-align:left; width:100%; }
+.mc-of .of-thread span:nth-child(2) { flex:1; min-width:0; }
+.mc-of .of-thread small { margin-top:5px; white-space:nowrap; text-overflow:ellipsis; overflow:hidden; font-weight:400; }
+.mc-of .of-thread i { background:#37bffe; border-radius:15px; font:600 12px/20px sans-serif; min-width:20px; text-align:center; color:#062439; }
+.mc-of .of-dialog { display:flex; flex-direction:column; }
+.mc-of .of-chat { display:flex; flex:auto; flex-direction:column; gap:10px; min-height:70px; overflow-y:auto; }
+.mc-of .of-bubble { align-self:flex-start; max-width:86%; padding:11px 13px; border-radius:17px 17px 17px 4px;
+  white-space:pre-wrap; background:#1d3245; font-size:15px; line-height:1.4; }
+.mc-of .of-bubble.mine { align-self:flex-end; background:#006da8; border-radius:17px 17px 4px 17px; }
+.mc-of .of-bubble small { text-align:right; margin-top:5px; font-size:11px; color:#d3eaff; }
+.mc-of .of-compose { display:flex; align-items:center; gap:8px; }
+.mc-of .of-compose textarea { background:#142330; }
+
 /* Tinder in the story phone. A single square always maps to the same portrait. */
 .mc-ios-grid .ico-dating { background:linear-gradient(155deg,#ff8551,#fa206c 80%); }
 .mc-date { display:flex; flex:1; flex-direction:column; min-height:0; background:linear-gradient(#17131d,#0b0c12); }

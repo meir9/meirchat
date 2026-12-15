@@ -10,6 +10,7 @@ from datetime import datetime
 import world as sim
 import phone_os
 import dating
+import onlyfans
 from world import Problem, check, ident, text, num, fold, event, npc
 
 app = None  # assigned by server during startup
@@ -513,7 +514,8 @@ def turn(db,c,b):
     phone = db.get("conversation_phone", {}).get(c["conversation_id"])
     phone_context = "\n".join(filter(None, [phone_os.story_assets(phone, norm, preview),
                                              phone_os.format_recent_calls_context(phone),
-                                             dating.context(phone, raw, history)]))
+                                             dating.context(phone, raw, history),
+                                             onlyfans.context(phone)]))
     gen=app.LMS_BRIDGE.generate_chat_reply(character=speaker,persona=user,history_messages=history,
         user_message=raw,memories=memories,rolling_summary=w["summary"] if w["summary_owner"]==p["id"] and len(w["people"])==1 else "",
         mode="continue" if mode=="continue" else "normal",story_mode=c.get("mode")=="story",
@@ -860,8 +862,11 @@ def dispatch(b):
             cid=c["conversation_id"]
             current=proposed.get("conversation_phone",{}).get(cid,{})
             check(current.get("bank")==bank_before,"Hesap hareketleri değişti. Yeniden dene.")
-            check(all(current.get(k)==phone_before.get(k) for k in ("dating","threads","calls")),
+            check(all(current.get(k)==phone_before.get(k) for k in ("dating","threads","calls","onlyfans")),
                   "Telefon bilgileri değişti. Yeniden dene.")
+            if current.get("onlyfans") and c["messages"][-1].get("role")=="bot":
+                at=c["studio"]["live"]["at"]
+                onlyfans.advance(current, dict(date=at[:10],time=at[11:16]), c["messages"][-1]["id"])
             portfolio=db.get("conversation_phone",{}).get(cid)
             if portfolio and portfolio.get("bank",{}).get("market_turn")==c["messages"][-1]["id"]:
                 phone_os.get_or_init_phone(proposed,cid)["bank"]=portfolio["bank"]
