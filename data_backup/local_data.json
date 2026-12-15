@@ -50180,22 +50180,22 @@
               "Gavin Cole": {
                 "name": "Gavin Cole",
                 "axes": {
-                  "trust": 49,
-                  "love": 42,
-                  "attraction": 45,
-                  "libido": 19,
-                  "loyalty": 37,
+                  "trust": 38,
+                  "love": 38,
+                  "attraction": 40,
+                  "libido": 7,
+                  "loyalty": 30,
                   "jealousy": 27,
-                  "anger": 22,
-                  "hurt": 31,
-                  "longing": 68,
+                  "anger": 34,
+                  "hurt": 44,
+                  "longing": 71,
                   "courage": 76,
                   "shyness": 0,
-                  "stress": 17,
+                  "stress": 27,
                   "fatigue": 35
                 },
                 "mood": "özlem dolu",
-                "updated_at": 1797308382492
+                "updated_at": 1797308418125
               },
               "Moses Kato": {
                 "name": "Moses Kato",
@@ -50218,7 +50218,7 @@
                 "updated_at": 1797307285408
               }
             },
-            "updated_at": 1797308382492,
+            "updated_at": 1797308418125,
             "manual_updated_at": 1797300676834
           },
           "world_snapshot": {
@@ -73556,6 +73556,29 @@
         "corrected": false,
         "createdAt": 1797308382491,
         "is_last_id": false
+      },
+      {
+        "id": "mem-8a787f3a-47d6-4f31-a925-e151ce206c4a",
+        "conversation_id": "conv-6d6891d6-4f19-4691-97b1-496314639d59",
+        "bank_tx_id": "",
+        "content": "Gizli telefon mesajı (Anya Petrova ↔ Gavin Cole): Anya Petrova 'Sen otel rezervasyonu yaptır. Öğleden sonra gelirim. Anneme yalan söylerim.' yazdı, Gavin Cole 'Annenle başın derde girmesin ama bu riskli tempo hoşuma gidiyor. Tamamdır, ben rezervasyonu hallederim, öğlede' diye yanıt verdi.",
+        "phone_private": true,
+        "category": "secret",
+        "known_by": [
+          "Anya Petrova",
+          "Gavin Cole"
+        ],
+        "owners": [
+          "Anya Petrova",
+          "Gavin Cole"
+        ],
+        "is_pinned": false,
+        "memory_type": "auto",
+        "rating": null,
+        "reason": null,
+        "corrected": false,
+        "createdAt": 1797308418125,
+        "is_last_id": false
       }
     ]
   },
@@ -89059,22 +89082,22 @@
         "Gavin Cole": {
           "name": "Gavin Cole",
           "axes": {
-            "trust": 49,
-            "love": 42,
-            "attraction": 45,
-            "libido": 19,
-            "loyalty": 37,
+            "trust": 38,
+            "love": 38,
+            "attraction": 40,
+            "libido": 7,
+            "loyalty": 30,
             "jealousy": 27,
-            "anger": 22,
-            "hurt": 31,
-            "longing": 68,
+            "anger": 34,
+            "hurt": 44,
+            "longing": 71,
             "courage": 76,
             "shyness": 0,
-            "stress": 17,
+            "stress": 27,
             "fatigue": 35
           },
           "mood": "özlem dolu",
-          "updated_at": 1797308382492
+          "updated_at": 1797308418125
         },
         "Moses Kato": {
           "name": "Moses Kato",
@@ -89097,7 +89120,7 @@
           "updated_at": 1797307285408
         }
       },
-      "updated_at": 1797308382492,
+      "updated_at": 1797308418125,
       "manual_updated_at": 1797300676834
     }
   },
@@ -104021,6 +104044,23 @@
             "from": "npc",
             "text": "Ağırdan alıyor gibi görünebilirim ama her şeyin bir zamanı var. Yarın görüşeceğiz işte, yer ve saati bildir yeter.",
             "ts": 1797308380522,
+            "story_time": "23:00",
+            "read": true,
+            "ai_generated": true
+          },
+          {
+            "id": "sms-ab809ac1f9",
+            "from": "user",
+            "text": "Sen otel rezervasyonu yaptır. Öğleden sonra gelirim. Anneme yalan söylerim.",
+            "ts": 1797308415216,
+            "story_time": "23:00",
+            "read": true
+          },
+          {
+            "id": "sms-f672d1c3c0",
+            "from": "npc",
+            "text": "Annenle başın derde girmesin ama bu riskli tempo hoşuma gidiyor. Tamamdır, ben rezervasyonu hallederim, öğleden sonra görüşürüz.",
+            "ts": 1797308415716,
             "story_time": "23:00",
             "read": true,
             "ai_generated": true
