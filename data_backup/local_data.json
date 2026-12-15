@@ -49623,11 +49623,12 @@
           "conversation_id": "conv-6d6891d6-4f19-4691-97b1-496314639d59",
           "character_id": "0a444ee7-6c4f-4de9-927f-4499066826fd",
           "role": "user",
-          "content": "*Tek kaşını kaldırıp Tom’a bakar.*\n\nDaha fazlası? Belki. Ama önce içeri gidelim. \n\n*Kalçalarını sallayarak çocuksu bir hareketle villanın içine girerler. O sırada Eric ve Valeria içeri giren Anya ve Tom’a bakarlar. Bagajdan malzeme almaları uzun sürmüştür. Valeria ve Eric Anya’ya bakarlar. Kızın dizleri kızarmış, çenesinde hafif bir ıslaklık vardır. Anya bakışlardan kaçarcasına merdivenlere yönelir.*\n\nBen odamdayım Val. Oyunuma devam etmem lazım.\n\n*Hızla merdivenleri çıkmaya başlar elinde sigara paketleriyle.*",
+          "content": "*Tek kaşını kaldırıp Tom’a bakar.*\n\nDaha fazlası? Belki. Ama önce içeri gidelim. \n\n*Kalçalarını sallayarak çocuksu bir hareketle villanın içine girerler. O sırada Eric ve Valeria içeri giren Anya ve Tom’a bakarlar. Bagajdan malzeme almaları uzun sürmüştür. Valeria ve Eric Anya’ya bakarlar. Kızın dizleri kızarmış, çenesinde hafif bir ıslaklık vardır. Anya bakışlardan kaçarcasına merdivenlere yönelir.*\n\nBen odamdayım Val. Oyunuma devam etmem lazım.\n\n*Hızla merdivenleri çıkmaya başlar elinde sigara paketleriyle.*\n\n/cmd Valeria, 15 yaşında daha çocuk olan kızını bu şekilde görünce sinirlenmiştir. Eric ise tam aksi oğlu Tom’un cinsel bir şeyler yaşamasından gurur duyup mutlu olmuştur.",
           "prev_id": "msg-5edc5e69-0744-4bde-874e-a0405dba5fad",
           "is_last_id": false,
           "createdAt": 1797305814820,
-          "created_at": "2026-12-15T03:36:54.000Z"
+          "created_at": "2026-12-15T03:36:54.000Z",
+          "updatedAt": 1797305986699
         },
         {
           "id": "msg-58c0116c-0b79-4b34-bf54-30993f45d95e",
