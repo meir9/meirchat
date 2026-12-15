@@ -93500,6 +93500,30 @@
         "turns": 1,
         "turn": "msg-3e8be279-41d2-4b14-837e-a85c49499043"
       }
+    },
+    "conv-6d6891d6-4f19-4691-97b1-496314639d59": {
+      "contacts": [],
+      "threads": {},
+      "bank": {
+        "balance": 145.0,
+        "currency": "$",
+        "card_last4": "8853",
+        "iban": "TR52 0006 2000 0014 8853 0048 43",
+        "transactions": []
+      },
+      "shop": {
+        "cart": [],
+        "inventory": [],
+        "custom_catalog": []
+      },
+      "chrome": {
+        "story_history": [],
+        "web_history": []
+      },
+      "calls": {
+        "active": null,
+        "history": []
+      }
     }
   },
   "_reactive_anti_loop_v1_migrated": true
