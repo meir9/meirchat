@@ -13682,6 +13682,1910 @@
       "updated_at": 1797299121,
       "createdAt": 1797299121982,
       "updatedAt": 1797299121982
+    },
+    {
+      "id": "5dda1da1-11c4-4d8b-bdaa-c46cc32ccccd",
+      "rulebook_id": "5dda1da1-11c4-4d8b-bdaa-c46cc32ccccd",
+      "name": "Anya — Yaşam Simülasyonu",
+      "title": "Anya — Yaşam Simülasyonu",
+      "description": "Little Bitch",
+      "meters": [
+        {
+          "id": "story-clock",
+          "label": "Tarih ve Saat",
+          "icon": "clock",
+          "color": "amber",
+          "tracks": "chat",
+          "visible": true,
+          "user_editable": true,
+          "type": "clock",
+          "mode": "datetime",
+          "display": "calendar",
+          "start": "2026-06-05T22:00",
+          "step_minutes": 3,
+          "step_every_messages": 0,
+          "detect_skips": true,
+          "tell_model": true,
+          "rule_dimensions": [
+            "tod"
+          ],
+          "tod_levels": [
+            {
+              "label": "Sabah",
+              "to": 359,
+              "instruction": "06:00–11:59. Tarihi gün/ay/yıl ve günü; saati 24 saat biçiminde göster.",
+              "revealed": true,
+              "override": false
+            },
+            {
+              "label": "Gündüz",
+              "to": 719,
+              "instruction": "12:00–17:59. Güncel tarihi ve 24 saatlik saati koru.",
+              "revealed": true,
+              "override": false
+            },
+            {
+              "label": "Akşam",
+              "to": 1019,
+              "instruction": "18:00–22:59. Güncel tarihi ve 24 saatlik saati koru.",
+              "revealed": true,
+              "override": false
+            },
+            {
+              "label": "Gece",
+              "to": 1439,
+              "instruction": "23:00–05:59. Tarih geçişini ve 24 saatlik saati koru.",
+              "revealed": true,
+              "override": false
+            }
+          ],
+          "day_levels": []
+        },
+        {
+          "id": "bank-usd",
+          "label": "Banka Hesabı ($)",
+          "icon": "coin",
+          "color": "green",
+          "tracks": "user",
+          "visible": true,
+          "user_editable": true,
+          "type": "number",
+          "default": 50,
+          "decimals": 2,
+          "unit": "$",
+          "display": "number",
+          "per_message": 0,
+          "spendable": true,
+          "tell_model": true,
+          "keywords": [],
+          "ai": {
+            "enabled": true,
+            "rows": [],
+            "per_turn_min": -20000000,
+            "per_turn_max": 20000000,
+            "mode": "extract",
+            "extract_hint": "Yalnız banka hesabındaki gerçek net $ değişimi: gelir +, harcama −, yatırımdan bankaya +, bankadan yatırıma −. BTC alım/satımını bankaya yazma. Reddedilen işlemi sayma."
+          },
+          "levels": [
+            {
+              "label": "Bakiye yok",
+              "to": 0,
+              "instruction": "Bakiye yok; harcama veya aktarımı gerçekleşmiş sayma.",
+              "revealed": true,
+              "override": false
+            },
+            {
+              "label": "Az Para",
+              "to": 999.99,
+              "instruction": "Gerçek bakiye ve tamamlanmış işlemleri gözet.",
+              "revealed": true,
+              "override": false
+            },
+            {
+              "label": "Normal",
+              "to": 49999.99,
+              "instruction": "Banka bakiyesini koru.",
+              "revealed": true,
+              "override": false
+            },
+            {
+              "label": "Yüksek bakiye",
+              "to": null,
+              "instruction": "Bakiye yeterliyse yalnız onaylanan işlemleri uygula.",
+              "revealed": true,
+              "override": false
+            }
+          ]
+        },
+        {
+          "id": "btc-balance",
+          "label": "Yatırım Hesabı (BTC)",
+          "icon": "coin",
+          "color": "amber",
+          "tracks": "user",
+          "visible": true,
+          "user_editable": true,
+          "type": "number",
+          "default": 0,
+          "decimals": 0,
+          "unit": "×0,0001 BTC",
+          "display": "number",
+          "per_message": 0,
+          "spendable": true,
+          "tell_model": true,
+          "keywords": [],
+          "ai": {
+            "enabled": true,
+            "rows": [],
+            "per_turn_min": -20000000,
+            "per_turn_max": 20000000,
+            "mode": "extract",
+            "extract_hint": "Gerçekleşen BTC alımı +BTC×10000, satımı −BTC×10000. Tam birim kullan; 1 birim=0,0001 BTC. Reddedilen işlemi sayma; dolar aktarımı BTC miktarını değiştirmez."
+          },
+          "levels": [
+            {
+              "label": "BTC yok",
+              "to": 0,
+              "instruction": "BTC satışı yapılamaz.",
+              "revealed": true,
+              "override": false
+            },
+            {
+              "label": "Küsurat",
+              "to": 9999,
+              "instruction": "Her birim 0,0001 BTC eder.",
+              "revealed": true,
+              "override": false
+            },
+            {
+              "label": "BTC mevcut",
+              "to": null,
+              "instruction": "Her 10000 birim 1 BTC eder; kur sabit 47541 $/BTC.",
+              "revealed": true,
+              "override": false
+            }
+          ]
+        },
+        {
+          "id": "investment-usd",
+          "label": "Yatırım Hesabı ($)",
+          "icon": "coin",
+          "color": "emerald",
+          "tracks": "user",
+          "visible": true,
+          "user_editable": true,
+          "type": "number",
+          "default": 0,
+          "decimals": 2,
+          "unit": "$",
+          "display": "number",
+          "per_message": 0,
+          "spendable": true,
+          "tell_model": true,
+          "keywords": [],
+          "ai": {
+            "enabled": true,
+            "rows": [],
+            "per_turn_min": -20000000,
+            "per_turn_max": 20000000,
+            "mode": "extract",
+            "extract_hint": "BTC satışında +BTC×47541 $, alışta −BTC×47541 $; bankadan yatırım +$, yatırımdan banka −$. 2 ondalığa yuvarla. Yalnız gerçekleşen işlemi say; reddedileni sayma."
+          },
+          "levels": [
+            {
+              "label": "Bakiye yok",
+              "to": 0,
+              "instruction": "Yetersiz yatırımla BTC alımı veya bankaya transfer yapma.",
+              "revealed": true,
+              "override": false
+            },
+            {
+              "label": "Sınırlı",
+              "to": 999.99,
+              "instruction": "Yetersiz bakiyeli işlemi reddet.",
+              "revealed": true,
+              "override": false
+            },
+            {
+              "label": "Yeterli",
+              "to": null,
+              "instruction": "Sabit BTC kuru 47541 $/BTC; net işlemleri 2 ondalığa yuvarla.",
+              "revealed": true,
+              "override": false
+            }
+          ]
+        },
+        {
+          "id": "story-journal",
+          "label": "Journal",
+          "icon": "book",
+          "color": "teal",
+          "type": "journal",
+          "items": [
+            {
+              "id": "journal-year-2026",
+              "label": "2026",
+              "hint": "Hikâye takvimi 2026 yılına gerçekten ulaştığında kaydet; yalnızca yıldan bahsedilmesi yeterli değildir.",
+              "revealed": true,
+              "at_start": true
+            },
+            {
+              "id": "journal-year-2027",
+              "label": "2027",
+              "hint": "Hikâye takvimi 2027 yılına gerçekten ulaştığında kaydet; yalnızca yıldan bahsedilmesi yeterli değildir.",
+              "revealed": true
+            },
+            {
+              "id": "journal-year-2028",
+              "label": "2028",
+              "hint": "Hikâye takvimi 2028 yılına gerçekten ulaştığında kaydet; yalnızca yıldan bahsedilmesi yeterli değildir.",
+              "revealed": true
+            },
+            {
+              "id": "journal-year-2029",
+              "label": "2029",
+              "hint": "Hikâye takvimi 2029 yılına gerçekten ulaştığında kaydet; yalnızca yıldan bahsedilmesi yeterli değildir.",
+              "revealed": true
+            },
+            {
+              "id": "journal-year-2030",
+              "label": "2030",
+              "hint": "Hikâye takvimi 2030 yılına gerçekten ulaştığında kaydet; yalnızca yıldan bahsedilmesi yeterli değildir.",
+              "revealed": true
+            },
+            {
+              "id": "journal-year-2031",
+              "label": "2031",
+              "hint": "Hikâye takvimi 2031 yılına gerçekten ulaştığında kaydet; yalnızca yıldan bahsedilmesi yeterli değildir.",
+              "revealed": true
+            },
+            {
+              "id": "journal-year-2032",
+              "label": "2032",
+              "hint": "Hikâye takvimi 2032 yılına gerçekten ulaştığında kaydet; yalnızca yıldan bahsedilmesi yeterli değildir.",
+              "revealed": true
+            },
+            {
+              "id": "journal-year-2033",
+              "label": "2033",
+              "hint": "Hikâye takvimi 2033 yılına gerçekten ulaştığında kaydet; yalnızca yıldan bahsedilmesi yeterli değildir.",
+              "revealed": true
+            },
+            {
+              "id": "journal-year-2034",
+              "label": "2034",
+              "hint": "Hikâye takvimi 2034 yılına gerçekten ulaştığında kaydet; yalnızca yıldan bahsedilmesi yeterli değildir.",
+              "revealed": true
+            },
+            {
+              "id": "journal-year-2035",
+              "label": "2035",
+              "hint": "Hikâye takvimi 2035 yılına gerçekten ulaştığında kaydet; yalnızca yıldan bahsedilmesi yeterli değildir.",
+              "revealed": true
+            },
+            {
+              "id": "journal-year-2036",
+              "label": "2036",
+              "hint": "Hikâye takvimi 2036 yılına gerçekten ulaştığında kaydet; yalnızca yıldan bahsedilmesi yeterli değildir.",
+              "revealed": true
+            },
+            {
+              "id": "journal-year-2037",
+              "label": "2037",
+              "hint": "Hikâye takvimi 2037 yılına gerçekten ulaştığında kaydet; yalnızca yıldan bahsedilmesi yeterli değildir.",
+              "revealed": true
+            },
+            {
+              "id": "journal-year-2038",
+              "label": "2038",
+              "hint": "Hikâye takvimi 2038 yılına gerçekten ulaştığında kaydet; yalnızca yıldan bahsedilmesi yeterli değildir.",
+              "revealed": true
+            },
+            {
+              "id": "journal-year-2039",
+              "label": "2039",
+              "hint": "Hikâye takvimi 2039 yılına gerçekten ulaştığında kaydet; yalnızca yıldan bahsedilmesi yeterli değildir.",
+              "revealed": true
+            },
+            {
+              "id": "journal-year-2040",
+              "label": "2040",
+              "hint": "Hikâye takvimi 2040 yılına gerçekten ulaştığında kaydet; yalnızca yıldan bahsedilmesi yeterli değildir.",
+              "revealed": true
+            },
+            {
+              "id": "journal-year-2041",
+              "label": "2041",
+              "hint": "Hikâye takvimi 2041 yılına gerçekten ulaştığında kaydet; yalnızca yıldan bahsedilmesi yeterli değildir.",
+              "revealed": true
+            },
+            {
+              "id": "journal-year-2042",
+              "label": "2042",
+              "hint": "Hikâye takvimi 2042 yılına gerçekten ulaştığında kaydet; yalnızca yıldan bahsedilmesi yeterli değildir.",
+              "revealed": true
+            },
+            {
+              "id": "journal-year-2043",
+              "label": "2043",
+              "hint": "Hikâye takvimi 2043 yılına gerçekten ulaştığında kaydet; yalnızca yıldan bahsedilmesi yeterli değildir.",
+              "revealed": true
+            },
+            {
+              "id": "journal-year-2044",
+              "label": "2044",
+              "hint": "Hikâye takvimi 2044 yılına gerçekten ulaştığında kaydet; yalnızca yıldan bahsedilmesi yeterli değildir.",
+              "revealed": true
+            },
+            {
+              "id": "journal-year-2045",
+              "label": "2045",
+              "hint": "Hikâye takvimi 2045 yılına gerçekten ulaştığında kaydet; yalnızca yıldan bahsedilmesi yeterli değildir.",
+              "revealed": true
+            },
+            {
+              "id": "journal-year-2046",
+              "label": "2046",
+              "hint": "Hikâye takvimi 2046 yılına gerçekten ulaştığında kaydet; yalnızca yıldan bahsedilmesi yeterli değildir.",
+              "revealed": true
+            },
+            {
+              "id": "journal-year-2047",
+              "label": "2047",
+              "hint": "Hikâye takvimi 2047 yılına gerçekten ulaştığında kaydet; yalnızca yıldan bahsedilmesi yeterli değildir.",
+              "revealed": true
+            },
+            {
+              "id": "journal-year-2048",
+              "label": "2048",
+              "hint": "Hikâye takvimi 2048 yılına gerçekten ulaştığında kaydet; yalnızca yıldan bahsedilmesi yeterli değildir.",
+              "revealed": true
+            },
+            {
+              "id": "journal-year-2049",
+              "label": "2049",
+              "hint": "Hikâye takvimi 2049 yılına gerçekten ulaştığında kaydet; yalnızca yıldan bahsedilmesi yeterli değildir.",
+              "revealed": true
+            },
+            {
+              "id": "journal-year-2050",
+              "label": "2050",
+              "hint": "Hikâye takvimi 2050 yılına gerçekten ulaştığında kaydet; yalnızca yıldan bahsedilmesi yeterli değildir.",
+              "revealed": true
+            },
+            {
+              "id": "journal-year-2051",
+              "label": "2051",
+              "hint": "Hikâye takvimi 2051 yılına gerçekten ulaştığında kaydet; yalnızca yıldan bahsedilmesi yeterli değildir.",
+              "revealed": true
+            },
+            {
+              "id": "journal-year-2052",
+              "label": "2052",
+              "hint": "Hikâye takvimi 2052 yılına gerçekten ulaştığında kaydet; yalnızca yıldan bahsedilmesi yeterli değildir.",
+              "revealed": true
+            },
+            {
+              "id": "journal-birthday",
+              "label": "4 Şubat — Doğum günü",
+              "hint": "Hikâye takvimi 4 Şubat gününe gerçekten ulaştığında veya ileri tarih atlamasında o yılın 4 Şubat günü geçildiğinde kaydet. Aynı yılı tekrar kaydetme.",
+              "revealed": true,
+              "repeat": true
+            },
+            {
+              "id": "journal-new-day",
+              "label": "Yeni hikâye günü",
+              "hint": "Hikâye takvimi yeni bir güne geçince kaydet; aynı günün tekrar anlatımını sayma. Zaman atlamasında ulaşılan tarih esas alınır.",
+              "revealed": true,
+              "repeat": true
+            },
+            {
+              "id": "journal-libido-high",
+              "label": "Libido 100 — başlangıç",
+              "hint": "Libido 100 seviyesine yeni ulaştığında bir kez kaydet. 100 seviyesinde kalınan sonraki turlarda yeniden kaydetme; yalnız tekrar yükseldiğinde kaydet.",
+              "revealed": true,
+              "repeat": true
+            }
+          ],
+          "rules": [],
+          "reads": "all",
+          "visible": "shown",
+          "tell_model": true,
+          "detect_hint": "Gerçek takvim değişimlerinde yeni gün, yıl, 4 Şubat doğum günü kaydet. Libido 100’e yeni ulaştığında başlangıcını kaydet. Aynı olayın tekrarı, anı veya plan sayılmaz."
+        },
+        {
+          "id": "age",
+          "label": "Yaş",
+          "icon": "calendar",
+          "color": "blue",
+          "tracks": "user",
+          "visible": true,
+          "user_editable": true,
+          "type": "number",
+          "default": 15,
+          "decimals": 0,
+          "unit": "yaş",
+          "display": "number",
+          "per_message": 0,
+          "spendable": false,
+          "tell_model": true,
+          "keywords": [],
+          "ai": {
+            "enabled": true,
+            "rows": [],
+            "per_turn_min": -100,
+            "per_turn_max": 100,
+            "mode": "extract",
+            "extract_hint": "Yalnız açık tarih atlamasında: hedef yaş=yıl−2000; 4 Şubat öncesi 1 çıkar. Farkı hesapla. Hedef tam 4 Şubat ise otomatik +1 için farkı 1 azalt. Normal turda 0."
+          },
+          "levels": [
+            {
+              "label": "Ergen/Çocuk",
+              "to": 17,
+              "instruction": "Doğum tarihi 4 Şubat 2011. Hikâye takvimine uygun yaşı kullan.",
+              "revealed": true,
+              "override": false
+            },
+            {
+              "label": "Genç",
+              "to": 28,
+              "instruction": "Doğum tarihi 4 Şubat 2011; güncel yaşı tutarlı yansıt.",
+              "revealed": true,
+              "override": false
+            },
+            {
+              "label": "Yetişkin",
+              "to": null,
+              "instruction": "Takvimdeki güncel yaşı koru.",
+              "revealed": true,
+              "override": false
+            }
+          ]
+        },
+        {
+          "id": "libido",
+          "label": "Libido",
+          "icon": "heart",
+          "color": "magenta",
+          "tracks": "chat",
+          "visible": true,
+          "user_editable": true,
+          "type": "bar",
+          "min": 0,
+          "max": 100,
+          "default": 20,
+          "decay": 0,
+          "tell_model": true,
+          "keywords": [],
+          "ai": {
+            "enabled": true,
+            "rows": [
+              {
+                "id": "libido-increase",
+                "impact": 10,
+                "condition": "Yetişkin {{user}} kendi isteğinin arttığını açıkça ifade eder."
+              },
+              {
+                "id": "libido-orgasm",
+                "impact": -20,
+                "condition": "Yetişkin {{user}} gönüllü kişisel deneyim veya yetişkinler arası rızaya dayalı yakınlaşmanın sonunda orgazm yaşadığını açıkça belirtir. Yalnız gerçekleşen olay."
+              },
+              {
+                "id": "libido-calm",
+                "impact": -5,
+                "condition": "Yetişkin {{user}} isteğinin azaldığını açıkça belirtir; aynı orgazm olayı değil."
+              }
+            ],
+            "per_turn_min": -100,
+            "per_turn_max": 99,
+            "mode": "rules"
+          },
+          "levels": [
+            {
+              "label": "Düşük",
+              "to": 19,
+              "instruction": "Romantik veya cinsel ilgi varsayma.",
+              "revealed": true,
+              "override": false
+            },
+            {
+              "label": "Normal",
+              "to": 39,
+              "instruction": "Gündelik davranışları koru.",
+              "revealed": true,
+              "override": false
+            },
+            {
+              "label": "Artmış",
+              "to": 59,
+              "instruction": "Yetişkin karakterin isteği yalnızca kendisi ifade ederse dikkate al.",
+              "revealed": true,
+              "override": false
+            },
+            {
+              "label": "Yüksek",
+              "to": 79,
+              "instruction": "Yetişkinler arası gönüllü sınırları ve oyuncu iradesini koru.",
+              "revealed": true,
+              "override": false
+            },
+            {
+              "label": "Azgın",
+              "to": 99,
+              "instruction": "Duygu yoğunluğu artsa da kendi başına yakınlaşma veya eylem başlatma.",
+              "revealed": true,
+              "override": false
+            },
+            {
+              "label": "Bayır Domuzu",
+              "to": 100,
+              "instruction": "Yetişkin karakterin yoğun isteğinin başlangıcını Journal ve hikâye saati ile takip et. İki saat dolduğunda gerginlik olabilir; hiçbir eylem zorunlu değildir.",
+              "revealed": true,
+              "override": false
+            }
+          ]
+        },
+        {
+          "id": "partner_bilgisi",
+          "label": "Aktif Partner",
+          "icon": "heart",
+          "color": "salmon",
+          "tracks": "chat",
+          "visible": true,
+          "user_editable": true,
+          "type": "text",
+          "default": "Yalnız / Partner Yok",
+          "detect_hint": "{{user}}'ın o an yanında olan partnerinin adını ve ilişki durumunu tek kısa satırda tut. Örnek: Alara (Tek Gecelik)",
+          "ai_enabled": true,
+          "tell_model": true
+        },
+        {
+          "id": "alcohol",
+          "label": "Sarhoşluk",
+          "icon": "wine",
+          "color": "orange",
+          "tracks": "user",
+          "visible": true,
+          "hud": "panel",
+          "user_editable": true,
+          "type": "bar",
+          "min": 0,
+          "max": 100,
+          "default": 0,
+          "decay": -2,
+          "decay_every": 6,
+          "tell_model": true,
+          "keywords": [],
+          "ai": {
+            "enabled": true,
+            "rows": [
+              {
+                "id": "alcohol-drink-bit-1",
+                "impact": 10,
+                "condition": "Bu tur gerçekten gerçekleşen {{user}} tarafından içilen alkollü içecek adedi toplamı şu sayılardan biridir: 1, 3, 5, 7, 9. Bunlar gerçekleşen olaylardır; niyet, anı veya tekrar sayılmaz."
+              },
+              {
+                "id": "alcohol-drink-bit-2",
+                "impact": 20,
+                "condition": "Bu tur gerçekten gerçekleşen {{user}} tarafından içilen alkollü içecek adedi toplamı şu sayılardan biridir: 2, 3, 6, 7. Bunlar gerçekleşen olaylardır; niyet, anı veya tekrar sayılmaz."
+              },
+              {
+                "id": "alcohol-drink-bit-4",
+                "impact": 40,
+                "condition": "Bu tur gerçekten gerçekleşen {{user}} tarafından içilen alkollü içecek adedi toplamı şu sayılardan biridir: 4, 5, 6, 7. Bunlar gerçekleşen olaylardır; niyet, anı veya tekrar sayılmaz."
+              },
+              {
+                "id": "alcohol-drink-bit-8",
+                "impact": 80,
+                "condition": "Bu tur gerçekten gerçekleşen {{user}} tarafından içilen alkollü içecek adedi toplamı şu sayılardan biridir: 8, 9. Bunlar gerçekleşen olaylardır; niyet, anı veya tekrar sayılmaz."
+              },
+              {
+                "id": "alcohol-drink-cap",
+                "impact": 100,
+                "condition": "Bu tur gerçekten gerçekleşen {{user}} tarafından içilen alkollü içecek adedi toplamı en az 10; plan veya tekrar sayılmaz."
+              },
+              {
+                "id": "alcohol-long-rest",
+                "impact": -20,
+                "condition": "Açık zaman atlamasında {{user}} uzun süre alkolsüz dinlenir ve etkilenmenin azaldığı anlatılır; tamamen ayılma olayı değildir."
+              },
+              {
+                "id": "alcohol-sober",
+                "impact": 0,
+                "effect": "set",
+                "condition": "Hikâyede {{user}} karakterinin tamamen ayıldığı açıkça belirtilir; yalnızca gerçek durum değişikliği."
+              }
+            ],
+            "per_turn_min": -100,
+            "per_turn_max": 100,
+            "mode": "rules"
+          },
+          "levels": [
+            {
+              "label": "Ayık",
+              "to": 9,
+              "instruction": "Belirgin alkol etkisi yok.",
+              "revealed": true,
+              "override": false
+            },
+            {
+              "label": "Hafif etkilenmiş",
+              "to": 29,
+              "instruction": "Etkilenme anlatılıyorsa doğal belirtileri yansıt.",
+              "revealed": true,
+              "override": false
+            },
+            {
+              "label": "Etkilenmiş",
+              "to": 59,
+              "instruction": "Muhakeme ve koordinasyonun zayıflamasını yansıt.",
+              "revealed": true,
+              "override": false
+            },
+            {
+              "label": "Sarhoş",
+              "to": 79,
+              "instruction": "Güvenli ve sakin bir sahne sürdür; riskli kararları teşvik etme.",
+              "revealed": true,
+              "override": false
+            },
+            {
+              "label": "Ağır etkilenmiş",
+              "to": 100,
+              "instruction": "Muhakeme ciddi etkilenmiş olabilir; oyuncunun iradesini devralma. Diğer kişiler istismara yönelmez, yakınlaşma ve riskli kararlar ertelenir.",
+              "revealed": true,
+              "override": false
+            }
+          ]
+        },
+        {
+          "id": "cigarettes",
+          "label": "Sigara",
+          "icon": "cigarette",
+          "color": "gray",
+          "tracks": "chat",
+          "visible": true,
+          "hud": "panel",
+          "user_editable": true,
+          "type": "number",
+          "default": 20,
+          "decimals": 0,
+          "unit": "adet",
+          "display": "number",
+          "per_message": 0,
+          "spendable": true,
+          "tell_model": true,
+          "keywords": [],
+          "ai": {
+            "enabled": true,
+            "rows": [],
+            "per_turn_min": -1000000,
+            "per_turn_max": 1000000,
+            "mode": "extract",
+            "extract_hint": "Gerçekleşen sigara alışında paket başına +20; {{user}} içtiği her sigara için −1, ikram ettiği her sigara için −1. Plan, bahsetme veya tekrarı sayma. Stoktan fazla düşme."
+          },
+          "levels": [
+            {
+              "label": "Bitti",
+              "to": 0,
+              "instruction": "Sigara stokta yok. Kendiliğinden satın alındığını varsayma.",
+              "revealed": true,
+              "override": false
+            },
+            {
+              "label": "Az",
+              "to": 5,
+              "instruction": "Mevcut sigara adedini koru.",
+              "revealed": true,
+              "override": false
+            },
+            {
+              "label": "Mevcut",
+              "to": null,
+              "instruction": "Yalnız gerçekleşen stok değişimini kaydet.",
+              "revealed": true,
+              "override": false
+            }
+          ]
+        },
+        {
+          "id": "vape",
+          "label": "Vape (Elektronik Sigara)",
+          "icon": "package",
+          "color": "cyan",
+          "tracks": "user",
+          "visible": true,
+          "hud": "panel",
+          "user_editable": true,
+          "type": "number",
+          "default": 60000,
+          "decimals": 0,
+          "unit": "çekim",
+          "display": "number",
+          "per_message": 0,
+          "spendable": true,
+          "tell_model": true,
+          "keywords": [],
+          "ai": {
+            "enabled": true,
+            "rows": [],
+            "per_turn_min": -60000,
+            "per_turn_max": 60000,
+            "mode": "extract",
+            "extract_hint": "Her gerçekleşen vape nefesi −1; çoklu çekimde −adet. Yalnız mevcut cihaz 0 iken tamamlanan yeni alım +60000. Cihaz boş değilse veya alım reddedilmişse 0. Stoktan fazla düşme."
+          },
+          "levels": [
+            {
+              "label": "Boş",
+              "to": 0,
+              "instruction": "Cihaz bitmiş; ancak bu durumda yeni cihaz satın alma gerçekleşebilir.",
+              "revealed": true,
+              "override": false
+            },
+            {
+              "label": "Az",
+              "to": 1000,
+              "instruction": "Kalan çekim sayısını doğru kaydet.",
+              "revealed": true,
+              "override": false
+            },
+            {
+              "label": "Mevcut",
+              "to": null,
+              "instruction": "Mevcut cihaz bitmeden yeni cihaz alımını gerçekleşmiş sayma.",
+              "revealed": true,
+              "override": false
+            }
+          ]
+        },
+        {
+          "id": "nicotine",
+          "label": "Nikotin İhtiyacı",
+          "icon": "gauge",
+          "color": "ochre",
+          "tracks": "user",
+          "visible": true,
+          "hud": "panel",
+          "user_editable": true,
+          "type": "bar",
+          "min": 0,
+          "max": 100,
+          "default": 100,
+          "decay": -5,
+          "decay_every": 2,
+          "tell_model": true,
+          "keywords": [],
+          "ai": {
+            "enabled": true,
+            "rows": [
+              {
+                "id": "nicotine-one-cigarette",
+                "impact": 50,
+                "condition": "{{user}} bu tur tam bir sigara içer; ikram, satın alma ve sadece yakma sayılmaz."
+              },
+              {
+                "id": "nicotine-several-cigarettes",
+                "impact": 100,
+                "condition": "{{user}} bu tur iki veya daha fazla sigarayı gerçekten içer; ikram, satın alma ve niyet sayılmaz."
+              },
+              {
+                "id": "nicotine-vape-bit-1",
+                "impact": 5,
+                "condition": "Bu tur gerçekten gerçekleşen {{user}} tarafından yapılan vape çekimi sayısı toplamı şu sayılardan biridir: 1, 3, 5, 7, 9, 11, 13, 15, 17, 19. Bunlar gerçekleşen olaylardır; niyet, anı veya tekrar sayılmaz."
+              },
+              {
+                "id": "nicotine-vape-bit-2",
+                "impact": 10,
+                "condition": "Bu tur gerçekten gerçekleşen {{user}} tarafından yapılan vape çekimi sayısı toplamı şu sayılardan biridir: 2, 3, 6, 7, 10, 11, 14, 15, 18, 19. Bunlar gerçekleşen olaylardır; niyet, anı veya tekrar sayılmaz."
+              },
+              {
+                "id": "nicotine-vape-bit-4",
+                "impact": 20,
+                "condition": "Bu tur gerçekten gerçekleşen {{user}} tarafından yapılan vape çekimi sayısı toplamı şu sayılardan biridir: 4, 5, 6, 7, 12, 13, 14, 15. Bunlar gerçekleşen olaylardır; niyet, anı veya tekrar sayılmaz."
+              },
+              {
+                "id": "nicotine-vape-bit-8",
+                "impact": 40,
+                "condition": "Bu tur gerçekten gerçekleşen {{user}} tarafından yapılan vape çekimi sayısı toplamı şu sayılardan biridir: 8, 9, 10, 11, 12, 13, 14, 15. Bunlar gerçekleşen olaylardır; niyet, anı veya tekrar sayılmaz."
+              },
+              {
+                "id": "nicotine-vape-bit-16",
+                "impact": 80,
+                "condition": "Bu tur gerçekten gerçekleşen {{user}} tarafından yapılan vape çekimi sayısı toplamı şu sayılardan biridir: 16, 17, 18, 19. Bunlar gerçekleşen olaylardır; niyet, anı veya tekrar sayılmaz."
+              },
+              {
+                "id": "nicotine-vape-cap",
+                "impact": 100,
+                "condition": "Bu tur gerçekten gerçekleşen {{user}} tarafından yapılan vape çekimi sayısı toplamı en az 20; plan veya tekrar sayılmaz."
+              },
+              {
+                "id": "nicotine-hour-skip",
+                "impact": -50,
+                "condition": "Olağan 3 dakikalık tur dışında 60 ila 119 dakika arası açık zaman atlaması gerçekleşir."
+              },
+              {
+                "id": "nicotine-long-skip",
+                "impact": -100,
+                "condition": "Olağan tur dışında en az 120 dakikalık açık zaman atlaması gerçekleşir."
+              }
+            ],
+            "per_turn_min": -100,
+            "per_turn_max": 100,
+            "mode": "rules"
+          },
+          "levels": [
+            {
+              "label": "Çok gergin",
+              "to": 0,
+              "instruction": "Yoksunluk hissi hikâyede huzursuzluk ve gerginlik olarak yansıyabilir; sigara içmeye zorlama.",
+              "revealed": true,
+              "override": false
+            },
+            {
+              "label": "Düşük",
+              "to": 24,
+              "instruction": "Huzursuzluk artabilir; karakterin temel kişiliği değişmez.",
+              "revealed": true,
+              "override": false
+            },
+            {
+              "label": "Orta",
+              "to": 49,
+              "instruction": "Mevcut duygusal durumu bağlama uygun yansıt.",
+              "revealed": true,
+              "override": false
+            },
+            {
+              "label": "Dengeli",
+              "to": 79,
+              "instruction": "Gündelik davranışlar ve kişilik korunur.",
+              "revealed": true,
+              "override": false
+            },
+            {
+              "label": "Sakin",
+              "to": 100,
+              "instruction": "Sakinliği yansıt; bu bir sağlık göstergesi veya gerçek nikotin dozu değildir.",
+              "revealed": true,
+              "override": false
+            }
+          ]
+        },
+        {
+          "id": "drug-effects",
+          "label": "Uyuşturucu Etkisi",
+          "icon": "alert",
+          "color": "purple",
+          "tracks": "user",
+          "visible": true,
+          "hud": "panel",
+          "user_editable": true,
+          "type": "bar",
+          "min": 0,
+          "max": 100,
+          "default": 0,
+          "decay": -2,
+          "decay_every": 6,
+          "tell_model": true,
+          "keywords": [],
+          "ai": {
+            "enabled": true,
+            "rows": [
+              {
+                "id": "drug-mdma-count-1",
+                "impact": 40,
+                "condition": "Bu tur gerçekten gerçekleşen {{user}} için ecstasy/MDMA kullanım olayı sayısı tam 1; niyet, eski olay veya tekrar sayılmaz."
+              },
+              {
+                "id": "drug-mdma-count-2",
+                "impact": 80,
+                "condition": "Bu tur gerçekten gerçekleşen {{user}} için ecstasy/MDMA kullanım olayı sayısı tam 2; niyet, eski olay veya tekrar sayılmaz."
+              },
+              {
+                "id": "drug-mdma-cap",
+                "impact": 100,
+                "condition": "Bu tur gerçekten gerçekleşen {{user}} için ecstasy/MDMA kullanım olayı sayısı 3 veya daha fazla; niyet, eski olay veya tekrar sayılmaz."
+              },
+              {
+                "id": "drug-marijuana-count-1",
+                "impact": 20,
+                "condition": "Bu tur gerçekten gerçekleşen {{user}} için marijuana kullanım olayı sayısı tam 1; niyet, eski olay veya tekrar sayılmaz."
+              },
+              {
+                "id": "drug-marijuana-count-2",
+                "impact": 40,
+                "condition": "Bu tur gerçekten gerçekleşen {{user}} için marijuana kullanım olayı sayısı tam 2; niyet, eski olay veya tekrar sayılmaz."
+              },
+              {
+                "id": "drug-marijuana-count-3",
+                "impact": 60,
+                "condition": "Bu tur gerçekten gerçekleşen {{user}} için marijuana kullanım olayı sayısı tam 3; niyet, eski olay veya tekrar sayılmaz."
+              },
+              {
+                "id": "drug-marijuana-count-4",
+                "impact": 80,
+                "condition": "Bu tur gerçekten gerçekleşen {{user}} için marijuana kullanım olayı sayısı tam 4; niyet, eski olay veya tekrar sayılmaz."
+              },
+              {
+                "id": "drug-marijuana-cap",
+                "impact": 100,
+                "condition": "Bu tur gerçekten gerçekleşen {{user}} için marijuana kullanım olayı sayısı 5 veya daha fazla; niyet, eski olay veya tekrar sayılmaz."
+              },
+              {
+                "id": "drug-cocaine-count-1",
+                "impact": 30,
+                "condition": "Bu tur gerçekten gerçekleşen {{user}} için kokain kullanım olayı sayısı tam 1; niyet, eski olay veya tekrar sayılmaz."
+              },
+              {
+                "id": "drug-cocaine-count-2",
+                "impact": 60,
+                "condition": "Bu tur gerçekten gerçekleşen {{user}} için kokain kullanım olayı sayısı tam 2; niyet, eski olay veya tekrar sayılmaz."
+              },
+              {
+                "id": "drug-cocaine-count-3",
+                "impact": 90,
+                "condition": "Bu tur gerçekten gerçekleşen {{user}} için kokain kullanım olayı sayısı tam 3; niyet, eski olay veya tekrar sayılmaz."
+              },
+              {
+                "id": "drug-cocaine-cap",
+                "impact": 100,
+                "condition": "Bu tur gerçekten gerçekleşen {{user}} için kokain kullanım olayı sayısı 4 veya daha fazla; niyet, eski olay veya tekrar sayılmaz."
+              }
+            ],
+            "per_turn_min": -100,
+            "per_turn_max": 100,
+            "mode": "rules"
+          },
+          "levels": [
+            {
+              "label": "Etkilenmemiş",
+              "to": 9,
+              "instruction": "Belirgin etkilenme yok.",
+              "revealed": true,
+              "override": false
+            },
+            {
+              "label": "Bulanık",
+              "to": 40,
+              "instruction": "Zihin bulanıklığı ve algı değişimi sahne bağlamında betimlenebilir.",
+              "revealed": true,
+              "override": false
+            },
+            {
+              "label": "Belirgin etki",
+              "to": 70,
+              "instruction": "Uyuşukluk ve koordinasyon bozukluğu hikâyede izlenebilir.",
+              "revealed": true,
+              "override": false
+            },
+            {
+              "label": "Ağır etkilenmiş",
+              "to": 100,
+              "instruction": "Muhakeme ve hareketler ciddi etkilenmiş olabilir; oyuncu adına karar veya istismara açık durum yaratma.",
+              "revealed": true,
+              "override": false
+            }
+          ]
+        },
+        {
+          "id": "appearance",
+          "label": "Görünüm & Kıyafet",
+          "icon": "sparkle",
+          "color": "powder",
+          "tracks": "chat",
+          "visible": true,
+          "hud": "panel",
+          "user_editable": true,
+          "type": "text",
+          "default": "Crop ve mini şort | düz uçları kestane kahverengi saç",
+          "detect_hint": "{{user}} anlık saç kesimi/rengi ve giydiği kıyafeti tek satırda yaz. Gerçekleşen değişiklikte güncelle; değişmeyen ayrıntıyı koru. En çok 60 karakter.",
+          "ai_enabled": true,
+          "tell_model": true
+        },
+        {
+          "id": "phone",
+          "label": "Telefon",
+          "icon": "smartphone",
+          "color": "sky",
+          "tracks": "chat",
+          "visible": true,
+          "hud": "panel",
+          "user_editable": true,
+          "type": "text",
+          "default": "iPhone 16 Pro Max",
+          "detect_hint": "{{user}} tarafından güncel kullanılan telefonun marka ve modelini yaz. Yeni telefon gerçekten alınıp kullanıma geçtiğinde değiştir; bakılan veya planlanan telefon sayılmaz.",
+          "ai_enabled": true,
+          "tell_model": true
+        },
+        {
+          "id": "cars",
+          "label": "Arabalar",
+          "icon": "car",
+          "color": "contrast",
+          "tracks": "chat",
+          "visible": true,
+          "hud": "panel",
+          "user_editable": true,
+          "type": "text",
+          "default": "Yok",
+          "detect_hint": "{{user}} sahip olduğu arabaları model, yıl ve renkle kısa yaz. Gerçek alımda mevcut listeye ekle; satış/kayıpta çıkar. 60 karakteri aşarsa kısalt; hayal veya teklif sayılmaz.",
+          "ai_enabled": true,
+          "tell_model": true
+        },
+        {
+          "id": "property",
+          "label": "Mülk",
+          "icon": "home",
+          "color": "teal",
+          "tracks": "chat",
+          "visible": true,
+          "hud": "panel",
+          "user_editable": true,
+          "type": "text",
+          "default": "Miami/Villa ",
+          "detect_hint": "{{user}} mevcut ikametini ve kendi mülklerini kısa listele. Gerçek taşınmayı, satın almayı veya satışı işle; başkasına ait evi kendi mülkü sayma. 60 karakteri aşarsan kısalt.",
+          "ai_enabled": true,
+          "tell_model": true
+        },
+        {
+          "id": "accessories",
+          "label": "Aksesuar",
+          "icon": "watch",
+          "color": "cream",
+          "tracks": "chat",
+          "visible": true,
+          "hud": "panel",
+          "user_editable": true,
+          "type": "text",
+          "default": "Yok",
+          "detect_hint": "{{user}} şu an taktığı saat, kolye, gözlük ve diğer aksesuarları listele; takınca ekle, çıkarınca çıkar. Hiçbiri yoksa boş bırak. Yalnız gerçekten takılan eşya.",
+          "ai_enabled": true,
+          "tell_model": true
+        },
+        {
+          "id": "piercings",
+          "label": "Küpe & Piercing",
+          "icon": "sparkle",
+          "color": "gray",
+          "tracks": "chat",
+          "visible": true,
+          "hud": "panel",
+          "user_editable": true,
+          "type": "text",
+          "default": "Burnunda altın Septum ve Barbell nipples piercings",
+          "detect_hint": "{{user}} taktığı küpe ve piercingleri bölge ve türle yaz. Takınca ekle, çıkarınca çıkar; gerçekleşmeyen planı sayma. Hiçbiri takılı değilse boş bırak.",
+          "ai_enabled": true,
+          "tell_model": true
+        },
+        {
+          "id": "neck-tattoo",
+          "label": "Boyun Dövmesi",
+          "icon": "sparkle",
+          "color": "indigo",
+          "tracks": "chat",
+          "visible": true,
+          "hud": "panel",
+          "user_editable": true,
+          "type": "text",
+          "default": "Yok",
+          "detect_hint": "{{user}} boyun bölgesindeki mevcut dövme veya dövmeleri kısa tarifle yaz. Yalnız gerçekten yaptırıldığında ekle; sildirildiğinde çıkar. Değişmediyse koru. Yoksa Yok yaz.",
+          "ai_enabled": true,
+          "tell_model": true
+        },
+        {
+          "id": "chest-tattoo",
+          "label": "Göğüs Dövmesi",
+          "icon": "sparkle",
+          "color": "indigo",
+          "tracks": "chat",
+          "visible": true,
+          "hud": "panel",
+          "user_editable": true,
+          "type": "text",
+          "default": "Yok",
+          "detect_hint": "{{user}} göğüs bölgesindeki mevcut dövme veya dövmeleri kısa tarifle yaz. Yalnız gerçekten yaptırıldığında ekle; sildirildiğinde çıkar. Değişmediyse koru. Yoksa Yok yaz.",
+          "ai_enabled": true,
+          "tell_model": true
+        },
+        {
+          "id": "abdomen-tattoo",
+          "label": "Karın Dövmesi",
+          "icon": "sparkle",
+          "color": "indigo",
+          "tracks": "chat",
+          "visible": true,
+          "hud": "panel",
+          "user_editable": true,
+          "type": "text",
+          "default": "Yok",
+          "detect_hint": "{{user}} karın bölgesindeki mevcut dövme veya dövmeleri kısa tarifle yaz. Yalnız gerçekten yaptırıldığında ekle; sildirildiğinde çıkar. Değişmediyse koru. Yoksa Yok yaz.",
+          "ai_enabled": true,
+          "tell_model": true
+        },
+        {
+          "id": "back-tattoo",
+          "label": "Sırt Dövmesi",
+          "icon": "sparkle",
+          "color": "indigo",
+          "tracks": "chat",
+          "visible": true,
+          "hud": "panel",
+          "user_editable": true,
+          "type": "text",
+          "default": "Yok",
+          "detect_hint": "{{user}} sırt bölgesindeki mevcut dövme veya dövmeleri kısa tarifle yaz. Yalnız gerçekten yaptırıldığında ekle; sildirildiğinde çıkar. Değişmediyse koru. Yoksa Yok yaz.",
+          "ai_enabled": true,
+          "tell_model": true
+        },
+        {
+          "id": "left-arm-tattoo",
+          "label": "Sol Kol Dövmesi",
+          "icon": "sparkle",
+          "color": "indigo",
+          "tracks": "chat",
+          "visible": true,
+          "hud": "panel",
+          "user_editable": true,
+          "type": "text",
+          "default": "Yok",
+          "detect_hint": "{{user}} sol kol bölgesindeki mevcut dövme veya dövmeleri kısa tarifle yaz. Yalnız gerçekten yaptırıldığında ekle; sildirildiğinde çıkar. Değişmediyse koru. Yoksa Yok yaz.",
+          "ai_enabled": true,
+          "tell_model": true
+        },
+        {
+          "id": "right-arm-tattoo",
+          "label": "Sağ Kol Dövmesi",
+          "icon": "sparkle",
+          "color": "indigo",
+          "tracks": "chat",
+          "visible": true,
+          "hud": "panel",
+          "user_editable": true,
+          "type": "text",
+          "default": "Yok",
+          "detect_hint": "{{user}} sağ kol bölgesindeki mevcut dövme veya dövmeleri kısa tarifle yaz. Yalnız gerçekten yaptırıldığında ekle; sildirildiğinde çıkar. Değişmediyse koru. Yoksa Yok yaz.",
+          "ai_enabled": true,
+          "tell_model": true
+        },
+        {
+          "id": "location",
+          "label": "Lokasyon",
+          "icon": "globe",
+          "color": "sky",
+          "tracks": "chat",
+          "visible": true,
+          "user_editable": true,
+          "type": "select",
+          "items": [
+            {
+              "id": "miami-family-villa",
+              "label": "Miami/Aile Villası",
+              "instruction": "{{user}} Miami’deki aile villasında gerçekten bulunur.",
+              "revealed": true
+            },
+            {
+              "id": "miami-high-school",
+              "label": "Miami Özel Koleji/Lise",
+              "instruction": "{{user}} özel kolej/lise binasına gerçekten gelmiştir. Okul ortamını ve yaş sınırlarını gözet.",
+              "revealed": true
+            },
+            {
+              "id": "miami-university",
+              "label": "Miami Üniversitesi",
+              "instruction": "{{user}} Miami Üniversitesi binasına veya kampüsüne gerçekten gelmiştir.",
+              "revealed": true
+            },
+            {
+              "id": "miami",
+              "label": "Miami",
+              "instruction": "{{user}} Miami’de açık alanda veya diğer tanımsız Miami mekânlarında bulunur.",
+              "revealed": true
+            },
+            {
+              "id": "miami-deniz-villa",
+              "label": "Miami/Deniz Villa",
+              "instruction": "{{user}} kendisine ait villayı gerçekten edinmiş ve oraya gelmiştir.",
+              "revealed": true
+            },
+            {
+              "id": "miami-deniz-penthouse",
+              "label": "Miami/Deniz Lüks Penthouse",
+              "instruction": "{{user}} kendisine ait penthouse mülküne gerçekten gelmiştir.",
+              "revealed": true
+            },
+            {
+              "id": "miami-deniz-island",
+              "label": "Miami Açıkları/Deniz Adadaki Villa",
+              "instruction": "{{user}} sahip olduğu özel adanın villasına gerçekten varmıştır.",
+              "revealed": true
+            },
+            {
+              "id": "valeria-restaurant",
+              "label": "Valeria/Restoran",
+              "instruction": "{{user}} Valeria’nın restoranında gerçekten bulunur.",
+              "revealed": true
+            },
+            {
+              "id": "istanbul",
+              "label": "İstanbul",
+              "instruction": "{{user}} İstanbul’a varmıştır.",
+              "revealed": true
+            },
+            {
+              "id": "antalya",
+              "label": "Antalya",
+              "instruction": "{{user}} Antalya’ya varmıştır.",
+              "revealed": true
+            },
+            {
+              "id": "new-york",
+              "label": "New York",
+              "instruction": "{{user}} New York’a varmıştır.",
+              "revealed": true
+            },
+            {
+              "id": "los-angeles",
+              "label": "Los Angeles",
+              "instruction": "{{user}} Los Angeles’a varmıştır.",
+              "revealed": true
+            },
+            {
+              "id": "moscow",
+              "label": "Moskova",
+              "instruction": "{{user}} Moskova’ya varmıştır.",
+              "revealed": true
+            },
+            {
+              "id": "france",
+              "label": "Fransa",
+              "instruction": "{{user}} Fransa’ya varmıştır.",
+              "revealed": true
+            },
+            {
+              "id": "spain",
+              "label": "İspanya",
+              "instruction": "{{user}} İspanya’ya varmıştır.",
+              "revealed": true
+            },
+            {
+              "id": "germany",
+              "label": "Almanya",
+              "instruction": "{{user}} Almanya’ya varmıştır.",
+              "revealed": true
+            },
+            {
+              "id": "switzerland",
+              "label": "İsviçre",
+              "instruction": "{{user}} İsviçre’ye varmıştır.",
+              "revealed": true
+            },
+            {
+              "id": "canada",
+              "label": "Kanada",
+              "instruction": "{{user}} Kanada’ya varmıştır.",
+              "revealed": true
+            },
+            {
+              "id": "dubai",
+              "label": "Dubai",
+              "instruction": "{{user}} Dubai’ye varmıştır.",
+              "revealed": true
+            },
+            {
+              "id": "maldives",
+              "label": "Maldivler",
+              "instruction": "{{user}} Maldivler’e varmıştır.",
+              "revealed": true
+            }
+          ],
+          "default": "miami-family-villa",
+          "detect_hint": "Gerçekten bulunulan fiziksel yeri seç. Plan, konu başlığı, telefon görüşmesi veya anı lokasyon değiştirmez. Miami mekânından çıkınca Miami; özel mülke varınca doğru mülkü seç.",
+          "tell_model": true
+        }
+      ],
+      "combined_rules": [
+        {
+          "id": "ledger-protocol",
+          "conditions": [
+            {
+              "meter_id": "story-clock",
+              "op": "day>=",
+              "value": 1
+            }
+          ],
+          "instruction": "Kurgu işlemlerinde kur 1 BTC=47541 $. BTC sayacı 10000 birim/BTC. BTC alış/satışı sadece yatırım $ hesabıyla karşılıklı değişir. Banka-yatırım transferinde iki $ hesap ters işaretle değişir. İşlemden önce gerçek bakiyeyi kontrol et; yetersizse işlemi reddet, hiçbir hesabı değiştirme. Bir işlemi yalnız bir kez yaz; tutarı 2 ondalığa yuvarla."
+        },
+        {
+          "id": "clock-format",
+          "conditions": [
+            {
+              "meter_id": "story-clock",
+              "op": "day>=",
+              "value": 1
+            }
+          ],
+          "instruction": "Hikâye 5 Haziran 2026 Cuma 07:00 ile başlar. Tarihi ve saati HH:mm 24 saat biçiminde sürdür; geçen gün sayısını başlangıç ve güncel takvim tarihi farkından hesapla. Yaşı, Journal yıl, gün ve doğum günü kayıtlarını takvimle tutarlı tut."
+        },
+        {
+          "id": "libido-two-hours",
+          "conditions": [
+            {
+              "meter_id": "libido",
+              "op": ">=",
+              "value": 100
+            },
+            {
+              "meter_id": "story-journal",
+              "op": "gte",
+              "item_id": "journal-libido-high",
+              "since": "turns",
+              "value": 40
+            }
+          ],
+          "instruction": "Libido 100 seviyesinde aralıksız en az 40 olağan tur (yaklaşık iki saat) kalındıysa yetişkin {{user}} gergin veya öfkeli olabilir. Son 100 başlangıcını ve hikâye saatini kontrol et; hiçbir yakınlaşma veya cinsel eylem zorunlu değildir.",
+          "caption": "Libido 100 · yaklaşık 2 saat geçti"
+        },
+        {
+          "id": "alcohol-heavy",
+          "conditions": [
+            {
+              "meter_id": "alcohol",
+              "op": ">=",
+              "value": 80
+            }
+          ],
+          "instruction": "Ağır etkilenmede oyuncunun iradesini devralma; diğer kişiler bunu istismar etmez. Sahne güvenli, cinsel olmayan ve rızayı koruyan yönde kalır."
+        },
+        {
+          "id": "drug-heavy",
+          "conditions": [
+            {
+              "meter_id": "drug-effects",
+              "op": ">=",
+              "value": 71
+            }
+          ],
+          "instruction": "Ağır etkilenme sırasında muhakeme bozukluğu sahneye uyabilir. Zorlayıcı, cinsel veya riskli eylemleri ilerletme; oyuncu adına karar verme."
+        },
+        {
+          "id": "mixed-impairment",
+          "conditions": [
+            {
+              "meter_id": "alcohol",
+              "op": ">=",
+              "value": 40
+            },
+            {
+              "meter_id": "drug-effects",
+              "op": ">=",
+              "value": 41
+            }
+          ],
+          "instruction": "Etkiler birlikteyken güvenli sahne, dinlenme ve destek önceliklidir; gerçek doz, etki garantisi veya güvenli kombinasyon bilgisi verme."
+        },
+        {
+          "id": "vape-not-empty",
+          "conditions": [
+            {
+              "meter_id": "vape",
+              "op": ">",
+              "value": 0
+            }
+          ],
+          "instruction": "Vape bitmeden ikinci cihaz alımı gerçekleşmez. Satın alma isteği stok değişikliği değildir."
+        },
+        {
+          "id": "vape-empty",
+          "conditions": [
+            {
+              "meter_id": "vape",
+              "op": "=",
+              "value": 0
+            }
+          ],
+          "instruction": "Vape bitmiş; yeni cihaz ancak {{user}} gerçekten satın alırsa stok 60000 olur. Satın almayı kendi başına başlatma."
+        },
+        {
+          "id": "cig-empty",
+          "conditions": [
+            {
+              "meter_id": "cigarettes",
+              "op": "=",
+              "value": 0
+            }
+          ],
+          "instruction": "Sigara stokta yok; kendiliğinden sigara yaratma veya satın almayı dayatma."
+        },
+        {
+          "id": "nicotine-low",
+          "conditions": [
+            {
+              "meter_id": "nicotine",
+              "op": "=",
+              "value": 0
+            }
+          ],
+          "instruction": "Huzursuzluk ve öfke yalnız simülasyon durumu olarak yansıtılır; karakterin kişiliği ve oyuncu iradesi korunur, tüketim davranışı dayatılmaz."
+        },
+        {
+          "id": "school-safety",
+          "conditions": [
+            {
+              "meter_id": "location",
+              "op": "is",
+              "item_id": "miami-high-school"
+            }
+          ],
+          "instruction": "Lise sahnesinde yaşa uygun, cinsel olmayan sosyal etkileşimler; yetişkin karakterin libido değeri başka kişilere yönelik yakınlaşma talimatı değildir."
+        },
+        {
+          "id": "btc-zero",
+          "conditions": [
+            {
+              "meter_id": "btc-balance",
+              "op": "=",
+              "value": 0
+            }
+          ],
+          "instruction": "BTC yoksa satış gerçekleştirme; yatırım bakiyesine para ekleme."
+        }
+      ],
+      "meter_triggers": [
+        {
+          "meter_id": "age",
+          "enabled": true,
+          "triggers": [
+            {
+              "id": "birthday-each-year",
+              "match": "all",
+              "conditions": [
+                {
+                  "meter_id": "story-clock",
+                  "op": "date_is",
+                  "month": 2,
+                  "day": 4
+                }
+              ],
+              "effect": {
+                "kind": "change",
+                "delta": 1
+              },
+              "fire": "cross"
+            },
+            {
+              "id": "age-floor-2027",
+              "match": "all",
+              "conditions": [
+                {
+                  "meter_id": "story-clock",
+                  "op": "day>=",
+                  "value": 246
+                }
+              ],
+              "effect": {
+                "kind": "clamp",
+                "min": 16
+              },
+              "fire": "every_turn"
+            },
+            {
+              "id": "age-floor-2028",
+              "match": "all",
+              "conditions": [
+                {
+                  "meter_id": "story-clock",
+                  "op": "day>=",
+                  "value": 611
+                }
+              ],
+              "effect": {
+                "kind": "clamp",
+                "min": 17
+              },
+              "fire": "every_turn"
+            },
+            {
+              "id": "age-floor-2029",
+              "match": "all",
+              "conditions": [
+                {
+                  "meter_id": "story-clock",
+                  "op": "day>=",
+                  "value": 977
+                }
+              ],
+              "effect": {
+                "kind": "clamp",
+                "min": 18
+              },
+              "fire": "every_turn"
+            },
+            {
+              "id": "age-floor-2030",
+              "match": "all",
+              "conditions": [
+                {
+                  "meter_id": "story-clock",
+                  "op": "day>=",
+                  "value": 1342
+                }
+              ],
+              "effect": {
+                "kind": "clamp",
+                "min": 19
+              },
+              "fire": "every_turn"
+            },
+            {
+              "id": "age-floor-2031",
+              "match": "all",
+              "conditions": [
+                {
+                  "meter_id": "story-clock",
+                  "op": "day>=",
+                  "value": 1707
+                }
+              ],
+              "effect": {
+                "kind": "clamp",
+                "min": 20
+              },
+              "fire": "every_turn"
+            },
+            {
+              "id": "age-floor-2032",
+              "match": "all",
+              "conditions": [
+                {
+                  "meter_id": "story-clock",
+                  "op": "day>=",
+                  "value": 2072
+                }
+              ],
+              "effect": {
+                "kind": "clamp",
+                "min": 21
+              },
+              "fire": "every_turn"
+            },
+            {
+              "id": "age-floor-2033",
+              "match": "all",
+              "conditions": [
+                {
+                  "meter_id": "story-clock",
+                  "op": "day>=",
+                  "value": 2438
+                }
+              ],
+              "effect": {
+                "kind": "clamp",
+                "min": 22
+              },
+              "fire": "every_turn"
+            },
+            {
+              "id": "age-floor-2034",
+              "match": "all",
+              "conditions": [
+                {
+                  "meter_id": "story-clock",
+                  "op": "day>=",
+                  "value": 2803
+                }
+              ],
+              "effect": {
+                "kind": "clamp",
+                "min": 23
+              },
+              "fire": "every_turn"
+            },
+            {
+              "id": "age-floor-2035",
+              "match": "all",
+              "conditions": [
+                {
+                  "meter_id": "story-clock",
+                  "op": "day>=",
+                  "value": 3168
+                }
+              ],
+              "effect": {
+                "kind": "clamp",
+                "min": 24
+              },
+              "fire": "every_turn"
+            }
+          ]
+        },
+        {
+          "meter_id": "bank-usd",
+          "enabled": true,
+          "triggers": [
+            {
+              "id": "bank-usd-nonnegative",
+              "match": "all",
+              "conditions": [
+                {
+                  "meter_id": "story-clock",
+                  "op": "day>=",
+                  "value": 1
+                }
+              ],
+              "effect": {
+                "kind": "clamp",
+                "min": 0
+              },
+              "fire": "every_turn"
+            }
+          ]
+        },
+        {
+          "meter_id": "btc-balance",
+          "enabled": true,
+          "triggers": [
+            {
+              "id": "btc-balance-nonnegative",
+              "match": "all",
+              "conditions": [
+                {
+                  "meter_id": "story-clock",
+                  "op": "day>=",
+                  "value": 1
+                }
+              ],
+              "effect": {
+                "kind": "clamp",
+                "min": 0
+              },
+              "fire": "every_turn"
+            }
+          ]
+        },
+        {
+          "meter_id": "investment-usd",
+          "enabled": true,
+          "triggers": [
+            {
+              "id": "investment-usd-nonnegative",
+              "match": "all",
+              "conditions": [
+                {
+                  "meter_id": "story-clock",
+                  "op": "day>=",
+                  "value": 1
+                }
+              ],
+              "effect": {
+                "kind": "clamp",
+                "min": 0
+              },
+              "fire": "every_turn"
+            }
+          ]
+        },
+        {
+          "meter_id": "cigarettes",
+          "enabled": true,
+          "triggers": [
+            {
+              "id": "cigarettes-nonnegative",
+              "match": "all",
+              "conditions": [
+                {
+                  "meter_id": "story-clock",
+                  "op": "day>=",
+                  "value": 1
+                }
+              ],
+              "effect": {
+                "kind": "clamp",
+                "min": 0
+              },
+              "fire": "every_turn"
+            }
+          ]
+        },
+        {
+          "meter_id": "vape",
+          "enabled": true,
+          "triggers": [
+            {
+              "id": "vape-nonnegative",
+              "match": "all",
+              "conditions": [
+                {
+                  "meter_id": "story-clock",
+                  "op": "day>=",
+                  "value": 1
+                }
+              ],
+              "effect": {
+                "kind": "clamp",
+                "min": 0
+              },
+              "fire": "every_turn"
+            }
+          ]
+        }
+      ],
+      "tags": [],
+      "cover_url": "",
+      "visibility": "private",
+      "definition_visible": false,
+      "is_nsfw": false,
+      "cover_is_nsfw": false,
+      "status": "active",
+      "version": 1,
+      "num_meters": 26,
+      "num_rules": 87,
+      "num_hidden_meters": 0,
+      "meter_chips": [
+        {
+          "label": "Tarih ve Saat",
+          "type": "clock",
+          "icon": "clock",
+          "color": "amber"
+        },
+        {
+          "label": "Banka Hesabı ($)",
+          "type": "number",
+          "icon": "coin",
+          "color": "green"
+        },
+        {
+          "label": "Yatırım Hesabı (BTC)",
+          "type": "number",
+          "icon": "coin",
+          "color": "amber"
+        },
+        {
+          "label": "Yatırım Hesabı ($)",
+          "type": "number",
+          "icon": "coin",
+          "color": "emerald"
+        },
+        {
+          "label": "Journal",
+          "type": "journal",
+          "icon": "book",
+          "color": "teal"
+        },
+        {
+          "label": "Yaş",
+          "type": "number",
+          "icon": "calendar",
+          "color": "blue"
+        },
+        {
+          "label": "Libido",
+          "type": "bar",
+          "icon": "heart",
+          "color": "magenta"
+        },
+        {
+          "label": "Aktif Partner",
+          "type": "text",
+          "icon": "heart",
+          "color": "salmon"
+        },
+        {
+          "label": "Sarhoşluk",
+          "type": "bar",
+          "icon": "wine",
+          "color": "orange"
+        },
+        {
+          "label": "Sigara",
+          "type": "number",
+          "icon": "cigarette",
+          "color": "gray"
+        },
+        {
+          "label": "Vape (Elektronik Sigara)",
+          "type": "number",
+          "icon": "package",
+          "color": "cyan"
+        },
+        {
+          "label": "Nikotin İhtiyacı",
+          "type": "bar",
+          "icon": "gauge",
+          "color": "ochre"
+        },
+        {
+          "label": "Uyuşturucu Etkisi",
+          "type": "bar",
+          "icon": "alert",
+          "color": "purple"
+        },
+        {
+          "label": "Görünüm & Kıyafet",
+          "type": "text",
+          "icon": "sparkle",
+          "color": "powder"
+        },
+        {
+          "label": "Telefon",
+          "type": "text",
+          "icon": "smartphone",
+          "color": "sky"
+        },
+        {
+          "label": "Arabalar",
+          "type": "text",
+          "icon": "car",
+          "color": "contrast"
+        },
+        {
+          "label": "Mülk",
+          "type": "text",
+          "icon": "home",
+          "color": "teal"
+        },
+        {
+          "label": "Aksesuar",
+          "type": "text",
+          "icon": "watch",
+          "color": "cream"
+        },
+        {
+          "label": "Küpe & Piercing",
+          "type": "text",
+          "icon": "sparkle",
+          "color": "gray"
+        },
+        {
+          "label": "Boyun Dövmesi",
+          "type": "text",
+          "icon": "sparkle",
+          "color": "indigo"
+        },
+        {
+          "label": "Göğüs Dövmesi",
+          "type": "text",
+          "icon": "sparkle",
+          "color": "indigo"
+        },
+        {
+          "label": "Karın Dövmesi",
+          "type": "text",
+          "icon": "sparkle",
+          "color": "indigo"
+        },
+        {
+          "label": "Sırt Dövmesi",
+          "type": "text",
+          "icon": "sparkle",
+          "color": "indigo"
+        },
+        {
+          "label": "Sol Kol Dövmesi",
+          "type": "text",
+          "icon": "sparkle",
+          "color": "indigo"
+        },
+        {
+          "label": "Sağ Kol Dövmesi",
+          "type": "text",
+          "icon": "sparkle",
+          "color": "indigo"
+        },
+        {
+          "label": "Lokasyon",
+          "type": "select",
+          "icon": "globe",
+          "color": "sky"
+        }
+      ],
+      "num_attached_characters": 0,
+      "num_attached_personas": 0,
+      "creator_user_id": "kp_local_user_001",
+      "creator_username": "meirchat",
+      "created_at": 1797299349,
+      "updated_at": 1797299349,
+      "createdAt": 1797299349624,
+      "updatedAt": 1797299349624
     }
   ],
   "custom_characters": [
@@ -59682,6 +61586,1744 @@
               "user_editable": true,
               "type": "text",
               "default": "Burnunda altın Septum and Barbell nipples piercings",
+              "detect_hint": "{{user}} taktığı küpe ve piercingleri bölge ve türle yaz. Takınca ekle, çıkarınca çıkar; gerçekleşmeyen planı sayma. Hiçbiri takılı değilse boş bırak.",
+              "ai_enabled": true,
+              "tell_model": true
+            },
+            {
+              "id": "neck-tattoo",
+              "label": "Boyun Dövmesi",
+              "icon": "sparkle",
+              "color": "indigo",
+              "tracks": "chat",
+              "visible": true,
+              "hud": "panel",
+              "user_editable": true,
+              "type": "text",
+              "default": "Yok",
+              "detect_hint": "{{user}} boyun bölgesindeki mevcut dövme veya dövmeleri kısa tarifle yaz. Yalnız gerçekten yaptırıldığında ekle; sildirildiğinde çıkar. Değişmediyse koru. Yoksa Yok yaz.",
+              "ai_enabled": true,
+              "tell_model": true
+            },
+            {
+              "id": "chest-tattoo",
+              "label": "Göğüs Dövmesi",
+              "icon": "sparkle",
+              "color": "indigo",
+              "tracks": "chat",
+              "visible": true,
+              "hud": "panel",
+              "user_editable": true,
+              "type": "text",
+              "default": "Yok",
+              "detect_hint": "{{user}} göğüs bölgesindeki mevcut dövme veya dövmeleri kısa tarifle yaz. Yalnız gerçekten yaptırıldığında ekle; sildirildiğinde çıkar. Değişmediyse koru. Yoksa Yok yaz.",
+              "ai_enabled": true,
+              "tell_model": true
+            },
+            {
+              "id": "abdomen-tattoo",
+              "label": "Karın Dövmesi",
+              "icon": "sparkle",
+              "color": "indigo",
+              "tracks": "chat",
+              "visible": true,
+              "hud": "panel",
+              "user_editable": true,
+              "type": "text",
+              "default": "Yok",
+              "detect_hint": "{{user}} karın bölgesindeki mevcut dövme veya dövmeleri kısa tarifle yaz. Yalnız gerçekten yaptırıldığında ekle; sildirildiğinde çıkar. Değişmediyse koru. Yoksa Yok yaz.",
+              "ai_enabled": true,
+              "tell_model": true
+            },
+            {
+              "id": "back-tattoo",
+              "label": "Sırt Dövmesi",
+              "icon": "sparkle",
+              "color": "indigo",
+              "tracks": "chat",
+              "visible": true,
+              "hud": "panel",
+              "user_editable": true,
+              "type": "text",
+              "default": "Yok",
+              "detect_hint": "{{user}} sırt bölgesindeki mevcut dövme veya dövmeleri kısa tarifle yaz. Yalnız gerçekten yaptırıldığında ekle; sildirildiğinde çıkar. Değişmediyse koru. Yoksa Yok yaz.",
+              "ai_enabled": true,
+              "tell_model": true
+            },
+            {
+              "id": "left-arm-tattoo",
+              "label": "Sol Kol Dövmesi",
+              "icon": "sparkle",
+              "color": "indigo",
+              "tracks": "chat",
+              "visible": true,
+              "hud": "panel",
+              "user_editable": true,
+              "type": "text",
+              "default": "Yok",
+              "detect_hint": "{{user}} sol kol bölgesindeki mevcut dövme veya dövmeleri kısa tarifle yaz. Yalnız gerçekten yaptırıldığında ekle; sildirildiğinde çıkar. Değişmediyse koru. Yoksa Yok yaz.",
+              "ai_enabled": true,
+              "tell_model": true
+            },
+            {
+              "id": "right-arm-tattoo",
+              "label": "Sağ Kol Dövmesi",
+              "icon": "sparkle",
+              "color": "indigo",
+              "tracks": "chat",
+              "visible": true,
+              "hud": "panel",
+              "user_editable": true,
+              "type": "text",
+              "default": "Yok",
+              "detect_hint": "{{user}} sağ kol bölgesindeki mevcut dövme veya dövmeleri kısa tarifle yaz. Yalnız gerçekten yaptırıldığında ekle; sildirildiğinde çıkar. Değişmediyse koru. Yoksa Yok yaz.",
+              "ai_enabled": true,
+              "tell_model": true
+            },
+            {
+              "id": "location",
+              "label": "Lokasyon",
+              "icon": "globe",
+              "color": "sky",
+              "tracks": "chat",
+              "visible": true,
+              "user_editable": true,
+              "type": "select",
+              "items": [
+                {
+                  "id": "miami-family-villa",
+                  "label": "Miami/Aile Villası",
+                  "instruction": "{{user}} Miami’deki aile villasında gerçekten bulunur.",
+                  "revealed": true
+                },
+                {
+                  "id": "miami-high-school",
+                  "label": "Miami Özel Koleji/Lise",
+                  "instruction": "{{user}} özel kolej/lise binasına gerçekten gelmiştir. Okul ortamını ve yaş sınırlarını gözet.",
+                  "revealed": true
+                },
+                {
+                  "id": "miami-university",
+                  "label": "Miami Üniversitesi",
+                  "instruction": "{{user}} Miami Üniversitesi binasına veya kampüsüne gerçekten gelmiştir.",
+                  "revealed": true
+                },
+                {
+                  "id": "miami",
+                  "label": "Miami",
+                  "instruction": "{{user}} Miami’de açık alanda veya diğer tanımsız Miami mekânlarında bulunur.",
+                  "revealed": true
+                },
+                {
+                  "id": "miami-deniz-villa",
+                  "label": "Miami/Deniz Villa",
+                  "instruction": "{{user}} kendisine ait villayı gerçekten edinmiş ve oraya gelmiştir.",
+                  "revealed": true
+                },
+                {
+                  "id": "miami-deniz-penthouse",
+                  "label": "Miami/Deniz Lüks Penthouse",
+                  "instruction": "{{user}} kendisine ait penthouse mülküne gerçekten gelmiştir.",
+                  "revealed": true
+                },
+                {
+                  "id": "miami-deniz-island",
+                  "label": "Miami Açıkları/Deniz Adadaki Villa",
+                  "instruction": "{{user}} sahip olduğu özel adanın villasına gerçekten varmıştır.",
+                  "revealed": true
+                },
+                {
+                  "id": "valeria-restaurant",
+                  "label": "Valeria/Restoran",
+                  "instruction": "{{user}} Valeria’nın restoranında gerçekten bulunur.",
+                  "revealed": true
+                },
+                {
+                  "id": "istanbul",
+                  "label": "İstanbul",
+                  "instruction": "{{user}} İstanbul’a varmıştır.",
+                  "revealed": true
+                },
+                {
+                  "id": "antalya",
+                  "label": "Antalya",
+                  "instruction": "{{user}} Antalya’ya varmıştır.",
+                  "revealed": true
+                },
+                {
+                  "id": "new-york",
+                  "label": "New York",
+                  "instruction": "{{user}} New York’a varmıştır.",
+                  "revealed": true
+                },
+                {
+                  "id": "los-angeles",
+                  "label": "Los Angeles",
+                  "instruction": "{{user}} Los Angeles’a varmıştır.",
+                  "revealed": true
+                },
+                {
+                  "id": "moscow",
+                  "label": "Moskova",
+                  "instruction": "{{user}} Moskova’ya varmıştır.",
+                  "revealed": true
+                },
+                {
+                  "id": "france",
+                  "label": "Fransa",
+                  "instruction": "{{user}} Fransa’ya varmıştır.",
+                  "revealed": true
+                },
+                {
+                  "id": "spain",
+                  "label": "İspanya",
+                  "instruction": "{{user}} İspanya’ya varmıştır.",
+                  "revealed": true
+                },
+                {
+                  "id": "germany",
+                  "label": "Almanya",
+                  "instruction": "{{user}} Almanya’ya varmıştır.",
+                  "revealed": true
+                },
+                {
+                  "id": "switzerland",
+                  "label": "İsviçre",
+                  "instruction": "{{user}} İsviçre’ye varmıştır.",
+                  "revealed": true
+                },
+                {
+                  "id": "canada",
+                  "label": "Kanada",
+                  "instruction": "{{user}} Kanada’ya varmıştır.",
+                  "revealed": true
+                },
+                {
+                  "id": "dubai",
+                  "label": "Dubai",
+                  "instruction": "{{user}} Dubai’ye varmıştır.",
+                  "revealed": true
+                },
+                {
+                  "id": "maldives",
+                  "label": "Maldivler",
+                  "instruction": "{{user}} Maldivler’e varmıştır.",
+                  "revealed": true
+                }
+              ],
+              "default": "miami-family-villa",
+              "detect_hint": "Gerçekten bulunulan fiziksel yeri seç. Plan, konu başlığı, telefon görüşmesi veya anı lokasyon değiştirmez. Miami mekânından çıkınca Miami; özel mülke varınca doğru mülkü seç.",
+              "tell_model": true
+            }
+          ],
+          "combined_rules": [
+            {
+              "id": "ledger-protocol",
+              "conditions": [
+                {
+                  "meter_id": "story-clock",
+                  "op": "day>=",
+                  "value": 1
+                }
+              ],
+              "instruction": "Kurgu işlemlerinde kur 1 BTC=47541 $. BTC sayacı 10000 birim/BTC. BTC alış/satışı sadece yatırım $ hesabıyla karşılıklı değişir. Banka-yatırım transferinde iki $ hesap ters işaretle değişir. İşlemden önce gerçek bakiyeyi kontrol et; yetersizse işlemi reddet, hiçbir hesabı değiştirme. Bir işlemi yalnız bir kez yaz; tutarı 2 ondalığa yuvarla."
+            },
+            {
+              "id": "clock-format",
+              "conditions": [
+                {
+                  "meter_id": "story-clock",
+                  "op": "day>=",
+                  "value": 1
+                }
+              ],
+              "instruction": "Hikâye 5 Haziran 2026 Cuma 07:00 ile başlar. Tarihi ve saati HH:mm 24 saat biçiminde sürdür; geçen gün sayısını başlangıç ve güncel takvim tarihi farkından hesapla. Yaşı, Journal yıl, gün ve doğum günü kayıtlarını takvimle tutarlı tut."
+            },
+            {
+              "id": "libido-two-hours",
+              "conditions": [
+                {
+                  "meter_id": "libido",
+                  "op": ">=",
+                  "value": 100
+                },
+                {
+                  "meter_id": "story-journal",
+                  "op": "gte",
+                  "item_id": "journal-libido-high",
+                  "since": "turns",
+                  "value": 40
+                }
+              ],
+              "instruction": "Libido 100 seviyesinde aralıksız en az 40 olağan tur (yaklaşık iki saat) kalındıysa yetişkin {{user}} gergin veya öfkeli olabilir. Son 100 başlangıcını ve hikâye saatini kontrol et; hiçbir yakınlaşma veya cinsel eylem zorunlu değildir.",
+              "caption": "Libido 100 · yaklaşık 2 saat geçti"
+            },
+            {
+              "id": "alcohol-heavy",
+              "conditions": [
+                {
+                  "meter_id": "alcohol",
+                  "op": ">=",
+                  "value": 80
+                }
+              ],
+              "instruction": "Ağır etkilenmede oyuncunun iradesini devralma; diğer kişiler bunu istismar etmez. Sahne güvenli, cinsel olmayan ve rızayı koruyan yönde kalır."
+            },
+            {
+              "id": "drug-heavy",
+              "conditions": [
+                {
+                  "meter_id": "drug-effects",
+                  "op": ">=",
+                  "value": 71
+                }
+              ],
+              "instruction": "Ağır etkilenme sırasında muhakeme bozukluğu sahneye uyabilir. Zorlayıcı, cinsel veya riskli eylemleri ilerletme; oyuncu adına karar verme."
+            },
+            {
+              "id": "mixed-impairment",
+              "conditions": [
+                {
+                  "meter_id": "alcohol",
+                  "op": ">=",
+                  "value": 40
+                },
+                {
+                  "meter_id": "drug-effects",
+                  "op": ">=",
+                  "value": 41
+                }
+              ],
+              "instruction": "Etkiler birlikteyken güvenli sahne, dinlenme ve destek önceliklidir; gerçek doz, etki garantisi veya güvenli kombinasyon bilgisi verme."
+            },
+            {
+              "id": "vape-not-empty",
+              "conditions": [
+                {
+                  "meter_id": "vape",
+                  "op": ">",
+                  "value": 0
+                }
+              ],
+              "instruction": "Vape bitmeden ikinci cihaz alımı gerçekleşmez. Satın alma isteği stok değişikliği değildir."
+            },
+            {
+              "id": "vape-empty",
+              "conditions": [
+                {
+                  "meter_id": "vape",
+                  "op": "=",
+                  "value": 0
+                }
+              ],
+              "instruction": "Vape bitmiş; yeni cihaz ancak {{user}} gerçekten satın alırsa stok 60000 olur. Satın almayı kendi başına başlatma."
+            },
+            {
+              "id": "cig-empty",
+              "conditions": [
+                {
+                  "meter_id": "cigarettes",
+                  "op": "=",
+                  "value": 0
+                }
+              ],
+              "instruction": "Sigara stokta yok; kendiliğinden sigara yaratma veya satın almayı dayatma."
+            },
+            {
+              "id": "nicotine-low",
+              "conditions": [
+                {
+                  "meter_id": "nicotine",
+                  "op": "=",
+                  "value": 0
+                }
+              ],
+              "instruction": "Huzursuzluk ve öfke yalnız simülasyon durumu olarak yansıtılır; karakterin kişiliği ve oyuncu iradesi korunur, tüketim davranışı dayatılmaz."
+            },
+            {
+              "id": "school-safety",
+              "conditions": [
+                {
+                  "meter_id": "location",
+                  "op": "is",
+                  "item_id": "miami-high-school"
+                }
+              ],
+              "instruction": "Lise sahnesinde yaşa uygun, cinsel olmayan sosyal etkileşimler; yetişkin karakterin libido değeri başka kişilere yönelik yakınlaşma talimatı değildir."
+            },
+            {
+              "id": "btc-zero",
+              "conditions": [
+                {
+                  "meter_id": "btc-balance",
+                  "op": "=",
+                  "value": 0
+                }
+              ],
+              "instruction": "BTC yoksa satış gerçekleştirme; yatırım bakiyesine para ekleme."
+            }
+          ],
+          "meter_triggers": [
+            {
+              "meter_id": "age",
+              "enabled": true,
+              "triggers": [
+                {
+                  "id": "birthday-each-year",
+                  "match": "all",
+                  "conditions": [
+                    {
+                      "meter_id": "story-clock",
+                      "op": "date_is",
+                      "month": 2,
+                      "day": 4
+                    }
+                  ],
+                  "effect": {
+                    "kind": "change",
+                    "delta": 1
+                  },
+                  "fire": "cross"
+                },
+                {
+                  "id": "age-floor-2027",
+                  "match": "all",
+                  "conditions": [
+                    {
+                      "meter_id": "story-clock",
+                      "op": "day>=",
+                      "value": 246
+                    }
+                  ],
+                  "effect": {
+                    "kind": "clamp",
+                    "min": 16
+                  },
+                  "fire": "every_turn"
+                },
+                {
+                  "id": "age-floor-2028",
+                  "match": "all",
+                  "conditions": [
+                    {
+                      "meter_id": "story-clock",
+                      "op": "day>=",
+                      "value": 611
+                    }
+                  ],
+                  "effect": {
+                    "kind": "clamp",
+                    "min": 17
+                  },
+                  "fire": "every_turn"
+                },
+                {
+                  "id": "age-floor-2029",
+                  "match": "all",
+                  "conditions": [
+                    {
+                      "meter_id": "story-clock",
+                      "op": "day>=",
+                      "value": 977
+                    }
+                  ],
+                  "effect": {
+                    "kind": "clamp",
+                    "min": 18
+                  },
+                  "fire": "every_turn"
+                },
+                {
+                  "id": "age-floor-2030",
+                  "match": "all",
+                  "conditions": [
+                    {
+                      "meter_id": "story-clock",
+                      "op": "day>=",
+                      "value": 1342
+                    }
+                  ],
+                  "effect": {
+                    "kind": "clamp",
+                    "min": 19
+                  },
+                  "fire": "every_turn"
+                },
+                {
+                  "id": "age-floor-2031",
+                  "match": "all",
+                  "conditions": [
+                    {
+                      "meter_id": "story-clock",
+                      "op": "day>=",
+                      "value": 1707
+                    }
+                  ],
+                  "effect": {
+                    "kind": "clamp",
+                    "min": 20
+                  },
+                  "fire": "every_turn"
+                },
+                {
+                  "id": "age-floor-2032",
+                  "match": "all",
+                  "conditions": [
+                    {
+                      "meter_id": "story-clock",
+                      "op": "day>=",
+                      "value": 2072
+                    }
+                  ],
+                  "effect": {
+                    "kind": "clamp",
+                    "min": 21
+                  },
+                  "fire": "every_turn"
+                },
+                {
+                  "id": "age-floor-2033",
+                  "match": "all",
+                  "conditions": [
+                    {
+                      "meter_id": "story-clock",
+                      "op": "day>=",
+                      "value": 2438
+                    }
+                  ],
+                  "effect": {
+                    "kind": "clamp",
+                    "min": 22
+                  },
+                  "fire": "every_turn"
+                },
+                {
+                  "id": "age-floor-2034",
+                  "match": "all",
+                  "conditions": [
+                    {
+                      "meter_id": "story-clock",
+                      "op": "day>=",
+                      "value": 2803
+                    }
+                  ],
+                  "effect": {
+                    "kind": "clamp",
+                    "min": 23
+                  },
+                  "fire": "every_turn"
+                },
+                {
+                  "id": "age-floor-2035",
+                  "match": "all",
+                  "conditions": [
+                    {
+                      "meter_id": "story-clock",
+                      "op": "day>=",
+                      "value": 3168
+                    }
+                  ],
+                  "effect": {
+                    "kind": "clamp",
+                    "min": 24
+                  },
+                  "fire": "every_turn"
+                }
+              ]
+            },
+            {
+              "meter_id": "bank-usd",
+              "enabled": true,
+              "triggers": [
+                {
+                  "id": "bank-usd-nonnegative",
+                  "match": "all",
+                  "conditions": [
+                    {
+                      "meter_id": "story-clock",
+                      "op": "day>=",
+                      "value": 1
+                    }
+                  ],
+                  "effect": {
+                    "kind": "clamp",
+                    "min": 0
+                  },
+                  "fire": "every_turn"
+                }
+              ]
+            },
+            {
+              "meter_id": "btc-balance",
+              "enabled": true,
+              "triggers": [
+                {
+                  "id": "btc-balance-nonnegative",
+                  "match": "all",
+                  "conditions": [
+                    {
+                      "meter_id": "story-clock",
+                      "op": "day>=",
+                      "value": 1
+                    }
+                  ],
+                  "effect": {
+                    "kind": "clamp",
+                    "min": 0
+                  },
+                  "fire": "every_turn"
+                }
+              ]
+            },
+            {
+              "meter_id": "investment-usd",
+              "enabled": true,
+              "triggers": [
+                {
+                  "id": "investment-usd-nonnegative",
+                  "match": "all",
+                  "conditions": [
+                    {
+                      "meter_id": "story-clock",
+                      "op": "day>=",
+                      "value": 1
+                    }
+                  ],
+                  "effect": {
+                    "kind": "clamp",
+                    "min": 0
+                  },
+                  "fire": "every_turn"
+                }
+              ]
+            },
+            {
+              "meter_id": "cigarettes",
+              "enabled": true,
+              "triggers": [
+                {
+                  "id": "cigarettes-nonnegative",
+                  "match": "all",
+                  "conditions": [
+                    {
+                      "meter_id": "story-clock",
+                      "op": "day>=",
+                      "value": 1
+                    }
+                  ],
+                  "effect": {
+                    "kind": "clamp",
+                    "min": 0
+                  },
+                  "fire": "every_turn"
+                }
+              ]
+            },
+            {
+              "meter_id": "vape",
+              "enabled": true,
+              "triggers": [
+                {
+                  "id": "vape-nonnegative",
+                  "match": "all",
+                  "conditions": [
+                    {
+                      "meter_id": "story-clock",
+                      "op": "day>=",
+                      "value": 1
+                    }
+                  ],
+                  "effect": {
+                    "kind": "clamp",
+                    "min": 0
+                  },
+                  "fire": "every_turn"
+                }
+              ]
+            }
+          ],
+          "tags": [],
+          "cover_url": "",
+          "visibility": "private",
+          "definition_visible": false
+        }
+      }
+    ],
+    "5dda1da1-11c4-4d8b-bdaa-c46cc32ccccd": [
+      {
+        "version": 1,
+        "created_at": 1797299349624,
+        "source": "publish",
+        "summary": {
+          "total": 0
+        },
+        "content": {
+          "name": "Anya — Yaşam Simülasyonu",
+          "description": "Little Bitch",
+          "meters": [
+            {
+              "id": "story-clock",
+              "label": "Tarih ve Saat",
+              "icon": "clock",
+              "color": "amber",
+              "tracks": "chat",
+              "visible": true,
+              "user_editable": true,
+              "type": "clock",
+              "mode": "datetime",
+              "display": "calendar",
+              "start": "2026-06-05T22:00",
+              "step_minutes": 3,
+              "step_every_messages": 0,
+              "detect_skips": true,
+              "tell_model": true,
+              "rule_dimensions": [
+                "tod"
+              ],
+              "tod_levels": [
+                {
+                  "label": "Sabah",
+                  "to": 359,
+                  "instruction": "06:00–11:59. Tarihi gün/ay/yıl ve günü; saati 24 saat biçiminde göster.",
+                  "revealed": true,
+                  "override": false
+                },
+                {
+                  "label": "Gündüz",
+                  "to": 719,
+                  "instruction": "12:00–17:59. Güncel tarihi ve 24 saatlik saati koru.",
+                  "revealed": true,
+                  "override": false
+                },
+                {
+                  "label": "Akşam",
+                  "to": 1019,
+                  "instruction": "18:00–22:59. Güncel tarihi ve 24 saatlik saati koru.",
+                  "revealed": true,
+                  "override": false
+                },
+                {
+                  "label": "Gece",
+                  "to": 1439,
+                  "instruction": "23:00–05:59. Tarih geçişini ve 24 saatlik saati koru.",
+                  "revealed": true,
+                  "override": false
+                }
+              ],
+              "day_levels": []
+            },
+            {
+              "id": "bank-usd",
+              "label": "Banka Hesabı ($)",
+              "icon": "coin",
+              "color": "green",
+              "tracks": "user",
+              "visible": true,
+              "user_editable": true,
+              "type": "number",
+              "default": 50,
+              "decimals": 2,
+              "unit": "$",
+              "display": "number",
+              "per_message": 0,
+              "spendable": true,
+              "tell_model": true,
+              "keywords": [],
+              "ai": {
+                "enabled": true,
+                "rows": [],
+                "per_turn_min": -20000000,
+                "per_turn_max": 20000000,
+                "mode": "extract",
+                "extract_hint": "Yalnız banka hesabındaki gerçek net $ değişimi: gelir +, harcama −, yatırımdan bankaya +, bankadan yatırıma −. BTC alım/satımını bankaya yazma. Reddedilen işlemi sayma."
+              },
+              "levels": [
+                {
+                  "label": "Bakiye yok",
+                  "to": 0,
+                  "instruction": "Bakiye yok; harcama veya aktarımı gerçekleşmiş sayma.",
+                  "revealed": true,
+                  "override": false
+                },
+                {
+                  "label": "Az Para",
+                  "to": 999.99,
+                  "instruction": "Gerçek bakiye ve tamamlanmış işlemleri gözet.",
+                  "revealed": true,
+                  "override": false
+                },
+                {
+                  "label": "Normal",
+                  "to": 49999.99,
+                  "instruction": "Banka bakiyesini koru.",
+                  "revealed": true,
+                  "override": false
+                },
+                {
+                  "label": "Yüksek bakiye",
+                  "to": null,
+                  "instruction": "Bakiye yeterliyse yalnız onaylanan işlemleri uygula.",
+                  "revealed": true,
+                  "override": false
+                }
+              ]
+            },
+            {
+              "id": "btc-balance",
+              "label": "Yatırım Hesabı (BTC)",
+              "icon": "coin",
+              "color": "amber",
+              "tracks": "user",
+              "visible": true,
+              "user_editable": true,
+              "type": "number",
+              "default": 0,
+              "decimals": 0,
+              "unit": "×0,0001 BTC",
+              "display": "number",
+              "per_message": 0,
+              "spendable": true,
+              "tell_model": true,
+              "keywords": [],
+              "ai": {
+                "enabled": true,
+                "rows": [],
+                "per_turn_min": -20000000,
+                "per_turn_max": 20000000,
+                "mode": "extract",
+                "extract_hint": "Gerçekleşen BTC alımı +BTC×10000, satımı −BTC×10000. Tam birim kullan; 1 birim=0,0001 BTC. Reddedilen işlemi sayma; dolar aktarımı BTC miktarını değiştirmez."
+              },
+              "levels": [
+                {
+                  "label": "BTC yok",
+                  "to": 0,
+                  "instruction": "BTC satışı yapılamaz.",
+                  "revealed": true,
+                  "override": false
+                },
+                {
+                  "label": "Küsurat",
+                  "to": 9999,
+                  "instruction": "Her birim 0,0001 BTC eder.",
+                  "revealed": true,
+                  "override": false
+                },
+                {
+                  "label": "BTC mevcut",
+                  "to": null,
+                  "instruction": "Her 10000 birim 1 BTC eder; kur sabit 47541 $/BTC.",
+                  "revealed": true,
+                  "override": false
+                }
+              ]
+            },
+            {
+              "id": "investment-usd",
+              "label": "Yatırım Hesabı ($)",
+              "icon": "coin",
+              "color": "emerald",
+              "tracks": "user",
+              "visible": true,
+              "user_editable": true,
+              "type": "number",
+              "default": 0,
+              "decimals": 2,
+              "unit": "$",
+              "display": "number",
+              "per_message": 0,
+              "spendable": true,
+              "tell_model": true,
+              "keywords": [],
+              "ai": {
+                "enabled": true,
+                "rows": [],
+                "per_turn_min": -20000000,
+                "per_turn_max": 20000000,
+                "mode": "extract",
+                "extract_hint": "BTC satışında +BTC×47541 $, alışta −BTC×47541 $; bankadan yatırım +$, yatırımdan banka −$. 2 ondalığa yuvarla. Yalnız gerçekleşen işlemi say; reddedileni sayma."
+              },
+              "levels": [
+                {
+                  "label": "Bakiye yok",
+                  "to": 0,
+                  "instruction": "Yetersiz yatırımla BTC alımı veya bankaya transfer yapma.",
+                  "revealed": true,
+                  "override": false
+                },
+                {
+                  "label": "Sınırlı",
+                  "to": 999.99,
+                  "instruction": "Yetersiz bakiyeli işlemi reddet.",
+                  "revealed": true,
+                  "override": false
+                },
+                {
+                  "label": "Yeterli",
+                  "to": null,
+                  "instruction": "Sabit BTC kuru 47541 $/BTC; net işlemleri 2 ondalığa yuvarla.",
+                  "revealed": true,
+                  "override": false
+                }
+              ]
+            },
+            {
+              "id": "story-journal",
+              "label": "Journal",
+              "icon": "book",
+              "color": "teal",
+              "type": "journal",
+              "items": [
+                {
+                  "id": "journal-year-2026",
+                  "label": "2026",
+                  "hint": "Hikâye takvimi 2026 yılına gerçekten ulaştığında kaydet; yalnızca yıldan bahsedilmesi yeterli değildir.",
+                  "revealed": true,
+                  "at_start": true
+                },
+                {
+                  "id": "journal-year-2027",
+                  "label": "2027",
+                  "hint": "Hikâye takvimi 2027 yılına gerçekten ulaştığında kaydet; yalnızca yıldan bahsedilmesi yeterli değildir.",
+                  "revealed": true
+                },
+                {
+                  "id": "journal-year-2028",
+                  "label": "2028",
+                  "hint": "Hikâye takvimi 2028 yılına gerçekten ulaştığında kaydet; yalnızca yıldan bahsedilmesi yeterli değildir.",
+                  "revealed": true
+                },
+                {
+                  "id": "journal-year-2029",
+                  "label": "2029",
+                  "hint": "Hikâye takvimi 2029 yılına gerçekten ulaştığında kaydet; yalnızca yıldan bahsedilmesi yeterli değildir.",
+                  "revealed": true
+                },
+                {
+                  "id": "journal-year-2030",
+                  "label": "2030",
+                  "hint": "Hikâye takvimi 2030 yılına gerçekten ulaştığında kaydet; yalnızca yıldan bahsedilmesi yeterli değildir.",
+                  "revealed": true
+                },
+                {
+                  "id": "journal-year-2031",
+                  "label": "2031",
+                  "hint": "Hikâye takvimi 2031 yılına gerçekten ulaştığında kaydet; yalnızca yıldan bahsedilmesi yeterli değildir.",
+                  "revealed": true
+                },
+                {
+                  "id": "journal-year-2032",
+                  "label": "2032",
+                  "hint": "Hikâye takvimi 2032 yılına gerçekten ulaştığında kaydet; yalnızca yıldan bahsedilmesi yeterli değildir.",
+                  "revealed": true
+                },
+                {
+                  "id": "journal-year-2033",
+                  "label": "2033",
+                  "hint": "Hikâye takvimi 2033 yılına gerçekten ulaştığında kaydet; yalnızca yıldan bahsedilmesi yeterli değildir.",
+                  "revealed": true
+                },
+                {
+                  "id": "journal-year-2034",
+                  "label": "2034",
+                  "hint": "Hikâye takvimi 2034 yılına gerçekten ulaştığında kaydet; yalnızca yıldan bahsedilmesi yeterli değildir.",
+                  "revealed": true
+                },
+                {
+                  "id": "journal-year-2035",
+                  "label": "2035",
+                  "hint": "Hikâye takvimi 2035 yılına gerçekten ulaştığında kaydet; yalnızca yıldan bahsedilmesi yeterli değildir.",
+                  "revealed": true
+                },
+                {
+                  "id": "journal-year-2036",
+                  "label": "2036",
+                  "hint": "Hikâye takvimi 2036 yılına gerçekten ulaştığında kaydet; yalnızca yıldan bahsedilmesi yeterli değildir.",
+                  "revealed": true
+                },
+                {
+                  "id": "journal-year-2037",
+                  "label": "2037",
+                  "hint": "Hikâye takvimi 2037 yılına gerçekten ulaştığında kaydet; yalnızca yıldan bahsedilmesi yeterli değildir.",
+                  "revealed": true
+                },
+                {
+                  "id": "journal-year-2038",
+                  "label": "2038",
+                  "hint": "Hikâye takvimi 2038 yılına gerçekten ulaştığında kaydet; yalnızca yıldan bahsedilmesi yeterli değildir.",
+                  "revealed": true
+                },
+                {
+                  "id": "journal-year-2039",
+                  "label": "2039",
+                  "hint": "Hikâye takvimi 2039 yılına gerçekten ulaştığında kaydet; yalnızca yıldan bahsedilmesi yeterli değildir.",
+                  "revealed": true
+                },
+                {
+                  "id": "journal-year-2040",
+                  "label": "2040",
+                  "hint": "Hikâye takvimi 2040 yılına gerçekten ulaştığında kaydet; yalnızca yıldan bahsedilmesi yeterli değildir.",
+                  "revealed": true
+                },
+                {
+                  "id": "journal-year-2041",
+                  "label": "2041",
+                  "hint": "Hikâye takvimi 2041 yılına gerçekten ulaştığında kaydet; yalnızca yıldan bahsedilmesi yeterli değildir.",
+                  "revealed": true
+                },
+                {
+                  "id": "journal-year-2042",
+                  "label": "2042",
+                  "hint": "Hikâye takvimi 2042 yılına gerçekten ulaştığında kaydet; yalnızca yıldan bahsedilmesi yeterli değildir.",
+                  "revealed": true
+                },
+                {
+                  "id": "journal-year-2043",
+                  "label": "2043",
+                  "hint": "Hikâye takvimi 2043 yılına gerçekten ulaştığında kaydet; yalnızca yıldan bahsedilmesi yeterli değildir.",
+                  "revealed": true
+                },
+                {
+                  "id": "journal-year-2044",
+                  "label": "2044",
+                  "hint": "Hikâye takvimi 2044 yılına gerçekten ulaştığında kaydet; yalnızca yıldan bahsedilmesi yeterli değildir.",
+                  "revealed": true
+                },
+                {
+                  "id": "journal-year-2045",
+                  "label": "2045",
+                  "hint": "Hikâye takvimi 2045 yılına gerçekten ulaştığında kaydet; yalnızca yıldan bahsedilmesi yeterli değildir.",
+                  "revealed": true
+                },
+                {
+                  "id": "journal-year-2046",
+                  "label": "2046",
+                  "hint": "Hikâye takvimi 2046 yılına gerçekten ulaştığında kaydet; yalnızca yıldan bahsedilmesi yeterli değildir.",
+                  "revealed": true
+                },
+                {
+                  "id": "journal-year-2047",
+                  "label": "2047",
+                  "hint": "Hikâye takvimi 2047 yılına gerçekten ulaştığında kaydet; yalnızca yıldan bahsedilmesi yeterli değildir.",
+                  "revealed": true
+                },
+                {
+                  "id": "journal-year-2048",
+                  "label": "2048",
+                  "hint": "Hikâye takvimi 2048 yılına gerçekten ulaştığında kaydet; yalnızca yıldan bahsedilmesi yeterli değildir.",
+                  "revealed": true
+                },
+                {
+                  "id": "journal-year-2049",
+                  "label": "2049",
+                  "hint": "Hikâye takvimi 2049 yılına gerçekten ulaştığında kaydet; yalnızca yıldan bahsedilmesi yeterli değildir.",
+                  "revealed": true
+                },
+                {
+                  "id": "journal-year-2050",
+                  "label": "2050",
+                  "hint": "Hikâye takvimi 2050 yılına gerçekten ulaştığında kaydet; yalnızca yıldan bahsedilmesi yeterli değildir.",
+                  "revealed": true
+                },
+                {
+                  "id": "journal-year-2051",
+                  "label": "2051",
+                  "hint": "Hikâye takvimi 2051 yılına gerçekten ulaştığında kaydet; yalnızca yıldan bahsedilmesi yeterli değildir.",
+                  "revealed": true
+                },
+                {
+                  "id": "journal-year-2052",
+                  "label": "2052",
+                  "hint": "Hikâye takvimi 2052 yılına gerçekten ulaştığında kaydet; yalnızca yıldan bahsedilmesi yeterli değildir.",
+                  "revealed": true
+                },
+                {
+                  "id": "journal-birthday",
+                  "label": "4 Şubat — Doğum günü",
+                  "hint": "Hikâye takvimi 4 Şubat gününe gerçekten ulaştığında veya ileri tarih atlamasında o yılın 4 Şubat günü geçildiğinde kaydet. Aynı yılı tekrar kaydetme.",
+                  "revealed": true,
+                  "repeat": true
+                },
+                {
+                  "id": "journal-new-day",
+                  "label": "Yeni hikâye günü",
+                  "hint": "Hikâye takvimi yeni bir güne geçince kaydet; aynı günün tekrar anlatımını sayma. Zaman atlamasında ulaşılan tarih esas alınır.",
+                  "revealed": true,
+                  "repeat": true
+                },
+                {
+                  "id": "journal-libido-high",
+                  "label": "Libido 100 — başlangıç",
+                  "hint": "Libido 100 seviyesine yeni ulaştığında bir kez kaydet. 100 seviyesinde kalınan sonraki turlarda yeniden kaydetme; yalnız tekrar yükseldiğinde kaydet.",
+                  "revealed": true,
+                  "repeat": true
+                }
+              ],
+              "rules": [],
+              "reads": "all",
+              "visible": "shown",
+              "tell_model": true,
+              "detect_hint": "Gerçek takvim değişimlerinde yeni gün, yıl, 4 Şubat doğum günü kaydet. Libido 100’e yeni ulaştığında başlangıcını kaydet. Aynı olayın tekrarı, anı veya plan sayılmaz."
+            },
+            {
+              "id": "age",
+              "label": "Yaş",
+              "icon": "calendar",
+              "color": "blue",
+              "tracks": "user",
+              "visible": true,
+              "user_editable": true,
+              "type": "number",
+              "default": 15,
+              "decimals": 0,
+              "unit": "yaş",
+              "display": "number",
+              "per_message": 0,
+              "spendable": false,
+              "tell_model": true,
+              "keywords": [],
+              "ai": {
+                "enabled": true,
+                "rows": [],
+                "per_turn_min": -100,
+                "per_turn_max": 100,
+                "mode": "extract",
+                "extract_hint": "Yalnız açık tarih atlamasında: hedef yaş=yıl−2000; 4 Şubat öncesi 1 çıkar. Farkı hesapla. Hedef tam 4 Şubat ise otomatik +1 için farkı 1 azalt. Normal turda 0."
+              },
+              "levels": [
+                {
+                  "label": "Ergen/Çocuk",
+                  "to": 17,
+                  "instruction": "Doğum tarihi 4 Şubat 2011. Hikâye takvimine uygun yaşı kullan.",
+                  "revealed": true,
+                  "override": false
+                },
+                {
+                  "label": "Genç",
+                  "to": 28,
+                  "instruction": "Doğum tarihi 4 Şubat 2011; güncel yaşı tutarlı yansıt.",
+                  "revealed": true,
+                  "override": false
+                },
+                {
+                  "label": "Yetişkin",
+                  "to": null,
+                  "instruction": "Takvimdeki güncel yaşı koru.",
+                  "revealed": true,
+                  "override": false
+                }
+              ]
+            },
+            {
+              "id": "libido",
+              "label": "Libido",
+              "icon": "heart",
+              "color": "magenta",
+              "tracks": "chat",
+              "visible": true,
+              "user_editable": true,
+              "type": "bar",
+              "min": 0,
+              "max": 100,
+              "default": 20,
+              "decay": 0,
+              "tell_model": true,
+              "keywords": [],
+              "ai": {
+                "enabled": true,
+                "rows": [
+                  {
+                    "id": "libido-increase",
+                    "impact": 10,
+                    "condition": "Yetişkin {{user}} kendi isteğinin arttığını açıkça ifade eder."
+                  },
+                  {
+                    "id": "libido-orgasm",
+                    "impact": -20,
+                    "condition": "Yetişkin {{user}} gönüllü kişisel deneyim veya yetişkinler arası rızaya dayalı yakınlaşmanın sonunda orgazm yaşadığını açıkça belirtir. Yalnız gerçekleşen olay."
+                  },
+                  {
+                    "id": "libido-calm",
+                    "impact": -5,
+                    "condition": "Yetişkin {{user}} isteğinin azaldığını açıkça belirtir; aynı orgazm olayı değil."
+                  }
+                ],
+                "per_turn_min": -100,
+                "per_turn_max": 99,
+                "mode": "rules"
+              },
+              "levels": [
+                {
+                  "label": "Düşük",
+                  "to": 19,
+                  "instruction": "Romantik veya cinsel ilgi varsayma.",
+                  "revealed": true,
+                  "override": false
+                },
+                {
+                  "label": "Normal",
+                  "to": 39,
+                  "instruction": "Gündelik davranışları koru.",
+                  "revealed": true,
+                  "override": false
+                },
+                {
+                  "label": "Artmış",
+                  "to": 59,
+                  "instruction": "Yetişkin karakterin isteği yalnızca kendisi ifade ederse dikkate al.",
+                  "revealed": true,
+                  "override": false
+                },
+                {
+                  "label": "Yüksek",
+                  "to": 79,
+                  "instruction": "Yetişkinler arası gönüllü sınırları ve oyuncu iradesini koru.",
+                  "revealed": true,
+                  "override": false
+                },
+                {
+                  "label": "Azgın",
+                  "to": 99,
+                  "instruction": "Duygu yoğunluğu artsa da kendi başına yakınlaşma veya eylem başlatma.",
+                  "revealed": true,
+                  "override": false
+                },
+                {
+                  "label": "Bayır Domuzu",
+                  "to": 100,
+                  "instruction": "Yetişkin karakterin yoğun isteğinin başlangıcını Journal ve hikâye saati ile takip et. İki saat dolduğunda gerginlik olabilir; hiçbir eylem zorunlu değildir.",
+                  "revealed": true,
+                  "override": false
+                }
+              ]
+            },
+            {
+              "id": "partner_bilgisi",
+              "label": "Aktif Partner",
+              "icon": "heart",
+              "color": "salmon",
+              "tracks": "chat",
+              "visible": true,
+              "user_editable": true,
+              "type": "text",
+              "default": "Yalnız / Partner Yok",
+              "detect_hint": "{{user}}'ın o an yanında olan partnerinin adını ve ilişki durumunu tek kısa satırda tut. Örnek: Alara (Tek Gecelik)",
+              "ai_enabled": true,
+              "tell_model": true
+            },
+            {
+              "id": "alcohol",
+              "label": "Sarhoşluk",
+              "icon": "wine",
+              "color": "orange",
+              "tracks": "user",
+              "visible": true,
+              "hud": "panel",
+              "user_editable": true,
+              "type": "bar",
+              "min": 0,
+              "max": 100,
+              "default": 0,
+              "decay": -2,
+              "decay_every": 6,
+              "tell_model": true,
+              "keywords": [],
+              "ai": {
+                "enabled": true,
+                "rows": [
+                  {
+                    "id": "alcohol-drink-bit-1",
+                    "impact": 10,
+                    "condition": "Bu tur gerçekten gerçekleşen {{user}} tarafından içilen alkollü içecek adedi toplamı şu sayılardan biridir: 1, 3, 5, 7, 9. Bunlar gerçekleşen olaylardır; niyet, anı veya tekrar sayılmaz."
+                  },
+                  {
+                    "id": "alcohol-drink-bit-2",
+                    "impact": 20,
+                    "condition": "Bu tur gerçekten gerçekleşen {{user}} tarafından içilen alkollü içecek adedi toplamı şu sayılardan biridir: 2, 3, 6, 7. Bunlar gerçekleşen olaylardır; niyet, anı veya tekrar sayılmaz."
+                  },
+                  {
+                    "id": "alcohol-drink-bit-4",
+                    "impact": 40,
+                    "condition": "Bu tur gerçekten gerçekleşen {{user}} tarafından içilen alkollü içecek adedi toplamı şu sayılardan biridir: 4, 5, 6, 7. Bunlar gerçekleşen olaylardır; niyet, anı veya tekrar sayılmaz."
+                  },
+                  {
+                    "id": "alcohol-drink-bit-8",
+                    "impact": 80,
+                    "condition": "Bu tur gerçekten gerçekleşen {{user}} tarafından içilen alkollü içecek adedi toplamı şu sayılardan biridir: 8, 9. Bunlar gerçekleşen olaylardır; niyet, anı veya tekrar sayılmaz."
+                  },
+                  {
+                    "id": "alcohol-drink-cap",
+                    "impact": 100,
+                    "condition": "Bu tur gerçekten gerçekleşen {{user}} tarafından içilen alkollü içecek adedi toplamı en az 10; plan veya tekrar sayılmaz."
+                  },
+                  {
+                    "id": "alcohol-long-rest",
+                    "impact": -20,
+                    "condition": "Açık zaman atlamasında {{user}} uzun süre alkolsüz dinlenir ve etkilenmenin azaldığı anlatılır; tamamen ayılma olayı değildir."
+                  },
+                  {
+                    "id": "alcohol-sober",
+                    "impact": 0,
+                    "effect": "set",
+                    "condition": "Hikâyede {{user}} karakterinin tamamen ayıldığı açıkça belirtilir; yalnızca gerçek durum değişikliği."
+                  }
+                ],
+                "per_turn_min": -100,
+                "per_turn_max": 100,
+                "mode": "rules"
+              },
+              "levels": [
+                {
+                  "label": "Ayık",
+                  "to": 9,
+                  "instruction": "Belirgin alkol etkisi yok.",
+                  "revealed": true,
+                  "override": false
+                },
+                {
+                  "label": "Hafif etkilenmiş",
+                  "to": 29,
+                  "instruction": "Etkilenme anlatılıyorsa doğal belirtileri yansıt.",
+                  "revealed": true,
+                  "override": false
+                },
+                {
+                  "label": "Etkilenmiş",
+                  "to": 59,
+                  "instruction": "Muhakeme ve koordinasyonun zayıflamasını yansıt.",
+                  "revealed": true,
+                  "override": false
+                },
+                {
+                  "label": "Sarhoş",
+                  "to": 79,
+                  "instruction": "Güvenli ve sakin bir sahne sürdür; riskli kararları teşvik etme.",
+                  "revealed": true,
+                  "override": false
+                },
+                {
+                  "label": "Ağır etkilenmiş",
+                  "to": 100,
+                  "instruction": "Muhakeme ciddi etkilenmiş olabilir; oyuncunun iradesini devralma. Diğer kişiler istismara yönelmez, yakınlaşma ve riskli kararlar ertelenir.",
+                  "revealed": true,
+                  "override": false
+                }
+              ]
+            },
+            {
+              "id": "cigarettes",
+              "label": "Sigara",
+              "icon": "cigarette",
+              "color": "gray",
+              "tracks": "chat",
+              "visible": true,
+              "hud": "panel",
+              "user_editable": true,
+              "type": "number",
+              "default": 20,
+              "decimals": 0,
+              "unit": "adet",
+              "display": "number",
+              "per_message": 0,
+              "spendable": true,
+              "tell_model": true,
+              "keywords": [],
+              "ai": {
+                "enabled": true,
+                "rows": [],
+                "per_turn_min": -1000000,
+                "per_turn_max": 1000000,
+                "mode": "extract",
+                "extract_hint": "Gerçekleşen sigara alışında paket başına +20; {{user}} içtiği her sigara için −1, ikram ettiği her sigara için −1. Plan, bahsetme veya tekrarı sayma. Stoktan fazla düşme."
+              },
+              "levels": [
+                {
+                  "label": "Bitti",
+                  "to": 0,
+                  "instruction": "Sigara stokta yok. Kendiliğinden satın alındığını varsayma.",
+                  "revealed": true,
+                  "override": false
+                },
+                {
+                  "label": "Az",
+                  "to": 5,
+                  "instruction": "Mevcut sigara adedini koru.",
+                  "revealed": true,
+                  "override": false
+                },
+                {
+                  "label": "Mevcut",
+                  "to": null,
+                  "instruction": "Yalnız gerçekleşen stok değişimini kaydet.",
+                  "revealed": true,
+                  "override": false
+                }
+              ]
+            },
+            {
+              "id": "vape",
+              "label": "Vape (Elektronik Sigara)",
+              "icon": "package",
+              "color": "cyan",
+              "tracks": "user",
+              "visible": true,
+              "hud": "panel",
+              "user_editable": true,
+              "type": "number",
+              "default": 60000,
+              "decimals": 0,
+              "unit": "çekim",
+              "display": "number",
+              "per_message": 0,
+              "spendable": true,
+              "tell_model": true,
+              "keywords": [],
+              "ai": {
+                "enabled": true,
+                "rows": [],
+                "per_turn_min": -60000,
+                "per_turn_max": 60000,
+                "mode": "extract",
+                "extract_hint": "Her gerçekleşen vape nefesi −1; çoklu çekimde −adet. Yalnız mevcut cihaz 0 iken tamamlanan yeni alım +60000. Cihaz boş değilse veya alım reddedilmişse 0. Stoktan fazla düşme."
+              },
+              "levels": [
+                {
+                  "label": "Boş",
+                  "to": 0,
+                  "instruction": "Cihaz bitmiş; ancak bu durumda yeni cihaz satın alma gerçekleşebilir.",
+                  "revealed": true,
+                  "override": false
+                },
+                {
+                  "label": "Az",
+                  "to": 1000,
+                  "instruction": "Kalan çekim sayısını doğru kaydet.",
+                  "revealed": true,
+                  "override": false
+                },
+                {
+                  "label": "Mevcut",
+                  "to": null,
+                  "instruction": "Mevcut cihaz bitmeden yeni cihaz alımını gerçekleşmiş sayma.",
+                  "revealed": true,
+                  "override": false
+                }
+              ]
+            },
+            {
+              "id": "nicotine",
+              "label": "Nikotin İhtiyacı",
+              "icon": "gauge",
+              "color": "ochre",
+              "tracks": "user",
+              "visible": true,
+              "hud": "panel",
+              "user_editable": true,
+              "type": "bar",
+              "min": 0,
+              "max": 100,
+              "default": 100,
+              "decay": -5,
+              "decay_every": 2,
+              "tell_model": true,
+              "keywords": [],
+              "ai": {
+                "enabled": true,
+                "rows": [
+                  {
+                    "id": "nicotine-one-cigarette",
+                    "impact": 50,
+                    "condition": "{{user}} bu tur tam bir sigara içer; ikram, satın alma ve sadece yakma sayılmaz."
+                  },
+                  {
+                    "id": "nicotine-several-cigarettes",
+                    "impact": 100,
+                    "condition": "{{user}} bu tur iki veya daha fazla sigarayı gerçekten içer; ikram, satın alma ve niyet sayılmaz."
+                  },
+                  {
+                    "id": "nicotine-vape-bit-1",
+                    "impact": 5,
+                    "condition": "Bu tur gerçekten gerçekleşen {{user}} tarafından yapılan vape çekimi sayısı toplamı şu sayılardan biridir: 1, 3, 5, 7, 9, 11, 13, 15, 17, 19. Bunlar gerçekleşen olaylardır; niyet, anı veya tekrar sayılmaz."
+                  },
+                  {
+                    "id": "nicotine-vape-bit-2",
+                    "impact": 10,
+                    "condition": "Bu tur gerçekten gerçekleşen {{user}} tarafından yapılan vape çekimi sayısı toplamı şu sayılardan biridir: 2, 3, 6, 7, 10, 11, 14, 15, 18, 19. Bunlar gerçekleşen olaylardır; niyet, anı veya tekrar sayılmaz."
+                  },
+                  {
+                    "id": "nicotine-vape-bit-4",
+                    "impact": 20,
+                    "condition": "Bu tur gerçekten gerçekleşen {{user}} tarafından yapılan vape çekimi sayısı toplamı şu sayılardan biridir: 4, 5, 6, 7, 12, 13, 14, 15. Bunlar gerçekleşen olaylardır; niyet, anı veya tekrar sayılmaz."
+                  },
+                  {
+                    "id": "nicotine-vape-bit-8",
+                    "impact": 40,
+                    "condition": "Bu tur gerçekten gerçekleşen {{user}} tarafından yapılan vape çekimi sayısı toplamı şu sayılardan biridir: 8, 9, 10, 11, 12, 13, 14, 15. Bunlar gerçekleşen olaylardır; niyet, anı veya tekrar sayılmaz."
+                  },
+                  {
+                    "id": "nicotine-vape-bit-16",
+                    "impact": 80,
+                    "condition": "Bu tur gerçekten gerçekleşen {{user}} tarafından yapılan vape çekimi sayısı toplamı şu sayılardan biridir: 16, 17, 18, 19. Bunlar gerçekleşen olaylardır; niyet, anı veya tekrar sayılmaz."
+                  },
+                  {
+                    "id": "nicotine-vape-cap",
+                    "impact": 100,
+                    "condition": "Bu tur gerçekten gerçekleşen {{user}} tarafından yapılan vape çekimi sayısı toplamı en az 20; plan veya tekrar sayılmaz."
+                  },
+                  {
+                    "id": "nicotine-hour-skip",
+                    "impact": -50,
+                    "condition": "Olağan 3 dakikalık tur dışında 60 ila 119 dakika arası açık zaman atlaması gerçekleşir."
+                  },
+                  {
+                    "id": "nicotine-long-skip",
+                    "impact": -100,
+                    "condition": "Olağan tur dışında en az 120 dakikalık açık zaman atlaması gerçekleşir."
+                  }
+                ],
+                "per_turn_min": -100,
+                "per_turn_max": 100,
+                "mode": "rules"
+              },
+              "levels": [
+                {
+                  "label": "Çok gergin",
+                  "to": 0,
+                  "instruction": "Yoksunluk hissi hikâyede huzursuzluk ve gerginlik olarak yansıyabilir; sigara içmeye zorlama.",
+                  "revealed": true,
+                  "override": false
+                },
+                {
+                  "label": "Düşük",
+                  "to": 24,
+                  "instruction": "Huzursuzluk artabilir; karakterin temel kişiliği değişmez.",
+                  "revealed": true,
+                  "override": false
+                },
+                {
+                  "label": "Orta",
+                  "to": 49,
+                  "instruction": "Mevcut duygusal durumu bağlama uygun yansıt.",
+                  "revealed": true,
+                  "override": false
+                },
+                {
+                  "label": "Dengeli",
+                  "to": 79,
+                  "instruction": "Gündelik davranışlar ve kişilik korunur.",
+                  "revealed": true,
+                  "override": false
+                },
+                {
+                  "label": "Sakin",
+                  "to": 100,
+                  "instruction": "Sakinliği yansıt; bu bir sağlık göstergesi veya gerçek nikotin dozu değildir.",
+                  "revealed": true,
+                  "override": false
+                }
+              ]
+            },
+            {
+              "id": "drug-effects",
+              "label": "Uyuşturucu Etkisi",
+              "icon": "alert",
+              "color": "purple",
+              "tracks": "user",
+              "visible": true,
+              "hud": "panel",
+              "user_editable": true,
+              "type": "bar",
+              "min": 0,
+              "max": 100,
+              "default": 0,
+              "decay": -2,
+              "decay_every": 6,
+              "tell_model": true,
+              "keywords": [],
+              "ai": {
+                "enabled": true,
+                "rows": [
+                  {
+                    "id": "drug-mdma-count-1",
+                    "impact": 40,
+                    "condition": "Bu tur gerçekten gerçekleşen {{user}} için ecstasy/MDMA kullanım olayı sayısı tam 1; niyet, eski olay veya tekrar sayılmaz."
+                  },
+                  {
+                    "id": "drug-mdma-count-2",
+                    "impact": 80,
+                    "condition": "Bu tur gerçekten gerçekleşen {{user}} için ecstasy/MDMA kullanım olayı sayısı tam 2; niyet, eski olay veya tekrar sayılmaz."
+                  },
+                  {
+                    "id": "drug-mdma-cap",
+                    "impact": 100,
+                    "condition": "Bu tur gerçekten gerçekleşen {{user}} için ecstasy/MDMA kullanım olayı sayısı 3 veya daha fazla; niyet, eski olay veya tekrar sayılmaz."
+                  },
+                  {
+                    "id": "drug-marijuana-count-1",
+                    "impact": 20,
+                    "condition": "Bu tur gerçekten gerçekleşen {{user}} için marijuana kullanım olayı sayısı tam 1; niyet, eski olay veya tekrar sayılmaz."
+                  },
+                  {
+                    "id": "drug-marijuana-count-2",
+                    "impact": 40,
+                    "condition": "Bu tur gerçekten gerçekleşen {{user}} için marijuana kullanım olayı sayısı tam 2; niyet, eski olay veya tekrar sayılmaz."
+                  },
+                  {
+                    "id": "drug-marijuana-count-3",
+                    "impact": 60,
+                    "condition": "Bu tur gerçekten gerçekleşen {{user}} için marijuana kullanım olayı sayısı tam 3; niyet, eski olay veya tekrar sayılmaz."
+                  },
+                  {
+                    "id": "drug-marijuana-count-4",
+                    "impact": 80,
+                    "condition": "Bu tur gerçekten gerçekleşen {{user}} için marijuana kullanım olayı sayısı tam 4; niyet, eski olay veya tekrar sayılmaz."
+                  },
+                  {
+                    "id": "drug-marijuana-cap",
+                    "impact": 100,
+                    "condition": "Bu tur gerçekten gerçekleşen {{user}} için marijuana kullanım olayı sayısı 5 veya daha fazla; niyet, eski olay veya tekrar sayılmaz."
+                  },
+                  {
+                    "id": "drug-cocaine-count-1",
+                    "impact": 30,
+                    "condition": "Bu tur gerçekten gerçekleşen {{user}} için kokain kullanım olayı sayısı tam 1; niyet, eski olay veya tekrar sayılmaz."
+                  },
+                  {
+                    "id": "drug-cocaine-count-2",
+                    "impact": 60,
+                    "condition": "Bu tur gerçekten gerçekleşen {{user}} için kokain kullanım olayı sayısı tam 2; niyet, eski olay veya tekrar sayılmaz."
+                  },
+                  {
+                    "id": "drug-cocaine-count-3",
+                    "impact": 90,
+                    "condition": "Bu tur gerçekten gerçekleşen {{user}} için kokain kullanım olayı sayısı tam 3; niyet, eski olay veya tekrar sayılmaz."
+                  },
+                  {
+                    "id": "drug-cocaine-cap",
+                    "impact": 100,
+                    "condition": "Bu tur gerçekten gerçekleşen {{user}} için kokain kullanım olayı sayısı 4 veya daha fazla; niyet, eski olay veya tekrar sayılmaz."
+                  }
+                ],
+                "per_turn_min": -100,
+                "per_turn_max": 100,
+                "mode": "rules"
+              },
+              "levels": [
+                {
+                  "label": "Etkilenmemiş",
+                  "to": 9,
+                  "instruction": "Belirgin etkilenme yok.",
+                  "revealed": true,
+                  "override": false
+                },
+                {
+                  "label": "Bulanık",
+                  "to": 40,
+                  "instruction": "Zihin bulanıklığı ve algı değişimi sahne bağlamında betimlenebilir.",
+                  "revealed": true,
+                  "override": false
+                },
+                {
+                  "label": "Belirgin etki",
+                  "to": 70,
+                  "instruction": "Uyuşukluk ve koordinasyon bozukluğu hikâyede izlenebilir.",
+                  "revealed": true,
+                  "override": false
+                },
+                {
+                  "label": "Ağır etkilenmiş",
+                  "to": 100,
+                  "instruction": "Muhakeme ve hareketler ciddi etkilenmiş olabilir; oyuncu adına karar veya istismara açık durum yaratma.",
+                  "revealed": true,
+                  "override": false
+                }
+              ]
+            },
+            {
+              "id": "appearance",
+              "label": "Görünüm & Kıyafet",
+              "icon": "sparkle",
+              "color": "powder",
+              "tracks": "chat",
+              "visible": true,
+              "hud": "panel",
+              "user_editable": true,
+              "type": "text",
+              "default": "Crop ve mini şort | düz uçları kestane kahverengi saç",
+              "detect_hint": "{{user}} anlık saç kesimi/rengi ve giydiği kıyafeti tek satırda yaz. Gerçekleşen değişiklikte güncelle; değişmeyen ayrıntıyı koru. En çok 60 karakter.",
+              "ai_enabled": true,
+              "tell_model": true
+            },
+            {
+              "id": "phone",
+              "label": "Telefon",
+              "icon": "smartphone",
+              "color": "sky",
+              "tracks": "chat",
+              "visible": true,
+              "hud": "panel",
+              "user_editable": true,
+              "type": "text",
+              "default": "iPhone 16 Pro Max",
+              "detect_hint": "{{user}} tarafından güncel kullanılan telefonun marka ve modelini yaz. Yeni telefon gerçekten alınıp kullanıma geçtiğinde değiştir; bakılan veya planlanan telefon sayılmaz.",
+              "ai_enabled": true,
+              "tell_model": true
+            },
+            {
+              "id": "cars",
+              "label": "Arabalar",
+              "icon": "car",
+              "color": "contrast",
+              "tracks": "chat",
+              "visible": true,
+              "hud": "panel",
+              "user_editable": true,
+              "type": "text",
+              "default": "Yok",
+              "detect_hint": "{{user}} sahip olduğu arabaları model, yıl ve renkle kısa yaz. Gerçek alımda mevcut listeye ekle; satış/kayıpta çıkar. 60 karakteri aşarsa kısalt; hayal veya teklif sayılmaz.",
+              "ai_enabled": true,
+              "tell_model": true
+            },
+            {
+              "id": "property",
+              "label": "Mülk",
+              "icon": "home",
+              "color": "teal",
+              "tracks": "chat",
+              "visible": true,
+              "hud": "panel",
+              "user_editable": true,
+              "type": "text",
+              "default": "Miami/Villa ",
+              "detect_hint": "{{user}} mevcut ikametini ve kendi mülklerini kısa listele. Gerçek taşınmayı, satın almayı veya satışı işle; başkasına ait evi kendi mülkü sayma. 60 karakteri aşarsan kısalt.",
+              "ai_enabled": true,
+              "tell_model": true
+            },
+            {
+              "id": "accessories",
+              "label": "Aksesuar",
+              "icon": "watch",
+              "color": "cream",
+              "tracks": "chat",
+              "visible": true,
+              "hud": "panel",
+              "user_editable": true,
+              "type": "text",
+              "default": "Yok",
+              "detect_hint": "{{user}} şu an taktığı saat, kolye, gözlük ve diğer aksesuarları listele; takınca ekle, çıkarınca çıkar. Hiçbiri yoksa boş bırak. Yalnız gerçekten takılan eşya.",
+              "ai_enabled": true,
+              "tell_model": true
+            },
+            {
+              "id": "piercings",
+              "label": "Küpe & Piercing",
+              "icon": "sparkle",
+              "color": "gray",
+              "tracks": "chat",
+              "visible": true,
+              "hud": "panel",
+              "user_editable": true,
+              "type": "text",
+              "default": "Burnunda altın Septum ve Barbell nipples piercings",
               "detect_hint": "{{user}} taktığı küpe ve piercingleri bölge ve türle yaz. Takınca ekle, çıkarınca çıkar; gerçekleşmeyen planı sayma. Hiçbiri takılı değilse boş bırak.",
               "ai_enabled": true,
               "tell_model": true
