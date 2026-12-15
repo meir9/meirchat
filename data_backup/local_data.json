@@ -94669,7 +94669,19 @@
       "shop": {
         "cart": [],
         "inventory": [],
-        "custom_catalog": []
+        "custom_catalog": [],
+        "manual": [
+          {
+            "id": "manual-cac6a651637248778c4d12d4196dd17b",
+            "name": "Realistic 18cm Dildo",
+            "category": "+18",
+            "price": 80.0,
+            "currency": "$",
+            "is_outfit": false,
+            "emoji": "📦",
+            "desc": ""
+          }
+        ]
       },
       "chrome": {
         "story_history": [],
