@@ -41128,7 +41128,7 @@
               "Juma Odhiambo": {
                 "name": "Juma Odhiambo",
                 "axes": {
-                  "trust": 51,
+                  "trust": 52,
                   "love": 35,
                   "attraction": 40,
                   "libido": 35,
@@ -41138,15 +41138,15 @@
                   "hurt": 10,
                   "longing": 20,
                   "courage": 55,
-                  "shyness": 29,
+                  "shyness": 28,
                   "stress": 20,
                   "fatigue": 20
                 },
                 "mood": "doğal/dengeli",
-                "updated_at": 1797293654987
+                "updated_at": 1797293746518
               }
             },
-            "updated_at": 1797293654987,
+            "updated_at": 1797293746518,
             "manual_updated_at": 1797290997916
           },
           "world_snapshot": {
@@ -59693,6 +59693,29 @@
         "corrected": false,
         "createdAt": 1797293654986,
         "is_last_id": false
+      },
+      {
+        "id": "mem-c2c68290-5b8e-472a-a5af-e1c0228e1e98",
+        "conversation_id": "conv-9794f65f-ceec-49ce-a5f9-8b9dbb0ed1c1",
+        "bank_tx_id": "",
+        "content": "Gizli telefon mesajı (Anya Petrova ↔ Juma Odhiambo): Anya Petrova 'Voleybol mu? Ben daha çok erotik şeylerle ilgileniyorum.' yazdı, Juma Odhiambo 'Doğrudan konuya girdin bakıyorum. :) Voleybolu bir kenara bırakırsak, nelerden hoşlandığını konuşabiliriz tabi' diye yanıt verdi.",
+        "phone_private": true,
+        "category": "secret",
+        "known_by": [
+          "Anya Petrova",
+          "Juma Odhiambo"
+        ],
+        "owners": [
+          "Anya Petrova",
+          "Juma Odhiambo"
+        ],
+        "is_pinned": false,
+        "memory_type": "auto",
+        "rating": null,
+        "reason": null,
+        "corrected": false,
+        "createdAt": 1797293746518,
+        "is_last_id": false
       }
     ]
   },
@@ -74988,7 +75011,7 @@
         "Juma Odhiambo": {
           "name": "Juma Odhiambo",
           "axes": {
-            "trust": 51,
+            "trust": 52,
             "love": 35,
             "attraction": 40,
             "libido": 35,
@@ -74998,15 +75021,15 @@
             "hurt": 10,
             "longing": 20,
             "courage": 55,
-            "shyness": 29,
+            "shyness": 28,
             "stress": 20,
             "fatigue": 20
           },
           "mood": "doğal/dengeli",
-          "updated_at": 1797293654987
+          "updated_at": 1797293746518
         }
       },
-      "updated_at": 1797293654987,
+      "updated_at": 1797293746518,
       "manual_updated_at": 1797290997916
     }
   },
@@ -84655,6 +84678,23 @@
             "from": "npc",
             "text": "Selam Anya, tanıştığımıza memnun oldum. Profilindeki voleybol detayıı dikkatimi çekti, sahada iyi bir takım oluruz bence. :)",
             "ts": 1797293651810,
+            "story_time": "22:12",
+            "read": true,
+            "ai_generated": true
+          },
+          {
+            "id": "sms-e7f9231858",
+            "from": "user",
+            "text": "Voleybol mu? Ben daha çok erotik şeylerle ilgileniyorum.",
+            "ts": 1797293743716,
+            "story_time": "22:12",
+            "read": true
+          },
+          {
+            "id": "sms-52a2779b72",
+            "from": "npc",
+            "text": "Doğrudan konuya girdin bakıyorum. :) Voleybolu bir kenara bırakırsak, nelerden hoşlandığını konuşabiliriz tabii.",
+            "ts": 1797293744216,
             "story_time": "22:12",
             "read": true,
             "ai_generated": true
