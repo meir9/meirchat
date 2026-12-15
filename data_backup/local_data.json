@@ -88132,9 +88132,29 @@
           "manual_axes": {
             "libido": 1797300667223
           }
+        },
+        "Valleia": {
+          "name": "Valleia",
+          "axes": {
+            "trust": 50,
+            "love": 35,
+            "attraction": 40,
+            "libido": 35,
+            "loyalty": 50,
+            "jealousy": 15,
+            "anger": 10,
+            "hurt": 10,
+            "longing": 20,
+            "courage": 55,
+            "shyness": 30,
+            "stress": 20,
+            "fatigue": 20
+          },
+          "mood": "doğal/dengeli",
+          "updated_at": 1797306391149
         }
       },
-      "updated_at": 1797306360727,
+      "updated_at": 1797306391150,
       "manual_updated_at": 1797300676834
     }
   },
