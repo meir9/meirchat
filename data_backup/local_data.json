@@ -75905,7 +75905,7 @@
     "timeout_seconds": 180,
     "rp_pov": "3rd_person",
     "rp_content_mode": "uncensored_nsfw",
-    "rp_emotion_depth": "concise",
+    "rp_emotion_depth": "visceral",
     "rp_formatting_mode": "spicychat_strict",
     "rp_strictness": "ironclad",
     "rp_narrative_style": "natural_vivid",
@@ -114072,6 +114072,30 @@
         "restored": [],
         "last": "2026-06-05 23:39 · Javier Le · profili geçti",
         "active": "Gavin Cole"
+      }
+    },
+    "conv-ddb71bb7-e124-4e7e-ba1e-b9282bc103c3": {
+      "contacts": [],
+      "threads": {},
+      "bank": {
+        "balance": 145.0,
+        "currency": "$",
+        "card_last4": "1877",
+        "iban": "TR18 0006 2000 0014 1877 0048 87",
+        "transactions": []
+      },
+      "shop": {
+        "cart": [],
+        "inventory": [],
+        "custom_catalog": []
+      },
+      "chrome": {
+        "story_history": [],
+        "web_history": []
+      },
+      "calls": {
+        "active": null,
+        "history": []
       }
     }
   },
