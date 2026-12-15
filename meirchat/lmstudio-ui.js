@@ -1359,6 +1359,7 @@
       "  <label class=\"mc-lms-check\"><input type=\"checkbox\" id=\"f-automem\"" + (s.auto_memory_extract !== false ? " checked" : "") + "> <span>Otomatik haf\u0131za (Auto-Memory) \u00e7\u0131kar</span></label>" +
       "  <label class=\"mc-lms-check\"><input type=\"checkbox\" id=\"f-autosum\"" + (s.auto_rolling_summary !== false ? " checked" : "") + "> <span>Eski mesajlar\u0131 otomatik \u00f6zetle</span></label>" +
       "  <label class=\"mc-lms-check\"><input type=\"checkbox\" id=\"f-lore\"" + (s.enable_lorebook !== false ? " checked" : "") + "> <span>Lorebook kay\u0131tlar\u0131n\u0131 otomatik enjekte et</span></label>" +
+      '<button type="button" class="mc-lms-btn" id="ms-launch">Lorebook · Tanıdıklar şeması</button>' +
       "  <label class=\"mc-lms-check\"><input type=\"checkbox\" id=\"f-rb\"" + (s.enable_rulebook !== false ? " checked" : "") + "> <span>Rulebook kurallar\u0131n\u0131 ve saya\u00e7lar\u0131n\u0131 aktar</span></label>" +
       "  <label class=\"mc-lms-check\"><input type=\"checkbox\" id=\"f-rbupd\"" + (s.rulebook_auto_update !== false ? " checked" : "") + "> <span>Her turda Rulebook saya\u00e7lar\u0131n\u0131 canl\u0131 g\u00fcncelle</span></label>" +
       "  <label class=\"mc-lms-check\"><input type=\"checkbox\" id=\"f-fewshot-en\"" + (s.rp_enable_few_shot !== false ? " checked" : "") + "> <span>Üslup örneğini kullan</span></label>" +
@@ -1379,6 +1380,7 @@
 
     document.getElementById("gen-goto-conn").addEventListener("click", function () { setActiveTab("connection"); });
 
+    document.getElementById("ms-launch").onclick = () => openSocialMap();
     var rulesDet = document.getElementById("mc-rules-details");
     if (rulesDet) rulesDet.addEventListener("toggle", function () { state.rulesOpen = rulesDet.open; });
     var advDet = document.getElementById("mc-adv-details");
@@ -2067,6 +2069,145 @@
     renderDrawerBody();
   }
 
+  async function openSocialMap(attached) {
+    const base = "/__local_api/v2/lorebooks";
+    const dialog = document.createElement("dialog");
+    dialog.id = "mc-social";
+    dialog.setAttribute("aria-label","Tanıdıklar şeması");
+    dialog.innerHTML = `<header><div><small>LOREBOOK</small><h2>Tanıdıklar şeması</h2></div>
+      <button type="button" aria-label="Kapat" id="ms-close">✕</button></header>
+      <div id="ms-view">Kitaplar yükleniyor…</div><p role="status" id="ms-status"></p>`;
+    document.body.appendChild(dialog);
+    dialog.onclose = () => dialog.remove();
+    dialog.showModal();
+    const $ = id => dialog.querySelector("#ms-"+id);
+    $("close").onclick = () => dialog.close();
+    const status = text => { $("status").textContent = text; };
+    const presets = [
+      ["Anne","Çocuk"],["Baba","Çocuk"],["Kız evlat","Ebeveyn"],["Oğul","Ebeveyn"],
+      ["Abla","Küçük kardeş"],["Ağabey","Küçük kardeş"],["Kardeş","Kardeş"],["Kuzen","Kuzen"],
+      ["Teyze","Yeğen"],["Dayı","Yeğen"],["Hala","Yeğen"],["Amca","Yeğen"],
+      ["Büyükanne","Torun"],["Büyükbaba","Torun"],["Üvey anne","Üvey çocuk"],["Üvey baba","Üvey çocuk"],
+      ["Eş","Eş"],["Sevgili","Sevgili"],["Eski sevgili","Eski sevgili"],["Nişanlı","Nişanlı"],
+      ["Arkadaş","Arkadaş"],["Yakın arkadaş","Yakın arkadaş"],["Tanıdık","Tanıdık"],
+      ["Komşu","Komşu"],["İş arkadaşı","İş arkadaşı"],["Patron","Çalışan"],["Öğretmen","Öğrenci"],
+      ["Birbirini tanımıyor","Birbirini tanımıyor"]
+    ];
+    let books, book, focus = "", busy = false;
+    const option = (id,name,selected) => `<option value="${esc(id)}"${selected?" selected":""}>${esc(name)}</option>`;
+    try {
+      books = await api(base);
+      if (!books.length) {
+        $("view").textContent = "Önce bir Lorebook oluştur. Kişileri kitabın kayıtlarından seçebilir veya adlarını elle yazabilirsin.";
+        return;
+      }
+      book = books.find(b => location.pathname.split("/").includes(b.id)) ||
+        books.find(b => attached?.includes(b.id)) || books[0];
+      draw();
+    } catch (err) { $("view").textContent = err.message; }
+
+    function draw(index = null) {
+      const links = book.social_links || [];
+      const names = new Map([["{{user}}","Aktif persona"],["{{char}}","Aktif karakter"]]);
+      for (const entry of book.entries) {
+        if (entry?.id && (entry.name || entry.title)) names.set("@"+entry.id, (entry.name || entry.title) +
+          (entry.enabled === false ? " · kapalı" : entry.secret_for?.length ? " · gizli" : ""));
+      }
+      const nodes = new Set(links.flatMap(r => [r.a,r.b]));
+      for (const n of nodes) if (n.startsWith("=")) names.set(n,n.slice(1));
+      const label = n => names.get(n) || "Kayıt bulunamadı";
+      if (!nodes.has(focus)) focus = nodes.has("{{user}}") ? "{{user}}" : (links[0]?.a || "");
+      const neighbors = links.filter(r => r.a===focus || r.b===focus);
+      const title = (n,role) => `<span><b>${esc(label(n))}</b><small>${esc(role)}</small></span>`;
+      const row = links[index];
+      const editor = index !== null;
+      const person = (k, caption, value) => `<label>${caption}<select id="ms-${k}" required>
+        ${option("","Kişi seç",!value)}${Array.from(names,([id,name])=>option(id,name,id===value)).join("")}
+        ${option("+","＋ Başka bir kişi")}</select></label>
+        <input id="ms-${k}-name" maxlength="64" placeholder="Ad ve soyad" aria-label="${caption} adı" hidden>`;
+      $("view").innerHTML = `<div class="ms-line"><select id="ms-book" aria-label="Lorebook" ${editor?"disabled":""}>
+        ${books.map(b=>option(b.id,b.name+(attached?.includes(b.id)?" · bağlı":""),b.id===book.id)).join("")}</select>
+        <small>${nodes.size} kişi · ${links.length} bağ</small></div>
+        <p>${attached && !attached.includes(book.id) ? "Bu kitap sahneye bağlı değil. Kitaplar → Bağla ile etkinleştir." :
+          "Bu şema kitabı kullanan sohbetlerde geçerlidir. Model, görünür bağları sahnedeki kişilere öncelik vererek okur."}</p>
+        ${editor ? `<form id="ms-form">
+          <h3>${row?"Bağı düzenle":"Yeni bağ"}</h3>
+          <div class="ms-pair"><div>${person("a","Birinci kişi",row?.a || focus || "{{user}}")}</div>
+          <div>${person("b","İkinci kişi",row?.b)}</div></div>
+          <label>İlişki türü<select id="ms-type">${option("","Özel roller")}
+          ${presets.map(([a,b],i)=>option(i,a===b?a:a+" ↔ "+b,row?.left===a && row?.right===b)).join("")}</select></label>
+          <div class="ms-pair"><label>Birinci kişinin rolü<input required maxlength="48" id="ms-left" value="${esc(row?.left)}" placeholder="Örn. anne"></label>
+          <label>İkinci kişinin rolü<input required maxlength="48" id="ms-right" value="${esc(row?.right)}" placeholder="Örn. kız evlat"></label></div>
+          <p id="ms-preview"></p><div class="ms-line"><button type="button" id="ms-cancel">Vazgeç</button>
+          <button class="ms-primary" type="submit">Bağı kaydet</button></div></form>` :
+        `${links.length ? `<section class="ms-tree">
+          <label>Bağlarını göster<select id="ms-focus">${Array.from(nodes,n=>option(n,label(n),n===focus)).join("")}</select></label>
+          <div class="ms-branches">${neighbors.map(r=>{
+            const forward = r.a===focus, n=forward?r.b:r.a;
+            return `<button data-person="${esc(n)}">${title(n,forward?r.right:r.left)}</button>`;
+          }).join("")}</div><small>Bir kişiye dokunarak onun çevresine geç.</small></section>` : ""}
+          <div class="ms-line"><h3>Tüm bağlar</h3><button class="ms-primary" id="ms-add">＋ Bağ ekle</button></div>
+          ${links.map((r,i)=>`<div class="ms-edge">${title(r.a,r.left)}<i>↔</i>${title(r.b,r.right)}
+            <div><button data-edit="${i}">Düzenle</button><button data-del="${i}">Sil</button></div></div>`).join("") ||
+          "<p>İlk bağı ekleyerek başla. Örneğin Valeria’yı anne, aktif personayı çocuk olarak seçebilirsin.</p>"}`}`;
+      $("book").onchange = e => {
+        book=books.find(b=>b.id===e.target.value); focus=""; status(""); draw();
+      };
+      if (editor) {
+        const ref = k => $(k).value==="+" ? "="+$(k+"-name").value.trim() : $(k).value;
+        const display = k => ref(k).startsWith("=") ? ref(k).slice(1) : label(ref(k));
+        const preview = () => {
+          for (const k of ["a","b"]) {
+            const extra=$(k+"-name");
+            extra.hidden=$(k).value!=="+";
+            extra.required=!extra.hidden;
+          }
+          $("preview").textContent = ref("a") && ref("b") ?
+            `${display("a")} (${$("left").value||"…"}) ↔ ${display("b")} (${$("right").value||"…"})` :
+            "İki kişi seç. Her rol kendi sütunundaki kişiye aittir.";
+        };
+        $("type").onchange = () => {
+          const roles=presets[$("type").value] || ["",""];
+          $("left").value=roles[0]; $("right").value=roles[1]; preview();
+        };
+        $("form").oninput = preview;
+        $("form").onchange = preview;
+        $("cancel").onclick = () => {status(""); draw();};
+        $("form").onsubmit = e => {
+          e.preventDefault();
+          const next=links.slice();
+          next[index]={a:ref("a"),b:ref("b"),left:$("left").value,right:$("right").value};
+          save(next,index);
+        };
+        preview();
+      } else {
+        if ($("focus")) $("focus").onchange=e=>{focus=e.target.value;draw();};
+        dialog.querySelectorAll("[data-person]").forEach(b=>b.onclick=()=>{focus=b.dataset.person;draw();});
+        $("add").onclick=()=>{status("");draw(links.length);};
+        dialog.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>{status("");draw(+b.dataset.edit);});
+        dialog.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{
+          const i=+b.dataset.del, r=links[i];
+          if (confirm(label(r.a)+" ve "+label(r.b)+" arasındaki bağ silinsin mi?"))
+            save(links.filter((_,j)=>i!==j));
+        });
+      }
+      $("view").scrollTop=0;
+    }
+
+    async function save(links,index) {
+      if (busy) return;
+      busy=true; $("view").inert=true; status("Kaydediliyor…");
+      try {
+        const saved=await api(base+"/"+encodeURIComponent(book.id)+"/social-links","POST",{before:book.social_links,links});
+        Object.assign(book,saved);
+        focus=book.social_links[index]?.a || focus;
+        draw();
+        status(index==null?"Bağ silindi.":"Bağ kaydedildi.");
+      } catch(err) {status(err.message);}
+      finally {busy=false; $("view").inert=false;}
+    }
+  }
+
   function startStudio() {
     const $=id=>document.getElementById(id), root=$("mx"), dlg=$("mx-dialog"), note=$("mx-note");
     const icons={
@@ -2269,7 +2410,7 @@
       return v.text??(fmt(v.value||0)+" "+(m.unit||""));
     }
     function rules(){
-      return heading("Kitaplar",btn("connect","Bağla","add"))+hint(C.books.length+" Rulebook · "+w.lbs.length+" Lorebook"+(w.frozen?" · Donduruldu":""))+
+      return heading("Kitaplar",btn("connect","Bağla","add"))+btn("social-map","Tanıdıklar şeması","people")+hint(C.books.length+" Rulebook · "+w.lbs.length+" Lorebook"+(w.frozen?" · Donduruldu":""))+
       C.books.map(b=>`<details class="mx-block"><summary>${esc(b.name)} ${b.id===w.primary?" · Ana":""}</summary>${b.meters.filter(m=>m.visible!==false&&m.visible!=="hidden").map(m=>{
         let book=w.books[b.id],val=bookValue(m,book.meters[m.id]||{},book);
         return `<div class="mx-meterrow"><span>${esc(m.label)}</span><b>${esc(val)}</b>${["bar","number","text","select","pips"].includes(m.type)?ib("book-edit","edit","Değeri değiştir",JSON.stringify([b.id,m.id])):""}</div>`;
@@ -2536,6 +2677,7 @@
         case "extract":await commit("extract");dialogFor("lore");break;
         case "album":return album(k);
         case "graph":return graph();
+        case "social-map":return openSocialMap(w.lbs);
         case "phone":case "contact":case "waitsms":{
           if(op==="waitsms")await commit("advance",{minutes:3});
           const to=k||contact||S.phone.find(m=>!m.seen)?.who||w.speaker;
@@ -2657,6 +2799,16 @@
     link.href="/studio";link.className="mx-launch";link.textContent="Stüdyo";
     link.title="Meirchat Stüdyo'yu aç";
     document.body.appendChild(link);
+    const mapBtn=document.createElement("button");
+    mapBtn.type="button"; mapBtn.className="mx-launch ms-launch";
+    mapBtn.textContent="Tanıdıklar şeması";
+    mapBtn.onclick=()=>openSocialMap();
+    function showMapButton() {
+      mapBtn.hidden=!/lorebook/i.test(location.pathname);
+    }
+    showMapButton();
+    document.body.appendChild(mapBtn);
+    window.addEventListener("popstate", showMapButton);
 
     installChatErrorObserver();
     installGenerationSettingsHook();
@@ -2666,6 +2818,7 @@
     hideLegalFooters();
     refreshStatus(false);
     var obs = new MutationObserver(function () {
+      showMapButton();
       injectChromeButtons();
       injectCharacterModeSelector();
       enhanceSpicyChatGenMenuLabels();

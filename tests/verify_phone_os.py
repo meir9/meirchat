@@ -251,6 +251,21 @@ class PhoneOSHTTP(unittest.TestCase):
     def setUp(self):
         fixtures.LocalHTTP.setUp(self)
 
+    def test_social_map_private_sms_and_call(self):
+        self.app.LOCAL_STORE["lorebooks"][0].update(entries=[dict(id="v",name="Valeria",content="Kadın, 45 yaş")],
+            social_links=[dict(a="@v",b="{{user}}",left="Anne",right="Çocuk"),
+                          dict(a="=Elif",b="=Can",left="Patron",right="Çalışan")])
+        with patch.object(self.app.LMS_BRIDGE, "_complete_utility_llm",return_value=(True,"Merhaba!")) as llm:
+            for path, args in [("sms/send",dict(contact="Valeria",text="Merhaba")),
+                               ("call/start",dict(contact="Valeria")),("call/speak",dict(text="Nasılsın?"))]:
+                self.phone_post(path,**args)
+                prompt = " ".join(llm.call_args.args[:2])
+                self.assertIn('["Valeria", "Anne", "Deniz", "Çocuk"]',prompt)
+                self.assertNotIn("Patron",prompt)
+            self.app.LOCAL_STORE.setdefault("lmstudio_settings",{})["enable_lorebook"]=False
+            self.phone_post("call/speak",text="Görüşürüz.")
+            self.assertNotIn("LOREBOOK SOCIAL MAP",llm.call_args.args[1])
+
     def test_creator_post_private_dm_and_wallet(self):
         cid = fixtures.CID
         url = "/__local_phone/onlyfans/action"

@@ -345,6 +345,51 @@ class AntiLoopAndEventTests(unittest.TestCase):
                                                          auto_update=False)
         self.assertEqual(frozen, snap)
 
+    def test_social_map_visibility_and_large_book(self):
+        import lore_links
+        links = [dict(a="=Kişi " + str(i), b="{{user}}", left="Tanıdık", right="Tanıdık") for i in range(90)]
+        links += [dict(a="@v", b="{{char}}", left="Abla", right="Kardeş"),
+                  dict(a="@s", b="@v", left="Komşu", right="Komşu")]
+        book = dict(entries=[dict(id="v",name="İpek Kaya"),dict(id="s",name="Seda",secret_for=["Ece"])],
+                    social_links=links)
+        def prompt(person):
+            return lore_links.context([book],"Deniz",person,[person],"İpek'i gördün mü?",budget=145)
+        self.assertIn('["İpek Kaya", "Abla", "Ada", "Kardeş"]',prompt("Ada"))
+        self.assertNotIn("Seda",prompt("Ada"))
+        self.assertIn("Seda",prompt("Ece"))
+        book["entries"][0]["name"]="İpek Yılmaz"
+        self.assertIn("İpek Yılmaz",prompt("Ece"))
+        self.assertNotIn("İpek Kaya",prompt("Ece"))
+
+    def test_lorebook_social_map_in_model_requests(self):
+        br, db = self._make_bridge()
+        book = {"entries":[dict(id="a",name="Valeria"),dict(id="b",name="Mina",enabled=False),
+                           dict(id="c",name="Yasemin",secret_for=["Ekin"])],
+                "social_links":[dict(a="@a",b="{{user}}",left="Anne",right="Çocuk"),
+                                dict(a="@a",b="=Elif",left="Patron",right="Çalışan"),
+                                dict(a="@b",b="@a",left="KAPALI",right="X"),
+                                dict(a="@c",b="@a",left="GİZLİ",right="Y")]}
+        for mode in ("normal", "continue", "regenerate", "disabled"):
+            db["lmstudio_settings"]["enable_lorebook"] = mode != "disabled"
+            br.colab = FakeColabCapture(['*Valeria masaya oturur.* "Elif, seni dinliyorum."'])
+            br.generate_chat_reply(character={"id":"c","name":"Valeria"},persona={"id":"p","name":"Deniz"},
+                history_messages=[{"role":"user","content":"Elif burada mı?"}] +
+                    ([{"role":"bot","content":"Evet."}] if mode=="continue" else []),
+                lorebooks=[book],mode=mode if mode!="disabled" else "normal",
+                user_message="" if mode in ("continue","regenerate") else "Merhaba",language="tr")
+            request = br.colab.calls[0]
+            full = "\n".join(m["content"] for m in request["messages"])
+            self.assertNotIn("KAPALI", full)
+            self.assertNotIn("GİZLİ", full)
+            if mode == "disabled":
+                self.assertNotIn("LOREBOOK SOCIAL MAP", full)
+                self.assertNotIn("DIRECT TIES", full)
+            else:
+                self.assertIn("LOREBOOK SOCIAL MAP", full)
+                self.assertIn('["Valeria", "Anne", "Deniz", "Çocuk"]', last_user(request))
+                self.assertIn('["Valeria", "Patron", "Elif", "Çalışan"]', last_user(request))
+                self.assertNotIn('["Deniz", "Arkadaş", "Elif"', full)
+
     def test_location_preview_matches_commit_and_first_prompt(self):
         br, _ = self._make_bridge()
         book, snap = self.scene()

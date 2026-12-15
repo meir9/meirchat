@@ -2164,3 +2164,60 @@ html, body {
   .mc-director .mc-director-actions .primary { flex-basis: 100%; }
   .mc-director .mc-director-actions button { flex-grow: 1; }
 }
+
+/* Shared Lorebook editor, including Studio and mobile Safari. */
+.ms-launch.mx-launch { right:112px; border:0; cursor:pointer; background:#a9e6d7; color:#0b2728 }
+.ms-launch[hidden], #mc-social [hidden] { display:none!important }
+#mc-social {
+  color-scheme:dark; box-sizing:border-box; width:min(620px,96vw); max-width:96vw;
+  max-height:90vh; max-height:90dvh; margin:auto; padding:0; overflow:hidden;
+  background:#131b28; color:#f5f7fc; border:1px solid #334155; border-radius:22px;
+  font:14px/1.45 system-ui,sans-serif; box-shadow:0 24px 80px #02081280;
+}
+#mc-social[open] { display:flex; flex-direction:column }
+#mc-social::backdrop { background:#050a14bc; backdrop-filter:blur(6px) }
+#mc-social * { box-sizing:border-box; min-width:0 }
+#mc-social header, #mc-social .ms-line { display:flex; align-items:center; justify-content:space-between; gap:10px }
+#mc-social header { position:static; padding:16px 20px; border-bottom:1px solid #304057 }
+#mc-social h2, #mc-social h3, #mc-social p { margin:0; color:inherit; line-height:1.4 }
+#mc-social h2 { font-size:21px }
+#mc-social h3 { font-size:16px }
+#mc-social p { color:#b9c6d7; font-size:13px; margin:10px 0 14px }
+#mc-social small { color:#acbfd6; font-size:12px; display:block }
+#mc-social header small { font-size:11px; font-weight:700; letter-spacing:2px; color:#82e1c8 }
+#mc-social .ms-line small { flex:none }
+#mc-social #ms-view { padding:16px 20px; overflow:auto; overscroll-behavior:contain; overflow-wrap:anywhere }
+#mc-social #ms-status { padding:0 20px 14px; margin:0; color:#ffd2a8 }
+#mc-social #ms-status:empty { display:none }
+#mc-social label { display:block; font-size:13px; font-weight:600; color:#dce6f3 }
+#mc-social input, #mc-social select, #mc-social button {
+  width:100%; padding:9px; font:inherit; background:#202c3e; border:1px solid #35465e;
+  border-radius:10px; color:#f5f7fc; min-height:42px; margin:0; text-align:left;
+}
+#mc-social select, #mc-social input { margin-top:5px; font-size:16px; text-overflow:ellipsis }
+#mc-social select { appearance:auto }
+#mc-social button { cursor:pointer; font-size:13px; font-weight:600; width:auto; padding:8px 13px; text-align:center }
+#mc-social button:hover { border-color:#7cdcc4 }
+#mc-social button.ms-primary { background:#93e9d4; color:#102627; border-color:transparent }
+#mc-social button[data-del] { color:#ffa59f; background:transparent; border-color:transparent }
+#mc-social .ms-pair { display:grid; grid-template-columns:1fr 1fr; gap:12px }
+#mc-social form { display:grid; gap:14px }
+#mc-social #ms-preview { color:#acebdf; margin:0; padding:12px; background:#192f37; border-radius:10px }
+#mc-social .ms-tree { background:linear-gradient(140deg,#193538,#172435); border-radius:16px; padding:16px; margin:12px 0 20px; text-align:center }
+#mc-social .ms-tree label { display:block; width:80%; max-width:240px; margin:auto; color:#c1e6de }
+#mc-social #ms-focus { background:#164b4a; border-color:#54bead; text-align:center; font-weight:700 }
+#mc-social .ms-branches { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); position:relative; padding-top:16px; margin-bottom:12px }
+#mc-social .ms-branches:before { content:""; position:absolute; left:50%; top:0; bottom:25px; width:1px; background:#5f9b97 }
+#mc-social .ms-branches button { position:relative; margin:5px 12px; background:#202f40; border-color:#477278; border-radius:12px; overflow-wrap:anywhere }
+#mc-social .ms-branches button:before { content:""; position:absolute; right:-13px; top:50%; width:12px; height:1px; background:#5f9b97 }
+#mc-social .ms-branches button:nth-child(even):before { right:auto; left:-13px }
+#mc-social .ms-branches small { color:#9cdecf; font-weight:500 }
+#mc-social .ms-edge { display:grid; gap:10px; grid-template-columns:1fr auto 1fr auto; align-items:center; padding:13px 0; border-bottom:1px solid #2a384b }
+#mc-social .ms-edge i { color:#78d8c7; font:20px system-ui }
+@media(max-width:500px) {
+  #mc-social #ms-view, #mc-social header { padding:14px }
+  #mc-social .ms-tree { padding:12px 4px }
+  #mc-social .ms-edge { grid-template-columns:1fr auto 1fr; gap:6px }
+  #mc-social .ms-edge div { grid-column:1/-1; text-align:right }
+  #mc-social .ms-edge button { min-height:34px; padding:6px 12px }
+}

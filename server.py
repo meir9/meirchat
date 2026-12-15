@@ -29,6 +29,7 @@ except Exception:
 
 import chat_transfer
 import phone_os
+import lore_links
 import dating
 import onlyfans
 import uber
@@ -2528,7 +2529,7 @@ def make_rulebook_version_snapshot(norm_rb: dict, source: str = "publish") -> di
 
 def normalize_lorebook(lb: dict) -> dict:
     lid = lb.get("id") or lb.get("lorebook_id") or str(uuid.uuid4())
-    entries = lb.get("entries") if isinstance(lb.get("entries"), list) else []
+    entries = lore_links.entries_with_ids(lb["entries"] if isinstance(lb.get("entries"), list) else [], lid)
     now_s = int(time.time())
     created_s = int(lb.get("created_at") or now_s)
     updated_s = int(lb.get("updated_at") or now_s)
@@ -2546,6 +2547,7 @@ def normalize_lorebook(lb: dict) -> dict:
         "is_nsfw": is_nsfw,
         "avatar_is_nsfw": bool(lb.get("avatar_is_nsfw", False)),
         "entries": entries,
+        "social_links": lore_links.clean_links(lb.get("social_links", []), entries),
         "num_entries": len(entries),
         "creator_user_id": lb.get("creator_user_id") or LOCAL_USER_ID,
         "creator_username": lb.get("creator_username") or LOCAL_USER_PROFILE["username"],
@@ -3374,9 +3376,9 @@ RUNTIME_SHIM = rb"""<meta name="apple-mobile-web-app-capable" content="yes">
   }
 })();
 </script>
-<link rel="stylesheet" href="/meirchat/lmstudio-ui.css?v=42">
+<link rel="stylesheet" href="/meirchat/lmstudio-ui.css?v=43">
 <link rel="stylesheet" href="/meirchat/meirchat-v2-phone.css?v=26">
-<script defer src="/meirchat/lmstudio-ui.js?v=42"></script>
+<script defer src="/meirchat/lmstudio-ui.js?v=43"></script>
 <script defer src="/meirchat/meirchat-v2-phone.js?v=31"></script>"""
 
 
@@ -4023,8 +4025,8 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Meirchat | St&#252;dyo</title><link rel="icon" href="/meirchat/meirchat-icon.svg">
-<link rel="stylesheet" href="/meirchat/lmstudio-ui.css?v=42">
-<script defer src="/meirchat/lmstudio-ui.js?v=42"></script></head>
+<link rel="stylesheet" href="/meirchat/lmstudio-ui.css?v=43">
+<script defer src="/meirchat/lmstudio-ui.js?v=43"></script></head>
 <body class="mx-app"><main id="mx"><p>Meirchat a&#231;&#305;l&#305;yor...</p></main>
 <dialog id="mx-dialog"></dialog><div id="mx-note" role="status"></div><article id="mx-print"></article></body></html>""")
             return True
@@ -4379,7 +4381,8 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 lbs_x = []
                 seen_lb = set()
                 all_lbs_s = LOCAL_STORE.get("lorebooks") or []
-                for src_lb in list((ch_x or {}).get("lorebooks") or []) + list((per_x or {}).get("lorebooks") or []):
+                sources = [ch_x, per_x] + list((ch_x or {}).get("sub_characters") or [])
+                for src_lb in (lb for src in sources if isinstance(src, dict) for lb in src.get("lorebooks") or []):
                     if isinstance(src_lb, dict) and src_lb.get("id") and src_lb["id"] not in seen_lb:
                         seen_lb.add(src_lb["id"])
                         lbs_x.append(src_lb)
@@ -4717,6 +4720,11 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 return True
 
             if ph_path in ("/call/start", "/call/speak", "/sms/send"):
+                if not LMS_BRIDGE.get_settings().get("enable_lorebook", True):
+                    lbs_x = []
+                elif target_c.get("studio"):
+                    linked = target_c["studio"]["live"]["lbs"]
+                    lbs_x = [normalize_lorebook(lb) for lb in LOCAL_STORE["lorebooks"] if lb.get("id") in linked]
                 target_c = dict(target_c, messages=build_linear_history(
                     target_c.get("messages", []), chosen_alt_id=req_active_mid))
 
@@ -4744,6 +4752,7 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
 
             if ph_path == "/call/speak" and method == "POST":
                 res_ct = phone_os.send_phone_call_turn(
+                    attached_lbs=lbs_x,
                     store=LOCAL_STORE,
                     conv=target_c,
                     phone=ph_x,
@@ -6409,6 +6418,27 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
             found_idx = next((idx for idx, l in enumerate(lbs) if l.get("id") == lb_id or l.get("lorebook_id") == lb_id), None)
             found = lbs[found_idx] if found_idx is not None else None
 
+            if sub == "social-links" and method == "POST":
+                body = self._read_json(raw_body)
+                with STORE_LOCK:
+                    current = next((l for l in LOCAL_STORE["lorebooks"] if (l.get("id") or l.get("lorebook_id")) == lb_id), None)
+                    if not current:
+                        self._send_json({"error": "Kitap bulunamadı."}, 404)
+                        return True
+                    book = normalize_lorebook(current)
+                    if body.get("before") != book["social_links"]:
+                        self._send_json({"error": "Bağlar başka bir ekranda değişti. Şemayı yeniden aç."}, 409)
+                        return True
+                    try:
+                        links = lore_links.clean_links(body.get("links"), book["entries"], strict=True)
+                    except ValueError as err:
+                        self._send_json({"error": str(err)}, 400)
+                        return True
+                    current.update(entries=book["entries"], social_links=links, updated_at=int(time.time()))
+                    save_local_store()
+                    self._send_json(normalize_lorebook(current))
+                return True
+
             # Attach / detach character, group, persona, or conversation (supports multiple Lorebooks)
             if sub == "attach" and method == "POST":
                 body = self._read_json(raw_body)
@@ -6464,7 +6494,7 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                     "lorebook_id": clone_id,
                     "name": f"{norm_src['name']} (Kopya)",
                     "visibility": "private",
-                    "entries": [dict(e, id=str(uuid.uuid4())) for e in norm_src.get("entries", []) if isinstance(e, dict)],
+                    **lore_links.clone_entries(norm_src),
                     "created_at": now,
                     "updated_at": now,
                 })
@@ -6480,7 +6510,7 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
 
             # Entries CRUD: /lorebooks/:id/entries and /lorebooks/:id/entries/:entryId
             if (sub == "entries" or sub.startswith("entries/")) and found is not None:
-                entries = found.setdefault("entries", [])
+                entries = found["entries"] = normalize_lorebook(found)["entries"]
                 e_parts = sub.split("/")
                 entry_id = e_parts[1] if len(e_parts) >= 2 else None
                 if not entry_id:
@@ -6505,6 +6535,7 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                     return True
                 if method == "DELETE":
                     found["entries"] = [e for e in entries if e.get("id") != entry_id]
+                    found["social_links"] = lore_links.clean_links(found.get("social_links", []), found["entries"])
                     found["num_entries"] = len(found["entries"])
                     found["updated_at"] = int(time.time())
                     save_local_store()
@@ -6516,7 +6547,8 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
             if method in ("PUT", "PATCH") and not sub:
                 body = self._read_json(raw_body)
                 if found is not None:
-                    found.update({k: v for k, v in body.items() if v is not None})
+                    # A stale book editor must not overwrite links saved in the separate map.
+                    found.update({k: v for k, v in body.items() if v is not None and k != "social_links"})
                     found["updated_at"] = int(time.time())
                     norm_lb = normalize_lorebook(found)
                     lbs[found_idx] = norm_lb
