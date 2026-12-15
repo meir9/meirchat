@@ -84838,7 +84838,30 @@
         "web_history": []
       },
       "calls": {
-        "active": null,
+        "active": {
+          "call_id": "call-2488e0aeab",
+          "contact": "Juma Odhiambo",
+          "role": "Tinder eşleşmesi",
+          "number": "0555 126 29 72",
+          "emoji": "💗",
+          "avatar_url": "",
+          "bio": "Juma Odhiambo, 24 yaşında, erkek. Takı tasarımcısı. Memleketi: Nairobi, Kenya. Zevkleri: Voleybol, Deniz, Spor. Profilinde şöyle yazıyor: Sahilde iki kişilik takım kuracak birini arıyorum.",
+          "is_emergency": false,
+          "is_service": false,
+          "status": "connected",
+          "started_at": 1797293808462,
+          "story_time": "22:12",
+          "transcript": [
+            {
+              "id": "ct-7807cb07",
+              "from": "npc",
+              "speaker": "Juma Odhiambo",
+              "text": "*Telefon çalıyor, arkada hafif bir rüzgar sesi var*\n\n\"Alo? Efendim Anya? Sabırsızlığın telefona kadar geldi galiba, aradın demek.\"",
+              "story_time": "22:12",
+              "ts": 1797293808462
+            }
+          ]
+        },
         "history": []
       },
       "dating": {
@@ -84860,7 +84883,7 @@
           "12": "pass",
           "126": "match"
         },
-        "last": "22:12 · Juma Odhiambo ile mesajlaşma",
+        "last": "22:12 · Juma Odhiambo arandı",
         "active": "Juma Odhiambo",
         "passes": [
           "159",
