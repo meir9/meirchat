@@ -443,9 +443,14 @@
       }
       const requestedCid = selectedConvId;
       const q = params.toString() ? ("?" + params.toString()) : "";
+      const requestedFilter = phoneState?.conversation_id === requestedCid ? datingFilter : allProfiles;
+      const phoneParams = new URLSearchParams(params);
+      for (const [key, value] of Object.entries(requestedFilter)) {
+        if (value) phoneParams.set("dating_" + key, value);
+      }
       const [v2, ph, tr, cl] = await Promise.all([
         apiJson("/__local_lms/v2/state" + q),
-        apiJson("/__local_phone/state" + q),
+        apiJson("/__local_phone/state?" + phoneParams),
         apiJson("/__local_lms/trash"),
         apiJson("/__local_custom_local/status"),
       ]);
@@ -454,6 +459,10 @@
         return;
       }
       const current = getActiveBotMessageFromReact();
+      if (requestedFilter !== datingFilter && phoneState?.conversation_id === requestedCid) {
+        pendingRefresh = Math.max(1, pendingRefresh);
+        return;
+      }
       if (requestedCid !== selectedConvId || (current && activeBot && current.id !== activeBot.id)) {
         pendingRefresh = Math.max(1, pendingRefresh);
         return;
@@ -1543,8 +1552,11 @@
   }
 
   /* ==================== Tinder ==================== */
-  // Keep the original 48 portraits in place when reading older conversations.
   function datingPhoto(card) {
+    if (Array.isArray(card.portrait)) {
+      return `<mc-dating-portrait class="mc-date-photo" role="img" aria-label="${esc(card.name)}"
+        data-profile="${Number(card.id)}" data-faces="${card.portrait.map(Number).join(",")}"></mc-dating-portrait>`;
+    }
     const id = Number(card.id);
     const side = id < 48 ? 4 : 6;
     const index = id < 48 ? id : id - 48;
@@ -1557,7 +1569,7 @@
 
   let datingTab = "cards", datingSelected = "", datingBusy = false, datingProfileDraft = null;
   const datingGenders = {F:"Kadın", M:"Erkek", TW:"Trans kadın"};
-  const allProfiles = {gender:"", country:"", min:18, max:50};
+  const allProfiles = {gender:"", country:"", min:18, max:80};
   let datingFilter = allProfiles;
 
   function datingPhotoKey(cid) { return `meirchat.tinder.photo.v1:${cid || ""}`; }
@@ -1681,7 +1693,7 @@
       return;
     }
     const {gender, country, min, max} = datingFilter;
-    const countries = Array.from(new Set(data.cards.map(c => c.country).concat(country).filter(Boolean)))
+    const countries = data.countries.slice()
       .sort((a,b) => a.localeCompare(b,"tr"));
     const deck = data.cards.filter(c => passesDatingFilter(c, datingFilter));
     const matched = data.matches.find(p => p.id === datingSelected);
@@ -1703,8 +1715,8 @@
     const filters = `<form class="mc-date-filters"><label>Göster
       <select name="gender">${[["","Herkes"],["F","Kadınlar"],["M","Erkekler"],["TW","Trans kadınlar"]].map(([k,v]) =>
         `<option value="${k}" ${gender===k?"selected":""}>${v}</option>`).join("")}</select></label>
-      <label>En az<input name="min" type="number" required value="${min}" min="18" max="50"></label>
-      <label>En çok<input name="max" type="number" required value="${max}" min="18" max="50"></label>
+      <label>En az<input name="min" type="number" required value="${min}" min="18" max="80"></label>
+      <label>En çok<input name="max" type="number" required value="${max}" min="18" max="80"></label>
       <label class="mc-date-country">Ülke
         <select name="country"><option value="">Tüm ülkeler</option>${countries.map(c =>
           `<option value="${esc(c)}" ${country===c?"selected":""}>${esc(c)}</option>`).join("")}</select>
@@ -1740,12 +1752,14 @@
         <div class="mc-date-bio"><p>${esc(card.bio)}</p>
           <div>${card.interests.map(t => `<span>${esc(t)}</span>`).join("")}</div>
         </div>
+        ${matched ? `<button type="button" data-remember ${data.saved.includes(card.id) ? "disabled" : ""}>
+          ${data.saved.includes(card.id) ? "✓ Hafızada" : "Hafızaya ekle"}</button>` : ""}
       </article>
       <div class="mc-date-choices">${waiting ? '<button type="button" data-dtab="likes">Beğenilerime dön</button>' : matched ?
         `<button type="button" data-message>Mesaj yaz</button><button type="button" data-invite>Buluşma öner</button>
          <button type="button" data-call>Ara</button>` :
         `<button type="button" data-vote="pass" aria-label="Geç">✕</button>
-        <div class="mc-date-count">${undo}<small>${deck.length} profil</small></div>
+        <div class="mc-date-count">${undo}<small>${esc(country || "Tüm ülkeler")} · ${min}–${max}</small></div>
         <button type="button" data-vote="like" aria-label="Beğen">♥</button>`}</div>`;
     }
     const showFilter = datingTab !== "messages" && datingTab !== "profile";
@@ -1766,10 +1780,10 @@
       const f = new FormData(form);
       if (+f.get("min") > +f.get("max")) return toast("Yaş aralığını kontrol et.");
       datingFilter = {min:+f.get("min"), max:+f.get("max"), gender:f.get("gender"), country:f.get("country")};
-      datingTab = "cards"; datingSelected = ""; render();
+      datingTab = "cards"; datingSelected = ""; loadAllData(false);
     };
     if (find("[data-reset]")) find("[data-reset]").onclick = () => {
-      datingFilter = allProfiles; render();
+      datingFilter = allProfiles; loadAllData(false);
     };
     screen.querySelectorAll("[data-dtab]").forEach(b => b.onclick = () => {
       datingTab = b.dataset.dtab; datingSelected = ""; render();
@@ -1849,6 +1863,21 @@
         }
         render();
         find("#mc-sms-input").focus();
+      };
+      find("[data-remember]").onclick = async event => {
+        const cid = selectedConvId;
+        const button = event.currentTarget;
+        button.disabled = true;
+        try {
+          const res = await postJson("/__local_phone/dating/remember", {conv_id:cid, id:matched.id});
+          if (cid !== selectedConvId) return;
+          if (!res.ok) throw new Error(res.error || "Profil kaydedilemedi.");
+          toast(matched.name + " özel hafızaya eklendi.");
+          await loadAllData(false);
+        } catch (err) {
+          button.disabled = false;
+          if (cid === selectedConvId) toast(err.message);
+        }
       };
       find("[data-message]").onclick = () => write(false);
       find("[data-invite]").onclick = () => write(true);

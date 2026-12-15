@@ -40,6 +40,7 @@ PY_FILES = [
 JS_FILES = [
     os.path.join("meirchat", "lmstudio-ui.js"),
     os.path.join("meirchat", "meirchat-v2-phone.js"),
+    os.path.join("meirchat", "dating-portraits.js"),
 ]
 
 PY_TESTS = [

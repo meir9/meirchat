@@ -3,6 +3,7 @@ import copy
 import json
 import sys
 import unittest
+import urllib.parse
 from pathlib import Path
 from unittest.mock import patch
 
@@ -551,7 +552,6 @@ class PhoneOSHTTP(unittest.TestCase):
         bal0 = st0["bank"]["balance"]
 
         # 2. HTTP catalog filtering: Yeni, category, gender, subcategory, Turkish search, sorting, pagination
-        import urllib.parse
         p1 = self.request(f"/__local_phone/hotsecret/catalog?conv_id={cid}&page=1&page_size=24")
         self.assertEqual(p1["total"], len(hotsecret.CATALOG))
         self.assertEqual(len(p1["items"]), 24)
@@ -615,9 +615,83 @@ class PhoneOSHTTP(unittest.TestCase):
         self.assertFalse(uneq["item"]["equipped"])
         self.assertEqual(uneq["outfit"], "")
 
+    def test_world_dating_catalog(self):
+        from collections import Counter
+        from meirchat_v2_engine import tr_ascii_fold
+        cards = list(dating.PROFILES.values())
+        self.assertEqual(len(dating.BY_COUNTRY), 197)
+        self.assertEqual(len(cards), 59100)
+        self.assertEqual(len({tr_ascii_fold(p["name"]) for p in cards}), len(cards))
+        self.assertEqual(len({p["bio"] for p in cards}), len(cards))
+        self.assertEqual({p["age"] for p in cards}, set(range(18, 81)))
+        for country, keys in dating.BY_COUNTRY.items():
+            counts = Counter(dating.PROFILES[k]["gender"] for k in keys)
+            self.assertEqual(counts, {"F": 100, "M": 100, "TW": 100}, country)
+        assets = ROOT / "meirchat"
+        faces = json.loads((assets / "dating-faces.json").read_text())["faces"]
+        self.assertEqual(len(faces), 125)
+        for sheet in range(5):
+            self.assertTrue((assets / f"dating-photo-{sheet}.webp").is_file())
+        portraits = set()
+        for p in cards:
+            if int(p["id"]) >= 1000:
+                portrait = p["portrait"]
+                self.assertEqual(len(set(portrait)), 3)
+                self.assertTrue(all(0 <= i < len(faces) for i in portrait))
+                self.assertNotIn(portrait, portraits)
+                portraits.add(portrait)
+                self.assertTrue(p["city"] and p["job"] and len(set(p["interests"])) >= 3)
+
+    def test_world_dating_filters_and_memory(self):
+        cid = fixtures.CID
+        url = f"/__local_phone/state?conv_id={cid}"
+        state = self.request(url)["dating"]
+        self.assertEqual(len(state["countries"]), 197)
+        self.assertEqual(len(state["cards"]), dating.PAGE_SIZE)
+        self.request(url + "&dating_min=81", code=400)
+        self.request(url + "&dating_min=20&dating_max=18", code=400)
+        self.request(url + "&dating_country=Unknown", code=400)
+        for age in (18, 80):
+            cards = self.request(url + f"&dating_min={age}&dating_max={age}")["dating"]["cards"]
+            self.assertTrue(cards and all(p["age"] == age for p in cards))
+        query = url + "&dating_gender=TW&dating_country=" + urllib.parse.quote("Japonya") + "&dating_min=51"
+        cards = self.request(query)["dating"]["cards"]
+        self.assertEqual(cards, self.request(query)["dating"]["cards"])
+        self.assertTrue(all(c["country"] == "Japonya" and c["gender"] == "TW" and c["age"] >= 51 for c in cards))
+        remember = "/__local_phone/dating/remember"
+        vote = "/__local_phone/dating/choose"
+        self.request(remember, dict(conv_id=cid, id=cards[0]["id"]), code=400)
+        for card in cards:
+            key = card["id"]
+            res = self.request(vote, dict(conv_id=cid, id=key, action="like"))
+            if res["outcome"] == "match":
+                break
+        else:
+            self.fail("No match in the fixed test deck")
+        name = card["name"]
+        for _ in range(2):
+            self.request(remember, dict(conv_id=cid, id=key))
+        phone = self.request(query)
+        self.assertIn(key, phone["dating"]["saved"])
+        self.assertNotIn(card, phone["dating"]["cards"])
+        self.assertIn(card, phone["dating"]["matches"])
+        memories = self.request(f"/__local_lms/v2/state?conv_id={cid}")["memories"]
+        saved = [m for m in memories if m.get("dating_id") == key]
+        self.assertEqual(len(saved), 1)
+        self.assertTrue(saved[0]["is_pinned"] and saved[0]["phone_private"])
+        self.assertEqual(saved[0]["npc_name"], name)
+        self.assertEqual(saved[0]["known_by"], ["Deniz", name])
+        with patch.object(self.app.LMS_BRIDGE, "_complete_utility_llm", return_value=(True, "Merhaba!")) as llm:
+            self.request("/__local_phone/sms/send", dict(conv_id=cid, contact=name, text="Selam!"))
+            self.assertIn(name, llm.call_args.args[1])
+            self.assertIn(card["job"], llm.call_args.args[1])
+            self.request("/__local_phone/call/start", dict(conv_id=cid, contact=name))
+            self.assertIn(name, llm.call_args.args[1])
+            self.request("/__local_phone/call/end", dict(conv_id=cid))
+
     def test_international_dating_identity(self):
         contacts = [dict(name=p["name"], role="Tinder", dating_id=p["id"], bio=dating.description(p))
-                    for p in dating.PROFILES.values()]
+                    for p in dating.LEGACY]
         book = phone_os.discover_contacts({"contacts": contacts}, user_name="Deniz")
         self.assertEqual(len({c["phone_number"] for c in book}), 300)
         self.assertEqual({c["name"] for c in book}, {c["name"] for c in contacts})
@@ -755,7 +829,7 @@ class PhoneOSHTTP(unittest.TestCase):
         def state():
             return self.request(f"/__local_phone/state?conv_id={cid}")["dating"]
 
-        cards = state()["cards"]
+        cards = dating.LEGACY
         self.assertEqual({int(p["id"]) for p in cards}, set(range(300)))
         self.assertEqual(len({p["name"] for p in cards}), 300)
         self.assertEqual(len({p["bio"] for p in cards}), 300)
@@ -772,11 +846,13 @@ class PhoneOSHTTP(unittest.TestCase):
         aylin = next(c for c in cards if c["id"] == "0")
         hidden = dating.state({}, "Deniz", [{"name": "Aylin"}])
         self.assertNotIn(aylin, hidden["cards"])
+        with self.assertRaises(ValueError):
+            dating.choose({}, cid, {}, "Deniz", [{"name": "Aylin"}], "0", "like", "")
         choose("300", code=400)
         self.assertEqual(choose("2", "pass")["outcome"], "pass")
         self.assertEqual(state()["passed"], 1)
         choose("", "revisit")
-        self.assertEqual(len(state()["cards"]), 300)
+        self.assertEqual(len(state()["cards"]), dating.PAGE_SIZE)
         self.assertEqual(choose("4")["outcome"], "like")
         self.assertEqual(state()["likes"][0]["id"], "4")
         self.assertEqual(choose("0")["outcome"], "match")

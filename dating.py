@@ -1,38 +1,159 @@
 """Fictional dating profiles. No external service, account or device location."""
 import csv
 import hashlib
+import random
 import time
 import uuid
-from itertools import zip_longest
+from collections import Counter, defaultdict
+from functools import lru_cache
+from itertools import chain, zip_longest
 from pathlib import Path
 
 from meirchat_v2_engine import CharacterPsychEngine, tr_ascii_fold
 
-# Permanent IDs link saved conversations to portraits. IDs 0–47 use 4×4 sheets,
-# followed by 6×6 sheets from ID 48. Never renumber existing people.
+# IDs 0–299 keep their original names, ages, portraits and saved decisions.
 GENDERS = {"F": "Kadın", "M": "Erkek", "TW": "Trans kadın"}
+PAGE_SIZE = 24
+
+
+def _read_table(filename):
+    with Path(__file__).with_name(filename).open(encoding="utf-8", newline="") as catalog:
+        return list(csv.DictReader(catalog, delimiter=";"))
+
+
+COUNTRIES = _read_table("dating_countries.csv")
+LEGACY = _read_table("dating_profiles.csv")
+for card in LEGACY:
+    card["age"] = int(card["age"])
+    card["interests"] = card["interests"].split("|")
+
+
+# Five 5x5 photo atlases, each row sharing an age group. Both women's
+# categories use the same pool. Keep each combination tied to one profile.
+PHOTO_ROWS = {
+    "F": [(0, 24), (1, 24), (2, 35), (3, 45), (4, 54),
+          (12, 56), (13, 66), (14, 78), (15, 25), (16, 30), (17, 43),
+          (22, 61), (23, 70), (24, 78)],
+    "M": [(5, 24), (6, 24), (7, 35), (8, 45), (9, 55),
+          (10, 64), (11, 77), (18, 32), (19, 51), (20, 64), (21, 74)],
+}
+
+
+@lru_cache(maxsize=None)
+def _photo_pool(group, age, spread):
+    return [row * 5 + offset for row, years in PHOTO_ROWS[group]
+            if abs(years - age) <= spread for offset in range(5)]
+
+
+def _portrait(key, gender, age, assigned):
+    group = "M" if gender == "M" else "F"
+    rng = random.Random("photo-v1:" + key)
+    frames = _photo_pool(group, age, 10)
+    features = _photo_pool(group, age, 21)
+    for _ in range(128):
+        frame = rng.choice(frames)
+        eyes, mouth = rng.sample(features, 2)
+        triple = (frame, eyes, mouth)
+        if frame not in (eyes, mouth) and triple not in assigned:
+            assigned.add(triple)
+            return triple
+    raise ValueError("Portre havuzu dolu: " + key)
 
 
 def _load_profiles():
-    profiles = {}
-    with Path(__file__).with_name("dating_profiles.csv").open(encoding="utf-8", newline="") as catalog:
-        for card in csv.DictReader(catalog, delimiter=";"):
-            card["age"] = int(card["age"])
-            card["interests"] = card["interests"].split("|")
-            profiles[card["id"]] = card
+    """Fill each quota around the original cards. Catalog rows are append-only."""
+    profiles = {p["id"]: p for p in LEGACY}
+    counts = Counter((p["country"], p["gender"]) for p in LEGACY)
+    portraits = set()
+    used = {tr_ascii_fold(p["name"]) for p in LEGACY}
+    surnames = list(dict.fromkeys([p["name"].split()[-1] for p in LEGACY] +
+                                   [c["surname"] for c in COUNTRIES]))
+    men = [p["name"].split()[0] for p in LEGACY if p["gender"] == "M"]
+    women = [p["name"].split()[0] for p in LEGACY if p["gender"] != "M"]
+    men += """Ali Mustafa Yusuf Murat Alihan Ahmet Umut Burak Baran Doruk Sinan Taner Halil Zeki
+        James David Miguel Rafael Andrei Henry Adam Gabriel Liam Ethan Andre Noah Lucas Nathan
+        Elias Max Leo Manuel Diego Hugo Idris Hassan Amir Hamza Akira Haruto Ken Haris
+        Mateo Finn Isak Musa Victor Ezra Josiah Luis Ibrahim Isaac Ben Ahmed Javier Ryan
+        Alex George Sam Milan Kai Ian Aaron Satoshi""".split()
+    women += """Elif Zeynep Esra Denizay Gamze Sevgi Sevda Denizsu Ayşe Beril Dilara Meltem Yağmur Yaren
+        İrem Asya Ayla Buse Naz Alara Zeyna Isabella Olivia Mia Emma Ava Sofia Grace
+        Lily Amelia Layla Amina Fatima Keiko Lucia Anna Maria Nina Elena Naomi Chloe Lea
+        Ella Zoe Iris Amelie Eliza Maryam Leila Eva Aisha Adele Anastasia Amaya Renata Carina
+        Martina Laura Amara""".split()
+    jobs = sorted({p["job"] for p in LEGACY if "öğrenci" not in p["job"]})
+    students = [p["job"] for p in LEGACY if "öğrenci" in p["job"]]
+    # Each pair of short anecdotes occurs once. Its interests follow the same pair.
+    pairs = [(a, b) for a in LEGACY for b in LEGACY if a is not b]
+    random.Random("dating-bios-v1").shuffle(pairs)
+    for country_index, place in enumerate(COUNTRIES):
+        country = place["country"]
+        rng = random.Random(place["code"])
+        local = [p for p in LEGACY if p["country"] == country]
+        cities = list(dict.fromkeys([place["city"], place["other_city"]] + [p["city"] for p in local]))
+        local_surnames = [place["surname"]] + [p["name"].split()[-1] for p in local]
+        taken = {p["name"].split()[0] for p in local}
+        for group, gender in enumerate(GENDERS):
+            quota = 100 - counts[country, gender]
+            names = men if gender == "M" else women
+            available = [n for n in names if n not in taken]
+            for slot, first in enumerate(rng.sample(available, quota)):
+                taken.add(first)
+                key = str(1000 + country_index * 300 + group * 100 + slot)
+                surname = rng.choice(local_surnames if rng.random() < .12 else surnames)
+                while tr_ascii_fold(first + " " + surname) in used:
+                    surname = rng.choice(surnames)
+                name = first + " " + surname
+                used.add(tr_ascii_fold(name))
+                age = rng.randint(18, 80)
+                job = rng.choice(students if age < 23 else jobs)
+                a, b = pairs.pop()
+                interests = list(dict.fromkeys(a["interests"][:1] + b["interests"] + a["interests"]))[:3]
+                profiles[key] = dict(id=key, name=name, gender=gender, country=country,
+                                     city=rng.choice(cities), age=age, job=job, interests=interests,
+                                     bio=a["bio"] + " " + b["bio"],
+                                     portrait=_portrait(key, gender, age, portraits))
     return profiles
 
 
 PROFILES = _load_profiles()
+FIRST = {key: tr_ascii_fold(p["name"]).split()[0] for key, p in PROFILES.items()}
+BY_COUNTRY = defaultdict(list)
+for key, profile in PROFILES.items():
+    BY_COUNTRY[profile["country"]].append(key)
 
 
-def _discovery_order(cid):
-    # Keep a stable shuffle within each story. Round-robin prevents long runs of similar portraits.
-    groups = []
-    for gender in GENDERS:
-        ids = [k for k, p in PROFILES.items() if p["gender"] == gender]
-        groups.append(sorted(ids, key=lambda k: hashlib.sha256(f"mix:{cid}:{k}".encode()).digest()))
-    return [k for row in zip_longest(*groups) for k in row if k is not None]
+@lru_cache(maxsize=4)
+def _discovery_order(cid, country):
+    # Shuffle once per story, then interleave the three groups.
+    groups = {g: [] for g in GENDERS}
+    keys = BY_COUNTRY[country] if country else PROFILES
+    for key in keys:
+        groups[PROFILES[key]["gender"]].append(key)
+    rng = random.Random(cid + ":" + country)
+    for group in groups.values():
+        rng.shuffle(group)
+    return [key for row in zip_longest(*groups.values()) for key in row if key is not None]
+
+
+def _blocked_names(contacts, user):
+    # Two full names may share a given name. A short story contact is ambiguous.
+    taken = {tr_ascii_fold(c["name"]).strip() for c in contacts if str(c.get("name") or "").strip()}
+    persona = tr_ascii_fold(CharacterPsychEngine.clean_character_name(user)).split()
+    if persona and len(persona[0]) >= 3:
+        taken.add(persona[0])
+    return taken
+
+
+def _available(key, taken):
+    return (key in PROFILES and FIRST[key] not in taken
+            and tr_ascii_fold(PROFILES[key]["name"]) not in taken)
+
+
+def _undo_id(data, decisions, taken):
+    # Older saves only have decisions, ordered by the original swipe sequence.
+    passes = data.get("passes", list(decisions))
+    return next((k for k in reversed(passes) if decisions.get(k) == "pass"
+                 and _available(k, taken)), None)
 
 
 def description(card):
@@ -131,21 +252,45 @@ def user_profile_context(phone, user_name=""):
     return "\n".join(parts)
 
 
-def state(phone, user, contacts, cid=""):
-    """Do not let a new match take over an existing NPC or the player persona."""
-    dating = phone.get("dating") or {}
-    taken = {tr_ascii_fold(c["name"]).split()[0] for c in contacts if str(c.get("name") or "").strip()}
-    decisions = dating.get("decisions", {})
-    def available(key):
-        return (key in PROFILES and tr_ascii_fold(PROFILES[key]["name"]).split()[0] not in taken
-                and CharacterPsychEngine.is_valid_person_name(PROFILES[key]["name"], user))
+def state(phone, user, contacts, cid="", filters=None, memories=()):
+    data = phone.get("dating") or {}
+    decisions = dict(data.get("decisions", {}))
+    taken = _blocked_names(contacts, user)
+    filters = filters or {}
+    country = filters.get("country", "")
+    gender = filters.get("gender", "")
+    try:
+        low, high = int(filters.get("min", 18)), int(filters.get("max", 80))
+    except (TypeError, ValueError):
+        raise ValueError("Yaş aralığı geçersiz.")
+    if not 18 <= low <= high <= 80 or (gender and gender not in GENDERS) or (country and country not in BY_COUNTRY):
+        raise ValueError("Keşfet filtrelerini kontrol et.")
 
-    # Older saves only have decisions, ordered by the original swipe sequence.
-    passes = dating.get("passes", list(decisions))
-    undo_id = next((k for k in reversed(passes) if decisions.get(k) == "pass" and available(k)), None)
-    order = dict.fromkeys(dating.get("restored", []) + _discovery_order(cid))
-    cards = [PROFILES[key] for key in order if key not in decisions and available(key)]
-    return dict(cards=cards, undo_id=undo_id, profile=dict(dating.get("profile") or {}),
+    order = _discovery_order(cid, country)
+    restored = dict.fromkeys(data.get("restored", []))
+    cards = []
+    repeated = []
+    frames = set()
+    for key in chain(restored, (k for k in order if k not in restored)):
+        if key in decisions or not _available(key, taken):
+            continue
+        card = PROFILES[key]
+        if (country and country != card["country"]) or (gender and gender != card["gender"]):
+            continue
+        if low <= card["age"] <= high:
+            # Spread repeated settings out in the deck, keeping undo priority.
+            frame = card["portrait"][0] if "portrait" in card else key
+            if frame in frames and key not in restored:
+                repeated.append(card)
+            else:
+                frames.add(frame)
+                cards.append(card)
+            if len(cards) + len(repeated) == PAGE_SIZE:
+                break
+    cards.extend(repeated)
+    saved = [m["dating_id"] for m in memories if isinstance(m, dict) and m.get("dating_id") and m.get("is_pinned")]
+    return dict(cards=cards, saved=saved, countries=list(BY_COUNTRY), undo_id=_undo_id(data, decisions, taken),
+                profile=dict(data.get("profile") or {}),
                 matches=[PROFILES[k] for k in reversed(decisions)
                          if k in PROFILES and decisions[k] == "match"],
                 passed=sum(v == "pass" for v in decisions.values()),
@@ -158,7 +303,7 @@ def choose(store, cid, phone, user, contacts, key, action, stamp):
     passes = data.setdefault("passes", [k for k in decisions if decisions[k] == "pass"])
     restored = data.setdefault("restored", [])
     if action == "undo":
-        if not key or key != state(phone, user, contacts, cid)["undo_id"]:
+        if not key or key != _undo_id(data, decisions, _blocked_names(contacts, user)):
             raise ValueError("Son geçilen profil değişti. Listeyi yenile.")
         passes.remove(key)
         del decisions[key]
@@ -172,7 +317,8 @@ def choose(store, cid, phone, user, contacts, key, action, stamp):
         passes.clear()
         data["last"] = f"{stamp} · Geçilen Tinder profilleri yeniden keşfette."
         return "revisit"
-    if action not in ("pass", "like") or key not in {p["id"] for p in state(phone, user, contacts, cid)["cards"]}:
+    if (action not in ("pass", "like") or key in decisions
+            or not _available(key, _blocked_names(contacts, user))):
         raise ValueError("Bu profil artık listede yok. Listeyi yenile.")
     card = PROFILES[key]
     name = card["name"]
@@ -192,13 +338,36 @@ def choose(store, cid, phone, user, contacts, key, action, stamp):
         phone["contacts"].append(dict(name=name, role="Tinder eşleşmesi", bio=bio, dating_id=key, emoji="💗"))
         psych = store.setdefault("conversation_psych", {}).setdefault(cid, {})
         psych.setdefault("characters", {}).setdefault(name, CharacterPsychEngine.seed_from_profile(name, bio))
-        store.setdefault("conversation_memories", {}).setdefault(cid, []).append({
+        memories = store.setdefault("conversation_memories", {}).setdefault(cid, [])
+        memories.append({
             "id": "mem-" + str(uuid.uuid4()), "conversation_id": cid, "memory_type": "auto",
-            "content": f"{stamp} · {user} ve {name} Tinder’da eşleşti. {bio}",
+            "dating_id": key, "content": f"{stamp} · {user} ve {name} Tinder’da eşleşti. {bio}",
             "known_by": [user, name], "owners": [user, name], "category": "secret", "phone_private": True,
             "is_pinned": False, "createdAt": int(time.time() * 1000),
         })
     return result
+
+
+def remember(store, cid, phone, user, key):
+    """Pin the original private match, including matches saved before dating_id."""
+    card = PROFILES.get(key)
+    if not card or not matched(phone, card["name"]):
+        raise ValueError("Yalnızca eşleştiğin kişileri kaydedebilirsin.")
+    name = card["name"]
+    memories = store.setdefault("conversation_memories", {}).setdefault(cid, [])
+    for memory in memories:
+        if not isinstance(memory, dict):
+            continue
+        if memory.get("dating_id") == key or (
+                memory.get("phone_private") and name in (memory.get("owners") or [])
+                and f"ve {name} Tinder’da eşleşti." in str(memory.get("content"))):
+            break
+    else:
+        memory = {"id": "mem-" + str(uuid.uuid4()), "conversation_id": cid,
+                  "content": description(card), "createdAt": int(time.time() * 1000)}
+        memories.append(memory)
+    memory.update(dating_id=key, npc_name=name, memory_type="user", is_pinned=True,
+                  owners=[user, name], known_by=[user, name], phone_private=True, category="secret")
 
 
 def matched(phone, name):
@@ -222,16 +391,22 @@ def context(phone, user_text, history):
         rows.append("Player's public Tinder profile (visible ONLY to Tinder matches, NEVER to unrelated NPCs):\n"
                     + my_profile[:450])
     names = []
+    folded_text = tr_ascii_fold(user_text or "")
+    folded_recent = tr_ascii_fold(recent)
     for k, decision in (dating.get("decisions") or {}).items():
         if k not in PROFILES:
             continue
         name = PROFILES[k]["name"]
         if decision == "match":
             names.append(name)
-        elif CharacterPsychEngine._name_in_text(name, user_text):
+        elif tr_ascii_fold(name) in folded_text:
             rows.append(f"{name}: {decision}, no match or contact. {description(PROFILES[k])}")
-    relevant = [n for n in reversed(names) if CharacterPsychEngine._name_in_text(n, recent)]
-    for name in list(dict.fromkeys(relevant + [dating.get("active")]))[:3]:
+    # A shared first name is not enough to retrieve another match's messages.
+    first_counts = Counter(tr_ascii_fold(n).split()[0] for n in names)
+    relevant = [n for n in reversed(names) if tr_ascii_fold(n) in folded_recent
+                or (first_counts[tr_ascii_fold(n).split()[0]] == 1
+                    and CharacterPsychEngine._name_in_text(n, recent))]
+    for name in (relevant or [dating.get("active")])[:3]:
         contact = matched(phone, name)
         if not contact:
             continue

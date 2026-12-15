@@ -582,7 +582,11 @@ def discover_contacts(phone: dict, ch: dict = None, attached_lbs: list = None, p
             key = int(contact["dating_id"])
             if key >= 48 and contact["name"] in index_by_canon:
                 entry = out[index_by_canon[contact["name"]]]
-                entry["phone_number"] = f"0555 {key:03d} {entry['phone_number'][-5:]}"
+                if key >= 1000:
+                    digits = f"{key:07d}"
+                    entry["phone_number"] = f"0556 {digits[:3]} {digits[3:5]} {digits[5:]}"
+                else:
+                    entry["phone_number"] = f"0555 {key:03d} {entry['phone_number'][-5:]}"
 
     # 3. NPCs tracked in Meirchat 2.0 Psychology Engine
     if isinstance(psych_state, dict):
