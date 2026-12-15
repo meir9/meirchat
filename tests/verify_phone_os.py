@@ -339,6 +339,9 @@ class PhoneOSHTTP(unittest.TestCase):
 
     def test_creator_media_cards_legacy_and_reactions(self):
         # Parser checks: album, photo, video, explicit count/duration, plain italic preservation
+        scene = onlyfans.parse_post("*{{user}} tatil resimlerini paylaşır.* Yazdan kalanlar")
+        self.assertEqual(scene["media"]["kind"], "album")
+        self.assertEqual(scene["caption"], "Yazdan kalanlar")
         alb = onlyfans.parse_post("*Ayna karşısında siyah iç çamaşırıyla çektiği resimlerini paylaşır.*")
         self.assertEqual(alb["caption"], "")
         self.assertEqual(alb["media"]["kind"], "album")

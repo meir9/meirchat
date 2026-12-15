@@ -1267,14 +1267,12 @@
         ? `<div class="of-video-play" aria-hidden="true"><span>▶</span></div>
            <div class="of-video-bar" aria-hidden="true"><i></i><span>${esc(media.duration || "HD")}</span></div>`
         : `<div class="of-photo-glyph" aria-hidden="true"><span>📷</span></div>`;
-    const sceneLabel = kind === "album" ? "Albüm içeriği" : kind === "video" ? "Video içeriği" : "Fotoğraf içeriği";
     return `<div class="of-media of-media-${kind}">
       <div class="of-media-stage">
         <span class="of-media-badge">${badge}</span>
         ${stageInner}
         <span class="of-watermark">onlyfans.com/${esc(slug)}</span>
       </div>
-      <div class="of-media-desc"><span>${sceneLabel}</span><p>${esc(media.summary || "")}</p></div>
     </div>`;
   }
 
@@ -1287,7 +1285,7 @@
       : `<small class="of-preview-note">Açıklama boş — yalnızca medya kartı paylaşılacak.</small>`;
     return `<div class="of-preview-head"><b>Önizleme</b><span>${kindNames[parsed.media.kind]}</span></div>
       ${capHtml}${ofMediaCardHtml(parsed.media, slug)}
-      <small class="of-preview-foot">Hikâye içi medya simülasyonu · Tarif abone tepkileri ve hikâye için kullanılır.</small>`;
+      <small class="of-preview-foot">Hikâye içi medya simülasyonu · Tarif hikâyede ve abone tepkilerinde kullanılır. Yalnızca yıldızların dışındaki açıklama görünür.</small>`;
   }
 
   function renderOnlyFans(screen) {

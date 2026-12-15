@@ -1262,15 +1262,6 @@ body.mc-v2-scroll-lock {
   flex:1; height:3px; border-radius:3px; background:linear-gradient(90deg,#39c3fc 32%,#ffffff30 32%);
 }
 .mc-of .of-video-bar span { font-size:10px; font-weight:650; color:#d2eeff; }
-.mc-of .of-media-desc {
-  display:grid; gap:3px; padding:10px 12px; background:#0d1c2a; border-top:1px solid #1e3548;
-}
-.mc-of .of-media-desc span {
-  font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.5px; color:#69d3ff;
-}
-.mc-of .of-media-desc p {
-  font-size:13px !important; line-height:1.45 !important; color:#cfe3f5; font-style:italic;
-}
 .mc-of .of-card-foot { padding-top:2px; }
 .mc-of .of-avatar-img { background-size:cover; background-position:center; }
 .mc-of .of-cover-id { display:flex; align-items:center; gap:11px; min-width:0; }
