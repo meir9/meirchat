@@ -41128,7 +41128,7 @@
               "Juma Odhiambo": {
                 "name": "Juma Odhiambo",
                 "axes": {
-                  "trust": 52,
+                  "trust": 53,
                   "love": 35,
                   "attraction": 48,
                   "libido": 49,
@@ -41136,17 +41136,17 @@
                   "jealousy": 15,
                   "anger": 10,
                   "hurt": 10,
-                  "longing": 20,
+                  "longing": 23,
                   "courage": 59,
-                  "shyness": 22,
+                  "shyness": 21,
                   "stress": 15,
                   "fatigue": 26
                 },
                 "mood": "doğal/dengeli",
-                "updated_at": 1797293761680
+                "updated_at": 1797293779712
               }
             },
-            "updated_at": 1797293761680,
+            "updated_at": 1797293779712,
             "manual_updated_at": 1797290997916
           },
           "world_snapshot": {
@@ -59739,6 +59739,29 @@
         "corrected": false,
         "createdAt": 1797293761679,
         "is_last_id": false
+      },
+      {
+        "id": "mem-96aeaffd-f7dd-4e07-bffc-6ceb4408c3e3",
+        "conversation_id": "conv-9794f65f-ceec-49ce-a5f9-8b9dbb0ed1c1",
+        "bank_tx_id": "",
+        "content": "Gizli telefon mesajı (Anya Petrova ↔ Juma Odhiambo): Anya Petrova 'Cevap versene bana amk' yazdı, Juma Odhiambo 'Sabırsızlanıyorsun herhalde. :) Şimdilik sadece şunu söyleyeyim: Seni şaşırtacak kadar uzun ve etkileyici.' diye yanıt verdi.",
+        "phone_private": true,
+        "category": "secret",
+        "known_by": [
+          "Anya Petrova",
+          "Juma Odhiambo"
+        ],
+        "owners": [
+          "Anya Petrova",
+          "Juma Odhiambo"
+        ],
+        "is_pinned": false,
+        "memory_type": "auto",
+        "rating": null,
+        "reason": null,
+        "corrected": false,
+        "createdAt": 1797293779712,
+        "is_last_id": false
       }
     ]
   },
@@ -75034,7 +75057,7 @@
         "Juma Odhiambo": {
           "name": "Juma Odhiambo",
           "axes": {
-            "trust": 52,
+            "trust": 53,
             "love": 35,
             "attraction": 48,
             "libido": 49,
@@ -75042,17 +75065,17 @@
             "jealousy": 15,
             "anger": 10,
             "hurt": 10,
-            "longing": 20,
+            "longing": 23,
             "courage": 59,
-            "shyness": 22,
+            "shyness": 21,
             "stress": 15,
             "fatigue": 26
           },
           "mood": "doğal/dengeli",
-          "updated_at": 1797293761680
+          "updated_at": 1797293779712
         }
       },
-      "updated_at": 1797293761680,
+      "updated_at": 1797293779712,
       "manual_updated_at": 1797290997916
     }
   },
@@ -84735,6 +84758,23 @@
             "from": "npc",
             "text": "Oldukça net bir soru. :) Önce biraz sohbet edip birbirimizi tanıyalım mı, yoksa direkt teknik detaylara mı geçiyoruz?",
             "ts": 1797293759302,
+            "story_time": "22:12",
+            "read": true,
+            "ai_generated": true
+          },
+          {
+            "id": "sms-7bee3dfe94",
+            "from": "user",
+            "text": "Cevap versene bana amk",
+            "ts": 1797293776294,
+            "story_time": "22:12",
+            "read": true
+          },
+          {
+            "id": "sms-e23208f98c",
+            "from": "npc",
+            "text": "Sabırsızlanıyorsun herhalde. :) Şimdilik sadece şunu söyleyeyim: Seni şaşırtacak kadar uzun ve etkileyici.",
+            "ts": 1797293776794,
             "story_time": "22:12",
             "read": true,
             "ai_generated": true
