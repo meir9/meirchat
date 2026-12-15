@@ -1066,8 +1066,124 @@
   }
 
   /* ==================== OnlyFans ==================== */
-  const newCreatorView = () => ({tab:"feed", handle:"", drafts:new Map(), busy:false});
+  const newCreatorView = () => ({tab:"feed", handle:"", drafts:new Map(), mediaMode:"", busy:false});
   let creator = newCreatorView();
+
+  const ofFoldTr = s => String(s || "").replace(/İ/g, "i").replace(/I/g, "i").toLocaleLowerCase("tr")
+    .replace(/ç/g, "c").replace(/ğ/g, "g").replace(/ı/g, "i").replace(/ö/g, "o").replace(/ş/g, "s").replace(/ü/g, "u");
+  const ofSlug = s => ofFoldTr(s || "creator").replace(/[^a-z0-9]+/g, "").slice(0, 18) || "creator";
+  const ofWordCounts = {iki:2, uc:3, dort:4, bes:5, alti:6, yedi:7, sekiz:8, dokuz:9, on:10};
+
+  function parseCreatorPost(text, forcedMode="") {
+    const raw = String(text || "").trim();
+    const mode = String(forcedMode || "").trim().toLowerCase();
+    if (!raw) return {caption:"", media:null};
+    if (mode === "text") return {caption:raw, media:null};
+
+    const re = /(\*{1,3})([^*]+?)\1/g;
+    const stages = [];
+    let out = "", pos = 0, m;
+    while ((m = re.exec(raw)) !== null) {
+      if (m[1] === "**") continue;
+      out += raw.slice(pos, m.index);
+      const body = m[2].replace(/\s+/g, " ").trim();
+      if (body) stages.push(body);
+      pos = m.index + m[0].length;
+    }
+    out += raw.slice(pos);
+    const caption = out.replace(/[ \t]{2,}/g, " ").replace(/\n{3,}/g, "\n\n").trim();
+
+    const extractMeta = (folded, kind) => {
+      const meta = {};
+      if (kind === "album") {
+        const mn = folded.match(/\b([2-9]|[1-9]\d)\s*(?:adet\s+|tane\s+)?(?:fotograf\w*|foto\w*|resim\w*|resm\w*|poz\w*|kare\w*|selfie\w*|ozcekim\w*|goruntu\w*|photo\w*|picture\w*|pic\w*|image\w*)\b/);
+        if (mn) {
+          const cnt = Number(mn[1]);
+          if (cnt >= 2 && cnt <= 99) meta.count = cnt;
+        } else {
+          const mw = folded.match(/\b(birkac|bir\s+kac|coklu|birden\s+fazla|iki|uc|dort|bes|alti|yedi|sekiz|dokuz|on)\s+(?:tane\s+|adet\s+)?(?:fotograf\w*|foto\w*|resim\w*|resm\w*|poz\w*|kare\w*|selfie\w*|ozcekim\w*)\b/);
+          if (mw && ofWordCounts[mw[1]]) meta.count = ofWordCounts[mw[1]];
+        }
+      } else if (kind === "video") {
+        const mm = folded.match(/\b(\d{1,2})\s*(?:dakika\w*|dk\.?)(?:\s*(\d{1,2})\s*(?:saniye\w*|sn\.?))?/);
+        if (mm) {
+          const mins = Number(mm[1]), secs = Math.min(59, Number(mm[2] || 0));
+          if (mins > 0 && mins <= 60) meta.duration = `${mins}:${String(secs).padStart(2, "0")}`;
+        } else {
+          const ms = folded.match(/\b(\d{1,3})\s*(?:saniye\w*|sn\.?)/);
+          if (ms) {
+            const total = Number(ms[1]);
+            if (total >= 1 && total <= 3600) meta.duration = `${Math.floor(total/60)}:${String(total%60).padStart(2, "0")}`;
+          }
+        }
+      }
+      return meta;
+    };
+
+    const classify = (scene, hasCap) => {
+      const f = ofFoldTr(scene);
+      const vidCheck = f.replace(/\bses\s+kay(?:d|it)\w*/g, " ");
+      if (/\b(?:video\w*|klip\w*|klib\w*|clip\w*|reel\w*|vlog\w*|film\w*|canli\s+yayin\w*|kamera\s+kayd\w*|kamera\s+kayit\w*|kayd\w*|kayit\w*)/.test(vidCheck)) return "video";
+      if (/\b(?:album\w*|galeri\w*|fotograflar\w*|fotolar\w*|resimler\w*|pozlar\w*|kareler\w*|selfieler\w*|ozcekimler\w*|goruntuler\w*|cekimler\w*|foto\w*\s+set\w*|resim\w*\s+set\w*|poz\w*\s+set\w*|photos\b|pictures\b|pics\b|images\b|gallery\b)/.test(f) ||
+          /\b([2-9]|[1-9]\d)\s*(?:adet\s+|tane\s+)?(?:fotograf\w*|foto\w*|resim\w*|resm\w*|poz\w*|kare\w*|selfie\w*|ozcekim\w*|goruntu\w*|photo\w*|picture\w*|pic\w*|image\w*)\b/.test(f) ||
+          /\b(?:birkac|bir\s+kac|coklu|birden\s+fazla|iki|uc|dort|bes|alti|yedi|sekiz|dokuz|on)\s+(?:tane\s+|adet\s+)?(?:fotograf\w*|foto\w*|resim\w*|resm\w*|poz\w*|kare\w*|selfie\w*|ozcekim\w*)\b/.test(f)) return "album";
+      if (/\b(?:fotograf\w*|foto\w*|resim\w*|resm\w*|selfie\w*|ozcekim\w*|poz\w*|kare\w*|goruntu\w*|cekim\w*|photo\w*|picture\w*|pic\w*|image\w*|snap\w*|shot\w*)\b/.test(f)) return "photo";
+      if (!hasCap && /\b(?:paylas\w*|yukle\w*|gonder\w*|atar\b|atip\b|atti\w*|ceker\b|cekip\b|cektig\w*|kamera\w*|ayna\w*)\b/.test(f)) return "photo";
+      return "";
+    };
+
+    if (["photo", "album", "video"].includes(mode)) {
+      const scene = stages.length ? stages.join(" ") : raw;
+      const cap = stages.length ? caption : "";
+      return {caption:cap, media:{kind:mode, summary:scene, ...extractMeta(ofFoldTr(scene), mode)}};
+    }
+    if (!stages.length) return {caption:raw, media:null};
+    const scene = stages.join(" ");
+    const kind = classify(scene, Boolean(caption));
+    if (!kind) return {caption:raw, media:null};
+    return {caption, media:{kind, summary:scene, ...extractMeta(ofFoldTr(scene), kind)}};
+  }
+
+  function ofMediaCardHtml(media, slug) {
+    if (!media || !["photo", "album", "video"].includes(media.kind)) return "";
+    const kind = media.kind;
+    const badge = kind === "album"
+      ? (media.count ? `🖼️ Albüm · ${Number(media.count)} fotoğraf` : "🖼️ Fotoğraf Albümü")
+      : kind === "video"
+        ? (media.duration ? `🎬 Video · ${esc(media.duration)}` : "🎬 Video · HD")
+        : "📷 Fotoğraf · HD";
+    const stageInner = kind === "album"
+      ? `<div class="of-mosaic" aria-hidden="true">
+           <div class="of-tile of-tile-main"><span>🖼️</span></div>
+           <div class="of-tile"><span>📷</span></div>
+           <div class="of-tile of-tile-more"><span>${media.count ? `+${Math.max(1, Number(media.count) - 2)}` : "+"}</span></div>
+         </div>`
+      : kind === "video"
+        ? `<div class="of-video-play" aria-hidden="true"><span>▶</span></div>
+           <div class="of-video-bar" aria-hidden="true"><i></i><span>${esc(media.duration || "HD")}</span></div>`
+        : `<div class="of-photo-glyph" aria-hidden="true"><span>📷</span></div>`;
+    const sceneLabel = kind === "album" ? "Albüm içeriği" : kind === "video" ? "Video içeriği" : "Fotoğraf içeriği";
+    return `<div class="of-media of-media-${kind}">
+      <div class="of-media-stage">
+        <span class="of-media-badge">${badge}</span>
+        ${stageInner}
+        <span class="of-watermark">onlyfans.com/${esc(slug)}</span>
+      </div>
+      <div class="of-media-desc"><span>${sceneLabel}</span><p>${esc(media.summary || "")}</p></div>
+    </div>`;
+  }
+
+  function ofPreviewHtml(rawText, mode, slug) {
+    const parsed = parseCreatorPost(rawText, mode);
+    if (!parsed.media) return "";
+    const kindNames = {photo:"Fotoğraf", album:"Fotoğraf Albümü", video:"Video"};
+    const capHtml = parsed.caption
+      ? `<p class="of-caption">${esc(parsed.caption)}</p>`
+      : `<small class="of-preview-note">Açıklama boş — yalnızca medya kartı paylaşılacak.</small>`;
+    return `<div class="of-preview-head"><b>Önizleme</b><span>${kindNames[parsed.media.kind]}</span></div>
+      ${capHtml}${ofMediaCardHtml(parsed.media, slug)}
+      <small class="of-preview-foot">Hikâye içi medya simülasyonu · Tarif abone tepkileri ve hikâye için kullanılır.</small>`;
+  }
 
   function renderOnlyFans(screen) {
     const data = phoneState?.onlyfans;
@@ -1082,26 +1198,42 @@
     const fee = data.price ? money(data.price) : "Ücretsiz";
     const fan = data.threads.find(t => t.handle === view.handle);
     const name = esc(phoneState.user_name);
+    const slug = ofSlug(phoneState.user_name);
     const unread = data.unread ? ` · ${data.unread}` : "";
     const tabs = [["feed","Sayfam"],["inbox","DM"+unread],["wallet","Kazanç"]];
     const nav = `<nav>${tabs.map(([k,t]) => `<button data-of-tab="${k}" aria-pressed="${view.tab===k}">${t}</button>`).join("")}</nav>`;
     const avatar = s => `<span class="of-avatar">${esc(s.replace(/^@/,"").slice(0,2).toLocaleUpperCase("tr"))}</span>`;
     const draftKey = fan?.handle || view.tab;
-    const draft = esc(view.drafts.get(draftKey) || "");
+    const rawDraft = view.drafts.get(draftKey) || "";
+    const draft = esc(rawDraft);
     let content;
     if (view.tab === "feed") {
+      const modes = [["","Otomatik"],["photo","📷 Fotoğraf"],["album","🖼️ Albüm"],["video","🎬 Video"],["text","✍️ Metin"]];
+      const previewContent = ofPreviewHtml(rawDraft, view.mediaMode, slug);
+      const postHtml = p => {
+        const mediaHtml = p.media ? ofMediaCardHtml(p.media, slug) : "";
+        const capText = p.media ? (p.caption || "") : (p.text || "");
+        const capHtml = capText ? `<p class="${p.media ? "of-caption" : ""}">${esc(capText)}</p>` : "";
+        const footHtml = p.media
+          ? `<div class="of-row of-card-foot"><small>🔒 Yalnızca aboneler</small>${p.tips ? `<span class="of-plus">+${money(p.tips,p.currency)} bağış</span>` : ""}</div>`
+          : (p.tips ? `<span class="of-plus">+${money(p.tips,p.currency)} bağış</span>` : "");
+        return `<article class="of-card"><div class="of-row"><b>${name}</b><small>${esc(p.at)}</small></div>
+          ${capHtml}${mediaHtml}${footHtml}</article>`;
+      };
       content = `<div class="of-cover"><div>${avatar(phoneState.user_name)}<strong>${name}</strong></div>
         <div><span><b>${data.subscribers}</b> abone</span>
         <button data-of-tab="wallet">${fee} / 30 gün ›</button></div></div>
         <form class="of-card" data-of-form="publish">
-          <label for="of-text">Yeni gönderi</label>
-          <textarea id="of-text" name="text" rows="4" maxlength="3000" required placeholder="Abonelerinle ne paylaşmak istersin?">${draft}</textarea>
+          <div class="of-row"><label for="of-text">Yeni gönderi</label><small>*...* medya tarifi</small></div>
+          <div class="of-modes" role="group" aria-label="Gönderi türü">${modes.map(([k,lbl]) =>
+            `<button type="button" data-of-mode="${k}" aria-pressed="${view.mediaMode===k}">${lbl}</button>`).join("")}</div>
+          <textarea id="of-text" name="text" rows="4" maxlength="3000" required placeholder="*Ayna karşısında çektiği resimlerini paylaşır.* Açıklama (isteğe bağlı)…">${draft}</textarea>
+          <div class="of-preview" id="of-preview"${previewContent ? "" : " hidden"}>${previewContent}</div>
           <div class="of-row"><small>Yalnızca aboneler</small><button class="of-action">Paylaş</button></div>
         </form>
         <div class="of-row"><b>Gönderiler</b><small>${data.posts.length}</small></div>
-        ${data.posts.map(p => `<article class="of-card"><div class="of-row"><b>${name}</b><small>${esc(p.at)}</small></div>
-          <p>${esc(p.text)}</p>${p.tips ? `<span class="of-plus">+${money(p.tips,p.currency)} bağış</span>` : ""}</article>`).join("") ||
-          '<div class="of-empty">İlk yazını paylaşınca hikâyendeki aboneler sana mesaj ve bağış gönderebilir.</div>'}`;
+        ${data.posts.map(postHtml).join("") ||
+          '<div class="of-empty">İlk paylaşımını yapınca hikâyendeki aboneler sana mesaj ve bağış gönderebilir.</div>'}`;
     } else if (view.tab === "inbox" && !fan) {
       content = data.threads.map(t => `<button class="of-thread" data-of-handle="${esc(t.handle)}">
         ${avatar(t.handle)}<span><b>${esc(t.handle)}</b><small>${esc(t.messages.at(-1).text)}</small></span>
@@ -1144,7 +1276,7 @@
       if (view.busy || view!==creator || cid!==selectedConvId) return;
       view.busy = true;
       buttons(false);
-      const submit = find("form button");
+      const submit = find("form button.of-action");
       if (submit && action==="reply") submit.textContent = "Bekle…";
       try {
         const result = await postJson("/__local_phone/onlyfans/action",
@@ -1153,6 +1285,7 @@
         if (!result.ok) toast(result.error || "İşlem tamamlanamadı.");
         else {
           if (["publish","reply","price"].includes(action)) view.drafts.delete(draftKey);
+          if (action==="publish") view.mediaMode = "";
           if (result.rulebook_snapshot) pushRulebookSnapshotToHud(result.target_message_id,result.rulebook_snapshot);
           if (action==="payout") toast("Kazancın MeirBank’a aktarıldı.");
           if (action==="price") toast("Abonelik ücreti kaydedildi.");
@@ -1178,12 +1311,30 @@
       if (data.threads.find(t=>t.handle===handle).unread) act("read",{handle});
       else render();
     });
+    const refreshPreview = () => {
+      const box = find("#of-preview");
+      const ta = find("#of-text");
+      if (!box || !ta) return;
+      const html = ofPreviewHtml(ta.value, view.mediaMode, slug);
+      box.innerHTML = html;
+      box.hidden = !html;
+    };
+    root.querySelectorAll("[data-of-mode]").forEach(b => b.onclick = () => {
+      view.mediaMode = b.dataset.ofMode || "";
+      root.querySelectorAll("[data-of-mode]").forEach(btn =>
+        btn.setAttribute("aria-pressed", String((btn.dataset.ofMode || "") === view.mediaMode)));
+      refreshPreview();
+    });
     const form = find("form");
     if (form) {
-      form.oninput = ev => view.drafts.set(draftKey,ev.target.value);
+      form.oninput = ev => {
+        view.drafts.set(draftKey, ev.target.value);
+        if (form.dataset.ofForm === "publish") refreshPreview();
+      };
       form.onsubmit = ev => {
         ev.preventDefault();
-        act(form.dataset.ofForm,{handle:fan?.handle,...Object.fromEntries(new FormData(form))});
+        const extra = form.dataset.ofForm === "publish" ? {media_kind: view.mediaMode} : {};
+        act(form.dataset.ofForm,{handle:fan?.handle,...Object.fromEntries(new FormData(form)),...extra});
       };
     }
     if (fan) find(".of-chat").scrollTop = find(".of-chat").scrollHeight;

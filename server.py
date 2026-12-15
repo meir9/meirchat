@@ -3323,9 +3323,9 @@ RUNTIME_SHIM = rb"""<meta name="apple-mobile-web-app-capable" content="yes">
 })();
 </script>
 <link rel="stylesheet" href="/meirchat/lmstudio-ui.css?v=39">
-<link rel="stylesheet" href="/meirchat/meirchat-v2-phone.css?v=14">
+<link rel="stylesheet" href="/meirchat/meirchat-v2-phone.css?v=15">
 <script defer src="/meirchat/lmstudio-ui.js?v=39"></script>
-<script defer src="/meirchat/meirchat-v2-phone.js?v=18"></script>"""
+<script defer src="/meirchat/meirchat-v2-phone.js?v=19"></script>"""
 
 
 def run_typesense_search(search_req):

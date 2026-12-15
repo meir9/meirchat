@@ -1190,6 +1190,83 @@ body.mc-v2-scroll-lock {
 .mc-of .of-bubble small { text-align:right; margin-top:5px; font-size:11px; color:#d3eaff; }
 .mc-of .of-compose { display:flex; align-items:center; gap:8px; }
 .mc-of .of-compose textarea { background:#142330; }
+.mc-of .of-modes { display:flex; flex-wrap:wrap; gap:6px; }
+.mc-of .of-modes button {
+  padding:5px 10px; min-height:30px; border-radius:999px; font-size:12px; font-weight:600;
+  background:#0d1c29; color:#9db8d1; border:1px solid #243a4d;
+}
+.mc-of .of-modes button[aria-pressed=true] {
+  background:#113a54; color:#6ce0ff; border-color:#39c3fc;
+}
+.mc-of .of-preview {
+  display:grid; gap:9px; padding:11px; border-radius:14px;
+  background:#0c1824; border:1px dashed #2e5977;
+}
+.mc-of .of-preview[hidden] { display:none; }
+.mc-of .of-preview-head { display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:12px; }
+.mc-of .of-preview-head b { color:#7ce0ff; letter-spacing:.2px; text-transform:uppercase; font-size:11px; }
+.mc-of .of-preview-head span {
+  background:#133852; color:#9ae8ff; border-radius:999px; padding:2px 9px; font-size:11px; font-weight:600;
+}
+.mc-of .of-preview-note, .mc-of .of-preview-foot { font-size:11px; color:#8ba6c0; }
+.mc-of .of-caption { color:#f4faff; font-size:15px; line-height:1.5; }
+.mc-of .of-media {
+  border-radius:14px; overflow:hidden; border:1px solid #254055; background:#0b1723;
+}
+.mc-of .of-media-stage {
+  position:relative; min-height:132px; display:grid; place-items:center; padding:14px;
+  background:radial-gradient(circle at 22% 18%,#1b4b6e 0%,#0f273c 55%,#091522 100%);
+}
+.mc-of .of-media-video .of-media-stage {
+  background:radial-gradient(circle at 75% 22%,#21446b 0%,#102033 58%,#08111c 100%);
+}
+.mc-of .of-media-album .of-media-stage { padding:10px; min-height:142px; }
+.mc-of .of-media-badge {
+  position:absolute; top:9px; left:9px; z-index:2;
+  background:#051320cc; backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px);
+  color:#e4f7ff; border:1px solid #39c3fc4d; border-radius:999px;
+  padding:4px 10px; font-size:11px; font-weight:650;
+}
+.mc-of .of-watermark {
+  position:absolute; right:10px; bottom:8px; z-index:2;
+  font-size:10px; font-weight:600; letter-spacing:.2px; color:#d7f2ff73; pointer-events:none;
+}
+.mc-of .of-photo-glyph span {
+  display:grid; place-items:center; width:52px; height:52px; border-radius:16px;
+  background:#ffffff14; border:1px solid #79d8ff40; font-size:24px;
+  box-shadow:0 8px 24px #00000044;
+}
+.mc-of .of-mosaic {
+  width:100%; height:122px; display:grid; grid-template-columns:1.45fr 1fr; grid-template-rows:1fr 1fr; gap:6px;
+}
+.mc-of .of-tile {
+  display:grid; place-items:center; border-radius:10px;
+  background:linear-gradient(145deg,#1d4563,#10263a); border:1px solid #3c739945; font-size:18px;
+}
+.mc-of .of-tile-main { grid-row:1 / span 2; background:linear-gradient(155deg,#25597d,#122d44); font-size:26px; }
+.mc-of .of-tile-more { background:linear-gradient(145deg,#123550,#0c1f31); color:#8be4ff; font-weight:700; font-size:16px; }
+.mc-of .of-video-play span {
+  display:grid; place-items:center; width:54px; height:54px; border-radius:50%; padding-left:3px;
+  background:linear-gradient(145deg,#47cdff,#008fd8); color:#042034; font-size:20px; font-weight:700;
+  box-shadow:0 0 0 6px #39c3fc28, 0 8px 22px #00000055;
+}
+.mc-of .of-video-bar {
+  position:absolute; left:10px; right:10px; bottom:24px; display:flex; align-items:center; gap:8px;
+}
+.mc-of .of-video-bar i {
+  flex:1; height:3px; border-radius:3px; background:linear-gradient(90deg,#39c3fc 32%,#ffffff30 32%);
+}
+.mc-of .of-video-bar span { font-size:10px; font-weight:650; color:#d2eeff; }
+.mc-of .of-media-desc {
+  display:grid; gap:3px; padding:10px 12px; background:#0d1c2a; border-top:1px solid #1e3548;
+}
+.mc-of .of-media-desc span {
+  font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.5px; color:#69d3ff;
+}
+.mc-of .of-media-desc p {
+  font-size:13px !important; line-height:1.45 !important; color:#cfe3f5; font-style:italic;
+}
+.mc-of .of-card-foot { padding-top:2px; }
 
 /* Tinder in the story phone. A single square always maps to the same portrait. */
 .mc-ios-grid .ico-dating { background:linear-gradient(155deg,#ff8551,#fa206c 80%); }

@@ -334,6 +334,76 @@ class PhoneOSHTTP(unittest.TestCase):
         self.assertNotIn(state["threads"][1]["handle"], onlyfans.reply_prompt(
             phone["onlyfans"], dict(handle=state["threads"][0]["handle"], text="Selam")))
 
+    def test_creator_media_cards_legacy_and_reactions(self):
+        # Parser checks: album, photo, video, explicit count/duration, plain italic preservation
+        alb = onlyfans.parse_post("*Ayna karşısında siyah iç çamaşırıyla çektiği resimlerini paylaşır.*")
+        self.assertEqual(alb["caption"], "")
+        self.assertEqual(alb["media"]["kind"], "album")
+        self.assertIn("resimlerini paylaşır", alb["media"]["summary"])
+
+        alb_cap = onlyfans.parse_post("*Yatak odasında çektiği 4 fotoğrafı paylaşır.* Bu gece size özel")
+        self.assertEqual(alb_cap["caption"], "Bu gece size özel")
+        self.assertEqual(alb_cap["media"]["kind"], "album")
+        self.assertEqual(alb_cap["media"]["count"], 4)
+
+        pho = onlyfans.parse_post("*Balkonda kahvesiyle bir selfie çeker.*")
+        self.assertEqual(pho["media"]["kind"], "photo")
+        self.assertEqual(pho["caption"], "")
+
+        vid = onlyfans.parse_post("*Duş sonrası 2 dakikalık kısa bir video yükler.* Sesi açın")
+        self.assertEqual(vid["media"]["kind"], "video")
+        self.assertEqual(vid["media"]["duration"], "2:00")
+        self.assertEqual(vid["caption"], "Sesi açın")
+
+        plain = onlyfans.parse_post("Bugün *gerçekten* harika bir geceydi.")
+        self.assertIsNone(plain["media"])
+        self.assertEqual(plain["caption"], "Bugün *gerçekten* harika bir geceydi.")
+
+        forced = onlyfans.parse_post("Yatakta gün ışığı altında pozlar", forced_kind="album")
+        self.assertEqual(forced["media"]["kind"], "album")
+        self.assertEqual(forced["caption"], "")
+
+        # Legacy stored post without `media` key renders as card without mutating saved data
+        legacy_phone = phone_os.get_or_init_phone({}, "legacy")
+        legacy_post = dict(text="*Bacaklarının resimlerini paylaşır.*", at="2026-12-14 23:10", currency="₺", tips=0)
+        legacy_phone["onlyfans"] = dict(onlyfans.empty(), posts=[legacy_post])
+        rendered = onlyfans.state(legacy_phone, "₺")["posts"][0]
+        self.assertEqual(rendered["media"]["kind"], "album")
+        self.assertEqual(rendered["caption"], "")
+        self.assertNotIn("media", legacy_post)
+
+        # HTTP flow: publish media post, verify first DM does NOT quote stage narration, verify prompt & context
+        cid = fixtures.CID
+        url = "/__local_phone/onlyfans/action"
+        def state():
+            return self.request(f"/__local_phone/state?conv_id={cid}")
+        def action(verb, code=200, **kw):
+            account = state()["onlyfans"]
+            body = dict(conv_id=cid, currency=account["currency"], rev=account["rev"], action=verb)
+            return self.request(url, {**body, **kw}, code=code)
+
+        action("publish", 400, text="*   *")
+        action("publish", 400, text="Test", media_kind="pdf")
+        action("publish", text="*Bacaklarının resimlerini paylaşır.*")
+        page = state()["onlyfans"]
+        self.assertEqual(page["posts"][0]["media"]["kind"], "album")
+        self.assertEqual(page["posts"][0]["caption"], "")
+        first_dm = page["threads"][0]["messages"][0]["text"]
+        self.assertNotIn("*", first_dm)
+        self.assertNotIn("paylaşır", first_dm)
+
+        handle = page["threads"][0]["handle"]
+        with patch.object(self.app.LMS_BRIDGE, "_complete_utility_llm", return_value=(True, "Albüm efsaneydi.")) as model:
+            action("reply", handle=handle, text="Beğendin mi?")
+            prompt = model.call_args.args[1]
+            self.assertIn("photo album", prompt)
+            self.assertIn("Bacaklarının resimlerini paylaşır.", prompt)
+            self.assertIn("(none, media only)", prompt)
+
+        ctx = onlyfans.context(self.app.LOCAL_STORE["conversation_phone"][cid])
+        self.assertIn("Subscriber-only photo album post (simulated media)", ctx)
+        self.assertIn("Bacaklarının resimlerini paylaşır.", ctx)
+
     def test_international_dating_identity(self):
         contacts = [dict(name=p["name"], role="Tinder", dating_id=p["id"], bio=dating.description(p))
                     for p in dating.PROFILES.values()]
