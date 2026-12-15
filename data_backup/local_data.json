@@ -50180,7 +50180,7 @@
               "Gavin Cole": {
                 "name": "Gavin Cole",
                 "axes": {
-                  "trust": 57,
+                  "trust": 58,
                   "love": 41,
                   "attraction": 40,
                   "libido": 35,
@@ -50190,12 +50190,12 @@
                   "hurt": 10,
                   "longing": 20,
                   "courage": 61,
-                  "shyness": 17,
+                  "shyness": 16,
                   "stress": 0,
                   "fatigue": 20
                 },
                 "mood": "doğal/dengeli",
-                "updated_at": 1797307596554
+                "updated_at": 1797307652574
               },
               "Moses Kato": {
                 "name": "Moses Kato",
@@ -50218,7 +50218,7 @@
                 "updated_at": 1797307285408
               }
             },
-            "updated_at": 1797307596554,
+            "updated_at": 1797307652574,
             "manual_updated_at": 1797300676834
           },
           "world_snapshot": {
@@ -73142,6 +73142,29 @@
         "corrected": false,
         "createdAt": 1797307596554,
         "is_last_id": false
+      },
+      {
+        "id": "mem-f4429ab1-f16c-4ebf-82db-726d5e7a5866",
+        "conversation_id": "conv-6d6891d6-4f19-4691-97b1-496314639d59",
+        "bank_tx_id": "",
+        "content": "Gizli telefon mesajı (Anya Petrova ↔ Gavin Cole): Anya Petrova 'Daha çok seksi sohbetler hoşuma gidiyor 🍆😈👅' yazdı, Gavin Cole 'Seksi sohbetler mi? O zaman senin o zarif duruşunu hayal ederek başlayalım. Nelerden hoşlandığını anlat bana.' diye yanıt verdi.",
+        "phone_private": true,
+        "category": "secret",
+        "known_by": [
+          "Anya Petrova",
+          "Gavin Cole"
+        ],
+        "owners": [
+          "Anya Petrova",
+          "Gavin Cole"
+        ],
+        "is_pinned": false,
+        "memory_type": "auto",
+        "rating": null,
+        "reason": null,
+        "corrected": false,
+        "createdAt": 1797307652573,
+        "is_last_id": false
       }
     ]
   },
@@ -88645,7 +88668,7 @@
         "Gavin Cole": {
           "name": "Gavin Cole",
           "axes": {
-            "trust": 57,
+            "trust": 58,
             "love": 41,
             "attraction": 40,
             "libido": 35,
@@ -88655,12 +88678,12 @@
             "hurt": 10,
             "longing": 20,
             "courage": 61,
-            "shyness": 17,
+            "shyness": 16,
             "stress": 0,
             "fatigue": 20
           },
           "mood": "doğal/dengeli",
-          "updated_at": 1797307596554
+          "updated_at": 1797307652574
         },
         "Moses Kato": {
           "name": "Moses Kato",
@@ -88683,7 +88706,7 @@
           "updated_at": 1797307285408
         }
       },
-      "updated_at": 1797307596554,
+      "updated_at": 1797307652574,
       "manual_updated_at": 1797300676834
     }
   },
@@ -103301,6 +103324,23 @@
             "from": "npc",
             "text": "Belki de sınırları biraz zorlamalı ve senin o fotoğraflardaki zarif duruşunu biraz daha hareketlendirmeliyiz. Sen ne tür eğlencelerden hoşlanırsın?",
             "ts": 1797307594411,
+            "story_time": "23:00",
+            "read": true,
+            "ai_generated": true
+          },
+          {
+            "id": "sms-2d87ed3d60",
+            "from": "user",
+            "text": "Daha çok seksi sohbetler hoşuma gidiyor 🍆😈👅",
+            "ts": 1797307650211,
+            "story_time": "23:00",
+            "read": true
+          },
+          {
+            "id": "sms-1057668f7d",
+            "from": "npc",
+            "text": "Seksi sohbetler mi? O zaman senin o zarif duruşunu hayal ederek başlayalım. Nelerden hoşlandığını anlat bana.",
+            "ts": 1797307650711,
             "story_time": "23:00",
             "read": true,
             "ai_generated": true
