@@ -754,6 +754,10 @@ class PhoneOSHTTP(unittest.TestCase):
         q_res = self.request(f"/__local_phone/hotsecret/catalog?conv_id={cid}&q=kelepce")
         self.assertGreaterEqual(q_res["total"], 5)
 
+        rated_res = self.request(f"/__local_phone/hotsecret/catalog?conv_id={cid}&sort=rating")
+        self.assertEqual(rated_res["total"], len(hotsecret.CATALOG))
+        self.assertIsNotNone(rated_res["items"][0]["rating"])
+
         ling_res = self.request(f"/__local_phone/hotsecret/catalog?conv_id={cid}&category={urllib.parse.quote('İç Çamaşırı')}&gender={urllib.parse.quote('Kadın')}")
         self.assertGreaterEqual(ling_res["total"], 70)
         ling_item = next(it for it in ling_res["items"] if it["is_outfit"])

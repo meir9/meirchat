@@ -870,7 +870,7 @@ def query_catalog(currency: str, category: str = "", gender: str = "", sub: str 
     elif sort_mode == "price_desc":
         filtered = sorted(filtered, key=lambda x: (-x["price_try"], x["id"]))
     elif sort_mode == "rating":
-        filtered = sorted(filtered, key=lambda x: (-x["rating"], -x["reviews"], x["id"]))
+        filtered = sorted(filtered, key=lambda x: (x["rating"] is None, -(x["rating"] or 0.0), -(x["reviews"] or 0), x["id"]))
 
     total = len(filtered)
     pages = max(1, (total + page_size - 1) // page_size)
