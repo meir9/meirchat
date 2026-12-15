@@ -41124,9 +41124,29 @@
                 },
                 "mood": "doğal/dengeli",
                 "updated_at": 1797293237573
+              },
+              "Juma Odhiambo": {
+                "name": "Juma Odhiambo",
+                "axes": {
+                  "trust": 51,
+                  "love": 35,
+                  "attraction": 40,
+                  "libido": 35,
+                  "loyalty": 50,
+                  "jealousy": 15,
+                  "anger": 10,
+                  "hurt": 10,
+                  "longing": 20,
+                  "courage": 55,
+                  "shyness": 29,
+                  "stress": 20,
+                  "fatigue": 20
+                },
+                "mood": "doğal/dengeli",
+                "updated_at": 1797293654987
               }
             },
-            "updated_at": 1797293272803,
+            "updated_at": 1797293654987,
             "manual_updated_at": 1797290997916
           },
           "world_snapshot": {
@@ -59650,6 +59670,29 @@
         "phone_private": true,
         "is_pinned": false,
         "createdAt": 1797293642924
+      },
+      {
+        "id": "mem-a9305868-edd5-456c-8444-85a9c564363b",
+        "conversation_id": "conv-9794f65f-ceec-49ce-a5f9-8b9dbb0ed1c1",
+        "bank_tx_id": "",
+        "content": "Gizli telefon mesajı (Anya Petrova ↔ Juma Odhiambo): Anya Petrova 'Selam' yazdı, Juma Odhiambo 'Selam Anya, tanıştığımıza memnun oldum. Profilindeki voleybol detayıı dikkatimi çekti, sahada iyi bir takım ol' diye yanıt verdi.",
+        "phone_private": true,
+        "category": "secret",
+        "known_by": [
+          "Anya Petrova",
+          "Juma Odhiambo"
+        ],
+        "owners": [
+          "Anya Petrova",
+          "Juma Odhiambo"
+        ],
+        "is_pinned": false,
+        "memory_type": "auto",
+        "rating": null,
+        "reason": null,
+        "corrected": false,
+        "createdAt": 1797293654986,
+        "is_last_id": false
       }
     ]
   },
@@ -74945,7 +74988,7 @@
         "Juma Odhiambo": {
           "name": "Juma Odhiambo",
           "axes": {
-            "trust": 50,
+            "trust": 51,
             "love": 35,
             "attraction": 40,
             "libido": 35,
@@ -74955,15 +74998,15 @@
             "hurt": 10,
             "longing": 20,
             "courage": 55,
-            "shyness": 30,
+            "shyness": 29,
             "stress": 20,
             "fatigue": 20
           },
           "mood": "doğal/dengeli",
-          "updated_at": 1797293642924
+          "updated_at": 1797293654987
         }
       },
-      "updated_at": 1797293272803,
+      "updated_at": 1797293654987,
       "manual_updated_at": 1797290997916
     }
   },
@@ -84597,6 +84640,25 @@
             "read": true,
             "ai_generated": true
           }
+        ],
+        "Juma Odhiambo": [
+          {
+            "id": "sms-275ea61c55",
+            "from": "user",
+            "text": "Selam",
+            "ts": 1797293651310,
+            "story_time": "22:12",
+            "read": true
+          },
+          {
+            "id": "sms-14d3178fdc",
+            "from": "npc",
+            "text": "Selam Anya, tanıştığımıza memnun oldum. Profilindeki voleybol detayıı dikkatimi çekti, sahada iyi bir takım oluruz bence. :)",
+            "ts": 1797293651810,
+            "story_time": "22:12",
+            "read": true,
+            "ai_generated": true
+          }
         ]
       },
       "bank": {
@@ -84638,7 +84700,7 @@
           "12": "pass",
           "126": "match"
         },
-        "last": "2026-06-05 22:12 · Juma Odhiambo · karşılıklı eşleşti",
+        "last": "22:12 · Juma Odhiambo ile mesajlaşma",
         "active": "Juma Odhiambo",
         "passes": [
           "159",
