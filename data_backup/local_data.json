@@ -50011,7 +50011,7 @@
               "Valeria Akdova": {
                 "name": "Valeria Akdova",
                 "axes": {
-                  "trust": 99,
+                  "trust": 100,
                   "love": 100,
                   "attraction": 100,
                   "libido": 75,
@@ -50019,14 +50019,14 @@
                   "jealousy": 20,
                   "anger": 0,
                   "hurt": 10,
-                  "longing": 36,
+                  "longing": 39,
                   "courage": 84,
                   "shyness": 4,
                   "stress": 17,
                   "fatigue": 51
                 },
                 "mood": "arzulu/tutkulu, sıcak/bağlı",
-                "updated_at": 1797307335736,
+                "updated_at": 1797307364934,
                 "manual_axes": {
                   "libido": 1797300673779
                 }
@@ -50218,7 +50218,7 @@
                 "updated_at": 1797307285408
               }
             },
-            "updated_at": 1797307335736,
+            "updated_at": 1797307364934,
             "manual_updated_at": 1797300676834
           },
           "world_snapshot": {
@@ -73027,6 +73027,29 @@
         "corrected": false,
         "createdAt": 1797307335735,
         "is_last_id": false
+      },
+      {
+        "id": "mem-e13a34be-bdf8-42ce-bac3-18883ee4ad7d",
+        "conversation_id": "conv-6d6891d6-4f19-4691-97b1-496314639d59",
+        "bank_tx_id": "",
+        "content": "Gizli telefon mesajı (Anya Petrova ↔ Valeria Akdova): Anya Petrova 'Yarın bana kedi al. Cins kedi olsun.' yazdı, Valeria Akdova 'Tamam prensesim, yarın gidip beraber seçeriz. Şimdilik güzelce dinlen, seni çok seviyorum.' diye yanıt verdi.",
+        "phone_private": true,
+        "category": "secret",
+        "known_by": [
+          "Anya Petrova",
+          "Valeria Akdova"
+        ],
+        "owners": [
+          "Anya Petrova",
+          "Valeria Akdova"
+        ],
+        "is_pinned": false,
+        "memory_type": "auto",
+        "rating": null,
+        "reason": null,
+        "corrected": false,
+        "createdAt": 1797307364934,
+        "is_last_id": false
       }
     ]
   },
@@ -88361,7 +88384,7 @@
         "Valeria Akdova": {
           "name": "Valeria Akdova",
           "axes": {
-            "trust": 99,
+            "trust": 100,
             "love": 100,
             "attraction": 100,
             "libido": 75,
@@ -88369,14 +88392,14 @@
             "jealousy": 20,
             "anger": 0,
             "hurt": 10,
-            "longing": 36,
+            "longing": 39,
             "courage": 84,
             "shyness": 4,
             "stress": 17,
             "fatigue": 51
           },
           "mood": "arzulu/tutkulu, sıcak/bağlı",
-          "updated_at": 1797307335736,
+          "updated_at": 1797307364934,
           "manual_axes": {
             "libido": 1797300673779
           }
@@ -88568,7 +88591,7 @@
           "updated_at": 1797307285408
         }
       },
-      "updated_at": 1797307335736,
+      "updated_at": 1797307364934,
       "manual_updated_at": 1797300676834
     }
   },
@@ -103099,6 +103122,23 @@
             "from": "npc",
             "text": "Kedi mi? Canım benim, bu saatte ne bu heyecan? Tamam, yarın detaylıca konuşalım, seni çok seviyorum.",
             "ts": 1797307333790,
+            "story_time": "23:00",
+            "read": true,
+            "ai_generated": true
+          },
+          {
+            "id": "sms-baa3588fe9",
+            "from": "user",
+            "text": "Yarın bana kedi al. Cins kedi olsun.",
+            "ts": 1797307362141,
+            "story_time": "23:00",
+            "read": true
+          },
+          {
+            "id": "sms-e849d45e1a",
+            "from": "npc",
+            "text": "Tamam prensesim, yarın gidip beraber seçeriz. Şimdilik güzelce dinlen, seni çok seviyorum.",
+            "ts": 1797307362641,
             "story_time": "23:00",
             "read": true,
             "ai_generated": true
