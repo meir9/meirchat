@@ -50180,7 +50180,7 @@
               "Gavin Cole": {
                 "name": "Gavin Cole",
                 "axes": {
-                  "trust": 62,
+                  "trust": 63,
                   "love": 45,
                   "attraction": 47,
                   "libido": 29,
@@ -50188,14 +50188,14 @@
                   "jealousy": 27,
                   "anger": 5,
                   "hurt": 10,
-                  "longing": 43,
+                  "longing": 46,
                   "courage": 72,
                   "shyness": 5,
                   "stress": 0,
                   "fatigue": 29
                 },
                 "mood": "doğal/dengeli",
-                "updated_at": 1797308122610
+                "updated_at": 1797308161596
               },
               "Moses Kato": {
                 "name": "Moses Kato",
@@ -50218,7 +50218,7 @@
                 "updated_at": 1797307285408
               }
             },
-            "updated_at": 1797308122610,
+            "updated_at": 1797308161596,
             "manual_updated_at": 1797300676834
           },
           "world_snapshot": {
@@ -73349,6 +73349,29 @@
         "corrected": false,
         "createdAt": 1797308122610,
         "is_last_id": false
+      },
+      {
+        "id": "mem-56e653f1-b9b4-4cc9-b5d2-1a45d5e7b645",
+        "conversation_id": "conv-6d6891d6-4f19-4691-97b1-496314639d59",
+        "bank_tx_id": "",
+        "content": "Gizli telefon mesajı (Anya Petrova ↔ Gavin Cole): Anya Petrova 'Uçakla gelirim. Tek sorun annem. İzin vermeyebilir.' yazdı, Gavin Cole 'Annenin izin vermemesi işleri biraz zorlaştırabilir ama senin bu kadar hevesli olman yeterli. Belki de kuralla' diye yanıt verdi.",
+        "phone_private": true,
+        "category": "secret",
+        "known_by": [
+          "Anya Petrova",
+          "Gavin Cole"
+        ],
+        "owners": [
+          "Anya Petrova",
+          "Gavin Cole"
+        ],
+        "is_pinned": false,
+        "memory_type": "auto",
+        "rating": null,
+        "reason": null,
+        "corrected": false,
+        "createdAt": 1797308161595,
+        "is_last_id": false
       }
     ]
   },
@@ -88852,7 +88875,7 @@
         "Gavin Cole": {
           "name": "Gavin Cole",
           "axes": {
-            "trust": 62,
+            "trust": 63,
             "love": 45,
             "attraction": 47,
             "libido": 29,
@@ -88860,14 +88883,14 @@
             "jealousy": 27,
             "anger": 5,
             "hurt": 10,
-            "longing": 43,
+            "longing": 46,
             "courage": 72,
             "shyness": 5,
             "stress": 0,
             "fatigue": 29
           },
           "mood": "doğal/dengeli",
-          "updated_at": 1797308122610
+          "updated_at": 1797308161596
         },
         "Moses Kato": {
           "name": "Moses Kato",
@@ -88890,7 +88913,7 @@
           "updated_at": 1797307285408
         }
       },
-      "updated_at": 1797308122610,
+      "updated_at": 1797308161596,
       "manual_updated_at": 1797300676834
     }
   },
@@ -103661,6 +103684,23 @@
             "from": "npc",
             "text": "Evet, tek yaşıyorum. Miami çok uzak ama bu istekliliğin işimi kolaylaştıracak gibi duruyor.",
             "ts": 1797308119740,
+            "story_time": "23:00",
+            "read": true,
+            "ai_generated": true
+          },
+          {
+            "id": "sms-0bc602e491",
+            "from": "user",
+            "text": "Uçakla gelirim. Tek sorun annem. İzin vermeyebilir.",
+            "ts": 1797308158512,
+            "story_time": "23:00",
+            "read": true
+          },
+          {
+            "id": "sms-4a8edab5ea",
+            "from": "npc",
+            "text": "Annenin izin vermemesi işleri biraz zorlaştırabilir ama senin bu kadar hevesli olman yeterli. Belki de kurallarımı biraz daha esnek tutarak onu ikna etmenin bir yolunu buluruz, ne dersin?",
+            "ts": 1797308159012,
             "story_time": "23:00",
             "read": true,
             "ai_generated": true
