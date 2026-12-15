@@ -41088,7 +41088,7 @@
               "Eren Aydın": {
                 "name": "Eren Aydın",
                 "axes": {
-                  "trust": 50,
+                  "trust": 51,
                   "love": 35,
                   "attraction": 40,
                   "libido": 35,
@@ -41098,12 +41098,12 @@
                   "hurt": 10,
                   "longing": 20,
                   "courage": 55,
-                  "shyness": 30,
+                  "shyness": 29,
                   "stress": 20,
                   "fatigue": 20
                 },
                 "mood": "doğal/dengeli",
-                "updated_at": 1797292359959
+                "updated_at": 1797293272803
               },
               "Skyler Lane": {
                 "name": "Skyler Lane",
@@ -41126,7 +41126,7 @@
                 "updated_at": 1797293237573
               }
             },
-            "updated_at": 1797293237573,
+            "updated_at": 1797293272803,
             "manual_updated_at": 1797290997916
           },
           "world_snapshot": {
@@ -59609,6 +59609,29 @@
         "corrected": false,
         "createdAt": 1797293237572,
         "is_last_id": false
+      },
+      {
+        "id": "mem-16a228d1-efa9-472e-bb24-56feb10e3663",
+        "conversation_id": "conv-9794f65f-ceec-49ce-a5f9-8b9dbb0ed1c1",
+        "bank_tx_id": "",
+        "content": "Gizli telefon mesajı (Anya Petrova ↔ Eren Aydın): Anya Petrova 'onlyfans/littleblondebitch beni takip et' yazdı, Eren Aydın 'Profilinle pekin uyuşmuyor sanki. Başka bir şeyden mi bahsetmek istedin?' diye yanıt verdi.",
+        "phone_private": true,
+        "category": "secret",
+        "known_by": [
+          "Anya Petrova",
+          "Eren Aydın"
+        ],
+        "owners": [
+          "Anya Petrova",
+          "Eren Aydın"
+        ],
+        "is_pinned": false,
+        "memory_type": "auto",
+        "rating": null,
+        "reason": null,
+        "corrected": false,
+        "createdAt": 1797293272803,
+        "is_last_id": false
       }
     ]
   },
@@ -74864,7 +74887,7 @@
         "Eren Aydın": {
           "name": "Eren Aydın",
           "axes": {
-            "trust": 50,
+            "trust": 51,
             "love": 35,
             "attraction": 40,
             "libido": 35,
@@ -74874,12 +74897,12 @@
             "hurt": 10,
             "longing": 20,
             "courage": 55,
-            "shyness": 30,
+            "shyness": 29,
             "stress": 20,
             "fatigue": 20
           },
           "mood": "doğal/dengeli",
-          "updated_at": 1797292359959
+          "updated_at": 1797293272803
         },
         "Skyler Lane": {
           "name": "Skyler Lane",
@@ -74902,7 +74925,7 @@
           "updated_at": 1797293237573
         }
       },
-      "updated_at": 1797293237573,
+      "updated_at": 1797293272803,
       "manual_updated_at": 1797290997916
     }
   },
@@ -84510,6 +84533,25 @@
             "read": true,
             "ai_generated": true
           }
+        ],
+        "Eren Aydın": [
+          {
+            "id": "sms-42415093a2",
+            "from": "user",
+            "text": "onlyfans/littleblondebitch beni takip et",
+            "ts": 1797293270266,
+            "story_time": "22:12",
+            "read": true
+          },
+          {
+            "id": "sms-05cf1316de",
+            "from": "npc",
+            "text": "Profilinle pekin uyuşmuyor sanki. Başka bir şeyden mi bahsetmek istedin?",
+            "ts": 1797293270766,
+            "story_time": "22:12",
+            "read": true,
+            "ai_generated": true
+          }
         ]
       },
       "bank": {
@@ -84541,8 +84583,8 @@
           "267": "like",
           "159": "pass"
         },
-        "last": "22:12 · Skyler Lane ile mesajlaşma",
-        "active": "Skyler Lane"
+        "last": "22:12 · Eren Aydın ile mesajlaşma",
+        "active": "Eren Aydın"
       }
     }
   },
