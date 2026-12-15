@@ -6,12 +6,12 @@ import time
 import uuid
 from collections import Counter, defaultdict
 from functools import lru_cache
-from itertools import chain, zip_longest
+from itertools import zip_longest
 from pathlib import Path
 
 from meirchat_v2_engine import CharacterPsychEngine, tr_ascii_fold
 
-# IDs 0–299 keep their original names, ages, portraits and saved decisions.
+# IDs 0–299 keep their original names, ages and saved decisions.
 GENDERS = {"F": "Kadın", "M": "Erkek", "TW": "Trans kadın"}
 PAGE_SIZE = 24
 
@@ -28,43 +28,58 @@ for card in LEGACY:
     card["interests"] = card["interests"].split("|")
 
 
-# Five 5x5 photo atlases, each row sharing an age group. Both women's
-# categories use the same pool. Keep each combination tied to one profile.
-PHOTO_ROWS = {
-    "F": [(0, 24), (1, 24), (2, 35), (3, 45), (4, 54),
-          (12, 56), (13, 66), (14, 78), (15, 25), (16, 30), (17, 43),
-          (22, 61), (23, 70), (24, 78)],
-    "M": [(5, 24), (6, 24), (7, 35), (8, 45), (9, 55),
-          (10, 64), (11, 77), (18, 32), (19, 51), (20, 64), (21, 74)],
+# Each slot is one complete, locally served photograph. The numbers below
+# are age guides for the shoots, not ages inferred from facial features.
+# Slot 0 and 1 were composed for the ceramic artist and the ferry enthusiast.
+_SHOOTS = {
+    "F": [(0, 26), (1, 21), (2, 22), (3, 28), (4, 29), (5, 32), (6, 33),
+          (7, 36), (8, 38), (9, 41), (10, 43), (11, 46), (12, 49), (13, 52),
+          (14, 55), (15, 59), (16, 62), (17, 66), (18, 70), (19, 74), (20, 78)],
+    "M": [(21, 21), (22, 26), (23, 30), (24, 34), (25, 38), (26, 43),
+          (27, 48), (28, 54), (29, 61), (30, 68), (31, 76)],
 }
+PHOTO_AGES = {group: {sheet * 16 + i: age for sheet, age in shoots for i in range(16)}
+              for group, shoots in _SHOOTS.items()}
+PHOTO_AGES["F"].update(dict.fromkeys(range(512, 516), 26))
 
 
-@lru_cache(maxsize=None)
-def _photo_pool(group, age, spread):
-    return [row * 5 + offset for row, years in PHOTO_ROWS[group]
-            if abs(years - age) <= spread for offset in range(5)]
-
-
-def _portrait(key, gender, age, assigned):
-    group = "M" if gender == "M" else "F"
-    rng = random.Random("photo-v1:" + key)
-    frames = _photo_pool(group, age, 10)
-    features = _photo_pool(group, age, 21)
-    for _ in range(128):
-        frame = rng.choice(frames)
-        eyes, mouth = rng.sample(features, 2)
-        triple = (frame, eyes, mouth)
-        if frame not in (eyes, mouth) and triple not in assigned:
-            assigned.add(triple)
-            return triple
-    raise ValueError("Portre havuzu dolu: " + key)
+def _assign_photos(cards, seed):
+    """Use each photo once per country, also keeping the original 300 distinct."""
+    rng = random.Random("whole-portraits-v2:" + seed)
+    reserved = {p["photo"] for p in cards if "photo" in p}
+    for group, ages in PHOTO_AGES.items():
+        # Women share the same photo library regardless of trans status.
+        pending = [p for p in cards if "photo" not in p and ("M" if p["gender"] == "M" else "F") == group]
+        options = [slot for slot in ages if slot not in reserved]
+        rng.shuffle(options)
+        rng.shuffle(pending)
+        # An ordered, one-to-one match avoids leaving elderly cards with young faces
+        # when many people have similar ages. Randomize ties and direction per country.
+        sign = rng.choice((-1, 1))
+        options.sort(key=lambda slot: sign * ages[slot])
+        pending.sort(key=lambda p: sign * p["age"])
+        for tolerance in range(2, 13):
+            chosen = []
+            i = 0
+            for p in pending:
+                while i < len(options) and sign * (ages[options[i]] - p["age"]) < -tolerance:
+                    i += 1
+                if i == len(options) or abs(ages[options[i]] - p["age"]) > tolerance:
+                    break
+                chosen.append(options[i])
+                i += 1
+            else:
+                for p, slot in zip(pending, chosen):
+                    p["photo"] = slot
+                break
+        else:
+            raise ValueError("Yeterli yaş uyumlu portre yok: " + seed)
 
 
 def _load_profiles():
     """Fill each quota around the original cards. Catalog rows are append-only."""
     profiles = {p["id"]: p for p in LEGACY}
     counts = Counter((p["country"], p["gender"]) for p in LEGACY)
-    portraits = set()
     used = {tr_ascii_fold(p["name"]) for p in LEGACY}
     surnames = list(dict.fromkeys([p["name"].split()[-1] for p in LEGACY] +
                                    [c["surname"] for c in COUNTRIES]))
@@ -110,8 +125,7 @@ def _load_profiles():
                 interests = list(dict.fromkeys(a["interests"][:1] + b["interests"] + a["interests"]))[:3]
                 profiles[key] = dict(id=key, name=name, gender=gender, country=country,
                                      city=rng.choice(cities), age=age, job=job, interests=interests,
-                                     bio=a["bio"] + " " + b["bio"],
-                                     portrait=_portrait(key, gender, age, portraits))
+                                     bio=a["bio"] + " " + b["bio"])
     return profiles
 
 
@@ -120,6 +134,11 @@ FIRST = {key: tr_ascii_fold(p["name"]).split()[0] for key, p in PROFILES.items()
 BY_COUNTRY = defaultdict(list)
 for key, profile in PROFILES.items():
     BY_COUNTRY[profile["country"]].append(key)
+
+PROFILES["0"]["photo"], PROFILES["1"]["photo"] = 0, 1
+_assign_photos(LEGACY, "original")
+for place in COUNTRIES:
+    _assign_photos([PROFILES[k] for k in BY_COUNTRY[place["country"]]], place["code"])
 
 
 @lru_cache(maxsize=4)
@@ -133,6 +152,56 @@ def _discovery_order(cid, country):
     for group in groups.values():
         rng.shuffle(group)
     return [key for row in zip_longest(*groups.values()) for key in row if key is not None]
+
+
+@lru_cache(maxsize=4)
+def _photo_deck(cid, country, gender, low, high):
+    # Only cache public catalogue IDs. User decisions and contacts change between swipes.
+    by_photo = defaultdict(list)
+    for key in _discovery_order(cid, country):
+        card = PROFILES[key]
+        if (not gender or card["gender"] == gender) and low <= card["age"] <= high:
+            by_photo[card["photo"]].append(key)
+    return by_photo
+
+
+def _discovery_page(cid, country, gender, low, high, restored, decisions, taken):
+    deck = _photo_deck(cid, country, gender, low, high)
+    # Undo always wins, including after a filter change.
+    cards = []
+    used = set()
+    for key in restored:
+        if key not in decisions and _available(key, taken):
+            card = PROFILES[key]
+            if key in deck.get(card["photo"], ()):
+                cards.append(card)
+                used.add(card["photo"])
+                if len(cards) == PAGE_SIZE:
+                    return cards
+
+    # Keep one candidate per photo and use the least recently seen photos first.
+    # Stable sort preserves the story's initial shuffle for unseen portraits.
+    last_seen = {PROFILES[k]["photo"]: i for i, k in enumerate(decisions) if k in PROFILES}
+    by_recency = sorted(deck, key=lambda slot: last_seen.get(slot, -1))
+    for slot in by_recency:
+        if slot in used:
+            continue
+        for key in deck[slot]:
+            if key not in decisions and _available(key, taken):
+                cards.append(PROFILES[key])
+                if len(cards) == PAGE_SIZE:
+                    return cards
+                break
+
+    # A narrow filter may expose fewer photos than cards. Fill only the remaining places.
+    included = {p["id"] for p in cards}
+    for slot in by_recency:
+        for key in deck[slot]:
+            if key not in included and key not in decisions and _available(key, taken):
+                cards.append(PROFILES[key])
+                if len(cards) == PAGE_SIZE:
+                    return cards
+    return cards
 
 
 def _blocked_names(contacts, user):
@@ -266,28 +335,8 @@ def state(phone, user, contacts, cid="", filters=None, memories=()):
     if not 18 <= low <= high <= 80 or (gender and gender not in GENDERS) or (country and country not in BY_COUNTRY):
         raise ValueError("Keşfet filtrelerini kontrol et.")
 
-    order = _discovery_order(cid, country)
-    restored = dict.fromkeys(data.get("restored", []))
-    cards = []
-    repeated = []
-    frames = set()
-    for key in chain(restored, (k for k in order if k not in restored)):
-        if key in decisions or not _available(key, taken):
-            continue
-        card = PROFILES[key]
-        if (country and country != card["country"]) or (gender and gender != card["gender"]):
-            continue
-        if low <= card["age"] <= high:
-            # Spread repeated settings out in the deck, keeping undo priority.
-            frame = card["portrait"][0] if "portrait" in card else key
-            if frame in frames and key not in restored:
-                repeated.append(card)
-            else:
-                frames.add(frame)
-                cards.append(card)
-            if len(cards) + len(repeated) == PAGE_SIZE:
-                break
-    cards.extend(repeated)
+    cards = _discovery_page(cid, country, gender, low, high, dict.fromkeys(data.get("restored", [])),
+                            decisions, taken)
     saved = [m["dating_id"] for m in memories if isinstance(m, dict) and m.get("dating_id") and m.get("is_pinned")]
     return dict(cards=cards, saved=saved, countries=list(BY_COUNTRY), undo_id=_undo_id(data, decisions, taken),
                 profile=dict(data.get("profile") or {}),

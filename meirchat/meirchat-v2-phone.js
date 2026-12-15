@@ -1782,19 +1782,23 @@
   }
 
   /* ==================== Tinder ==================== */
-  function datingPhoto(card) {
-    if (Array.isArray(card.portrait)) {
-      return `<mc-dating-portrait class="mc-date-photo" role="img" aria-label="${esc(card.name)}"
-        data-profile="${Number(card.id)}" data-faces="${card.portrait.map(Number).join(",")}"></mc-dating-portrait>`;
-    }
-    const id = Number(card.id);
-    const side = id < 48 ? 4 : 6;
-    const index = id < 48 ? id : id - 48;
-    const sheet = (id < 48 ? 0 : 3) + Math.floor(index / (side * side));
-    const col = index % side, row = Math.floor(index / side) % side;
-    const step = 100 / (side - 1);
-    return `<span class="mc-date-photo" role="img" aria-label="${esc(card.name)}"
-      style="background-image:url('/meirchat/dating-${sheet}.png');background-size:${side*100}% ${side*100}%;background-position:${col*step}% ${row*step}%"></span>`;
+  function datingPhotoUrl(card) {
+    return `/meirchat/dating-v2/${Number(card.photo)}.webp`;
+  }
+
+  function datingPhoto(card, large = false) {
+    const url = datingPhotoUrl(card);
+    const name = esc(card.name);
+    const img = `<img class="mc-date-photo" draggable="false" decoding="async"
+      loading="${large ? "eager" : "lazy"}" src="${url}" alt="${name}">`;
+    if (!large) return img;
+    return `<button class="mc-date-open" type="button" data-photo="${url}"
+      data-caption="${name} · ${Number(card.age)} · AI portre" aria-label="${name} fotoğrafını büyüt">
+      ${img}
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/>
+      </svg>
+    </button>`;
   }
 
   let datingTab = "cards", datingSelected = "", datingBusy = false, datingProfileDraft = null;
@@ -1969,7 +1973,7 @@
         ${data.passed ? `<button type="button" data-vote="revisit">Geçtiklerimi yeniden göster (${data.passed})</button>` : ""}`;
     } else {
       body = `<article class="mc-date-card">
-        <div class="mc-date-hero">${datingPhoto(card)}
+        <div class="mc-date-hero">${datingPhoto(card, true)}
           <span class="mc-date-note">${matched ? "♥ Eşleştiniz" : waiting ? "Beğendin" : "AI portre"}</span>
           <div><h3>${esc(card.name)} <span>${card.age}</span></h3>${esc(card.job)} · ${esc(datingGenders[card.gender])}
             <div class="mc-date-origin">${esc(card.city)}, ${esc(card.country)}</div>
@@ -2080,6 +2084,12 @@
       });
       return;
     }
+    bindProductPhotos(screen);
+    if (!matched && !waiting && deck.length > 1) {
+      // Warm only the next card. Opening the app never downloads the whole library.
+      const next = new Image();
+      next.src = datingPhotoUrl(deck[1]);
+    }
     if (waiting) return;
     if (matched) {
       const write = invite => {
@@ -2140,15 +2150,23 @@
     screen.querySelectorAll("[data-vote]").forEach(b => b.onclick = () => vote(b.dataset.vote));
     const hero = find(".mc-date-card");
     if (!hero) return;
-    let start = null;
+    let start = null, dragged = false;
+    hero.addEventListener("click", ev => {
+      if (dragged && ev.detail) {
+        ev.preventDefault();
+        ev.stopPropagation();
+      }
+    }, true);
     hero.onpointerdown = ev => {
       if (!ev.isPrimary || ev.button !== 0 || datingBusy) return;
       start = ev.clientX;
-      hero.setPointerCapture(ev.pointerId);
+      dragged = false;
+      (ev.target.closest(".mc-date-open") || hero).setPointerCapture(ev.pointerId);
     };
     hero.onpointermove = ev => {
       if (start === null || !ev.isPrimary) return;
       const dx = ev.clientX - start;
+      if (Math.abs(dx) > 8) dragged = true;
       hero.style.transform = `translateX(${dx}px) rotate(${dx/18}deg)`;
     };
     hero.onpointerup = hero.onpointercancel = ev => {
@@ -2156,6 +2174,7 @@
       const dx = ev.clientX - start;
       start = null;
       hero.style.transform = "";
+      if (Math.abs(dx) > 8 || ev.type === "pointercancel") dragged = true;
       if (ev.type === "pointerup" && Math.abs(dx) > 65) vote(dx > 0 ? "like" : "pass");
     };
   }
@@ -2616,7 +2635,7 @@
           <p>${esc(b.dataset.caption)}</p>`;
         const photo = dialog.querySelector("img");
         photo.onerror = () => {
-          if (photo.src !== url) photo.src = url;
+          if (photo.getAttribute("src") !== url) photo.src = url;
           else { photo.hidden = true; dialog.querySelector("p").textContent = "Görsel şu an yüklenemiyor."; }
         };
         photo.src = large;

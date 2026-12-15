@@ -24,7 +24,7 @@ Sen **Meirchat** projesinin kıdemli ortak yazılım mimarısın. Kullanıcı (D
 5. **Cache-bust (`?v=`) zorunludur:**
    - Güncel sürümler (`server.py` içi):
      - `lmstudio-ui.css?v=42` | `lmstudio-ui.js?v=42`
-     - `meirchat-v2-phone.css?v=25` | `dating-portraits.js?v=1` | `meirchat-v2-phone.js?v=30`
+     - `meirchat-v2-phone.css?v=26` | `meirchat-v2-phone.js?v=31`
    - Hangisi değişirse `server.py`'deki `?v=` numarasını +1 artır (iPhone Safari ve masaüstü önbelleği için şart).
 6. **Sıfır dış bağımlılık:** Backend yalnızca Python standart kütüphanesi, frontend yalnızca vanilla JS/CSS kullanır (build step yok). Windows PowerShell örneklerinde `py` ve `;` kullan.
 7. **Mevcut çalışan motorların sözleşmelerini bozma** (aşağıdaki mimariye ve `AGENTS.md`'ye tam uy).
