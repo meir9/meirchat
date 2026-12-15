@@ -84589,9 +84589,10 @@
           "20": "pass",
           "31": "pass",
           "15": "pass",
-          "22": "pass"
+          "22": "pass",
+          "12": "pass"
         },
-        "last": "2026-06-05 22:12 · Beste Eren · profili geçti",
+        "last": "2026-06-05 22:12 · Bade Ural · profili geçti",
         "active": "Eren Aydın",
         "passes": [
           "159",
@@ -84602,7 +84603,8 @@
           "20",
           "31",
           "15",
-          "22"
+          "22",
+          "12"
         ],
         "restored": []
       },
