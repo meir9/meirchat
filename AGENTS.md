@@ -25,7 +25,7 @@
    - On Render, secrets live strictly in Environment Variables (`MEIRCHAT_PASSWORD`, `AIHORDE_API_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY`, `NVIDIA_API_KEY`, `ONEAI_API_KEY`, `MEIRCHAT_SYNC_GITHUB_TOKEN`, `MEIRCHAT_SYNC_GITHUB_REPO`).
    - NEVER commit personal `local_data.json` changes containing real user chats or API keys.
 5. **ALWAYS bump `?v=` cache-bust query params in `server.py`** whenever editing any `meirchat/*.js` or `meirchat/*.css` file (so desktop & iPhone Safari load fresh assets immediately):
-   - Current versions: `lmstudio-ui.css?v=40`, `lmstudio-ui.js?v=39`, `meirchat-v2-phone.css?v=24`, `dating-portraits.js?v=1`, `meirchat-v2-phone.js?v=29`.
+   - Current versions: `lmstudio-ui.css?v=40`, `lmstudio-ui.js?v=39`, `meirchat-v2-phone.css?v=25`, `dating-portraits.js?v=1`, `meirchat-v2-phone.js?v=30`.
 6. **Zero external pip dependencies & no frontend bundler:** Keep Python stdlib-only and frontend vanilla JS/CSS.
 7. **Git / PR Workflow for Multi-Agent Collaboration (ChatGPT Codex + Antigravity):**
    - When working via ChatGPT Codex, commit changes on a feature branch (`chatgpt/...` or `feature/...`) and open a Pull Request to `main`, OR ensure `python3 verify_all.py` passes 100% before merging to `main` (which triggers Render auto-deploy).
@@ -61,9 +61,11 @@
     - **📞 Telefon** (100% text-based written calls — NO voice/TTS; `155 Polis`, `112 Ambulans`, `Taksi`, `Güvenlik` + story contacts; injects full 13-axis psychology & epistemically isolated memories; evolves character psychology on each turn; injects call context into main chat).
     - **💬 Mesajlar (SMS)** (13-axis psychology & epistemic isolation + live psychology update + private memory).
     - **🏦 MeirBank** (priority-scored multi-account Rulebook sync, `Banka Hesabı` > `Yatırım Hesabı`, virman, transfers, Undo).
-    - **Veste, Mira, Filem, Volt & Envanter** (per-store catalogues, shared cart and inventory, AI search, Rulebook outfits).
+    - **Veste, Mira, Filem, Volt, Luma & Envanter** (per-store catalogues, shared cart and inventory, AI search, Rulebook outfits).
+    - **Rota** (`rota.py`, `rota_data/`) generates home and vehicle listings. Validate prices on the server before checkout.
+    - **MeirBank** uses `phone_credit.py` to settle card debt on story dates. Keep world, Rulebook and Studio clocks aligned.
     - **MeirAir** uses the story clock and bank. See [catalogue sources and flight rules](PHONE_CATALOGS.md).
-    - **🌐 Chrome** (dual tabs: `Hikâye Ağı` AI search + SSRF-hardened `Gerçek Web` reader).
+    - **🌐 Safari** (dual tabs: `Hikâye Ağı` AI search + SSRF-hardened `Gerçek Web` reader).
 - **`studio.py` & `world.py`**: Multi-character scene studio (`/studio`).
 - **`chat_transfer.py`**: Single-chat `.meirchat.json` export/import preserving phone, psych, world, and rulebook state.
 - **`cloud_sync.py`**: Automated 0-secret backup/restore to `meirchat-data` branch.

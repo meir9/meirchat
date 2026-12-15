@@ -492,7 +492,11 @@ class PhoneOSHTTP(unittest.TestCase):
         expected = {"veste": {"Ayakkabı", "Gömlek", "Jean", "Plaj"},
                     "mira": {"Çanta", "Saat", "Kemer"},
                     "filem": {"Meyve", "Sebze", "İçki", "Cinsel sağlık"},
+                    "luma": {"Ten makyajı", "Cilt bakımı", "Parfüm"},
                     "volt": {"Telefon", "Bilgisayar", "Kulaklık"}}
+        self.assertTrue({"Nike", "Adidas", "Puma", "Victoria's Secret", "Gucci", "Prada"} <=
+                        {i["brand"] for i in shelves["veste"]})
+        self.assertTrue({"Christian Dior", "Tom Ford"} <= {i["brand"] for i in shelves["luma"]})
         for store, rows in shelves.items():
             self.assertGreater(len(rows), 100)
             self.assertTrue(all(i["store"] == store and i["image"].startswith("https://") and
@@ -517,6 +521,102 @@ class PhoneOSHTTP(unittest.TestCase):
         self.assertAlmostEqual(result["bank"]["balance"], state["bank"]["balance"] - shirt["price"] - grocery["price"])
         self.assertTrue(all(i["image"].startswith("https://") for i in hotsecret.CATALOG))
         self.assertTrue(any(not i.get("representative") for i in hotsecret.CATALOG))
+
+    def phone_post(self, path, code=200, **kw):
+        return self.request("/__local_phone/" + path, dict(conv_id=fixtures.CID, **kw), code=code)
+
+    def phone_state(self):
+        return self.request(f"/__local_phone/state?conv_id={fixtures.CID}")
+
+    def test_credit_calendar_debt_and_closing_accounts(self):
+        post = self.phone_post
+        def bank():
+            return self.phone_state()["bank"]
+        def clock(day):
+            self.request(f"/__local_lms/v2/world/{fixtures.CID}", dict(date=day, time="12:00"))
+        def buy(price, code=200):
+            post("shop/checkout", code, payment="credit", item=dict(id="dummy", name="Ürün", price=price))
+        clock("2026-12-15")
+        initial = bank()["balance"]
+        post("bank/issue", 400, day=29, limit=15000)
+        post("bank/issue", day=10, limit=15000)
+        post("bank/issue", 400, day=10, limit=15000)
+        buy(300)
+        buy(15000, 400)
+        self.assertEqual(bank()["credit"]["due"], "2027-01-10")
+        self.assertEqual(bank()["debt"], 300)
+        post("bank/cancel", 400)
+        clock("2027-01-09")
+        self.assertEqual(bank()["balance"], initial)
+        clock("2027-01-10")
+        self.assertEqual(bank()["credit"]["debt"], 0)
+        clock("2027-01-11")
+        self.assertEqual(bank()["balance"], initial - 300)
+        buy(6000)
+        clock("2027-02-14")
+        self.assertEqual(bank()["debt"], 6000)
+        post("bank/deposit", amount=5000)
+        self.assertEqual(bank()["balance"], initial - 1300)
+        buy(100)
+        post("bank/pay")
+        self.assertEqual(bank()["balance"], initial - 1400)
+        post("bank/cancel")
+        self.assertIsNone(bank()["credit"])
+        post("bank/open", label="Yan hesap", kind="cash")
+        extra = bank()["accounts"][-1]["meter_id"]
+        post("bank/close", 400, meter_id="local-main")
+        post("bank/internal-transfer", from_meter_id="local-main", to_meter_id=extra, amount=100)
+        post("bank/close", 400, meter_id=extra)
+        post("bank/internal-transfer", from_meter_id=extra, to_meter_id="local-main", amount=100)
+        post("bank/close", meter_id=extra)
+        self.assertFalse(bank()["accounts"])
+
+    def test_rota_price_color_and_inventory(self):
+        base = f"/__local_phone/rota?conv_id={fixtures.CID}&"
+        def first(q):
+            return self.request(base + q)["items"][0]
+        def purchase(item, code=200, color=""):
+            return self.phone_post("shop/checkout", code, listing_id=item["id"], price=item["price"],
+                                   currency=item["currency"], color=color)
+        self.assertIn("İstanbul", self.request(base + "tab=cities&q=istan")["cities"])
+        self.phone_post("bank/deposit", amount=98000000)
+        paris = first("tab=home&code=FR&q=Paris")
+        purchase(dict(paris, price=1), 409)
+        home = purchase(paris)["inventory"][-1]
+        self.assertEqual((home["city"], home["local_currency"], home["age"]), ("Paris", "EUR", paris["age"]))
+        purchase(paris, 409)
+        car = first("tab=car&code=TR&q=T10X&condition=new")
+        purchase(car, 409, "invalid")
+        auto = purchase(car, color="Kırmızı")["inventory"][-1]
+        self.assertEqual((auto["color"], auto["km"]), ("Kırmızı", 0))
+        self.assertGreater(first("tab=car&code=TR&q=T10X&condition=used")["km"], 0)
+        self.assertEqual(first("tab=car&code=JP&custom=Marka&q=Model")["local_currency"], "JPY")
+
+    def test_contacts_and_persisted_photos(self):
+        post = self.phone_post
+        def contacts():
+            return {c["name"]: c for c in self.phone_state()["contacts"]}
+        name = "Selin Deniz"
+        post("contacts/add", name=name)
+        post("wallpaper", 400, value="https://invalid.example")
+        post("contacts/edit", 400, name=name, value="data:image/jpeg;base64,AA==")
+        photo = "/uploads/one.png"
+        with patch.object(self.app, "save_phone_photo", return_value=photo):
+            post("wallpaper", value="upload")
+            post("photos/save", key="dating", value="upload")
+            post("contacts/edit", name=name, value="upload")
+        stored = self.app.load_local_store()
+        self.assertEqual(stored["phone_wallpaper"], photo)
+        self.assertEqual(stored["conversation_phone"][fixtures.CID]["photos"]["dating"], photo)
+        self.assertEqual(contacts()[name]["avatar_url"], photo)
+        self.app.LOCAL_STORE["conversation_phone"][fixtures.CID]["threads"][name] = []
+        post("contacts/edit", name=name, value="")
+        self.assertFalse(contacts()[name].get("personal_photo"))
+        post("contacts/edit", name=name, remove=True)
+        self.assertNotIn(name, contacts())
+        self.assertIn(name, self.phone_state()["threads"])
+        post("contacts/add", name=name)
+        self.assertIn(name, contacts())
 
     def test_air_booking_clock_and_reminder(self):
         cid = fixtures.CID
@@ -1077,7 +1177,7 @@ class PhoneOSHTTP(unittest.TestCase):
         ssrf = self.request("/__local_phone/chrome/read", {"url": "http://127.0.0.1:8090/__local_health"})
         self.assertFalse(ssrf["ok"])
 
-    def test_http_bidirectional_rulebook_sync_undo_and_swipe(self):
+    def attach_two_swipes(self):
         # Attach a multi-account Rulebook to the test conversation in live LOCAL_STORE
         rb_id = "rb-sync-test"
         rb_def = {
@@ -1108,6 +1208,25 @@ class PhoneOSHTTP(unittest.TestCase):
             {"id": "bot-s2", "role": "bot", "content": "Swipe 2", "is_last_id": True, "rulebook": copy.deepcopy(snap_swipe2)},
         ]
 
+        return conv
+
+    def test_credit_due_and_undo_on_active_swipe(self):
+        conv = self.attach_two_swipes()
+        cid = fixtures.CID
+        self.phone_post("bank/issue", day=10, limit=1000, active_msg_id="bot-s2")
+        self.phone_post("shop/checkout", payment="credit", active_msg_id="bot-s2",
+                        item=dict(id="dummy", name="Ürün", price=320))
+        edit = f"/__local_api/v2/conversations/{cid}/rulebook/meters/clock1"
+        self.request(edit, {"message_id": "bot-s2", "value": {"at": "2026-06-10T12:00"}})
+        self.assertEqual(conv["messages"][0]["rulebook"]["meters"]["banka"]["value"], 50000)
+        self.assertEqual(conv["messages"][1]["rulebook"]["meters"]["banka"]["value"], 47250)
+        self.assertEqual(self.phone_state()["bank"]["credit"]["debt"], 0)
+        self.request(f"/__local_lms/v2/rulebook/undo/{cid}", {"active_msg_id":"bot-s2"})
+        self.assertEqual(conv["messages"][1]["rulebook"]["meters"]["banka"]["value"], 47570)
+        self.assertEqual(self.phone_state()["bank"]["credit"]["debt"], 320)
+
+    def test_http_bidirectional_rulebook_sync_undo_and_swipe(self):
+        conv = self.attach_two_swipes()
         # 1. Passing active_msg_id=bot-s1 reads Swipe 1 (50,000), bot-s2 reads Swipe 2 (47,570)!
         st_s1 = self.request(f"/__local_phone/state?conv_id={fixtures.CID}&active_msg_id=bot-s1")
         self.assertEqual(st_s1["bank"]["balance"], 50000.0)

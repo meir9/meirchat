@@ -25,6 +25,8 @@ PY_FILES = [
     "uber.py",
     "hotsecret.py",
     "meirair.py",
+    "rota.py",
+    "phone_credit.py",
     "colab_bridge.py",
     "cloud_sync.py",
     "chat_transfer.py",

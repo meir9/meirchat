@@ -613,6 +613,19 @@ def discover_contacts(phone: dict, ch: dict = None, attached_lbs: list = None, p
     for t_name in (phone.get("threads") or {}).keys():
         _add(t_name, role="Mesaj Geçmişi", emoji="💬")
 
+    # Removed entries must stay hidden even when rediscovered from lore or a message.
+    removed = set()
+    for saved, override in (phone.get("contact_updates") or {}).items():
+        name = CharacterPsychEngine.resolve_canonical_name(saved, index_by_canon.keys())
+        if name not in index_by_canon:
+            name = next((n for n in index_by_canon if _tr_lower(n) == _tr_lower(saved)), None)
+        if name not in index_by_canon:
+            continue
+        if override.get("hidden"):
+            removed.add(name)
+        if override.get("photo"):
+            out[index_by_canon[name]].update(avatar_url=override["photo"], personal_photo=True)
+    out = [entry for entry in out if entry["name"] not in removed]
     # Sort: contacts with recent messages first, then original discovery order
     out.sort(key=lambda x: (0 if x["last_ts"] else 1, -int(x["last_ts"] or 0)))
     return out
@@ -713,7 +726,10 @@ def _set_balance(phone, snap, account, value):
         if account["meter_id"] == "local-main":
             phone["bank"]["balance"] = value
         else:
-            entry = next(a for a in phone["bank"]["extra"] if a["meter_id"] == account["meter_id"])
+            entry = next((a for a in phone["bank"]["extra"] if a["meter_id"] == account["meter_id"]), None)
+            if entry is None:  # Undo a transfer after closing an empty account.
+                entry = dict(account)
+                phone["bank"]["extra"].append(entry)
             entry["balance"] = value
     else:
         snap.setdefault("meters", {}).setdefault(account["meter_id"], {}).update(value=value, _user_modified=True)
@@ -755,24 +771,28 @@ def story_assets(phone, norm, snap):
     if not phone or not phone.get("bank"):
         return ""
     state = resolve_bank_state(phone, norm, snap)
-    if not state["transactions"] and not phone["bank"].get("extra") and not any(
+    if not state["transactions"] and not state["credit"] and not phone["bank"].get("extra") and not any(
             phone.get("shop", {}).get(k) for k in ("manual", "inventory")):
         return ""
     shop = phone.get("shop") or {}
     worn = [i["name"] for i in shop.get("inventory", []) if i.get("equipped")]
-    assets = [i["name"] for i in shop.get("inventory", []) if i.get("listing_id")]
+    assets = [" · ".join(filter(None, [i["name"], i.get("country"), i.get("desc")]))
+              for i in shop.get("inventory", []) if i.get("listing_id")]
     products = [i["name"] for i in shop.get("manual", [])[-3:]]
-    recent = [i["name"] for i in shop.get("inventory", [])[-6:] if i["name"] not in assets]
+    recent = [i["name"] for i in shop.get("inventory", [])[-6:] if not i.get("listing_id")]
     balances = [f"{a['label']} {a['balance']} {a['currency']}" for a in state["accounts"]]
     events = [str(t.get("title", "")) for t in state["transactions"][-3:]]
+    if state["credit"]:
+        card = state["credit"]
+        events.append(f"Credit debt {card['debt']} {card['currency']}, due {card['due'] or 'none'}")
     return ("PRIVATE PLAYER STATE (narrator only, never grant NPCs this knowledge or charge again). "
             "Account balances: " + (", ".join(balances) or f"{state['balance']} {state['currency']}") +
             ". Owned: " + ", ".join(assets + recent) + ". Wearing: " + ", ".join(worn) +
             ". Recent: " + ", ".join(events) + ". Available to buy: " + ", ".join(products))[:1200]
 
 
-DEPARTMENTS = {"veste": "clothing and footwear", "mira": "accessories", "filem": "groceries", "volt": "electronics"}
-STORES = {"veste": "Veste", "mira": "Mira", "filem": "Filem", "volt": "Volt"}
+DEPARTMENTS = {"luma": "beauty and cosmetics", "veste": "clothing and footwear", "mira": "accessories", "filem": "groceries", "volt": "electronics"}
+STORES = {"luma": "Luma", "veste": "Veste", "mira": "Mira", "filem": "Filem", "volt": "Volt"}
 PRODUCTS = {p["id"]: p for p in json.loads(
     Path(__file__).with_name("store_products.json").read_text(encoding="utf-8"))}
 
@@ -783,7 +803,7 @@ def store_item(sku, currency):
     price = max(0.01, round(row["price_try"] * _currency_scale_from_try(currency), 2))
     wearable = store == "veste" or (store == "mira" and row["category"] not in ("Parfüm", "Şemsiye"))
     return dict(row, price=price, currency=currency, is_outfit=wearable,
-                emoji={"veste": "👕", "mira": "⌚", "filem": "🛒", "volt": "📱"}[store],
+                emoji={"luma": "💄", "veste": "👕", "mira": "⌚", "filem": "🛒", "volt": "📱"}[store],
                 desc=" · ".join(filter(None, [row["brand"], row["category"], row["gender"]])))
 
 
@@ -898,11 +918,15 @@ def resolve_bank_state(phone: dict, norm_rb: dict = None, rb_snap: dict = None) 
             accounts.append(dict(meter_id="local-main", local=True, label=meter_label, balance=balance,
                                  currency=currency, kind="primary", spendable=True, decimals=2))
         accounts.extend(dict(a) for a in bank["extra"] if a["currency"] == currency)
+    credit = bank.get("credit")
+    if credit and credit["currency"] == currency:
+        debt += credit["debt"]
     total_net_worth = round(sum(a["balance"] for a in accounts) - debt, 2) if accounts else round(balance - debt, 2)
 
     return {
         "balance": round(balance, 2),
         "debt": round(debt, 2),
+        "credit": dict(credit) if credit else None,
         "total_net_worth": total_net_worth,
         "currency": currency,
         "linked_rulebook": linked_rb,

@@ -58,10 +58,11 @@
 
   let shopTab = "store"; // store | cart | inventory
   const stores = {
-    veste: ["Veste", "Giyim ve ayakkabı"], mira: ["Mira", "Aksesuar"],
+    luma: ["Luma", "Kozmetik ve bakım"], veste: ["Veste", "Giyim ve ayakkabı"], mira: ["Mira", "Aksesuar"],
     filem: ["Filem", "Market"], volt: ["Volt", "Teknoloji"]
   };
   const catalogCache = new Map();
+  let shopGroup = "", shopBrand = "";
   let shopGender = "Tümü", shopLimit = 24;
   let shopCategory = "Tümü";
   let shopQuery = "";
@@ -348,7 +349,7 @@
   }
 
   async function postJson(url, payload) {
-    const scoped = /^\/__local_phone\/(bank|shop|sms|call|chrome|dating|onlyfans|uber|hotsecret|air)\//.test(url)
+    const scoped = /^\/__local_phone\/(bank|shop|sms|call|chrome|dating|onlyfans|uber|hotsecret|air|contacts|photos)\//.test(url)
       || /^\/__local_lms\/v2\/(world|rulebook\/undo)\//.test(url);
     const cid = selectedConvId;
     const route = window.location.pathname + window.location.search;
@@ -478,13 +479,14 @@
         throw new Error("Telefon ve sohbet farklı konuşmalara bağlı.");
       }
       if (phoneState?.conversation_id !== ph?.conversation_id) {
-        creator = newCreatorView(); airDraft = {}; shopGender = "Tümü";
+        creator = newCreatorView(); airDraft = {}; rotaView = newRota(); shopBrand = shopGroup = ""; shopGender = "Tümü";
         datingSelected = ""; datingTab = "cards"; datingProfileDraft = null; messageDrafts.clear(); activeSmsContact = ""; datingFilter = allProfiles;
         shopCategory = "Tümü"; shopQuery = ""; shopSearchResults = null;
         uberEatsView = newUberEatsView(); uberRideView = newUberRideView(); hotSecretView = newHotSecretView();
       }
       v2State = v2;
       phoneState = ph;
+      applyWallpaper(document.getElementById("mc-v2-phone-drawer"));
       checkFlights(ph?.conversation_id, ph?.flights, ph?.active_message_id);
       if (v2 && v2.conversation_id) selectedConvId = v2.conversation_id;
       else if (ph && ph.conversation_id) selectedConvId = ph.conversation_id;
@@ -662,7 +664,7 @@
       shopTab = "inventory";
     } else if (stores[appId] && activeApp !== appId) {
       shopTab = "store";
-      shopGender = shopCategory = "Tümü";
+      shopBrand = shopGroup = ""; shopGender = shopCategory = "Tümü";
       shopSearchResults = null; shopQuery = ""; shopLimit = 24;
     }
     activeApp = appId;
@@ -705,7 +707,8 @@
   function applyWallpaper(dr) {
     let id = "dusk";
     try { id = localStorage.getItem(wallpaperKey) || id; } catch {}
-    const image = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(id)
+    id = phoneState?.wallpaper || id;
+    const image = /^\/uploads\/[a-zA-Z0-9_-]+\.jpe?g$/.test(id) || /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(id)
       ? `url("${id}")` : (wallpapers[id] || wallpapers.dusk)[1];
     dr.style.setProperty("--mc-paper", image);
   }
@@ -715,14 +718,27 @@
       <div class="mc-papers">${Object.entries(wallpapers).map(([id,[name,fill]]) =>
         `<button type="button" data-paper="${id}"><span style="background:${fill}"></span>${name}</button>`).join("")}</div>
       <label class="mc-v2-btn mc-photo">Fotoğraf seç<input type="file" accept="image/*"></label>
-      <p class="mc-v2-muted">Seçimin yalnızca bu tarayıcıda saklanır. Fotoğraf sunucuya gönderilmez.</p></div>`;
+      <button type="button" id="mc-migrate-wall" class="mc-v2-btn secondary" hidden>Bu cihazdaki eski fotoğrafı kaydet</button>
+      <p class="mc-v2-muted">Seçimin sunucuda saklanır. Aynı sunucuya bağlı diğer cihazlarda telefonu yeniden açınca görünür.</p></div>`;
     bindAppBar(screen);
-    const save = value => {
-      try { localStorage.setItem(wallpaperKey, value); }
-      catch { toast("Tarayıcıda depolama alanı yok."); return; }
-      applyWallpaper(document.getElementById("mc-v2-phone-drawer"));
-      openApp("home");
+    const save = async value => {
+      try {
+        const r = await postJson("/__local_phone/wallpaper",{value});
+        if (!r.ok) return toast(r.error);
+        if (phoneState) phoneState.wallpaper = r.value;
+        try { localStorage.setItem(wallpaperKey, r.value); } catch {}
+        applyWallpaper(document.getElementById("mc-v2-phone-drawer"));
+        openApp("home");
+      } catch { toast("Kaydedilemedi. Bağlantıyı kontrol et."); }
     };
+    try {
+      const legacy = localStorage.getItem(wallpaperKey);
+      const migrate = screen.querySelector("#mc-migrate-wall");
+      if (legacy?.startsWith("data:image/jpeg;")) {
+        migrate.hidden = false;
+        migrate.onclick = () => save(legacy);
+      }
+    } catch {}
     screen.querySelectorAll("[data-paper]").forEach(b => b.onclick = () => save(b.dataset.paper));
     screen.querySelector("input").onchange = async ev => {
       const file = ev.target.files[0];
@@ -757,7 +773,8 @@
     volt: '<path d="M31 6 11 32h14l-2 18 22-29H30l5-15Z" fill="#142031"/>',
     air: '<path d="m7 28 18-8V9q3-7 6 0v11l18 8v5l-18-4v11l6 5v3l-9-2-9 2v-3l6-5V29L7 33Z" fill="white" transform="rotate(35 28 28)"/>',
     filem: '<path fill="white" d="M11 19h34l2 25q0 3-4 3H13q-4 0-4-3Z"/><path d="M20 21V16a8 8 0 0 1 16 0v5" fill="none" stroke="white" stroke-width="3"/>',
-    assets: '<path d="M6 27 28 8l22 19h-5v19H33V32H23v14H11V27Z" fill="white"/>',
+    assets: '<g stroke="white" fill="none" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 26 28 9l21 17M13 23v18h8M43 23v4"/><circle cx="29" cy="35" r="6"/><path d="m33 39 9 8 4-4m-8 0 3-3"/></g>',
+    luma: '<path d="M16 42c-6-10 0-24 12-33 12 9 18 23 12 33-5 8-19 8-24 0ZM7 24q17 3 21 20Q32 27 49 24" fill="none" stroke="white" stroke-width="3" stroke-linejoin="round"/>',
     inventory: '<path d="m28 7 20 10v22L28 49 8 39V17Zm0 42V27L8 17m20 10 20-10M18 12l20 10v9" fill="none" stroke="white" stroke-width="3" stroke-linejoin="round"/>',
     psych: '<path fill="#ff315c" d="M28 47C-15 18 16-2 28 16 40-2 71 18 28 47"/>',
     notes: '<path stroke="#c5c5ca" d="M0 24h56M0 33h56M0 42h56"/>',
@@ -768,6 +785,7 @@
     settings: '<g fill="none" stroke="#474851"><circle cx="28" cy="28" r="20" stroke-width="6" stroke-dasharray="3 2.24"/><circle cx="28" cy="28" r="16" stroke-width="4"/><circle cx="28" cy="28" r="11" stroke-dasharray="3 2.76" stroke-width="7"/><circle cx="28" cy="28" r="7" stroke-width="3"/></g>',
   };
 
+  let homePage = 0;
   function renderHomeScreen(screen) {
     const ph = phoneState || {};
     const w = v2State?.world || {};
@@ -791,15 +809,47 @@
         <button type="button" data-open-app="world"><span>${esc(ph.story_location || w.location || "Dünya")}</span>
           <svg viewBox="0 0 56 56">${glyphs.world}</svg><span>${esc(ph.story_weather || w.weather || "Açık")}</span></button>
       </div>
-      <div class="mc-ios-grid">
-        ${app("world","Dünya")}${app("psych","İlişkiler")}${app("notes","Notlar")}${app("settings","Ayarlar")}
-        ${Object.entries(stores).map(([id, [title]]) => app(id, title, (ph.shop?.cart || []).filter(i => i.store === id).length)).join("")}
-        ${app("air","MeirAir",(ph.flights || []).filter(t => t.due).length)}${app("assets","Ev & Araç")}${app("inventory","Envanter")}${app("dating","Tinder",datingInbox(ph).unread)}
-        ${app("onlyfans","OnlyFans",ph.onlyfans?.unread)}${app("ubereats","Uber Eats",eatsCount || "")}${app("uber","Uber",ph.uber?.active_ride ? "●" : "")}${app("hotsecret","HotSecret",hsBadge || "")}
-        ${app("wallpaper","Duvar Kâğıdı")}
+      <div class="mc-home-pages">
+        <div class="mc-ios-grid">
+          ${app("world","Dünya")}${app("psych","İlişkiler")}${app("notes","Notlar")}${app("settings","Ayarlar")}
+          ${app("dating","Tinder",datingInbox(ph).unread)}${app("hotsecret","HotSecret",hsBadge || "")}${app("onlyfans","OnlyFans",ph.onlyfans?.unread)}${app("inventory","Envanter")}
+          ${["filem","veste","mira","volt"].map(id => app(id,stores[id][0],(ph.shop?.cart || []).filter(i=>i.store===id).length)).join("")}
+          ${app("assets","Rota")}${app("ubereats","Uber Eats",eatsCount || "")}${app("uber","Uber",ph.uber?.active_ride ? "●" : "")}${app("air","MeirAir",(ph.flights || []).filter(t => t.due).length)}
+        </div>
+        <div class="mc-ios-grid">
+          ${app("wallpaper","Duvar Kâğıdı")}${app("luma","Luma",(ph.shop?.cart || []).filter(i=>i.store==="luma").length)}
+        </div>
+      </div>
+      <div class="mc-page-dots" aria-label="Ana ekran sayfaları">
+        <button type="button" aria-label="İlk sayfa"></button><button type="button" aria-label="İkinci sayfa"></button>
       </div></div>
       <div class="mc-ios-dock">${app("call","Telefon",ph.calls?.active ? "●" : "")}${app("sms","Mesajlar",ph.unread_total)}
-        ${app("chrome","Chrome")}${app("bank","Banka")}</div>`;
+        ${app("chrome","Safari")}${app("bank","Banka")}</div>`;
+    const pages = screen.querySelector(".mc-home-pages");
+    const dots = screen.querySelectorAll(".mc-page-dots button");
+    const show = index => {
+      homePage = index;
+      pages.style.setProperty("--page", index);
+      Array.from(pages.children).forEach((grid,i) => { grid.inert = i !== index; });
+      dots.forEach((b,i) => b.setAttribute("aria-pressed",String(i === index)));
+    };
+    show(homePage);
+    dots.forEach((b,i) => b.onclick = () => show(i));
+    let start, moved = false;
+    pages.onpointerdown = e => { moved = false; start = [e.clientX,e.clientY]; };
+    pages.onpointermove = e => {
+      if (!start || moved) return;
+      const dx = e.clientX - start[0], dy = e.clientY - start[1];
+      if (Math.abs(dx) > 45 && Math.abs(dx) > 1.4 * Math.abs(dy)) {
+        moved = true;
+        show(1-homePage);
+      }
+    };
+    pages.onpointerup = pages.onpointercancel = () => { start = null; };
+    pages.addEventListener("click", e => {
+      if (moved && e.detail) { e.stopPropagation(); e.preventDefault(); }
+      moved = false;
+    },true);
     screen.querySelectorAll("[data-open-app]").forEach(el => el.onclick = () => {
       const id = el.dataset.openApp;
       openApp(id);
@@ -813,30 +863,142 @@
       const res = await postJson("/__local_phone/" + path, {conv_id:selectedConvId, ...data});
       if (!res?.ok) return toast(res?.error || "İşlem tamamlanamadı.");
       if (res.rulebook_snapshot) pushRulebookSnapshotToHud(res.target_message_id, res.rulebook_snapshot);
-      if (path === "shop/product") { shopCategory = "Tümü"; shopSearchResults = null; shopQuery = ""; }
+      if (path === "shop/product") { shopBrand = shopGroup = ""; shopCategory = "Tümü"; shopSearchResults = null; shopQuery = ""; }
       toast(message);
       await loadAllData(false);
     } catch { toast("Bağlantı kesildi. İşlemi kontrol et."); }
     finally { button.disabled = false; }
   }
 
-  function renderAssets(screen) {
-    const {bank, shop} = phoneState || {bank:{}, shop:{}};
-    const listings = shop.listings || [];
-    const cards = listings.map(it => {
-      const owned = (shop.inventory || []).some(row => row.listing_id === it.id);
-      return `<div class="mc-v2-card"><h4>${esc(it.emoji)} ${esc(it.name)} <span class="mc-v2-badge">${esc(it.category)}</span></h4>
-        <p class="mc-v2-muted">${esc(it.desc)}</p><div class="mc-v2-row"><b>${esc(fmtMoney(it.price, it.currency))}</b>
-        <button class="mc-v2-btn" data-buy="${esc(it.id)}" type="button" ${owned ? "disabled" : ""}>${owned ? "Sahibisin" : "Satın al"}</button></div></div>`;
-    });
-    screen.innerHTML = appBarHtml("Ev & Araç") + `<div class="mc-v2-body">
-      <div class="mc-v2-row">${esc(bank.meter_label)} <b>${esc(fmtMoney(bank.balance, bank.currency))}</b></div>${cards.join("")}</div>`;
+  function newRota() {
+    return {tab:"home",code:"TR",city:"",q:"",condition:"new",brand:"",offset:0,custom:"",colors:{}};
+  }
+  let rotaView = newRota(), rotaMeta, rotaSeq = 0;
+  async function rotaGet(opts) {
+    const params = new URLSearchParams({...opts,conv_id:selectedConvId,active_msg_id:phoneState?.active_message_id || ""});
+    const result = await apiJson("/__local_phone/rota?" + params);
+    if (!result.ok) throw new Error(result.error || "İlanlar yüklenemedi.");
+    return result;
+  }
+
+  async function renderAssets(screen) {
+    const seq = ++rotaSeq, v = rotaView, cid = selectedConvId;
+    const valid = () => seq === rotaSeq && activeApp === "assets" && cid === selectedConvId;
+    const {bank,shop} = phoneState || {};
+    const isCar = v.tab === "car";
+    const header = appBarHtml("Rota");
+    screen.innerHTML = header + '<div class="mc-v2-body">İlanlar yükleniyor…</div>';
     bindAppBar(screen);
-    screen.querySelectorAll("[data-buy]").forEach(b => b.onclick = () => {
-      const it = listings.find(row => row.id === b.dataset.buy);
-      if (window.confirm(`${it.name} için ${fmtMoney(it.price, it.currency)} ödensin mi?`))
-        phoneAction(b, "shop/checkout", {listing_id:it.id}, "Satın alındı ve envantere eklendi.");
-    });
+    if (!cid) {
+      screen.querySelector(".mc-v2-body").textContent = "İlanları görmek için bir sohbet aç.";
+      return;
+    }
+    try {
+      const [meta,result] = await Promise.all([rotaMeta || rotaGet({tab:"meta"}),
+        rotaGet({tab:v.tab,code:v.code,brand:v.brand,q:isCar?v.q:v.city,
+          condition:v.condition,offset:v.offset,custom:isCar?v.custom:""})]);
+      if (!valid()) return;
+      rotaMeta = meta;
+      const [country,iso,rate,capital] = meta.countries[v.code];
+      const options = (values,current) => values.map(([k,name]) =>
+        `<option value="${esc(k)}"${k===current?" selected":""}>${esc(name)}</option>`).join("");
+      const list = Object.entries(meta.countries).map(([k,r])=>[k,r[0]]).sort((a,b)=>a[1].localeCompare(b[1],"tr"));
+      const brandList = [["","Tüm markalar"],...meta.brands.map(n=>[n,n])];
+      const rows = result.items.map((it,n)=>{
+        const owned = shop.inventory.some(i=>i.listing_id===it.id);
+        const selected = v.colors[it.id] || it.color;
+        const price = fmtMoney(it.local_price,it.local_currency);
+        const details = it.condition === "new" ? it.desc.split(" · ").slice(0,3).join(" · ") : it.desc;
+        return `<article class="mc-rota-card">
+          ${productPhoto(it)}
+          <div><b>${esc(it.name)}</b><small>${esc(country)} · ${esc(details)}</small>
+            ${it.condition === "new" ? `<select class="mc-v2-select" aria-label="Araç rengi" data-color="${n}">
+              ${options(meta.colors.map(c=>[c,c]),selected)}</select>` : ""}
+            <strong>${esc(price)}</strong>
+            <small>Hesaptan · ${esc(fmtMoney(it.price,it.currency))}</small>
+            <button class="mc-v2-btn" data-buy="${n}" type="button" ${owned?"disabled":""}>${owned?"Envanterde":"Satın al"}</button>
+          </div></article>`;
+      }).join("");
+      const pager = result.total>24 ? `<div class="mc-v2-row">
+        <button class="mc-v2-btn secondary" id="rt-prev" ${v.offset===0?"disabled":""}>‹ Önceki</button>
+        <span>${v.offset/24+1} / ${Math.ceil(result.total/24)}</span>
+        <button class="mc-v2-btn secondary" id="rt-next" ${v.offset+24>=result.total?"disabled":""}>Sonraki ›</button></div>` : "";
+      screen.innerHTML = header+`<div class="mc-v2-body mc-rota">
+        <div class="mc-rota-head"><svg viewBox="0 0 56 56">${glyphs.assets}</svg><div><b>Rota</b><small>Ev ve araç</small></div>
+          <strong>${esc(fmtMoney(bank.balance,bank.currency))}</strong></div>
+        <div class="mc-ios-seg">
+          <button type="button" data-rt="home" class="${isCar?"":"active"}">Evler</button>
+          <button type="button" data-rt="car" class="${isCar?"active":""}">Araçlar</button></div>
+        <select class="mc-v2-select" id="rt-country" aria-label="Ülke">${options(list,v.code)}</select>
+        ${isCar?`<div class="mc-pickers">
+          <select class="mc-v2-select" id="rt-condition" aria-label="Durum">${options([["new","Sıfır"],["used","İkinci el"]],v.condition)}</select>
+          <select class="mc-v2-select" id="rt-brand" aria-label="Marka">${options(brandList,v.brand)}</select></div>`:""}
+        <div class="mc-shop-tools"><input class="mc-v2-input" type="search" id="rt-q" maxlength="70" autocomplete="off"
+          value="${esc(isCar?v.q:v.city)}" placeholder="${isCar?"Marka veya model":esc(capital)}">
+          <button class="mc-v2-btn" id="rt-search">${isCar?"Ara":"Şehir seç"}</button></div>
+        <div id="rt-options" hidden></div>
+        ${isCar ? `<details><summary>Listede olmayan araç</summary>
+          <input class="mc-v2-input" id="rt-other-brand" maxlength="45" placeholder="Marka" value="${esc(v.custom)}">
+          <input class="mc-v2-input" id="rt-other-model" maxlength="45" placeholder="Model" value="${esc(v.custom?v.q:"")}">
+          <button class="mc-v2-btn" id="rt-custom">İlan oluştur</button></details>` : ""}
+        <small>${result.total ?? result.items.length} ilan · ${esc(iso)} · Hikâye fiyatları</small>
+        <small>${isCar?'Seçilen renk envantere işlenir. Fotoğraftaki yıl ve renk farklı olabilir. <a href="https://vehiclesdb.com" rel="noreferrer" target="_blank">Vehicle data by VehiclesDB</a>':'Ev fotoğrafları temsilidir. Şehrini listede bulamazsan adını yazıp seçebilirsin. <a href="https://github.com/lutangar/cities.json" rel="noreferrer" target="_blank">GeoNames</a>'}</small>
+        ${rows || '<p>Bu filtrelere uygun ilan yok.</p>'}${pager}
+        </div>`;
+      bindAppBar(screen);
+      const find = id => screen.querySelector("#rt-"+id);
+      const update = changes => { Object.assign(v,{offset:0},changes); render(); };
+      screen.querySelectorAll("[data-rt]").forEach(b=>b.onclick=()=>update({tab:b.dataset.rt,custom:"",q:""}));
+      find("country").onchange = e=>update({code:e.target.value,city:""});
+      const q = find("q");
+      const search = () => update(isCar?{q:q.value.trim(),custom:""}:{city:q.value.trim()});
+      find("search").onclick = search;
+      q.onkeydown = e=>{ if(e.key==="Enter") { e.preventDefault(); search(); } };
+      if (isCar) {
+        find("condition").onchange = e=>update({condition:e.target.value});
+        find("brand").onchange = e=>update({brand:e.target.value,q:"",custom:""});
+        find("custom").onclick = () => {
+          const custom = find("other-brand").value.trim(), model = find("other-model").value.trim();
+          if (!custom || !model || /[|:<>[\]{}]/.test(custom+model)) return toast("Marka ve model gir.");
+          update({custom,q:model,brand:""});
+        };
+        if (find("next")) {
+          find("prev").onclick = ()=>update({offset:v.offset-24});
+          find("next").onclick = ()=>update({offset:v.offset+24});
+        }
+      } else {
+        const box=find("options");
+        let timer;
+        q.oninput = q.onfocus = () => {
+          clearTimeout(timer);
+          const text=q.value.trim();
+          timer=setTimeout(async()=>{
+            try {
+              const data=await rotaGet({tab:"cities",code:v.code,q:text});
+              if (!valid() || text!==q.value.trim()) return;
+              box.hidden=!data.cities.length;
+              box.innerHTML=data.cities.map(c=>`<button type="button">${esc(c)}</button>`).join("");
+              box.querySelectorAll("button").forEach(b=>b.onclick=()=>update({city:b.textContent}));
+            } catch { box.hidden=true; }
+          },170);
+        };
+        q.onblur=()=>setTimeout(()=>{box.hidden=true;},250);
+      }
+      screen.querySelectorAll("[data-color]").forEach(s=>s.onchange=()=>{
+        v.colors[result.items[s.dataset.color].id]=s.value;
+      });
+      bindProductPhotos(screen);
+      screen.querySelectorAll("[data-buy]").forEach(b=>b.onclick=()=>{
+        const it=result.items[b.dataset.buy], color=v.colors[it.id] || it.color;
+        if (confirm(`${it.name}${color?" · "+color:""} için ${fmtMoney(it.price,it.currency)} ödensin mi?`))
+          phoneAction(b,"shop/checkout",{listing_id:it.id,price:it.price,currency:it.currency,color},"Envantere eklendi.");
+      });
+    } catch(e) {
+      if (!valid()) return;
+      screen.innerHTML = header+`<div class="mc-v2-body">${esc(e.message)}<button class="mc-v2-btn">Tekrar dene</button></div>`;
+      bindAppBar(screen);
+      screen.querySelector(".mc-v2-body button").onclick=()=>{rotaView=newRota();render();};
+    }
   }
 
   /* ==================== APP 0.5: TELEFON (Yazılı Arama — Sesli Değil) ==================== */
@@ -1081,13 +1243,14 @@
             let avSrc = String(c.avatar_url || "").trim();
             if (avSrc && !/^https?:\/\/|^\//i.test(avSrc)) avSrc = "/" + avSrc.replace(/^\/+/, "");
             const match = phoneState.dating?.matches.find(p => p.name === c.name);
-            const av = match ? datingPhoto(match) : avSrc ? '<img src="' + esc(avSrc) + '" alt="" onerror="this.remove()">' : esc(c.emoji || "👤");
+            const av = match && !c.personal_photo ? datingPhoto(match) : avSrc ? '<img src="' + esc(avSrc) + '" alt="" onerror="this.remove()">' : esc(c.emoji || "👤");
             return '<div class="mc-call-contact-row">' +
               '<div class="mc-sms-av">' + av + '</div>' +
               '<div class="mc-sms-info">' +
               '  <div class="mc-sms-name"><span>' + esc(c.name) + '</span></div>' +
               '  <div class="mc-sms-prev">' + esc(c.phone_number || c.role || "") + '</div>' +
               '</div>' +
+              '<button type="button" class="mc-edit-person" data-edit-person="' + esc(c.name) + '" aria-label="' + esc(c.name) + ' düzenle">•••</button>' +
               '<button type="button" class="mc-call-mini-btn mc-call-start-btn" data-cname="' + esc(c.name) + '" data-cnum="' + esc(c.phone_number || "") + '" title="Yazılı Ara">📞 Ara</button>' +
               '</div>';
           }).join("")
@@ -1120,6 +1283,44 @@
       '</div>';
     bindAppBar(screen);
 
+    screen.querySelectorAll("[data-edit-person]").forEach(b => b.onclick = () => {
+      const name = b.dataset.editPerson;
+      const person = contacts.find(c => c.name === name);
+      const row = b.closest(".mc-call-contact-row");
+      const previous = screen.querySelector(".mc-person-editor");
+      if (previous) {
+        const same = previous.previousElementSibling === row;
+        previous.parentNode.removeChild(previous);
+        if (same) return;
+      }
+      const editor = document.createElement("div");
+      editor.className = "mc-person-editor";
+      editor.innerHTML = `<label class="mc-v2-btn mc-photo">Fotoğraf seç<input type="file" accept="image/*"></label>
+        ${person.personal_photo ? '<button class="mc-v2-btn secondary" data-clear>Fotoğrafı kaldır</button>' : ""}
+        <button class="mc-v2-btn danger" data-remove>Kişiyi kaldır</button>`;
+      row.after(editor);
+      const cid = selectedConvId;
+      editor.querySelector("input").onchange = async e => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const url = URL.createObjectURL(file);
+        try {
+          const img = new Image(); img.src = url; await img.decode();
+          const canvas = document.createElement("canvas");
+          canvas.width = canvas.height = 400;
+          const size = Math.min(img.width,img.height);
+          canvas.getContext("2d").drawImage(img,(img.width-size)/2,(img.height-size)/2,size,size,0,0,400,400);
+          if (cid === selectedConvId) await phoneAction(b,"contacts/edit",{name,value:canvas.toDataURL("image/jpeg",.84)},"Fotoğraf kaydedildi.");
+        } catch { toast("Bu fotoğraf açılamadı."); }
+        finally { URL.revokeObjectURL(url); }
+      };
+      const clear = editor.querySelector("[data-clear]");
+      if (clear) clear.onclick = () => phoneAction(clear,"contacts/edit",{name,value:""},"Fotoğraf kaldırıldı.");
+      editor.querySelector("[data-remove]").onclick = () => {
+        if (window.confirm(name + " rehberden kaldırılsın mı? Mesaj geçmişi ve hikâye korunur."))
+          phoneAction(b,"contacts/edit",{name,remove:true},"Kişi kaldırıldı.");
+      };
+    });
     screen.querySelectorAll("[data-calltab]").forEach((b) => {
       b.addEventListener("click", () => { callTab = b.getAttribute("data-calltab"); render(); });
     });
@@ -1168,19 +1369,27 @@
   const newCreatorView = () => ({tab:"feed", handle:"", drafts:new Map(), mediaMode:"", profileDraft:null, deleteArm:"", busy:false});
   let creator = newCreatorView();
 
+  const savedPhoto = url => /^\/uploads\/[a-zA-Z0-9_-]+\.(?:jpg|jpeg|webp|png)$/i.test(url) ? url : "";
   const ofAvatarKey = cid => `meirchat.of.avatar.v1:${cid || ""}`;
   function getOfAvatar(cid) {
+    if (phoneState?.conversation_id === cid && phoneState.photos?.onlyfans != null) return savedPhoto(phoneState.photos.onlyfans);
     try {
       const v = localStorage.getItem(ofAvatarKey(cid)) || "";
       return /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v) ? v : "";
     } catch { return ""; }
   }
-  function setOfAvatar(cid, dataUrl) {
+  async function saveProfilePhoto(cid, key, value) {
+    if (cid !== selectedConvId) return;
     try {
-      if (dataUrl) localStorage.setItem(ofAvatarKey(cid), dataUrl);
-      else localStorage.removeItem(ofAvatarKey(cid));
-    } catch {}
+      const r = await postJson("/__local_phone/photos/save",{conv_id:cid,key,value});
+      if (!r.ok) return toast(r.error);
+      if (phoneState?.conversation_id !== cid) return;
+      phoneState.photos = r.photos;
+      try { localStorage.removeItem(key === "dating" ? datingPhotoKey(cid) : ofAvatarKey(cid)); } catch {}
+      render();
+    } catch { toast("Profil fotoğrafı kaydedilemedi."); }
   }
+  function setOfAvatar(cid, dataUrl) { return saveProfilePhoto(cid,"onlyfans",dataUrl); }
   function ofProfileToDraft(prof) {
     const p = prof || {};
     return {
@@ -1595,17 +1804,13 @@
 
   function datingPhotoKey(cid) { return `meirchat.tinder.photo.v1:${cid || ""}`; }
   function getDatingMyPhoto(cid) {
+    if (phoneState?.conversation_id === cid && phoneState.photos?.dating != null) return savedPhoto(phoneState.photos.dating);
     try {
       const v = localStorage.getItem(datingPhotoKey(cid)) || "";
       return /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v) ? v : "";
     } catch { return ""; }
   }
-  function setDatingMyPhoto(cid, dataUrl) {
-    try {
-      if (dataUrl) localStorage.setItem(datingPhotoKey(cid), dataUrl);
-      else localStorage.removeItem(datingPhotoKey(cid));
-    } catch {}
-  }
+  function setDatingMyPhoto(cid, dataUrl) { return saveProfilePhoto(cid,"dating",dataUrl); }
 
   function datingProfileToDraft(prof) {
     const p = prof || {};
@@ -1977,7 +2182,7 @@
             let avSrc = String(c.avatar_url || "").trim();
             if (avSrc && !/^https?:\/\/|^\//i.test(avSrc)) avSrc = "/" + avSrc.replace(/^\/+/, "");
             const match = phoneState.dating?.matches.find(p => p.name === c.name);
-            const av = match ? datingPhoto(match) : avSrc
+            const av = match && !c.personal_photo ? datingPhoto(match) : avSrc
               ? '<img src="' + esc(avSrc) + '" alt="" onerror="this.remove()">'
               : esc(c.emoji || "👤");
             const badge = c.unread ? '<span class="mc-v2-badge good">' + c.unread + '</span>' : '';
@@ -2152,7 +2357,30 @@
       : "";
 
     let tabBody = "";
-    if (bankTab === "transfer") {
+    if (bankTab === "credit") {
+      const card = bank.credit;
+      const due = card?.debt && card.due <= phoneState?.story_date;
+      tabBody = card ? `<section class="mc-credit">
+        <div class="mc-credit-top"><span>MeirBank · Kredi</span><b>•••• ${esc(card.last4)}</b></div>
+        <small>Dönem borcu</small><strong>${esc(fmtMoney(card.debt,card.currency))}</strong>
+        <progress value="${card.debt}" max="${card.limit}"></progress>
+        <div>Kullanılabilir limit · ${esc(fmtMoney(card.limit-card.debt,card.currency))}</div>
+        <div>Kart limiti · ${esc(fmtMoney(card.limit,card.currency))}</div></section>
+        <div class="mc-v2-card">
+          <h4>Her ayın ${card.day}. günü otomatik ödeme</h4>
+          <p>${card.due ? "Son ödeme · " + esc(card.due.split("-").reverse().join(".")) : "Ödenecek borç yok."}</p>
+          ${due ? '<p class="mc-late">Ödeme bekliyor. Ana hesapta yeterli bakiye ve aynı para birimi gerekli.</p>' : ""}
+          <button class="mc-v2-btn good" id="mc-pay-card" ${card.debt ? "" : "disabled"}>Borcun tamamını öde</button>
+          <p class="mc-v2-muted">Kartını mağazaların ortak sepetinde veya doğrudan satın alırken seçebilirsin. İptal için borcu kapat.</p>
+          <button class="mc-v2-btn danger" id="mc-cancel-card" ${card.debt ? "disabled" : ""}>Kartı iptal et</button>
+        </div>` : `<div class="mc-v2-card">
+          <h4>Kredi kartı çıkar</h4>
+          <label>Kart limiti (${esc(bank.currency)})<input class="mc-v2-input" type="number" min="1" max="1000000000" id="mc-card-limit" value="10000"></label>
+          <label>Aylık ödeme günü<select class="mc-v2-select" id="mc-card-day">
+          ${Array.from({length:28},(_,i)=>`<option value="${i+1}"${i===9?" selected":""}>Her ayın ${i+1}. günü</option>`).join("")}</select></label>
+          <p class="mc-v2-muted">Hikâyede ödeme günü geldiğinde borcun tamamı ana hesabından alınır. Bakiye yetmezse borç açık kalır.</p>
+          <button class="mc-v2-btn good" id="mc-issue-card">Kartı oluştur</button></div>`;
+    } else if (bankTab === "transfer") {
       const opts = contacts.map((c) => '<option value="' + esc(c.name) + '">' + esc(c.name) + '</option>').join("");
       const internalCard = accounts.length > 1
         ? '<div class="mc-v2-card">' +
@@ -2197,6 +2425,8 @@
             '<div class="mc-bank-acc-row">' +
             '  <span>' + (a.kind === "investment" ? "📈 " : "🏦 ") + esc(a.label) + (a.local && bank.account_types?.[a.kind] ? " · " + esc(bank.account_types[a.kind]) : "") + (a.kind === "primary" ? ' <span class="mc-v2-badge good" style="font-size:9px">Ana</span>' : '') + '</span>' +
             '  <strong>' + esc(fmtMoney(a.balance, a.currency)) + '</strong>' +
+            (a.local && a.meter_id !== "local-main" && !a.balance ?
+              `<button class="mc-v2-btn danger" data-close-account="${esc(a.meter_id)}">Sil</button>` : "") +
             '</div>'
           ).join("") +
           '</div>'
@@ -2241,9 +2471,10 @@
       '    <div class="mc-bank-iban"><span>' + esc(bank.iban) + '</span><button type="button" class="mc-ios-appact" id="mc-copy-iban" style="padding:2px 6px;font-size:10px">Kopyala</button></div>' +
       '  </div>' +
       '  <div class="mc-ios-seg">' +
-      '    <button type="button" data-btab="overview" class="' + (bankTab === "overview" ? "active" : "") + '">📜 Hesaplar</button>' +
-      '    <button type="button" data-btab="transfer" class="' + (bankTab === "transfer" ? "active" : "") + '">💸 Transfer</button>' +
-      '    <button type="button" data-btab="deposit" class="' + (bankTab === "deposit" ? "active" : "") + '">➕ Gelir</button>' +
+      '    <button type="button" data-btab="overview" class="' + (bankTab === "overview" ? "active" : "") + '">Hesaplar</button>' +
+      '    <button type="button" data-btab="credit" class="' + (bankTab === "credit" ? "active" : "") + '">Kart</button>' +
+      '    <button type="button" data-btab="transfer" class="' + (bankTab === "transfer" ? "active" : "") + '">Transfer</button>' +
+      '    <button type="button" data-btab="deposit" class="' + (bankTab === "deposit" ? "active" : "") + '">Gelir</button>' +
       '  </div>' +
       tabBody +
       '</div>';
@@ -2251,6 +2482,20 @@
 
     screen.querySelectorAll("[data-btab]").forEach((b) => {
       b.addEventListener("click", () => { bankTab = b.getAttribute("data-btab"); render(); });
+    });
+    const issue = screen.querySelector("#mc-issue-card");
+    if (issue) issue.onclick = () => phoneAction(issue,"bank/issue",{
+      limit:screen.querySelector("#mc-card-limit").value, day:screen.querySelector("#mc-card-day").value
+    },"Kredi kartın hazır.");
+    const cancel = screen.querySelector("#mc-cancel-card");
+    if (cancel) cancel.onclick = () => {
+      if (confirm("Kredi kartı iptal edilsin mi?")) phoneAction(cancel,"bank/cancel",{},"Kart iptal edildi.");
+    };
+    const pay = screen.querySelector("#mc-pay-card");
+    if (pay) pay.onclick = () => phoneAction(pay,"bank/pay",{},"Kart borcu ödendi.");
+    screen.querySelectorAll("[data-close-account]").forEach(b => b.onclick = () => {
+      if (confirm("Bu sıfır bakiyeli hesap silinsin mi?"))
+        phoneAction(b,"bank/close",{meter_id:b.dataset.closeAccount},"Hesap silindi.");
     });
     const create = screen.querySelector("#mc-create-account");
     if (create) create.onclick = () => phoneAction(create, "bank/open", {
@@ -2363,7 +2608,8 @@
         dialog.className = "mc-photo-viewer";
         dialog.setAttribute("aria-label", b.dataset.caption);
         const url = b.dataset.photo;
-        const large = url.replace("_small.jpg", "_large.jpg")
+        const large = url.replace("_small.jpg", "_large.jpg").replace("_thumb.jpg",".jpg")
+          .replace("w=640&","w=1400&").replace("/UrunResimleri/thumb/","/UrunResimleri/buyuk/")
           .replace(/mnpadding\/(480\/640|600\/800)\//, "mnpadding/1200/1600/");
         dialog.innerHTML = `<button type="button" aria-label="Kapat">×</button>
           <img alt="${esc(b.dataset.caption)}" referrerpolicy="no-referrer">
@@ -2408,7 +2654,8 @@
   function renderShopApp(screen) {
     const bank = (phoneState && phoneState.bank) || { balance: 0, currency: "₺" };
     const shop = (phoneState && phoneState.shop) || { catalog: [], cart: [], inventory: [] };
-    const store = activeApp, [title, department] = stores[store];
+    const store = activeApp, [storeTitle, department] = stores[store];
+    const title = shopTab === "inventory" ? "Envanter" : storeTitle;
     const gendered = store === "veste" || store === "mira";
     const cart = shop.cart || [];
     const inv = shop.inventory || [];
@@ -2437,10 +2684,12 @@
       subHtml = inv.length
         ? inv.slice().reverse().map((it) =>
             '<div class="mc-shop-item">' +
-            '<div class="mc-shop-ico">' + esc(it.emoji || "📦") + '</div>' +
+            (it.listing_id && /^(home|car)\|/.test(it.listing_id) && /^https:\/\/(images\.unsplash\.com|www\.auto-data\.net)\//.test(it.image)
+              ? productPhoto(it) : '<div class="mc-shop-ico">' + esc(it.emoji || "📦") + '</div>') +
             '<div class="mc-shop-info">' +
             '  <div style="font-size:12.5px;font-weight:700">' + esc(it.name) + (it.equipped ? ' <span class="mc-v2-badge good">Giydi</span>' : '') + '</div>' +
             '  <div class="mc-v2-muted">' + esc(it.category || "Ürün") + ' · ' + esc(fmtMoney(it.price, it.currency || cur)) + '</div>' +
+            (it.listing_id ? '<div class="mc-v2-muted">' + esc([it.country,it.desc].filter(Boolean).join(" · ")) + '</div>' : '') +
             '  <div class="mc-v2-btn-row" style="margin-top:6px">' +
             (it.is_outfit ? '<button type="button" class="mc-v2-btn secondary mc-inv-equip" data-inv="' + esc(it.inv_id) + '" style="padding:4px 8px;font-size:11px">👕 Giydir</button>' : '') +
             '    <button type="button" class="mc-v2-btn secondary mc-inv-use" data-name="' + esc(it.name) + '" style="padding:4px 8px;font-size:11px">🎁 Sohbette Kullan</button>' +
@@ -2453,8 +2702,14 @@
       const extras = (shop.catalog || []).filter(i => i.store === store ||
         (!i.store && /^(manual-|shop-ai-|shop-c-)/.test(i.id) &&
           store === (i.is_outfit ? "veste" : i.category === "Teknoloji" ? "volt" : "filem")));
-      const base = [...extras, ...(catalog || [])].filter(i =>
+      const allRows = [...extras, ...(catalog || [])].filter(i =>
         !gendered || shopGender === "Tümü" || !i.gender || i.gender === "Unisex" || i.gender === shopGender);
+      const groups = store === "veste" ? ["Lüks","Spor giyim","Günlük","İç giyim","Ayakkabı","Şık & Klasik","Dış giyim","Ev giyimi","Plaj"]
+        : store === "luma" ? ["Prestij","Günlük"] : [];
+      const grouped = allRows.filter(i => !shopGroup || i.group === shopGroup || i.section === shopGroup ||
+        (store === "luma" && shopGroup === "Günlük" && !i.group));
+      const brands = [...new Set(grouped.map(i => i.brand).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"tr"));
+      const base = grouped.filter(i => !shopBrand || shopBrand === i.brand);
       const cats = [...new Set(base.map(i => i.category))].sort((a,b) => a.localeCompare(b, "tr"));
       const tokens = ofFoldTr(shopQuery).split(/\s+/).filter(Boolean);
       const filtered = shopSearchResults || base.filter(i => {
@@ -2479,11 +2734,15 @@
         <div class="mc-department"><b>${department}</b><span>${filtered.length} ürün</span></div>
         ${gendered ? `<div class="mc-ios-seg">${["Tümü","Kadın","Erkek"].map(g =>
           `<button type="button" data-gender-store="${g}" class="${g === shopGender ? "active" : ""}">${g}</button>`).join("")}</div>` : ""}
+        ${groups.length ? `<div class="mc-dept-groups">${["",...groups].map(g =>
+          `<button type="button" data-dept="${g}" aria-pressed="${g === shopGroup}">${g || "Hepsi"}</button>`).join("")}</div>` : ""}
         <div class="mc-shop-tools"><input type="search" class="mc-v2-input" id="mc-shop-q" maxlength="80" placeholder="Ürün veya marka" value="${esc(shopQuery)}">
           <button type="button" class="mc-v2-btn" id="mc-shop-go">Ara</button></div>
+        <div class="mc-pickers"><select class="mc-v2-input" aria-label="Marka" id="mc-shop-brand">
+          <option value="">Tüm markalar</option>${brands.map(b=>`<option${b===shopBrand?" selected":""}>${esc(b)}</option>`).join("")}</select>
         <select class="mc-v2-input" aria-label="Kategori" id="mc-shop-category">${["Tümü",...cats].map(cat =>
           `<option value="${esc(cat)}"${cat === shopCategory ? " selected" : ""}>${esc(cat === "Tümü" ? "Tüm kategoriler" : cat)}</option>`).join("")}</select>
-        <details><summary>+ Ürün ekle</summary>
+        </div><details><summary>+ Ürün ekle</summary>
           <input class="mc-v2-input" id="mc-product" maxlength="70" placeholder="Ürün adı">
           <input class="mc-v2-input" id="mc-category" maxlength="24" placeholder="Kategori">
           <input class="mc-v2-input" id="mc-price" type="number" min="0.01" step="0.01" placeholder="Fiyat (${esc(cur)})">
@@ -2499,6 +2758,13 @@
       </section>`;
     }
 
+    const method = () => screen.querySelector("#mc-method")?.value || "cash";
+    if (bank.credit && bank.credit.currency === cur && shopTab !== "inventory") {
+      subHtml = `<select class="mc-v2-select" aria-label="Ödeme yöntemi" id="mc-method">
+        <option value="cash">Ana hesap · ${esc(fmtMoney(bank.balance,cur))}</option>
+        <option value="credit"${method() === "credit" ? " selected" : ""}>Kredi kartı •${esc(bank.credit.last4)} · ${esc(fmtMoney(bank.credit.limit-bank.credit.debt,bank.credit.currency))}</option>
+      </select>` + subHtml;
+    }
     screen.innerHTML = appBarHtml(title, '<span class="mc-v2-badge good">' + esc(fmtMoney(bank.balance, cur)) + '</span>') +
       '<div class="mc-v2-body">' +
       '  <div class="mc-ios-seg">' +
@@ -2515,12 +2781,19 @@
     });
     bindProductPhotos(screen);
     const redraw = () => { shopLimit = 24; shopSearchResults = null; render(); };
+    const brandPicker = screen.querySelector("#mc-shop-brand");
+    if (brandPicker) brandPicker.onchange = () => {
+      shopBrand = brandPicker.value; shopQuery = ""; shopCategory = "Tümü"; redraw();
+    };
+    screen.querySelectorAll("[data-dept]").forEach(b => b.onclick = () => {
+      shopGroup = b.dataset.dept; shopQuery = shopBrand = ""; shopCategory = "Tümü"; redraw();
+    });
     const picker = screen.querySelector("#mc-shop-category");
     if (picker) picker.onchange = () => {
       shopCategory = picker.value; shopQuery = ""; redraw();
     };
     screen.querySelectorAll("[data-gender-store]").forEach(b => b.onclick = () => {
-      shopGender = b.dataset.genderStore; shopCategory = "Tümü"; redraw();
+      shopGender = b.dataset.genderStore; shopQuery = shopBrand = ""; shopCategory = "Tümü"; redraw();
     });
     const more = screen.querySelector("#mc-shop-more");
     if (more) more.onclick = () => {
@@ -2578,7 +2851,7 @@
     screen.querySelectorAll(".mc-shop-buy").forEach((b) => {
       b.addEventListener("click", async () => {
         const item = JSON.parse(b.getAttribute("data-item"));
-        const res = await postJson("/__local_phone/shop/checkout", { conv_id: selectedConvId, item, active_msg_id: activeMidShop });
+        const res = await postJson("/__local_phone/shop/checkout", { conv_id: selectedConvId, item, payment:method(), active_msg_id: activeMidShop });
         if (res && res.ok) {
           if (res.rulebook_snapshot) pushRulebookSnapshotToHud(res.target_message_id || activeMidShop, res.rulebook_snapshot);
           if (phoneState && res.bank) phoneState.bank = res.bank;
@@ -2599,7 +2872,7 @@
     const chk = screen.querySelector("#mc-shop-checkout");
     if (chk) {
       chk.addEventListener("click", async () => {
-        const res = await postJson("/__local_phone/shop/checkout", { conv_id: selectedConvId, active_msg_id: activeMidShop });
+        const res = await postJson("/__local_phone/shop/checkout", { conv_id: selectedConvId, payment:method(), active_msg_id: activeMidShop });
         if (res && res.ok) {
           if (res.rulebook_snapshot) pushRulebookSnapshotToHud(res.target_message_id || activeMidShop, res.rulebook_snapshot);
           if (phoneState && res.bank) phoneState.bank = res.bank;
@@ -2687,7 +2960,7 @@
         '</p></div>';
     }
 
-    screen.innerHTML = appBarHtml("Chrome") +
+    screen.innerHTML = appBarHtml("Safari") +
       '<div style="padding:8px 10px 0;background:#131520">' +
       '  <div class="mc-ios-seg">' +
       '    <button type="button" data-ctab="story" class="' + (isStory ? "active" : "") + '">🌌 Hikâye Ağı</button>' +
@@ -4166,11 +4439,12 @@
     const clk = (v2State && v2State.rulebook_clock) || {};
     const tStr = (phoneState && phoneState.story_time) || (clk.at ? String(clk.at).slice(11, 16) : (w.time || "19:30"));
     dr.querySelector("#mc-v2-clock-lbl").textContent = tStr;
-    const appTitles = { onlyfans: "OnlyFans", dating: "Tinder", ubereats: "Uber Eats", uber: "Uber", hotsecret: "HotSecret", home: "iPhone", assets: "Ev & Araç", wallpaper: "Duvar Kâğıdı", call: "Telefon", sms: "Mesajlar", bank: "MeirBank", air: "MeirAir", chrome: "Chrome", world: "Dünya", psych: "İlişkiler", notes: "Notlar", settings: "Ayarlar" };
+    const appTitles = { onlyfans: "OnlyFans", dating: "Tinder", ubereats: "Uber Eats", uber: "Uber", hotsecret: "HotSecret", home: "iPhone", assets: "Rota", wallpaper: "Duvar Kâğıdı", call: "Telefon", sms: "Mesajlar", bank: "MeirBank", air: "MeirAir", chrome: "Safari", world: "Dünya", psych: "İlişkiler", notes: "Notlar", settings: "Ayarlar" };
     const hasLiveCall = Boolean(phoneState && phoneState.calls && phoneState.calls.active);
     const islandEl = dr.querySelector("#mc-ios-island");
     if (islandEl) islandEl.classList.toggle("is-on-call", hasLiveCall);
-    dr.querySelector("#mc-ios-island-lbl").textContent = hasLiveCall ? "📞 Görüşmede" : (stores[activeApp]?.[0] || appTitles[activeApp] || "MeirOS");
+    dr.querySelector("#mc-ios-island-lbl").textContent = hasLiveCall ? "📞 Görüşmede" :
+      (stores[activeApp] && shopTab === "inventory" ? "Envanter" : stores[activeApp]?.[0] || appTitles[activeApp] || "MeirOS");
 
     const screen = dr.querySelector("#mc-ios-screen");
     dr.classList.toggle("mc-on-home", activeApp === "home");

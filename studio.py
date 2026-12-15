@@ -9,6 +9,7 @@ from datetime import datetime
 
 import world as sim
 import phone_os
+import phone_credit
 import dating
 import onlyfans
 import uber
@@ -533,6 +534,7 @@ def turn(db,c,b):
     reply=record(c,"bot",answer,t+1,speaker=p["name"],model=gen.get("model",""))
     if not w["frozen"]:
         market_world = dict(date=w["at"][:10], time=w["at"][11:16])
+        phone_credit.collect(db, c, phone, norm, w["books"].get(primary), market_world["date"], reply["id"])
         if phone_os.market_open(market_world) and (phone or phone_os.find_all_money_meters(norm)):
             portfolio = phone_os.get_or_init_phone(db, c["conversation_id"], w["currency"])
             phone_os.settle_market(portfolio, norm, w["books"].get(primary), market_world, reply["id"])

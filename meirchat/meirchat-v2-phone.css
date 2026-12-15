@@ -1958,3 +1958,59 @@ body.mc-v2-scroll-lock {
 .mc-flight > strong { margin-bottom:5px; }
 .mc-flight footer { border-top:2px dashed #b3c6d8; padding-top:10px; display:grid; gap:5px; }
 .mc-flight footer strong { color:#0556a8; }
+
+/* Two phone pages keep the clock, weather and dock outside the swipe area. */
+#mc-v2-phone-drawer .mc-ios-home-wrap { gap:11px; padding-bottom:6px; }
+#mc-v2-phone-drawer .mc-home-pages { display:flex; overflow:hidden; touch-action:pan-y; flex:none; user-select:none; }
+#mc-v2-phone-drawer .mc-home-pages .mc-ios-grid {
+  min-width:0; flex:0 0 100%; box-sizing:border-box; align-content:start; gap:13px 4px;
+  grid-template-columns:repeat(4,minmax(0,1fr)); grid-template-rows:repeat(4,auto);
+  transform:translateX(calc(-100% * var(--page,0))); transition:transform .25s ease; padding:10px 0 3px;
+}
+.mc-page-dots { display:flex; align-self:center; margin-top:auto; background:#12142645; padding:0 7px; border-radius:20px; }
+.mc-page-dots button { background:transparent; border:0; width:26px; height:27px; cursor:pointer; }
+.mc-page-dots button:after { content:""; display:block; width:8px; height:8px; border-radius:50%; background:#ffffff66; margin:auto; }
+.mc-page-dots button[aria-pressed=true]:after { background:white; }
+#mc-v2-phone-drawer .ico-assets { background:linear-gradient(135deg,#0ce1ba,#007286 80%); }
+#mc-v2-phone-drawer .ico-luma { background:linear-gradient(145deg,#ffc491,#e73786 58%,#982477); }
+.mc-store-luma { --tone:#ffafca; }
+.mc-edit-person { border:none; padding:10px; background:transparent; color:#9cbcff; cursor:pointer; }
+.mc-person-editor,.mc-dept-groups { display:flex; gap:6px; flex-wrap:wrap; }
+.mc-person-editor .mc-v2-btn { font-size:12px; padding:9px; }
+.mc-dept-groups button { background:#202636; color:#cbd5e1; cursor:pointer; border:none; border-radius:20px; padding:8px 10px; font-size:12px; }
+.mc-dept-groups button[aria-pressed=true] { color:#101524; background:var(--tone); font-weight:700; }
+.mc-pickers { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+.mc-credit { display:grid; gap:6px; padding:18px; border-radius:19px;
+  background:linear-gradient(135deg,#424692,#2f2057 70%,#6b3577); color:#fff; font-size:13px; }
+.mc-credit-top { display:flex; justify-content:space-between; margin-bottom:12px; }
+.mc-credit strong { font-size:25px; }
+.mc-credit progress { width:100%; accent-color:#d9b6ff; }
+.mc-late { color:#ffc29f; }
+@media(max-height:780px) {
+  #mc-v2-phone-drawer .mc-widget-pair button { aspect-ratio:auto; height:118px; padding:10px; }
+  #mc-v2-phone-drawer.mc-on-home .mc-ios-home-wrap .mc-ios-icon { width:49px; height:49px; }
+  #mc-v2-phone-drawer .mc-home-pages .mc-ios-grid { row-gap:9px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  #mc-v2-phone-drawer .mc-home-pages .mc-ios-grid { transition:none; }
+}
+
+.mc-rota { background:#0b151b; }
+.mc-rota .mc-v2-select,.mc-rota .mc-v2-input { margin:0; min-height:40px; }
+.mc-rota-head { display:flex; align-items:center; gap:9px; padding:14px; background:linear-gradient(115deg,#058c86,#153451); border-radius:18px; }
+.mc-rota-head svg { width:43px; }
+.mc-rota-head b { font-size:21px; }
+.mc-rota-head small { display:block; }
+.mc-rota-head strong { margin-left:auto; text-align:right; overflow-wrap:anywhere; }
+.mc-rota > small { color:#b8cbd8; }
+.mc-rota a { color:#7ae2d0; }
+.mc-rota-card { display:flex; align-items:center; gap:12px; background:#15252f; border:1px solid #2b3d46; border-radius:16px; padding:10px; }
+.mc-rota-card .mc-product-photo { width:37%; aspect-ratio:1.05; max-width:180px; }
+.mc-rota-card > div { display:grid; gap:5px; min-width:0; flex:1; overflow-wrap:anywhere; }
+.mc-rota-card > div small { color:#b4c8d6; line-height:1.4; }
+.mc-rota-card strong { color:#6ce9ca; font-size:16px; margin-top:3px; }
+.mc-rota .mc-v2-btn { background:#17776f; }
+.mc-rota-card .mc-v2-select { min-height:34px; padding:5px; font-size:13px; }
+#rt-options { max-height:155px; overflow:auto; background:#182c36; border-radius:11px; }
+#rt-options button { color:white; display:block; width:100%; text-align:left; background:none; font-size:14px; padding:11px; border:none; cursor:pointer; }
+#rt-options button:hover { background:#23515b; }
