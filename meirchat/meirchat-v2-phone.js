@@ -341,7 +341,7 @@
   }
 
   async function postJson(url, payload) {
-    const scoped = /^\/__local_phone\/(bank|shop|sms|call|chrome|dating|onlyfans)\//.test(url)
+    const scoped = /^\/__local_phone\/(bank|shop|sms|call|chrome|dating|onlyfans|uber|hotsecret)\//.test(url)
       || /^\/__local_lms\/v2\/(world|rulebook\/undo)\//.test(url);
     const cid = selectedConvId;
     const route = window.location.pathname + window.location.search;
@@ -465,7 +465,7 @@
         creator = newCreatorView();
         datingSelected = ""; datingTab = "cards"; datingProfileDraft = null; messageDrafts.clear(); activeSmsContact = ""; datingFilter = allProfiles;
         shopCategory = "Tümü"; shopQuery = ""; shopSearchResults = null;
-        uberEatsView = newUberEatsView(); uberRideView = newUberRideView();
+        uberEatsView = newUberEatsView(); uberRideView = newUberRideView(); hotSecretView = newHotSecretView();
       }
       v2State = v2;
       phoneState = ph;
@@ -734,6 +734,7 @@
     wallpaper: '<circle cx="37" cy="18" r="6" fill="#ffdc68"/><path d="M4 46 20 19l10 16 7-7 15 18Z" fill="white"/>',
     ubereats: '<path d="M13 33a15 15 0 0 1 30 0Z" fill="white"/><rect x="10" y="36" width="36" height="4.5" rx="2.2" fill="white"/><circle cx="28" cy="15" r="3" fill="white"/><path d="M21 26c2-3 5-5 7-5" stroke="#06c167" stroke-width="2.5" stroke-linecap="round" fill="none"/>',
     uber: '<rect x="10" y="23" width="36" height="14" rx="5" fill="white"/><path d="M16 23l4-9h16l4 9Z" fill="white"/><circle cx="18" cy="38" r="4" fill="#111"/><circle cx="38" cy="38" r="4" fill="#111"/><rect x="20" y="17" width="16" height="5" rx="2" fill="#111"/>',
+    hotsecret: '<path d="M28 46C12 35 8 24 14 16c4-5 11-4 14 2 3-6 10-7 14-2 6 8 2 19-14 30Z" fill="white"/><path d="M28 21c2 4 6 6 6 11a6 6 0 1 1-12 0c0-3 2-5 3-7 0 2 1 3 2 3 0-3 1-5 1-7Z" fill="#e11d48"/>',
     settings: '<g fill="none" stroke="#474851"><circle cx="28" cy="28" r="20" stroke-width="6" stroke-dasharray="3 2.24"/><circle cx="28" cy="28" r="16" stroke-width="4"/><circle cx="28" cy="28" r="11" stroke-dasharray="3 2.76" stroke-width="7"/><circle cx="28" cy="28" r="7" stroke-width="3"/></g>',
   };
 
@@ -745,6 +746,8 @@
     const day = validDate ? new Date(date + "T12:00").toLocaleDateString("tr-TR", {day:"numeric", month:"long"}) : "Bugün";
     const eatsCount = uberEatsView.cart.reduce((s, x) => s + x.qty, 0) ||
       (ph.uber?.eats_orders || []).filter(o => o.status === "Yolda").length;
+    const hsBadge = hotSecretView.cart.reduce((s, x) => s + x.qty, 0) ||
+      (ph.hotsecret?.pending_orders || 0);
     const app = (id, label, badge) => `<button type="button" class="mc-ios-app-btn" data-open-app="${id}" aria-label="${label}">
       <span class="mc-ios-icon ico-${id}"><svg aria-hidden="true" viewBox="0 0 56 56">${glyphs[id]}</svg>
       ${badge ? `<span class="mc-ios-badge-dot">${esc(badge)}</span>` : ""}</span>
@@ -759,7 +762,7 @@
       <div class="mc-ios-grid">
         ${app("world","Dünya")}${app("psych","İlişkiler")}${app("notes","Notlar")}${app("settings","Ayarlar")}
         ${app("shop","Alışveriş",ph.shop?.cart?.length)}${app("assets","Ev & Araç")}${app("inventory","Envanter")}${app("dating","Tinder",datingInbox(ph).unread)}
-        ${app("onlyfans","OnlyFans",ph.onlyfans?.unread)}${app("ubereats","Uber Eats",eatsCount || "")}${app("uber","Uber",ph.uber?.active_ride ? "●" : "")}
+        ${app("onlyfans","OnlyFans",ph.onlyfans?.unread)}${app("ubereats","Uber Eats",eatsCount || "")}${app("uber","Uber",ph.uber?.active_ride ? "●" : "")}${app("hotsecret","HotSecret",hsBadge || "")}
         ${app("wallpaper","Duvar Kâğıdı")}
       </div></div>
       <div class="mc-ios-dock">${app("call","Telefon",ph.calls?.active ? "●" : "")}${app("sms","Mesajlar",ph.unread_total)}
@@ -3392,6 +3395,469 @@
     };
   }
 
+  /* ==================== HOTSECRET (18+ BUTİK) ==================== */
+  const newHotSecretView = () => ({
+    tab: "shop",
+    category: "Tümü",
+    gender: "Tümü",
+    sub: "Tümü",
+    query: "",
+    sort: "featured",
+    page: 1,
+    selectedId: "",
+    catalog: null,
+    fetchKey: "",
+    fetchSeq: 0,
+    loading: false,
+    cart: [],
+    address: "",
+    note: "",
+    busy: false,
+  });
+  let hotSecretView = newHotSecretView();
+  let hotSecretSearchTimer = null;
+
+  function hsCatalogKey(view, cid, cur) {
+    return [cid || "", cur || "₺", view.category, view.gender, view.sub, view.query.trim(), view.sort, view.page].join("|");
+  }
+
+  async function fetchHotSecretCatalog(opts) {
+    const view = hotSecretView;
+    const cid = selectedConvId || "";
+    const cur = phoneState?.hotsecret?.currency || phoneState?.bank?.currency || "₺";
+    const key = hsCatalogKey(view, cid, cur);
+    const seq = ++view.fetchSeq;
+    view.fetchKey = key;
+    view.loading = true;
+    const inPlace = Boolean(opts && opts.inPlace);
+    if (!inPlace && activeApp === "hotsecret") render();
+    try {
+      const params = new URLSearchParams();
+      if (cid) params.set("conv_id", cid);
+      if (view.category && view.category !== "Tümü") params.set("category", view.category);
+      if (view.gender && view.gender !== "Tümü") params.set("gender", view.gender);
+      if (view.sub && view.sub !== "Tümü") params.set("sub", view.sub);
+      if (view.query.trim()) params.set("q", view.query.trim());
+      if (view.sort && view.sort !== "featured") params.set("sort", view.sort);
+      params.set("page", String(view.page || 1));
+      params.set("page_size", "24");
+      const res = await apiJson("/__local_phone/hotsecret/catalog?" + params.toString());
+      if (seq !== view.fetchSeq) return;
+      if (res && res.ok) {
+        view.catalog = res;
+        view.page = res.page || 1;
+      }
+    } catch {
+      if (seq === view.fetchSeq) toast("HotSecret kataloğu yüklenemedi.");
+    } finally {
+      if (seq === view.fetchSeq) {
+        view.loading = false;
+        if (activeApp === "hotsecret") {
+          const dr = document.getElementById("mc-v2-phone-drawer");
+          const screen = dr && dr.querySelector("#mc-ios-screen");
+          if (inPlace && screen && view.tab === "shop" && screen.querySelector("#hs-results-slot")) {
+            updateHotSecretResultsSlot(screen);
+          } else {
+            render();
+            if (opts && opts.scrollTop && screen) {
+              const b = screen.querySelector(".hs-body");
+              if (b) b.scrollTop = 0;
+            }
+          }
+        }
+      }
+    }
+  }
+
+  function hsRenderResultsHtml(view, cur) {
+    const fmt = v => esc(fmtMoney(v, cur));
+    const catData = view.catalog;
+    if (view.loading && !catData) {
+      return '<div class="hs-empty">🔥 900+ ürünlü katalog yükleniyor…</div>';
+    }
+    const items = (catData && catData.items) || [];
+    const total = catData ? (catData.total || 0) : 0;
+    const page = catData ? (catData.page || 1) : 1;
+    const pages = catData ? (catData.pages || 1) : 1;
+    const hasFilter = view.category !== "Tümü" || view.gender !== "Tümü" || view.sub !== "Tümü" || Boolean(view.query.trim());
+    const cartMap = new Map(view.cart.map(x => [x.id, x.qty]));
+
+    const countBar = `<div class="hs-count-bar">
+      <span>${view.loading ? "Güncelleniyor…" : `<b>${total}</b> ürün · Sayfa ${page}/${pages}`}</span>
+      ${hasFilter ? '<button type="button" class="hs-reset" data-hs-reset>Filtreyi Sıfırla</button>' : ""}
+    </div>`;
+
+    if (!items.length) {
+      return countBar + '<div class="hs-empty">Bu filtreye uygun ürün bulunamadı. Farklı bir kategori veya arama dene.</div>';
+    }
+
+    const cards = `<div class="hs-grid">${items.map(it => {
+      const qty = cartMap.get(it.id) || 0;
+      const expanded = view.selectedId === it.id;
+      const gTag = it.gender === "Kadın" ? "♀ Kadın" : (it.gender === "Erkek" ? "♂ Erkek" : "⚤ Çift");
+      return `<article class="hs-prod${expanded ? " is-open" : ""}" data-hs-card="${esc(it.id)}">
+        <div class="hs-prod-top">
+          <span class="hs-prod-emo">${esc(it.emoji || "🔥")}</span>
+          <div class="hs-prod-head">
+            <div class="hs-badges">
+              <span class="hs-brand">${esc(it.brand)}</span>
+              <span class="hs-g-tag g-${it.gender === "Kadın" ? "f" : (it.gender === "Erkek" ? "m" : "c")}">${gTag}</span>
+              ${it.is_new ? '<span class="hs-new-tag">YENİ</span>' : ""}
+              ${it.is_outfit ? '<span class="hs-wear-tag">👗 Giyilebilir</span>' : ""}
+            </div>
+            <h4 class="hs-prod-title">${esc(it.name)}</h4>
+          </div>
+        </div>
+        <div class="hs-prod-meta">
+          <span class="hs-spec">📏 ${esc(it.spec)}</span>
+          <span class="hs-sub-lbl">${esc(it.category)} · ${esc(it.sub)}</span>
+          <span class="hs-rate">⭐ ${it.rating} (${it.reviews})</span>
+        </div>
+        <p class="hs-desc${expanded ? " full" : ""}">${esc(it.desc)}</p>
+        <div class="hs-prod-foot">
+          <strong class="hs-price">${fmt(it.price)}</strong>
+          <div class="hs-prod-acts">
+            <button type="button" class="hs-det-btn" data-hs-det="${esc(it.id)}">${expanded ? "Gizle" : "Detay"}</button>
+            ${qty ? `<div class="hs-qty">
+              <button type="button" data-hs-dec="${esc(it.id)}">−</button>
+              <b>${qty}</b>
+              <button type="button" class="add" data-hs-inc="${esc(it.id)}">+</button>
+            </div>` : `<button type="button" class="hs-add-btn" data-hs-inc="${esc(it.id)}">+ Sepete Ekle</button>`}
+          </div>
+        </div>
+      </article>`;
+    }).join("")}</div>`;
+
+    const pager = pages > 1 ? `<div class="hs-pager">
+      <button type="button" data-hs-page="${page - 1}"${page <= 1 ? " disabled" : ""}>‹ Önceki</button>
+      <span>Sayfa ${page} / ${pages}</span>
+      <button type="button" data-hs-page="${page + 1}"${page >= pages ? " disabled" : ""}>Sonraki ›</button>
+    </div>` : "";
+
+    const cartCount = view.cart.reduce((s, x) => s + x.qty, 0);
+    const cartSub = view.cart.reduce((s, x) => s + x.price * x.qty, 0);
+    const stickyCta = cartCount ? `<button type="button" class="hs-primary hs-go-cart" data-hs-tab="cart">🔒 Sepete Git (${cartCount} ürün) · ${fmt(cartSub)}</button>` : "";
+
+    return countBar + cards + pager + stickyCta;
+  }
+
+  function bindHotSecretResultsSlot(root, screen) {
+    const view = hotSecretView;
+    const slot = root.querySelector("#hs-results-slot");
+    if (!slot) return;
+    const keepScrollRender = () => {
+      const b = root.querySelector(".hs-body");
+      const y = b ? b.scrollTop : 0;
+      render();
+      const b2 = screen.querySelector(".hs-body");
+      if (b2) b2.scrollTop = y;
+    };
+    const adjustCart = (pid, delta) => {
+      const items = (view.catalog && view.catalog.items) || [];
+      const found = items.find(x => x.id === pid);
+      const ex = view.cart.find(x => x.id === pid);
+      if (ex) {
+        ex.qty = Math.min(10, ex.qty + delta);
+        if (ex.qty <= 0) view.cart = view.cart.filter(x => x.id !== pid);
+      } else if (delta > 0 && found) {
+        view.cart.push({
+          id: found.id,
+          name: found.short_name || found.name,
+          full_name: found.name,
+          emoji: found.emoji,
+          spec: found.spec,
+          category: found.category,
+          price: found.price,
+          qty: 1,
+        });
+      }
+      keepScrollRender();
+    };
+    slot.querySelectorAll("[data-hs-det]").forEach(b => b.onclick = () => {
+      view.selectedId = view.selectedId === b.dataset.hsDet ? "" : b.dataset.hsDet;
+      keepScrollRender();
+    });
+    slot.querySelectorAll("[data-hs-inc]").forEach(b => b.onclick = () => adjustCart(b.dataset.hsInc, 1));
+    slot.querySelectorAll("[data-hs-dec]").forEach(b => b.onclick = () => adjustCart(b.dataset.hsDec, -1));
+    slot.querySelectorAll("[data-hs-page]").forEach(b => b.onclick = () => {
+      const p = parseInt(b.dataset.hsPage, 10) || 1;
+      if (p < 1 || (view.catalog && p > view.catalog.pages)) return;
+      view.page = p;
+      fetchHotSecretCatalog({ scrollTop: true });
+    });
+    slot.querySelectorAll("[data-hs-tab]").forEach(b => b.onclick = () => {
+      view.tab = b.dataset.hsTab;
+      render();
+    });
+    const resetBtn = slot.querySelector("[data-hs-reset]");
+    if (resetBtn) resetBtn.onclick = () => {
+      view.category = "Tümü"; view.gender = "Tümü"; view.sub = "Tümü"; view.query = ""; view.sort = "featured"; view.page = 1;
+      fetchHotSecretCatalog({ scrollTop: true });
+    };
+  }
+
+  function updateHotSecretResultsSlot(screen) {
+    const root = screen.querySelector(".mc-hs");
+    if (!root) return;
+    const view = hotSecretView;
+    const cur = phoneState?.hotsecret?.currency || phoneState?.bank?.currency || "₺";
+    const slot = root.querySelector("#hs-results-slot");
+    if (slot) {
+      slot.innerHTML = hsRenderResultsHtml(view, cur);
+      bindHotSecretResultsSlot(root, screen);
+    }
+    const subSel = root.querySelector("#hs-sub-select");
+    if (subSel && view.catalog && Array.isArray(view.catalog.subcategories)) {
+      const opts = ["Tümü", ...view.catalog.subcategories];
+      subSel.innerHTML = opts.map(s => `<option value="${esc(s)}"${view.sub === s ? " selected" : ""}>${s === "Tümü" ? "Alt kategori: Tümü" : esc(s)}</option>`).join("");
+    }
+  }
+
+  function renderHotSecret(screen) {
+    const hs = phoneState?.hotsecret;
+    const view = hotSecretView;
+    const cid = selectedConvId;
+    if (!cid || !hs) {
+      screen.innerHTML = appBarHtml("HotSecret") + '<div class="mc-v2-body">Önce bir sohbet aç.</div>';
+      bindAppBar(screen);
+      return;
+    }
+    const cur = hs.currency || phoneState?.bank?.currency || "₺";
+    const fmt = v => esc(fmtMoney(v, cur));
+    const orders = hs.orders || [];
+    const inventory = hs.inventory || [];
+    const cartCount = view.cart.reduce((s, x) => s + x.qty, 0);
+    const defAddr = view.address || phoneState.story_location || "Ev";
+    const freeLimit = Number(hs.free_shipping_limit || 1500);
+    const shipFee = Number(hs.shipping_fee || 70);
+
+    const expectedKey = hsCatalogKey(view, cid, cur);
+    if (view.tab === "shop" && view.fetchKey !== expectedKey && !view.loading) {
+      fetchHotSecretCatalog();
+    }
+
+    const tabs = [
+      ["shop", "Mağaza"],
+      ["cart", cartCount ? `Sepet · ${cartCount}` : "Sepet"],
+      ["orders", orders.length ? `Sipariş · ${orders.length}` : "Sipariş"],
+      ["closet", inventory.length ? `Dolabım · ${inventory.length}` : "Dolabım"],
+    ];
+
+    let body = "";
+    if (view.tab === "shop") {
+      const cats = [{ name: "Tümü", count: hs.total_products || 900 }, ...(hs.categories || [])];
+      const genders = [
+        ["Tümü", "Tümü"],
+        ["Kadın", "♀ Kadın"],
+        ["Erkek", "♂ Erkek"],
+        ["Çift", "⚤ Çift"],
+      ];
+      const subs = ["Tümü", ...((view.catalog && view.catalog.subcategories) || [])];
+      body = `<div class="hs-hero">
+          <div><b>🔥 HotSecret 18+</b><small>${hs.total_products || 900} ürün · %100 Gizli Kargo</small></div>
+          <span class="hs-disc-pill">🔒 Gizli Paket</span>
+        </div>
+        <div class="hs-cats">${cats.map(c => `<button type="button" data-hs-cat="${esc(c.name)}" aria-pressed="${view.category === c.name}">${c.name === "Yeni" ? "✨ " : ""}${esc(c.name)} <small>${c.count}</small></button>`).join("")}</div>
+        <div class="hs-genders">${genders.map(([k, lbl]) => `<button type="button" data-hs-gen="${k}" aria-pressed="${view.gender === k}">${lbl}</button>`).join("")}</div>
+        <div class="hs-controls">
+          <input class="hs-search" id="hs-search" maxlength="80" value="${esc(view.query)}" placeholder="🔍 Ürün, boyut (cm/ml), marka ara…">
+          <div class="hs-selects">
+            <select id="hs-sub-select">${subs.map(s => `<option value="${esc(s)}"${view.sub === s ? " selected" : ""}>${s === "Tümü" ? "Alt kategori: Tümü" : esc(s)}</option>`).join("")}</select>
+            <select id="hs-sort-select">
+              <option value="featured"${view.sort === "featured" ? " selected" : ""}>Önerilen</option>
+              <option value="price_asc"${view.sort === "price_asc" ? " selected" : ""}>En Ucuz</option>
+              <option value="price_desc"${view.sort === "price_desc" ? " selected" : ""}>En Pahalı</option>
+              <option value="rating"${view.sort === "rating" ? " selected" : ""}>En Yüksek Puan</option>
+            </select>
+          </div>
+        </div>
+        <div id="hs-results-slot">${hsRenderResultsHtml(view, cur)}</div>`;
+    } else if (view.tab === "cart") {
+      if (!view.cart.length) {
+        body = '<div class="hs-empty">Sepetin boş. 900 ürünlük koleksiyondan dilediğini gizli kargoyla sipariş verebilirsin.</div>' +
+          '<button type="button" class="hs-primary" data-hs-tab="shop">Mağazaya Dön</button>';
+      } else {
+        const sub = view.cart.reduce((s, x) => s + x.price * x.qty, 0);
+        const ship = sub >= freeLimit ? 0 : shipFee;
+        const total = sub + ship;
+        const remain = Math.max(0, freeLimit - sub);
+        body = `<div class="hs-ship-bar ${ship === 0 ? "free" : ""}">
+            ${ship === 0 ? "✓ Ücretsiz %100 Gizli Kargo kazandın!" : `📦 Ücretsiz gizli kargo için ${fmt(remain)} daha ekle`}
+          </div>
+          <div class="hs-card">
+            ${view.cart.map(it => `<div class="hs-cart-row">
+              <span class="hs-cart-info"><b>${esc(it.emoji || "🔥")} ${esc(it.name)}</b><small>${esc(it.spec)} · ${fmt(it.price)} × ${it.qty}</small></span>
+              <div class="hs-qty">
+                <button type="button" data-hs-cdec="${esc(it.id)}">−</button>
+                <b>${it.qty}</b>
+                <button type="button" class="add" data-hs-cinc="${esc(it.id)}">+</button>
+              </div>
+            </div>`).join("")}
+            <div class="hs-totals">
+              <div class="hs-row"><small>Ara toplam</small><small>${fmt(sub)}</small></div>
+              <div class="hs-row"><small>Gizli kargo</small><small>${ship === 0 ? "Ücretsiz" : fmt(ship)}</small></div>
+              <div class="hs-row"><b>Toplam</b><b class="hs-price">${fmt(total)}</b></div>
+            </div>
+          </div>
+          <form class="hs-card hs-checkout" data-hs-checkout>
+            <div class="hs-discreet-note">🔒 Dış pakette HotSecret logosu veya ürün bilgisi bulunmaz. Hikâyedeki diğer karakterler sen göstermedikçe bilmez.</div>
+            <label>Teslimat adresi<input name="address" maxlength="120" required value="${esc(defAddr)}"></label>
+            <label>Gizli kargo notu<input name="note" maxlength="160" placeholder="Gizli paket, zili çalma, kapıya bırak…" value="${esc(view.note)}"></label>
+            <small>MeirBank bakiye: <b>${fmt(phoneState.bank?.balance || 0)}</b></small>
+            <button type="submit" class="hs-primary"${view.busy ? " disabled" : ""}>${view.busy ? "Sipariş hazırlanıyor…" : `🔒 Gizli Siparişi Onayla · ${fmt(total)}`}</button>
+          </form>`;
+      }
+    } else if (view.tab === "orders") {
+      body = orders.length ? orders.map(o => {
+        const isLive = o.status !== "Teslim edildi";
+        const itemsLine = (o.items || []).map(i => `${i.qty}× ${i.name} (${i.spec})`).join(", ");
+        return `<article class="hs-card">
+          <div class="hs-row"><b>🔒 Gizli Paket #${esc(String(o.id || "").slice(-4))}</b>
+            <span class="hs-status ${isLive ? "live" : "done"}">${isLive ? "📦 Gizli Kargoda" : "✅ Teslim edildi"}</span></div>
+          <p class="hs-ord-items">${esc(itemsLine)}</p>
+          <small>📍 ${esc(o.address)} · ${esc(o.at || "")} · <b>${fmt(o.total)}</b></small>
+          ${o.note ? `<small>📝 ${esc(o.note)}</small>` : ""}
+          <div class="hs-ord-acts">
+            ${isLive ? `<button type="button" class="hs-btn-sm good" data-hs-deliver="${esc(o.id)}">✅ Teslim aldım</button>` : ""}
+            <button type="button" class="hs-btn-sm" data-hs-story-ord="${esc(o.id)}">↩ Hikâyeye aktar</button>
+          </div></article>`;
+      }).join("") : '<div class="hs-empty">Henüz HotSecret siparişin yok.</div>';
+    } else {
+      body = inventory.length ? inventory.map(it => `<article class="hs-card hs-inv-card${it.equipped ? " is-eq" : ""}">
+        <div class="hs-row">
+          <span class="hs-cart-info"><b>${esc(it.emoji || "🔥")} ${esc(it.name)}</b>
+            <small>${esc(it.category)} · ${esc(it.spec)}${it.qty > 1 ? ` · ${it.qty} adet` : ""}</small></span>
+          ${it.equipped ? '<span class="hs-status live">👗 Üzerinde</span>' : ""}
+        </div>
+        <div class="hs-ord-acts">
+          ${it.is_outfit ? `<button type="button" class="hs-btn-sm${it.equipped ? "" : " good"}" data-hs-equip="${esc(it.inv_id)}">${it.equipped ? "Çıkar" : "👗 Üzerine Giy"}</button>` : ""}
+          <button type="button" class="hs-btn-sm" data-hs-story-inv="${esc(it.inv_id)}">↩ Hikâyeye aktar</button>
+        </div>
+      </article>`).join("") : '<div class="hs-empty">Dolabın henüz boş. Sipariş verdiğin ürünler buraya gizlice eklenir.</div>';
+    }
+
+    screen.innerHTML = appBarHtml("HotSecret") + `<div class="mc-hs">
+      <nav>${tabs.map(([k, lbl]) => `<button type="button" data-hs-tab="${k}" aria-pressed="${view.tab === k}">${lbl}</button>`).join("")}</nav>
+      <div class="hs-body">${body}</div></div>`;
+    bindAppBar(screen);
+
+    const root = screen.querySelector(".mc-hs");
+    root.querySelectorAll("[data-hs-tab]").forEach(b => b.onclick = () => {
+      view.tab = b.dataset.hsTab;
+      render();
+    });
+    root.querySelectorAll("[data-hs-cat]").forEach(b => b.onclick = () => {
+      view.category = b.dataset.hsCat;
+      view.sub = "Tümü";
+      view.page = 1;
+      view.selectedId = "";
+      fetchHotSecretCatalog({ scrollTop: true });
+    });
+    root.querySelectorAll("[data-hs-gen]").forEach(b => b.onclick = () => {
+      view.gender = b.dataset.hsGen;
+      view.sub = "Tümü";
+      view.page = 1;
+      view.selectedId = "";
+      fetchHotSecretCatalog({ scrollTop: true });
+    });
+    const subSel = root.querySelector("#hs-sub-select");
+    if (subSel) subSel.onchange = () => {
+      view.sub = subSel.value;
+      view.page = 1;
+      fetchHotSecretCatalog({ scrollTop: true });
+    };
+    const sortSel = root.querySelector("#hs-sort-select");
+    if (sortSel) sortSel.onchange = () => {
+      view.sort = sortSel.value;
+      view.page = 1;
+      fetchHotSecretCatalog({ scrollTop: true });
+    };
+    const srch = root.querySelector("#hs-search");
+    if (srch) srch.oninput = () => {
+      view.query = srch.value;
+      view.page = 1;
+      clearTimeout(hotSecretSearchTimer);
+      hotSecretSearchTimer = setTimeout(() => fetchHotSecretCatalog({ inPlace: true }), 240);
+    };
+
+    bindHotSecretResultsSlot(root, screen);
+
+    root.querySelectorAll("[data-hs-cinc]").forEach(b => b.onclick = () => {
+      const ex = view.cart.find(x => x.id === b.dataset.hsCinc);
+      if (ex && ex.qty < 10) ex.qty += 1;
+      render();
+    });
+    root.querySelectorAll("[data-hs-cdec]").forEach(b => b.onclick = () => {
+      const ex = view.cart.find(x => x.id === b.dataset.hsCdec);
+      if (!ex) return;
+      ex.qty -= 1;
+      if (ex.qty <= 0) view.cart = view.cart.filter(x => x.id !== ex.id);
+      render();
+    });
+
+    const coForm = root.querySelector("[data-hs-checkout]");
+    if (coForm) {
+      coForm.oninput = () => {
+        const fd = new FormData(coForm);
+        view.address = String(fd.get("address") || "");
+        view.note = String(fd.get("note") || "");
+      };
+      coForm.onsubmit = async ev => {
+        ev.preventDefault();
+        if (view.busy || !view.cart.length) return;
+        view.busy = true;
+        render();
+        try {
+          const res = await postJson("/__local_phone/hotsecret/order", {
+            conv_id: cid,
+            items: view.cart.map(x => ({ id: x.id, qty: x.qty })),
+            address: view.address || defAddr,
+            note: view.note,
+          });
+          if (!res?.ok) toast(res?.error || "Sipariş oluşturulamadı.");
+          else {
+            if (res.rulebook_snapshot) pushRulebookSnapshotToHud(res.target_message_id, res.rulebook_snapshot);
+            view.cart = []; view.note = ""; view.tab = "orders";
+            toast("🔒 HotSecret gizli kargo siparişin onaylandı!");
+            await loadAllData(false);
+          }
+        } catch { toast("Bağlantı kesildi."); }
+        finally { view.busy = false; render(); }
+      };
+    }
+
+    root.querySelectorAll("[data-hs-deliver]").forEach(b => b.onclick = async () => {
+      const res = await postJson("/__local_phone/hotsecret/deliver", { conv_id: cid, order_id: b.dataset.hsDeliver });
+      if (res?.ok) { toast("📦 Gizli paket teslim alındı ve dolabına eklendi."); await loadAllData(false); }
+      else toast(res?.error || "Güncellenemedi.");
+    });
+    root.querySelectorAll("[data-hs-story-ord]").forEach(b => b.onclick = () => {
+      const ord = orders.find(o => o.id === b.dataset.hsStoryOrd);
+      if (!ord) return;
+      const itemsLine = (ord.items || []).map(i => `${i.qty}x ${i.name}`).join(", ");
+      const txt = ord.status === "Teslim edildi"
+        ? `*HotSecret'tan gelen sade, etiketsiz gizli kargo paketini açıp içindeki ${itemsLine} ürünlerini çıkardı.*`
+        : `*Telefonundan gizlice HotSecret sitesine girip ${itemsLine} sipariş etti ve gizli kargoyu seçti.*`;
+      injectChatText(txt);
+    });
+    root.querySelectorAll("[data-hs-equip]").forEach(b => b.onclick = async () => {
+      const res = await postJson("/__local_phone/hotsecret/equip", { conv_id: cid, inv_id: b.dataset.hsEquip });
+      if (res?.ok) {
+        if (res.rulebook_snapshot) pushRulebookSnapshotToHud(res.target_message_id, res.rulebook_snapshot);
+        toast(res.outfit ? `👗 Üzerine giyildi: ${res.outfit}` : "Üzerinden çıkarıldı.");
+        await loadAllData(false);
+      } else toast(res?.error || "Güncellenemedi.");
+    });
+    root.querySelectorAll("[data-hs-story-inv]").forEach(b => b.onclick = () => {
+      const it = inventory.find(x => x.inv_id === b.dataset.hsStoryInv);
+      if (!it) return;
+      const txt = it.is_outfit
+        ? `*Dolabından HotSecret'tan aldığı ${it.name} (${it.spec}) parçasını çıkarıp giydi.*`
+        : `*Özel çekmecesinden HotSecret'tan aldığı ${it.name} (${it.spec}) ürününü çıkardı.*`;
+      injectChatText(txt);
+    });
+  }
+
   /* ==================== MASTER RENDER ==================== */
   function render() {
     if (!isOpen) return;
@@ -3401,7 +3867,7 @@
     const clk = (v2State && v2State.rulebook_clock) || {};
     const tStr = (phoneState && phoneState.story_time) || (clk.at ? String(clk.at).slice(11, 16) : (w.time || "19:30"));
     dr.querySelector("#mc-v2-clock-lbl").textContent = tStr;
-    const appTitles = { onlyfans: "OnlyFans", dating: "Tinder", ubereats: "Uber Eats", uber: "Uber", home: "iPhone", assets: "Ev & Araç", wallpaper: "Duvar Kâğıdı", call: "Telefon", sms: "Mesajlar", bank: "MeirBank", shop: "MeirShop", chrome: "Chrome", world: "Dünya", psych: "İlişkiler", notes: "Notlar", settings: "Ayarlar" };
+    const appTitles = { onlyfans: "OnlyFans", dating: "Tinder", ubereats: "Uber Eats", uber: "Uber", hotsecret: "HotSecret", home: "iPhone", assets: "Ev & Araç", wallpaper: "Duvar Kâğıdı", call: "Telefon", sms: "Mesajlar", bank: "MeirBank", shop: "MeirShop", chrome: "Chrome", world: "Dünya", psych: "İlişkiler", notes: "Notlar", settings: "Ayarlar" };
     const hasLiveCall = Boolean(phoneState && phoneState.calls && phoneState.calls.active);
     const islandEl = dr.querySelector("#mc-ios-island");
     if (islandEl) islandEl.classList.toggle("is-on-call", hasLiveCall);
@@ -3418,6 +3884,7 @@
     else if (activeApp === "dating") renderDating(screen);
     else if (activeApp === "ubereats") renderUberEats(screen);
     else if (activeApp === "uber") renderUberRide(screen);
+    else if (activeApp === "hotsecret") renderHotSecret(screen);
     else if (activeApp === "sms") renderSmsApp(screen);
     else if (activeApp === "bank") renderBankApp(screen);
     else if (activeApp === "shop") renderShopApp(screen);

@@ -32,6 +32,7 @@ import phone_os
 import dating
 import onlyfans
 import uber
+import hotsecret
 import studio
 studio.app = sys.modules[__name__]
 import lmstudio_bridge
@@ -3349,9 +3350,9 @@ RUNTIME_SHIM = rb"""<meta name="apple-mobile-web-app-capable" content="yes">
 })();
 </script>
 <link rel="stylesheet" href="/meirchat/lmstudio-ui.css?v=40">
-<link rel="stylesheet" href="/meirchat/meirchat-v2-phone.css?v=20">
+<link rel="stylesheet" href="/meirchat/meirchat-v2-phone.css?v=21">
 <script defer src="/meirchat/lmstudio-ui.js?v=39"></script>
-<script defer src="/meirchat/meirchat-v2-phone.js?v=24"></script>"""
+<script defer src="/meirchat/meirchat-v2-phone.js?v=25"></script>"""
 
 
 def run_typesense_search(search_req):
@@ -4363,9 +4364,37 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 self._send_json(phone_os.chrome_real_web_read(body_ph.get("url") or ""))
                 return True
 
+            if ph_path == "/hotsecret/catalog" and method == "GET":
+                cur_hs = (
+                    phone_os.resolve_bank_state(ph_x, norm_rb_x, rb_snap_x)["currency"]
+                    if ph_x is not None
+                    else "₺"
+                )
+                try:
+                    pg_hs = int((qs_ph.get("page") or ["1"])[0] or "1")
+                except ValueError:
+                    pg_hs = 1
+                try:
+                    ps_hs = int((qs_ph.get("page_size") or ["24"])[0] or "24")
+                except ValueError:
+                    ps_hs = 24
+                self._send_json(
+                    hotsecret.query_catalog(
+                        currency=cur_hs,
+                        category=(qs_ph.get("category") or [""])[0],
+                        gender=(qs_ph.get("gender") or [""])[0],
+                        sub=(qs_ph.get("sub") or [""])[0],
+                        q=(qs_ph.get("q") or [""])[0],
+                        sort=(qs_ph.get("sort") or ["featured"])[0],
+                        page=pg_hs,
+                        page_size=ps_hs,
+                    )
+                )
+                return True
+
             if not cid_x or not isinstance(target_c, dict) or ph_x is None:
                 if ph_path == "/state":
-                    self._send_json({"ok": True, "conversation_id": "", "contacts": [], "threads": {}, "calls": {"active": None, "history": []}, "service_lines": [{k: v for k, v in s.items() if k in ("id", "name", "number", "role", "emoji", "is_emergency")} for s in phone_os.SERVICE_LINES], "bank": {"balance": 5000.0, "currency": "₺", "accounts": [], "transactions": []}, "shop": {"catalog": phone_os.scaled_catalog("₺"), "cart": [], "inventory": []}, "chrome": {"story_history": [], "web_history": []}, "unread_total": 0})
+                    self._send_json({"ok": True, "conversation_id": "", "contacts": [], "threads": {}, "calls": {"active": None, "history": []}, "service_lines": [{k: v for k, v in s.items() if k in ("id", "name", "number", "role", "emoji", "is_emergency")} for s in phone_os.SERVICE_LINES], "bank": {"balance": 5000.0, "currency": "₺", "accounts": [], "transactions": []}, "shop": {"catalog": phone_os.scaled_catalog("₺"), "cart": [], "inventory": []}, "hotsecret": hotsecret.state(None, "₺"), "chrome": {"story_history": [], "web_history": []}, "unread_total": 0})
                     return True
                 self._send_json({"ok": False, "error": "Aktif bir sohbet bulunamadı."}, 400)
                 return True
@@ -4474,6 +4503,33 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 self._send_json(res_u)
                 return True
 
+            if ph_path.startswith("/hotsecret/") and method == "POST":
+                user_hs = str((per_x or {}).get("name") or "Deniz").strip()
+                try:
+                    if not req_cid or req_cid != cid_x:
+                        raise ValueError("Önce bir sohbet seç.")
+                    with STORE_LOCK:
+                        if ph_path == "/hotsecret/order":
+                            res_hs = hotsecret.place_order(
+                                LOCAL_STORE, target_c, ph_x, norm_rb_x, rb_snap_x,
+                                world_x, req_active_mid or active_mid_x, user_hs, body_ph,
+                            )
+                        elif ph_path == "/hotsecret/deliver":
+                            res_hs = hotsecret.mark_delivered(ph_x, body_ph.get("order_id") or "")
+                        elif ph_path == "/hotsecret/equip":
+                            res_hs = hotsecret.equip_item(
+                                LOCAL_STORE, target_c, ph_x, norm_rb_x, rb_snap_x,
+                                req_active_mid or active_mid_x, body_ph.get("inv_id") or "",
+                            )
+                        else:
+                            raise ValueError("Geçersiz HotSecret işlemi.")
+                        save_local_store()
+                except ValueError as err:
+                    self._send_json({"ok": False, "error": str(err)}, 400)
+                    return True
+                self._send_json(res_hs)
+                return True
+
             if method == "POST" and ph_path in ("/bank/open", "/shop/product"):
                 state = phone_os.resolve_bank_state(ph_x, norm_rb_x, rb_snap_x)
                 try:
@@ -4518,6 +4574,7 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                     "dating": dating.state(ph_x, user_nm, contacts_st, cid_x),
                     "onlyfans": onlyfans.state(ph_x, bank_st["currency"]),
                     "uber": uber.state(ph_x, bank_st["currency"], live_ctx_x["story_location"]),
+                    "hotsecret": hotsecret.state(ph_x, bank_st["currency"]),
                     "threads": ph_x.get("threads") or {},
                     "unread_total": unread_tot,
                     "calls": {
@@ -6470,6 +6527,9 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
             uber_before = uber.context(current_phone)
             if uber_before:
                 phone_call_ctx = (phone_call_ctx + "\n" + uber_before).strip()
+            hotsecret_before = hotsecret.context(current_phone)
+            if hotsecret_before:
+                phone_call_ctx = (phone_call_ctx + "\n" + hotsecret_before).strip()
             assets_before = phone_os.story_assets(current_phone, norm_rb, current_snap)
             if assets_before:
                 phone_call_ctx = (phone_call_ctx + "\n" + assets_before).strip()

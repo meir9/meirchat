@@ -1497,6 +1497,7 @@ body.mc-v2-scroll-lock {
 /* ==================== New Home Screen Icons ==================== */
 .mc-ios-grid .ico-ubereats { background: linear-gradient(155deg, #06c167, #047857 82%); }
 .mc-ios-grid .ico-uber { background: linear-gradient(155deg, #27272a, #09090b 82%); }
+.mc-ios-grid .ico-hotsecret { background: linear-gradient(155deg, #f43f5e, #be123c 55%, #581c87); }
 
 /* ==================== UBER EATS ==================== */
 .mc-ue {
@@ -1691,8 +1692,206 @@ body.mc-v2-scroll-lock {
 #mc-v2-phone-drawer .of-chat,
 #mc-v2-phone-drawer .ue-body,
 #mc-v2-phone-drawer .ue-cats,
-#mc-v2-phone-drawer .ub-body {
+#mc-v2-phone-drawer .ub-body,
+#mc-v2-phone-drawer .hs-body,
+#mc-v2-phone-drawer .hs-cats,
+#mc-v2-phone-drawer .hs-genders {
   -webkit-overflow-scrolling: touch;
 }
-.mc-ue .ue-cats { scrollbar-width: none; }
-.mc-ue .ue-cats::-webkit-scrollbar { display: none; }
+.mc-ue .ue-cats, .mc-hs .hs-cats, .mc-hs .hs-genders { scrollbar-width: none; }
+.mc-ue .ue-cats::-webkit-scrollbar, .mc-hs .hs-cats::-webkit-scrollbar, .mc-hs .hs-genders::-webkit-scrollbar { display: none; }
+
+/* ==================== HOTSECRET (18+ BUTİK) ==================== */
+.mc-hs {
+  display: flex; flex-direction: column; flex: 1; min-height: 0;
+  background: linear-gradient(180deg, #12070c 0%, #0b060a 100%);
+  color: #fdf2f6; font-size: 14px;
+}
+.mc-hs nav {
+  display: flex; border-bottom: 1px solid #301423; padding: 4px 8px 0;
+  background: #160910; flex-shrink: 0;
+}
+.mc-hs nav button {
+  flex: 1; background: none; border: none; border-bottom: 3px solid transparent;
+  color: #b58ea0; font: 600 12.5px/1.2 inherit; padding: 9px 2px; cursor: pointer;
+  white-space: nowrap;
+}
+.mc-hs nav [aria-pressed="true"] { color: #fb7185; border-color: #f43f5e; }
+.mc-hs .hs-body {
+  flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain;
+  padding: 11px 12px 24px; display: flex; flex-direction: column; gap: 10px;
+}
+.mc-hs .hs-hero {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 10px 12px; border-radius: 14px;
+  background: linear-gradient(135deg, #3b0d22, #1f0a17);
+  border: 1px solid #6b1d3f;
+}
+.mc-hs .hs-hero div { display: grid; gap: 2px; }
+.mc-hs .hs-hero b { font-size: 15px; color: #ffe4eb; }
+.mc-hs .hs-hero small { font-size: 11.5px; color: #e2a8bf; }
+.mc-hs .hs-disc-pill {
+  flex: none; padding: 4px 9px; border-radius: 999px;
+  background: #f43f5e24; border: 1px solid #f43f5e55;
+  color: #fda4af; font-size: 11px; font-weight: 700;
+}
+.mc-hs .hs-cats {
+  display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; flex-shrink: 0;
+}
+.mc-hs .hs-cats button {
+  flex: none; border: 1px solid #3f1b2e; background: #1c0c15; color: #e9c5d5;
+  border-radius: 999px; padding: 6px 11px; font: 600 12px/1.1 inherit; cursor: pointer;
+}
+.mc-hs .hs-cats button small { opacity: 0.72; font-weight: 500; margin-left: 2px; }
+.mc-hs .hs-cats [aria-pressed="true"] {
+  background: linear-gradient(135deg, #e11d48, #be123c); color: #fff; border-color: #fb7185;
+}
+.mc-hs .hs-genders {
+  display: flex; gap: 6px; overflow-x: auto; flex-shrink: 0;
+}
+.mc-hs .hs-genders button {
+  flex: 1; border: 1px solid #3a192b; background: #180a12; color: #c99eb3;
+  border-radius: 10px; padding: 6px 8px; font: 600 12px/1.1 inherit; cursor: pointer;
+  white-space: nowrap;
+}
+.mc-hs .hs-genders [aria-pressed="true"] {
+  background: #4c112b; border-color: #f43f5e; color: #fff;
+}
+.mc-hs .hs-controls { display: grid; gap: 7px; }
+.mc-hs .hs-search,
+.mc-hs .hs-selects select,
+.mc-hs .hs-checkout input {
+  width: 100%; font: inherit; font-size: 16px; color: #fdf2f6;
+  background: #1a0b14; border: 1px solid #3f1b2e; border-radius: 12px;
+  padding: 8px 11px; outline: none; min-width: 0;
+}
+.mc-hs .hs-search:focus,
+.mc-hs .hs-selects select:focus,
+.mc-hs .hs-checkout input:focus { border-color: #f43f5e; }
+.mc-hs .hs-selects { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+.mc-hs .hs-selects select { font-size: 13px; padding: 8px 9px; }
+.mc-hs .hs-count-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  font-size: 12px; color: #c79eb2; padding: 0 2px;
+}
+.mc-hs .hs-reset {
+  background: none; border: none; color: #fb7185; font: 600 12px inherit; cursor: pointer; padding: 2px 4px;
+}
+.mc-hs .hs-grid { display: grid; grid-template-columns: 1fr; gap: 9px; }
+#mc-v2-phone-drawer.is-landscape .mc-hs .hs-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.mc-hs .hs-prod {
+  display: flex; flex-direction: column; gap: 7px;
+  background: #190a13; border: 1px solid #361728; border-radius: 15px; padding: 11px;
+}
+.mc-hs .hs-prod.is-open { border-color: #f43f5e88; background: #210d19; }
+.mc-hs .hs-prod-top { display: flex; align-items: flex-start; gap: 9px; }
+.mc-hs .hs-prod-emo {
+  width: 40px; height: 40px; border-radius: 12px; flex: none;
+  display: grid; place-items: center; font-size: 20px;
+  background: #2c1121; border: 1px solid #4c1b36;
+}
+.mc-hs .hs-prod-head { flex: 1; min-width: 0; display: grid; gap: 4px; }
+.mc-hs .hs-badges { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.mc-hs .hs-brand { font-size: 11px; font-weight: 700; color: #fda4af; }
+.mc-hs .hs-g-tag {
+  font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 999px;
+}
+.mc-hs .hs-g-tag.g-f { background: #ec489926; color: #f9a8d4; }
+.mc-hs .hs-g-tag.g-m { background: #3b82f626; color: #93c5fd; }
+.mc-hs .hs-g-tag.g-c { background: #a855f726; color: #d8b4fe; }
+.mc-hs .hs-new-tag {
+  font-size: 9.5px; font-weight: 800; padding: 2px 6px; border-radius: 999px;
+  background: #f43f5e; color: #fff; letter-spacing: 0.3px;
+}
+.mc-hs .hs-wear-tag {
+  font-size: 10px; font-weight: 600; padding: 2px 6px; border-radius: 999px;
+  background: #f59e0b22; color: #fcd34d;
+}
+.mc-hs .hs-prod-title { margin: 0; font-size: 13.5px; line-height: 1.3; font-weight: 700; color: #fff1f5; }
+.mc-hs .hs-prod-meta { display: flex; flex-wrap: wrap; gap: 5px 8px; align-items: center; font-size: 11.5px; }
+.mc-hs .hs-spec {
+  background: #2b1220; color: #f5cbd9; padding: 2px 7px; border-radius: 7px; font-weight: 600;
+}
+.mc-hs .hs-sub-lbl { color: #b58ea0; }
+.mc-hs .hs-rate { color: #fbbf24; font-weight: 600; }
+.mc-hs .hs-desc {
+  margin: 0; font-size: 12px; line-height: 1.42; color: #c9a7b8;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.mc-hs .hs-desc.full { display: block; -webkit-line-clamp: unset; color: #f3dce6; }
+.mc-hs .hs-prod-foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding-top: 6px; border-top: 1px solid #2d1322; margin-top: auto;
+}
+.mc-hs .hs-price { color: #fb7185; font-size: 15px; font-weight: 800; white-space: nowrap; }
+.mc-hs .hs-prod-acts { display: flex; align-items: center; gap: 6px; }
+.mc-hs .hs-det-btn {
+  border: 1px solid #4a2037; background: #26101d; color: #e2b8cb;
+  border-radius: 9px; padding: 6px 9px; font: 600 11.5px inherit; cursor: pointer;
+}
+.mc-hs .hs-add-btn {
+  border: none; background: linear-gradient(135deg, #e11d48, #be123c); color: #fff;
+  border-radius: 10px; padding: 7px 10px; font: 700 12px inherit; cursor: pointer; white-space: nowrap;
+}
+.mc-hs .hs-qty { display: flex; align-items: center; gap: 6px; flex: none; }
+.mc-hs .hs-qty button {
+  width: 28px; height: 28px; border-radius: 50%; border: 1px solid #59223f;
+  background: #2b1120; color: #fff; font: 700 15px/1 inherit; cursor: pointer;
+}
+.mc-hs .hs-qty button.add { background: #e11d48; border-color: #fb7185; }
+.mc-hs .hs-pager {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 6px 2px; font-size: 12.5px; color: #d5adc0;
+}
+.mc-hs .hs-pager button {
+  border: 1px solid #4a2037; background: #220e19; color: #fce7f3;
+  border-radius: 10px; padding: 7px 12px; font: 600 12.5px inherit; cursor: pointer;
+}
+.mc-hs .hs-pager button:disabled { opacity: 0.4; cursor: default; }
+.mc-hs .hs-primary {
+  width: 100%; border: none; border-radius: 13px; padding: 12px 14px;
+  background: linear-gradient(135deg, #e11d48, #9f1239); color: #fff;
+  font: 700 14px inherit; cursor: pointer;
+}
+.mc-hs .hs-primary:disabled { opacity: 0.55; cursor: default; }
+.mc-hs .hs-go-cart { margin-top: 2px; }
+.mc-hs .hs-ship-bar {
+  padding: 8px 11px; border-radius: 12px; font-size: 12px; font-weight: 600;
+  background: #26101d; border: 1px solid #4c1d35; color: #f5cbd9; text-align: center;
+}
+.mc-hs .hs-ship-bar.free {
+  background: #064e3b44; border-color: #10b98166; color: #6ee7b7;
+}
+.mc-hs .hs-card {
+  display: grid; gap: 9px; background: #190a13; border: 1px solid #361728;
+  border-radius: 15px; padding: 12px;
+}
+.mc-hs .hs-inv-card.is-eq { border-color: #f43f5e; background: #260d1b; }
+.mc-hs .hs-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.mc-hs .hs-cart-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 6px 0; border-bottom: 1px solid #2e1322;
+}
+.mc-hs .hs-cart-info { display: grid; gap: 2px; min-width: 0; }
+.mc-hs .hs-cart-info b { font-size: 13.5px; }
+.mc-hs .hs-cart-info small { font-size: 11.5px; color: #b991a4; }
+.mc-hs .hs-totals { display: grid; gap: 4px; padding-top: 4px; }
+.mc-hs .hs-discreet-note {
+  font-size: 11.5px; line-height: 1.4; padding: 8px 10px; border-radius: 10px;
+  background: #2a1020; border: 1px solid #52203b; color: #f4c6d7;
+}
+.mc-hs .hs-checkout label { display: grid; gap: 5px; font-size: 12px; color: #c79eb2; }
+.mc-hs .hs-status { padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+.mc-hs .hs-status.live { background: #f43f5e2b; color: #fda4af; }
+.mc-hs .hs-status.done { background: #ffffff14; color: #d6c5ce; }
+.mc-hs .hs-ord-items { margin: 0; font-size: 12.5px; line-height: 1.45; color: #fae4ec; }
+.mc-hs .hs-ord-acts { display: flex; gap: 7px; flex-wrap: wrap; }
+.mc-hs .hs-btn-sm {
+  flex: 1; border: 1px solid #4c2038; background: #29111f; color: #fce7f3;
+  border-radius: 10px; padding: 8px 10px; font: 600 12px inherit; cursor: pointer;
+}
+.mc-hs .hs-btn-sm.good { background: #e11d48; border-color: #fb7185; color: #fff; }
+.mc-hs .hs-empty { text-align: center; color: #b58ea0; padding: 24px 12px; font-size: 13px; line-height: 1.5; }
+@supports (-webkit-touch-callout: none) {
+  .mc-hs .hs-selects select { font-size: 16px; }
+}

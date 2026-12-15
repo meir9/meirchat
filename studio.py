@@ -12,6 +12,7 @@ import phone_os
 import dating
 import onlyfans
 import uber
+import hotsecret
 from world import Problem, check, ident, text, num, fold, event, npc
 
 app = None  # assigned by server during startup
@@ -517,7 +518,8 @@ def turn(db,c,b):
                                              phone_os.format_recent_calls_context(phone),
                                              dating.context(phone, raw, history),
                                              onlyfans.context(phone),
-                                             uber.context(phone)]))
+                                             uber.context(phone),
+                                             hotsecret.context(phone)]))
     gen=app.LMS_BRIDGE.generate_chat_reply(character=speaker,persona=user,history_messages=history,
         user_message=raw,memories=memories,rolling_summary=w["summary"] if w["summary_owner"]==p["id"] and len(w["people"])==1 else "",
         mode="continue" if mode=="continue" else "normal",story_mode=c.get("mode")=="story",

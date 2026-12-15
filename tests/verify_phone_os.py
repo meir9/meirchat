@@ -15,6 +15,7 @@ import dating
 import onlyfans
 import phone_os
 import uber
+import hotsecret
 import verify_chat_transfer as fixtures
 
 
@@ -527,6 +528,92 @@ class PhoneOSHTTP(unittest.TestCase):
         ctx = uber.context(self.app.LOCAL_STORE["conversation_phone"][cid])
         self.assertIn("Ocakbaşı 34", ctx)
         self.assertIn("Kadıköy Sahil", ctx)
+
+    def test_hotsecret_900_catalog_filters_order_and_equip(self):
+        # 1. Verify >=100 unique products in EVERY category (900 total) matching exact screenshot hierarchy
+        expected_cats = [
+            "Seks Oyuncakları", "Vibratörler", "Erkek Mastürbatörleri", "Dildolar",
+            "Anal Oyuncaklar", "Bağlama", "İç Çamaşırı", "Yağlayıcı", "Cinsel Sağlık",
+        ]
+        self.assertEqual(hotsecret.CATEGORIES, expected_cats)
+        self.assertGreaterEqual(len(hotsecret.CATALOG), 900)
+        self.assertEqual(len(hotsecret.CATALOG_BY_ID), len(hotsecret.CATALOG))
+        self.assertEqual(len({x["name"] for x in hotsecret.CATALOG}), len(hotsecret.CATALOG))
+        for cat in expected_cats:
+            cat_items = [x for x in hotsecret.CATALOG if x["category"] == cat]
+            self.assertGreaterEqual(len(cat_items), 100, f"{cat} has <100 products")
+            self.assertTrue(all(x["price_try"] > 0 and len(x["desc"]) >= 25 for x in cat_items))
+
+        cid = fixtures.CID
+        st0 = self.request(f"/__local_phone/state?conv_id={cid}")
+        self.assertEqual(st0["hotsecret"]["total_products"], len(hotsecret.CATALOG))
+        self.assertGreater(st0["hotsecret"]["new_count"], 50)
+        bal0 = st0["bank"]["balance"]
+
+        # 2. HTTP catalog filtering: Yeni, category, gender, subcategory, Turkish search, sorting, pagination
+        import urllib.parse
+        p1 = self.request(f"/__local_phone/hotsecret/catalog?conv_id={cid}&page=1&page_size=24")
+        self.assertEqual(p1["total"], len(hotsecret.CATALOG))
+        self.assertEqual(len(p1["items"]), 24)
+
+        bdsm_f = self.request(f"/__local_phone/hotsecret/catalog?conv_id={cid}&category={urllib.parse.quote('Bağlama')}&gender={urllib.parse.quote('Kadın')}")
+        self.assertGreaterEqual(bdsm_f["total"], 80)
+        self.assertTrue(all(it["gender"] in ("Kadın", "Çift") for it in bdsm_f["items"]))
+
+        men_m = self.request(f"/__local_phone/hotsecret/catalog?conv_id={cid}&category={urllib.parse.quote('Erkek Mastürbatörleri')}&gender={urllib.parse.quote('Erkek')}&sort=price_asc")
+        self.assertEqual(men_m["total"], 100)
+        prices = [it["price"] for it in men_m["items"]]
+        self.assertEqual(prices, sorted(prices))
+
+        q_res = self.request(f"/__local_phone/hotsecret/catalog?conv_id={cid}&q=kelepce")
+        self.assertGreaterEqual(q_res["total"], 5)
+
+        ling_res = self.request(f"/__local_phone/hotsecret/catalog?conv_id={cid}&category={urllib.parse.quote('İç Çamaşırı')}&gender={urllib.parse.quote('Kadın')}")
+        self.assertGreaterEqual(ling_res["total"], 70)
+        ling_item = next(it for it in ling_res["items"] if it["is_outfit"])
+        toy_item = men_m["items"][0]
+
+        # 3. Order validation
+        self.request("/__local_phone/hotsecret/order", dict(conv_id=cid, items=[]), code=400)
+        self.request("/__local_phone/hotsecret/order", dict(conv_id=cid, items=[dict(id="bad-id", qty=1)]), code=400)
+        self.request("/__local_phone/hotsecret/order", dict(conv_id=cid, items=[dict(id=ling_item["id"], qty=0)]), code=400)
+
+        # 4. Place discreet order -> exact MeirBank debit, free shipping check, inventory & private memory
+        ord_res = self.request("/__local_phone/hotsecret/order", dict(
+            conv_id=cid,
+            items=[dict(id=ling_item["id"], qty=2), dict(id=toy_item["id"], qty=1)],
+            address="Moda Ev",
+            note="Gizli paket, zili çalma",
+        ))
+        order = ord_res["order"]
+        self.assertTrue(order["discreet"])
+        self.assertEqual(order["status"], "Gizli Kargoda")
+        self.assertAlmostEqual(ord_res["bank"]["balance"], bal0 - order["total"])
+        if order["subtotal"] >= st0["hotsecret"]["free_shipping_limit"]:
+            self.assertEqual(order["shipping"], 0.0)
+
+        # 5. Deliver & Equip wearable lingerie (reject non-wearable toy!)
+        deliv = self.request("/__local_phone/hotsecret/deliver", dict(conv_id=cid, order_id=order["id"]))
+        self.assertEqual(deliv["order"]["status"], "Teslim edildi")
+
+        st1 = self.request(f"/__local_phone/state?conv_id={cid}")
+        inv = st1["hotsecret"]["inventory"]
+        wearable = next(x for x in inv if x["is_outfit"])
+        non_wearable = next(x for x in inv if not x["is_outfit"])
+
+        self.request("/__local_phone/hotsecret/equip", dict(conv_id=cid, inv_id=non_wearable["inv_id"]), code=400)
+        eq = self.request("/__local_phone/hotsecret/equip", dict(conv_id=cid, inv_id=wearable["inv_id"]))
+        self.assertTrue(eq["item"]["equipped"])
+        self.assertIn(wearable["name"], eq["outfit"])
+
+        ctx = hotsecret.context(self.app.LOCAL_STORE["conversation_phone"][cid])
+        self.assertIn("PRIVATE HOTSECRET", ctx)
+        self.assertIn(wearable["name"], ctx)
+
+        # Toggle off clears outfit cleanly
+        uneq = self.request("/__local_phone/hotsecret/equip", dict(conv_id=cid, inv_id=wearable["inv_id"]))
+        self.assertFalse(uneq["item"]["equipped"])
+        self.assertEqual(uneq["outfit"], "")
 
     def test_international_dating_identity(self):
         contacts = [dict(name=p["name"], role="Tinder", dating_id=p["id"], bio=dating.description(p))
