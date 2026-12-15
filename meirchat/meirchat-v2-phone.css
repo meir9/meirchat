@@ -1276,8 +1276,44 @@ body.mc-v2-scroll-lock {
   cursor:pointer; background:#2a2936; min-width:0; min-height:40px;
 }
 .mc-date button:active { opacity:.75; }
-.mc-date nav { display:flex; gap:4px; padding:8px 12px; }
-.mc-date nav button { flex:auto; font-size:12px; background:none; font-weight:600; color:#c4becd; padding:4px; }
+.mc-date nav { display:flex; gap:3px; padding:8px 10px; }
+.mc-date nav button { flex:1; font-size:11px; background:none; font-weight:600; color:#c4becd; padding:6px 2px; white-space:nowrap; }
+.mc-date-me-hint { font-size:12px; line-height:1.45; color:#cbc3d8; margin:0 0 12px; }
+.mc-date-me-hero {
+  position:relative; min-height:165px; display:flex; align-items:flex-end; padding:14px;
+  background:radial-gradient(circle at 25% 20%,#ff6b52 0%,#d91b64 55%,#27152a 100%);
+  background-size:cover; background-position:center;
+}
+.mc-date-me-hero::after {
+  content:""; position:absolute; inset:0; background:linear-gradient(transparent 30%,#0c0a12d9);
+}
+.mc-date-me-hero > * { position:relative; z-index:1; }
+.mc-date-me-hero h3 { margin:0; font-size:21px; }
+.mc-date-me-hero h3 span { font-weight:400; }
+.mc-date-me-init {
+  position:absolute; top:50%; left:50%; transform:translate(-50%,-58%);
+  font-size:44px; font-weight:800; color:#ffffff40; letter-spacing:-1px; pointer-events:none;
+}
+.mc-date-me-empty { color:#b2a8c2; font-style:italic; }
+.mc-date-me-pnote { display:block; margin-top:8px; font-size:12px; color:#ffb6c8; line-height:1.4; }
+.mc-date-me-photo-bar { display:flex; gap:8px; margin:10px 0 14px; }
+.mc-date-me-upload {
+  flex:1; display:grid; place-items:center; min-height:38px; padding:8px 12px; border-radius:14px;
+  background:#282334; color:#f4ecff; font-size:13px; font-weight:600; cursor:pointer; text-align:center;
+}
+.mc-date-me-form { display:grid; gap:10px; padding-bottom:18px; }
+.mc-date-me-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.mc-date-me-form label { display:grid; gap:5px; font-size:12px; color:#cfc7dc; min-width:0; }
+.mc-date-me-form :is(input,select,textarea) {
+  width:100%; font:inherit; font-size:16px; color:white; background:#231f2e;
+  border:1px solid #383148; border-radius:12px; padding:9px 10px; min-width:0; resize:vertical;
+}
+.mc-date-me-form :is(input,select,textarea):focus { outline:1px solid #ff5470; border-color:#ff5470; }
+.mc-date-me-actions { display:flex; gap:8px; margin-top:4px; }
+.mc-date-me-save {
+  flex:1; background:linear-gradient(120deg,#ff6951,#ed246e) !important; color:white !important; font-weight:700;
+}
+.mc-date-me-clear { background:#2a2535 !important; color:#d8cee6 !important; padding:8px 14px !important; font-size:13px; }
 .mc-date-count { display:grid; text-align:center; gap:2px; margin:0 4px; }
 .mc-date button.mc-date-undo { min-height:36px; width:auto; height:auto; border-radius:20px; color:#ffd270; font-size:13px; font-weight:600; padding:4px 10px; }
 .mc-date-undo span { font-size:19px; vertical-align:middle; }

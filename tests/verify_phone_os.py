@@ -474,6 +474,65 @@ class PhoneOSHTTP(unittest.TestCase):
         self.assertIsNone(dating.state(ph, "Deniz", contacts)["undo_id"])
         self.assertEqual(dating.state(ph, "Deniz", [])["undo_id"], "3")
 
+    def test_tinder_user_profile_visible_to_matches_and_calls(self):
+        cid = fixtures.CID
+        # Validation checks
+        for bad in (dict(age=17), dict(age=100), dict(age="abc"), dict(bio="x" * 801)):
+            self.request("/__local_phone/dating/profile", dict(conv_id=cid, profile=bad), code=400)
+
+        # Saving profile before any swipe must not crash dating.context()
+        prof_in = dict(
+            name="Deniz K.",
+            age="26",
+            gender="Erkek",
+            city="İzmir, Türkiye",
+            job="Fotoğrafçı",
+            looking_for="Flört & eğlence",
+            interests="Kahve, Gece yürüyüşü, kahve, Müzik",
+            photo_note="Siyah deri ceketle sahilde gün batımı fotoğrafı",
+            bio="Spontane planları ve iyi kahveyi severim.",
+        )
+        saved = self.request("/__local_phone/dating/profile", dict(conv_id=cid, profile=prof_in))
+        self.assertEqual(saved["profile"]["age"], 26)
+        self.assertEqual(saved["profile"]["interests"], ["Kahve", "Gece yürüyüşü", "Müzik"])
+        ph = self.app.LOCAL_STORE["conversation_phone"][cid]
+        ctx_before_swipe = dating.context(ph, "Merhaba", [])
+        self.assertIn("Player's public Tinder profile", ctx_before_swipe)
+        self.assertIn("Spontane planları ve iyi kahveyi severim.", ctx_before_swipe)
+
+        st = self.request(f"/__local_phone/state?conv_id={cid}")
+        self.assertEqual(st["dating"]["profile"]["job"], "Fotoğrafçı")
+
+        # Match with Aylin Erden (id "0") and verify SMS + Written Call + Story context all see the Tinder profile
+        match = self.request("/__local_phone/dating/choose", dict(conv_id=cid, id="0", action="like"))
+        self.assertEqual(match["outcome"], "match")
+        expected_bits = ("Deniz K.", "26", "İzmir, Türkiye", "Fotoğrafçı", "Flört & eğlence",
+                         "Kahve, Gece yürüyüşü, Müzik", "Siyah deri ceketle sahilde gün batımı fotoğrafı",
+                         "Spontane planları ve iyi kahveyi severim.")
+        with patch.object(self.app.LMS_BRIDGE, "_complete_utility_llm",
+                          return_value=(True, "Sahil fotoğrafın çok hoş!")) as llm:
+            self.request("/__local_phone/sms/send", dict(conv_id=cid, contact="Aylin Erden", text="Selam!"))
+            sms_prompt = llm.call_args.args[1]
+            for bit in expected_bits:
+                self.assertIn(bit, sms_prompt)
+
+            # Non-Tinder story contact must NOT receive private Tinder profile
+            self.request("/__local_phone/contacts/add", dict(conv_id=cid, name="Mert", role="Arkadaş"))
+            self.request("/__local_phone/sms/send", dict(conv_id=cid, contact="Mert", text="Naber?"))
+            non_tinder_prompt = llm.call_args.args[1]
+            self.assertNotIn("Siyah deri ceketle sahilde gün batımı fotoğrafı", non_tinder_prompt)
+
+            # Written phone call with Tinder match MUST see the Tinder profile
+            self.request("/__local_phone/call/start", dict(conv_id=cid, contact="Aylin Erden"))
+            call_prompt = llm.call_args.args[1]
+            for bit in expected_bits:
+                self.assertIn(bit, call_prompt)
+
+        # Clearing profile removes it cleanly
+        cleared = self.request("/__local_phone/dating/profile", dict(conv_id=cid, profile={}))
+        self.assertEqual(cleared["profile"], {})
+        self.assertEqual(dating.user_profile_context(ph, "Deniz"), "")
+
     def test_dating_choices_and_private_story(self):
         cid = fixtures.CID
         db = self.app.LOCAL_STORE

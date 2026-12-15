@@ -3323,9 +3323,9 @@ RUNTIME_SHIM = rb"""<meta name="apple-mobile-web-app-capable" content="yes">
 })();
 </script>
 <link rel="stylesheet" href="/meirchat/lmstudio-ui.css?v=39">
-<link rel="stylesheet" href="/meirchat/meirchat-v2-phone.css?v=15">
+<link rel="stylesheet" href="/meirchat/meirchat-v2-phone.css?v=16">
 <script defer src="/meirchat/lmstudio-ui.js?v=39"></script>
-<script defer src="/meirchat/meirchat-v2-phone.js?v=19"></script>"""
+<script defer src="/meirchat/meirchat-v2-phone.js?v=20"></script>"""
 
 
 def run_typesense_search(search_req):
@@ -4393,6 +4393,21 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 if outcome == "undo":
                     result["profile"] = dating.PROFILES[str(body_ph["id"])]
                 self._send_json(result)
+                return True
+
+            if ph_path == "/dating/profile" and method == "POST":
+                stamp = f"{live_ctx_x['story_date']} {story_time_x}".strip()
+                try:
+                    if not req_cid or req_cid != cid_x:
+                        raise ValueError("Önce bir sohbet seç.")
+                    payload = body_ph.get("profile") if isinstance(body_ph.get("profile"), dict) else body_ph
+                    with STORE_LOCK:
+                        saved = dating.save_profile(ph_x, payload, stamp)
+                        save_local_store()
+                except ValueError as err:
+                    self._send_json({"ok": False, "error": str(err)}, 400)
+                    return True
+                self._send_json({"ok": True, "profile": saved})
                 return True
 
             if method == "POST" and ph_path in ("/bank/open", "/shop/product"):

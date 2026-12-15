@@ -463,7 +463,7 @@
       }
       if (phoneState?.conversation_id !== ph?.conversation_id) {
         creator = newCreatorView();
-        datingSelected = ""; datingTab = "cards"; messageDrafts.clear(); activeSmsContact = ""; datingFilter = allProfiles;
+        datingSelected = ""; datingTab = "cards"; datingProfileDraft = null; messageDrafts.clear(); activeSmsContact = ""; datingFilter = allProfiles;
         shopCategory = "Tümü"; shopQuery = ""; shopSearchResults = null;
       }
       v2State = v2;
@@ -1355,10 +1355,94 @@
       style="background-image:url('/meirchat/dating-${sheet}.png');background-size:${side*100}% ${side*100}%;background-position:${col*step}% ${row*step}%"></span>`;
   }
 
-  let datingTab = "cards", datingSelected = "", datingBusy = false;
+  let datingTab = "cards", datingSelected = "", datingBusy = false, datingProfileDraft = null;
   const datingGenders = {F:"Kadın", M:"Erkek", TW:"Trans kadın"};
   const allProfiles = {gender:"", country:"", min:18, max:50};
   let datingFilter = allProfiles;
+
+  function datingPhotoKey(cid) { return `meirchat.tinder.photo.v1:${cid || ""}`; }
+  function getDatingMyPhoto(cid) {
+    try {
+      const v = localStorage.getItem(datingPhotoKey(cid)) || "";
+      return /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v) ? v : "";
+    } catch { return ""; }
+  }
+  function setDatingMyPhoto(cid, dataUrl) {
+    try {
+      if (dataUrl) localStorage.setItem(datingPhotoKey(cid), dataUrl);
+      else localStorage.removeItem(datingPhotoKey(cid));
+    } catch {}
+  }
+
+  function datingProfileToDraft(prof) {
+    const p = prof || {};
+    return {
+      name: String(p.name || ""),
+      age: p.age ? String(p.age) : "",
+      gender: String(p.gender || ""),
+      city: String(p.city || ""),
+      job: String(p.job || ""),
+      looking_for: String(p.looking_for || ""),
+      bio: String(p.bio || ""),
+      interests: Array.isArray(p.interests) ? p.interests.join(", ") : String(p.interests || ""),
+      photo_note: String(p.photo_note || ""),
+    };
+  }
+
+  function datingMyCardHtml(draft, fallbackName, photoUrl) {
+    const dispName = (draft.name || "").trim() || fallbackName || "Profilin";
+    const ageHtml = draft.age ? ` <span>${esc(draft.age)}</span>` : "";
+    const metaBits = [draft.job, draft.gender, draft.city].map(s => String(s || "").trim()).filter(Boolean);
+    const tags = String(draft.interests || "").split(/[\n,]+/).map(s => s.trim()).filter(Boolean).slice(0, 12);
+    const initials = dispName.slice(0, 2).toLocaleUpperCase("tr");
+    const avatarStyle = photoUrl ? ` style="background-image:url('${photoUrl}')"` : "";
+    return `<article class="mc-date-card mc-date-me-card">
+      <div class="mc-date-me-hero${photoUrl ? " has-photo" : ""}"${avatarStyle}>
+        ${photoUrl ? "" : `<span class="mc-date-me-init" aria-hidden="true">${esc(initials)}</span>`}
+        <span class="mc-date-note">${draft.looking_for ? esc(draft.looking_for) : "Senin profilin"}</span>
+        <div><h3>${esc(dispName)}${ageHtml}</h3>
+          ${metaBits.length ? `<div class="mc-date-origin">${esc(metaBits.join(" · "))}</div>` : ""}
+        </div>
+      </div>
+      <div class="mc-date-bio">
+        ${draft.bio ? `<p>${esc(draft.bio)}</p>` : '<p class="mc-date-me-empty">Henüz biyografi yazmadın. Eşleşmelerin burada yazdıklarını görür.</p>'}
+        ${draft.photo_note ? `<small class="mc-date-me-pnote">📷 ${esc(draft.photo_note)}</small>` : ""}
+        ${tags.length ? `<div>${tags.map(t => `<span>${esc(t)}</span>`).join("")}</div>` : ""}
+      </div>
+    </article>`;
+  }
+
+  function datingProfileViewHtml(draft, fallbackName, photoUrl, saved) {
+    const gOpts = ["", "Kadın", "Erkek", "Trans kadın", "Non-binary"];
+    if (draft.gender && !gOpts.includes(draft.gender)) gOpts.push(draft.gender);
+    return `<p class="mc-date-me-hint">Eşleştiğin kişiler mesajlaşırken, yazılı aramada ve hikâyede buradaki bilgilerini ve biyografini görür.</p>
+      <div id="mc-date-me-preview">${datingMyCardHtml(draft, fallbackName, photoUrl)}</div>
+      <div class="mc-date-me-photo-bar">
+        <label class="mc-date-me-upload"><input type="file" accept="image/*" hidden data-me-photo>📷 Fotoğraf seç</label>
+        ${photoUrl ? '<button type="button" class="mc-date-me-clear" data-me-photo-clear>Fotoğrafı kaldır</button>' : ""}
+      </div>
+      <form class="mc-date-me-form" data-profile-form>
+        <div class="mc-date-me-grid">
+          <label>Görünen isim<input name="name" maxlength="80" placeholder="${esc(fallbackName || "Adın")}" value="${esc(draft.name)}"></label>
+          <label>Yaş<input name="age" type="number" min="18" max="99" placeholder="24" value="${esc(draft.age)}"></label>
+          <label>Cinsiyet<select name="gender">${gOpts.map(g =>
+            `<option value="${esc(g)}" ${draft.gender===g?"selected":""}>${esc(g || "Belirtme")}</option>`).join("")}</select></label>
+          <label>Ne arıyorsun?<input name="looking_for" list="mc-date-looking" maxlength="80" placeholder="Flört, ciddi ilişki…" value="${esc(draft.looking_for)}"></label>
+          <label>Şehir / Ülke<input name="city" maxlength="80" placeholder="İstanbul, Türkiye" value="${esc(draft.city)}"></label>
+          <label>Meslek / Okul<input name="job" maxlength="80" placeholder="Mimar, Öğrenci…" value="${esc(draft.job)}"></label>
+        </div>
+        <datalist id="mc-date-looking">
+          <option value="Ciddi ilişki"><option value="Flört & eğlence"><option value="Yeni insanlar"><option value="Akışına bırakıyorum">
+        </datalist>
+        <label>Hakkımda (Biyografi)<textarea name="bio" rows="3" maxlength="800" placeholder="Kendinden, tarzından ve nasıl biri olduğundan bahset…">${esc(draft.bio)}</textarea></label>
+        <label>İlgi alanları (virgülle ayır)<input name="interests" maxlength="300" placeholder="Kahve, Seyahat, Gece hayatı, Müzik" value="${esc(draft.interests)}"></label>
+        <label>Profil fotoğrafı tarifi (eşleşmelerin görsün)<input name="photo_note" maxlength="300" placeholder="Örn: Siyah ceketle deniz kenarında gülümseyen fotoğraf" value="${esc(draft.photo_note)}"></label>
+        <div class="mc-date-me-actions">
+          <button type="submit" class="mc-date-me-save">Profili Kaydet</button>
+          ${saved ? '<button type="button" class="mc-date-me-clear" data-profile-reset>Temizle</button>' : ""}
+        </div>
+      </form>`;
+  }
 
   // Share the per-story SMS threads, but only list mutual matches in Tinder.
   function datingInbox(ph) {
@@ -1405,8 +1489,15 @@
     if (datingTab === "messages" && matched) return renderThread(screen, matched.name, matched);
     const card = matched || waiting || deck[0];
     const inbox = datingInbox(phoneState);
-    const tabs = [["cards","Keşfet"],["likes",`Beğeni · ${data.likes.length}`],["matches",`Eşleşme · ${data.matches.length}`],
-      ["messages",inbox.unread ? `Mesajlar · ${inbox.unread}` : "Mesajlar"]];
+    const savedProfile = data.profile || {};
+    const hasProf = Object.keys(savedProfile).length > 0;
+    const tabs = [
+      ["cards","Keşfet"],
+      ["likes",data.likes.length ? `Beğeni·${data.likes.length}` : "Beğeni"],
+      ["matches",data.matches.length ? `Eşleşme·${data.matches.length}` : "Eşleşme"],
+      ["messages",inbox.unread ? `Mesaj·${inbox.unread}` : "Mesaj"],
+      ["profile",hasProf ? "Profil●" : "Profil"],
+    ];
     const undo = `<button type="button" class="mc-date-undo" data-vote="undo" aria-label="Son geçilen kişiyi geri al"
       ${data.undo_id ? "" : "disabled"}><span aria-hidden="true">↶</span> Geri al</button>`;
     const filters = `<form class="mc-date-filters"><label>Göster
@@ -1420,7 +1511,10 @@
       </label>
       <button>Uygula</button></form>`;
     let body;
-    if (datingTab === "messages") {
+    if (datingTab === "profile") {
+      const draft = datingProfileDraft || datingProfileToDraft(savedProfile);
+      body = datingProfileViewHtml(draft, phoneState.user_name, getDatingMyPhoto(selectedConvId), hasProf);
+    } else if (datingTab === "messages") {
       body = datingMessages(inbox.rows);
     } else if (!matched && !waiting && datingTab !== "cards") {
       body = data[datingTab].map(c => {
@@ -1454,8 +1548,9 @@
         <div class="mc-date-count">${undo}<small>${deck.length} profil</small></div>
         <button type="button" data-vote="like" aria-label="Beğen">♥</button>`}</div>`;
     }
-    screen.innerHTML = appBarHtml("Tinder", datingTab === "messages" ? "" :
-      '<button type="button" class="mc-ios-appact" data-filters>Filtre</button>') +
+    const showFilter = datingTab !== "messages" && datingTab !== "profile";
+    screen.innerHTML = appBarHtml("Tinder", showFilter ?
+      '<button type="button" class="mc-ios-appact" data-filters>Filtre</button>' : "") +
       `<div class="mc-date"><nav>${tabs.map(([k,v]) =>
         `<button type="button" data-dtab="${k}" aria-pressed="${!matched && datingTab===k}">${v}</button>`).join("")}</nav>
         <div class="mc-date-body">${filters}${body}</div></div>`;
@@ -1482,6 +1577,63 @@
     screen.querySelectorAll("[data-person]").forEach(b => b.onclick = () => {
       datingSelected = b.dataset.person; render();
     });
+    if (datingTab === "profile") {
+      const pForm = find("[data-profile-form]");
+      const preview = find("#mc-date-me-preview");
+      const cid = selectedConvId;
+      const readDraft = () => Object.fromEntries(new FormData(pForm));
+      const updatePreview = () => {
+        datingProfileDraft = readDraft();
+        if (preview) preview.innerHTML = datingMyCardHtml(datingProfileDraft, phoneState.user_name, getDatingMyPhoto(cid));
+      };
+      pForm.oninput = updatePreview;
+      pForm.onchange = updatePreview;
+      const photoInput = find("[data-me-photo]");
+      if (photoInput) photoInput.onchange = () => {
+        const file = photoInput.files?.[0];
+        if (!file) return;
+        const img = new Image();
+        const url = URL.createObjectURL(file);
+        img.onload = () => {
+          URL.revokeObjectURL(url);
+          const canvas = document.createElement("canvas");
+          canvas.width = 480; canvas.height = 480;
+          const zoom = Math.max(480 / img.width, 480 / img.height);
+          const w = img.width * zoom, h = img.height * zoom;
+          canvas.getContext("2d").drawImage(img, (480 - w) / 2, (480 - h) / 2, w, h);
+          setDatingMyPhoto(cid, canvas.toDataURL("image/jpeg", 0.8));
+          render();
+        };
+        img.onerror = () => { URL.revokeObjectURL(url); toast("Fotoğraf okunamadı."); };
+        img.src = url;
+      };
+      const clearPhoto = find("[data-me-photo-clear]");
+      if (clearPhoto) clearPhoto.onclick = () => { setDatingMyPhoto(cid, ""); render(); };
+      const saveProfile = async payload => {
+        if (datingBusy || !cid) return;
+        datingBusy = true;
+        const btn = pForm.querySelector(".mc-date-me-save");
+        if (btn) btn.disabled = true;
+        try {
+          const res = await postJson("/__local_phone/dating/profile", {conv_id:cid, profile:payload});
+          if (cid !== selectedConvId) return;
+          if (!res?.ok) toast(res?.error || "Profil kaydedilemedi.");
+          else {
+            datingProfileDraft = null;
+            toast(Object.keys(res.profile || {}).length ? "Tinder profilin kaydedildi." : "Tinder profilin temizlendi.");
+            await loadAllData(false);
+          }
+        } catch { toast("Bağlantı kesildi. Tekrar dene."); }
+        finally {
+          datingBusy = false;
+          if (btn) btn.disabled = false;
+        }
+      };
+      pForm.onsubmit = ev => { ev.preventDefault(); saveProfile(readDraft()); };
+      const resetBtn = find("[data-profile-reset]");
+      if (resetBtn) resetBtn.onclick = () => saveProfile({});
+      return;
+    }
     if (datingTab === "messages") {
       screen.querySelectorAll("[data-thread]").forEach(b => b.onclick = () => {
         datingSelected = b.dataset.thread; render();
