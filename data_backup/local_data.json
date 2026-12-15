@@ -50180,22 +50180,22 @@
               "Gavin Cole": {
                 "name": "Gavin Cole",
                 "axes": {
-                  "trust": 65,
-                  "love": 45,
-                  "attraction": 55,
-                  "libido": 43,
-                  "loyalty": 48,
+                  "trust": 54,
+                  "love": 41,
+                  "attraction": 50,
+                  "libido": 31,
+                  "loyalty": 41,
                   "jealousy": 27,
-                  "anger": 5,
-                  "hurt": 10,
-                  "longing": 55,
+                  "anger": 17,
+                  "hurt": 23,
+                  "longing": 58,
                   "courage": 76,
                   "shyness": 0,
-                  "stress": 0,
+                  "stress": 10,
                   "fatigue": 35
                 },
                 "mood": "doğal/dengeli",
-                "updated_at": 1797308255109
+                "updated_at": 1797308282137
               },
               "Moses Kato": {
                 "name": "Moses Kato",
@@ -50218,7 +50218,7 @@
                 "updated_at": 1797307285408
               }
             },
-            "updated_at": 1797308255109,
+            "updated_at": 1797308282137,
             "manual_updated_at": 1797300676834
           },
           "world_snapshot": {
@@ -73441,6 +73441,29 @@
         "corrected": false,
         "createdAt": 1797308255109,
         "is_last_id": false
+      },
+      {
+        "id": "mem-c01a5fbe-9fbc-47fe-996a-75045e3925cf",
+        "conversation_id": "conv-6d6891d6-4f19-4691-97b1-496314639d59",
+        "bank_tx_id": "",
+        "content": "Gizli telefon mesajı (Anya Petrova ↔ Gavin Cole): Anya Petrova 'Siktir git amk! Söyle artık!' yazdı, Gavin Cole 'Tamam, tamam, bu kadar sinirlenme. Madem bu kadar çok istiyorsun, 18 santim diyelim. Ama asıl mesele o boyu na' diye yanıt verdi.",
+        "phone_private": true,
+        "category": "secret",
+        "known_by": [
+          "Anya Petrova",
+          "Gavin Cole"
+        ],
+        "owners": [
+          "Anya Petrova",
+          "Gavin Cole"
+        ],
+        "is_pinned": false,
+        "memory_type": "auto",
+        "rating": null,
+        "reason": null,
+        "corrected": false,
+        "createdAt": 1797308282136,
+        "is_last_id": false
       }
     ]
   },
@@ -88944,22 +88967,22 @@
         "Gavin Cole": {
           "name": "Gavin Cole",
           "axes": {
-            "trust": 65,
-            "love": 45,
-            "attraction": 55,
-            "libido": 43,
-            "loyalty": 48,
+            "trust": 54,
+            "love": 41,
+            "attraction": 50,
+            "libido": 31,
+            "loyalty": 41,
             "jealousy": 27,
-            "anger": 5,
-            "hurt": 10,
-            "longing": 55,
+            "anger": 17,
+            "hurt": 23,
+            "longing": 58,
             "courage": 76,
             "shyness": 0,
-            "stress": 0,
+            "stress": 10,
             "fatigue": 35
           },
           "mood": "doğal/dengeli",
-          "updated_at": 1797308255109
+          "updated_at": 1797308282137
         },
         "Moses Kato": {
           "name": "Moses Kato",
@@ -88982,7 +89005,7 @@
           "updated_at": 1797307285408
         }
       },
-      "updated_at": 1797308255109,
+      "updated_at": 1797308282137,
       "manual_updated_at": 1797300676834
     }
   },
@@ -103821,6 +103844,23 @@
             "from": "npc",
             "text": "Bu kadar ısrarcıysan ölçüleri konuşmaya hazır ol demektir. Yanındayken her şeyi canlı canlı göreceksin zaten.",
             "ts": 1797308253198,
+            "story_time": "23:00",
+            "read": true,
+            "ai_generated": true
+          },
+          {
+            "id": "sms-259e8a7a77",
+            "from": "user",
+            "text": "Siktir git amk! Söyle artık!",
+            "ts": 1797308279311,
+            "story_time": "23:00",
+            "read": true
+          },
+          {
+            "id": "sms-854d1e05a9",
+            "from": "npc",
+            "text": "Tamam, tamam, bu kadar sinirlenme. Madem bu kadar çok istiyorsun, 18 santim diyelim. Ama asıl mesele o boyu nasıl kullanacağın.",
+            "ts": 1797308279811,
             "story_time": "23:00",
             "read": true,
             "ai_generated": true
