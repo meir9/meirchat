@@ -3375,9 +3375,9 @@ RUNTIME_SHIM = rb"""<meta name="apple-mobile-web-app-capable" content="yes">
 })();
 </script>
 <link rel="stylesheet" href="/meirchat/lmstudio-ui.css?v=42">
-<link rel="stylesheet" href="/meirchat/meirchat-v2-phone.css?v=26">
+<link rel="stylesheet" href="/meirchat/meirchat-v2-phone.css?v=27">
 <script defer src="/meirchat/lmstudio-ui.js?v=42"></script>
-<script defer src="/meirchat/meirchat-v2-phone.js?v=31"></script>"""
+<script defer src="/meirchat/meirchat-v2-phone.js?v=32"></script>"""
 
 
 def run_typesense_search(search_req):
@@ -5081,16 +5081,13 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 pay_mid = str(body_ph.get("meter_id") or "").strip()
                 if listing:
                     pay_mid = ""
-                if body_ph.get("payment") == "credit" and not listing:
-                    ok_m, tx_or_err, new_bank = phone_credit.charge(
-                        ph_x, norm_rb_x, rb_snap_x, live_ctx_x["story_date"], total_cost, "Alışveriş: " + names_joined)
-                else:
-                    ok_m, tx_or_err, new_bank = phone_os.apply_money_change(
-                        LOCAL_STORE, target_c, ph_x, norm_rb_x, rb_snap_x,
-                        delta=-total_cost, title=f"Alışveriş: {names_joined}",
-                        party=phone_os.STORES.get(buy_list[0].get("store"), "MeirShop") if len(buy_list) == 1 else "Ortak sepet", kind="shop", story_time=story_time_x, require_sufficient=True,
-                        meter_id=pay_mid, active_msg_id=req_active_mid or active_mid_x,
-                    )
+                ok_m, tx_or_err, new_bank = phone_credit.purchase(
+                    LOCAL_STORE, target_c, ph_x, norm_rb_x, rb_snap_x, body_ph, total_cost,
+                    f"Alışveriş: {names_joined}",
+                    party=phone_os.STORES.get(buy_list[0].get("store"), "MeirShop") if len(buy_list) == 1 else "Ortak sepet",
+                    kind="shop", date=live_ctx_x["story_date"], story_time=story_time_x,
+                    meter_id=pay_mid, mid=req_active_mid or active_mid_x, undoable=True,
+                )
                 if not ok_m:
                     self._send_json({"ok": False, "error": tx_or_err, "bank": new_bank}, 400)
                     return True
@@ -5454,7 +5451,9 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 if last_tx.get("credit_before"):
                     old_card = last_tx["credit_before"]
                     current_card = LOCAL_STORE["conversation_phone"][cid_u]["bank"].get("credit")
-                    if not current_card or current_card["last4"] != old_card["last4"] or current_card["debt"]:
+                    expected = last_tx.get("credit_after")
+                    if (not current_card or current_card["last4"] != old_card["last4"]
+                            or (current_card != expected if expected else current_card["debt"])):
                         self._send_json({"ok": False, "error": "Kart değişti. Bu ödeme geri alınamaz."}, 409)
                         return True
                 hist_arr.pop()
@@ -8009,6 +8008,8 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
         if path.startswith(("/__local_phone/bank/", "/__local_lms/v2/rulebook/undo/", "/__local_lms/v2/world/")) or path in (
                 "/__local_phone/dating/choose", "/__local_phone/dating/remember",
                 "/__local_phone/air/book", "/__local_phone/air/seen",
+                "/__local_phone/hotsecret/order", "/__local_phone/uber/eats/order",
+                "/__local_phone/uber/ride/request", "/__local_phone/uber/ride/cancel",
                 "/__local_phone/wallpaper", "/__local_phone/photos/save", "/__local_phone/contacts/add",
                 "/__local_phone/contacts/edit",
                 "/__local_phone/shop/product", "/__local_phone/shop/checkout", "/__local_phone/shop/cart"):

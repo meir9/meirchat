@@ -479,7 +479,7 @@
         throw new Error("Telefon ve sohbet farklı konuşmalara bağlı.");
       }
       if (phoneState?.conversation_id !== ph?.conversation_id) {
-        creator = newCreatorView(); airDraft = {}; rotaView = newRota(); shopBrand = shopGroup = ""; shopGender = "Tümü";
+        creator = newCreatorView(); airDraft = {}; selectedCard = ""; rotaView = newRota(); shopBrand = shopGroup = ""; shopGender = "Tümü";
         datingSelected = ""; datingTab = "cards"; datingProfileDraft = null; messageDrafts.clear(); activeSmsContact = ""; datingFilter = allProfiles;
         shopCategory = "Tümü"; shopQuery = ""; shopSearchResults = null;
         uberEatsView = newUberEatsView(); uberRideView = newUberRideView(); hotSecretView = newHotSecretView();
@@ -657,7 +657,36 @@
     }
   }
 
+  // Preserve the selection across cart, quote and filter redraws in this app only.
+  let selectedCard = "";
+  function paymentOptions(bank = phoneState?.bank || {}) {
+    const card = bank.credit;
+    const reason = !card ? (selectedCard ? "Kart artık mevcut değil." : "")
+      : card.currency !== bank.currency ? "Kartın para birimi bu ödemeyle uyuşmuyor."
+      : card.debt && card.due <= phoneState?.story_date ? "Önce vadesi gelen borcunu öde." : "";
+    const limit = card && fmtMoney(card.limit - card.debt, card.currency);
+    const stale = selectedCard && (reason || card?.last4 !== selectedCard);
+    return `<div class="mc-payment">
+      <label for="mc-method">Ödeme yöntemi</label>
+      <select id="mc-method" class="mc-v2-select" required>
+        ${stale ? '<option value="" selected disabled>Yeniden seç</option>' : ""}
+        <option value="cash">Ana hesap · ${esc(fmtMoney(bank.balance,bank.currency))}</option>
+        ${card ? `<option value="credit" data-last4="${esc(card.last4)}"${reason ? " disabled" : ""}
+          ${!stale && selectedCard ? " selected" : ""}>Kredi kartı •••• ${esc(card.last4)}</option>` : ""}
+      </select>
+      ${reason ? `<small>${esc(reason)}</small>` : card ? `<small>•••• ${esc(card.last4)} · Kullanılabilir limit ${esc(limit)}</small>` : ""}
+    </div>`;
+  }
+
+  function paymentData(screen) {
+    const method = screen.querySelector("#mc-method");
+    return method?.value === "credit"
+      ? {payment:"credit", card_last4:method.selectedOptions[0].dataset.last4}
+      : {payment:method?.value || ""};
+  }
+
   function openApp(appId) {
+    if (activeApp !== appId) selectedCard = "";
     if (appId === "shop") appId = "veste";
     if (appId === "inventory") {
       appId = "veste";
@@ -682,6 +711,8 @@
   }
 
   function bindAppBar(screen) {
+    const method = screen.querySelector("#mc-method");
+    if (method) method.onchange = () => { selectedCard = method.selectedOptions[0].dataset.last4 || ""; };
     const back = screen.querySelector(".mc-ios-back");
     if (back) {
       back.addEventListener("click", () => {
@@ -915,7 +946,7 @@
             ${it.condition === "new" ? `<select class="mc-v2-select" aria-label="Araç rengi" data-color="${n}">
               ${options(meta.colors.map(c=>[c,c]),selected)}</select>` : ""}
             <strong>${esc(price)}</strong>
-            <small>Hesaptan · ${esc(fmtMoney(it.price,it.currency))}</small>
+            <small>Ödenecek · ${esc(fmtMoney(it.price,it.currency))}</small>
             <button class="mc-v2-btn" data-buy="${n}" type="button" ${owned?"disabled":""}>${owned?"Envanterde":"Satın al"}</button>
           </div></article>`;
       }).join("");
@@ -943,6 +974,7 @@
           <button class="mc-v2-btn" id="rt-custom">İlan oluştur</button></details>` : ""}
         <small>${result.total ?? result.items.length} ilan · ${esc(iso)} · Hikâye fiyatları</small>
         <small>${isCar?'Seçilen renk envantere işlenir. Fotoğraftaki yıl ve renk farklı olabilir. <a href="https://vehiclesdb.com" rel="noreferrer" target="_blank">Vehicle data by VehiclesDB</a>':'Ev fotoğrafları temsilidir. Şehrini listede bulamazsan adını yazıp seçebilirsin. <a href="https://github.com/lutangar/cities.json" rel="noreferrer" target="_blank">GeoNames</a>'}</small>
+        ${paymentOptions()}
         ${rows || '<p>Bu filtrelere uygun ilan yok.</p>'}${pager}
         </div>`;
       bindAppBar(screen);
@@ -990,8 +1022,11 @@
       bindProductPhotos(screen);
       screen.querySelectorAll("[data-buy]").forEach(b=>b.onclick=()=>{
         const it=result.items[b.dataset.buy], color=v.colors[it.id] || it.color;
-        if (confirm(`${it.name}${color?" · "+color:""} için ${fmtMoney(it.price,it.currency)} ödensin mi?`))
-          phoneAction(b,"shop/checkout",{listing_id:it.id,price:it.price,currency:it.currency,color},"Envantere eklendi.");
+        const payment = paymentData(screen);
+        if (!payment.payment) return toast("Ödeme yöntemini seç.");
+        const source = payment.payment === "credit" ? "•••• " + payment.card_last4 + " ile" : "ana hesaptan";
+        if (confirm(`${it.name}${color?" · "+color:""} için ${source} ${fmtMoney(it.price,it.currency)} ödensin mi?`))
+          phoneAction(b,"shop/checkout",{...payment,listing_id:it.id,price:it.price,currency:it.currency,color},"Envantere eklendi.");
       });
     } catch(e) {
       if (!valid()) return;
@@ -2390,7 +2425,7 @@
           <p>${card.due ? "Son ödeme · " + esc(card.due.split("-").reverse().join(".")) : "Ödenecek borç yok."}</p>
           ${due ? '<p class="mc-late">Ödeme bekliyor. Ana hesapta yeterli bakiye ve aynı para birimi gerekli.</p>' : ""}
           <button class="mc-v2-btn good" id="mc-pay-card" ${card.debt ? "" : "disabled"}>Borcun tamamını öde</button>
-          <p class="mc-v2-muted">Kartını mağazaların ortak sepetinde veya doğrudan satın alırken seçebilirsin. İptal için borcu kapat.</p>
+          <p class="mc-v2-muted">Kartını MeirAir, Rota, Uber, Uber Eats, HotSecret ve mağazalarda ödeme sırasında seçebilirsin. İptal için borcu kapat.</p>
           <button class="mc-v2-btn danger" id="mc-cancel-card" ${card.debt ? "disabled" : ""}>Kartı iptal et</button>
         </div>` : `<div class="mc-v2-card">
           <h4>Kredi kartı çıkar</h4>
@@ -2694,7 +2729,6 @@
           ).join("") +
           '<div class="mc-v2-card">' +
           '  <div class="mc-v2-row"><span class="mc-v2-muted">Toplam</span><strong>' + esc(fmtMoney(total, cur)) + '</strong></div>' +
-          '  <div class="mc-v2-row"><span class="mc-v2-muted">Mevcut Bakiye</span><strong style="color:' + (total <= bank.balance ? '#6ee7b7' : '#fca5a5') + '">' + esc(fmtMoney(bank.balance, cur)) + '</strong></div>' +
           '  <button type="button" class="mc-v2-btn good" id="mc-shop-checkout" style="width:100%;margin-top:8px">💳 Siparişi Tamamla</button>' +
           '</div>'
         : '<div class="mc-v2-card"><p class="mc-v2-muted">Sepetin boş. Mağazadan ürün ekleyebilirsin.</p></div>';
@@ -2777,13 +2811,7 @@
       </section>`;
     }
 
-    const method = () => screen.querySelector("#mc-method")?.value || "cash";
-    if (bank.credit && bank.credit.currency === cur && shopTab !== "inventory") {
-      subHtml = `<select class="mc-v2-select" aria-label="Ödeme yöntemi" id="mc-method">
-        <option value="cash">Ana hesap · ${esc(fmtMoney(bank.balance,cur))}</option>
-        <option value="credit"${method() === "credit" ? " selected" : ""}>Kredi kartı •${esc(bank.credit.last4)} · ${esc(fmtMoney(bank.credit.limit-bank.credit.debt,bank.credit.currency))}</option>
-      </select>` + subHtml;
-    }
+    if (shopTab !== "inventory") subHtml = paymentOptions(bank) + subHtml;
     screen.innerHTML = appBarHtml(title, '<span class="mc-v2-badge good">' + esc(fmtMoney(bank.balance, cur)) + '</span>') +
       '<div class="mc-v2-body">' +
       '  <div class="mc-ios-seg">' +
@@ -2870,7 +2898,7 @@
     screen.querySelectorAll(".mc-shop-buy").forEach((b) => {
       b.addEventListener("click", async () => {
         const item = JSON.parse(b.getAttribute("data-item"));
-        const res = await postJson("/__local_phone/shop/checkout", { conv_id: selectedConvId, item, payment:method(), active_msg_id: activeMidShop });
+        const res = await postJson("/__local_phone/shop/checkout", { conv_id: selectedConvId, item, ...paymentData(screen), active_msg_id: activeMidShop });
         if (res && res.ok) {
           if (res.rulebook_snapshot) pushRulebookSnapshotToHud(res.target_message_id || activeMidShop, res.rulebook_snapshot);
           if (phoneState && res.bank) phoneState.bank = res.bank;
@@ -2891,7 +2919,7 @@
     const chk = screen.querySelector("#mc-shop-checkout");
     if (chk) {
       chk.addEventListener("click", async () => {
-        const res = await postJson("/__local_phone/shop/checkout", { conv_id: selectedConvId, payment:method(), active_msg_id: activeMidShop });
+        const res = await postJson("/__local_phone/shop/checkout", { conv_id: selectedConvId, ...paymentData(screen), active_msg_id: activeMidShop });
         if (res && res.ok) {
           if (res.rulebook_snapshot) pushRulebookSnapshotToHud(res.target_message_id || activeMidShop, res.rulebook_snapshot);
           if (phoneState && res.bank) phoneState.bank = res.bank;
@@ -3556,7 +3584,7 @@
           <form class="ue-card ue-checkout" data-ue-checkout>
             <label>Teslimat adresi<input name="address" maxlength="120" required value="${esc(defAddr)}"></label>
             <label>Kurye notu (isteğe bağlı)<input name="note" maxlength="160" placeholder="Zili çalma, kapıya bırak…" value="${esc(view.note)}"></label>
-            <small>MeirBank bakiye: <b>${fmt(phoneState.bank?.balance || 0)}</b></small>
+            ${paymentOptions()}
             <button type="submit" class="ue-go-cart"${view.busy ? " disabled" : ""}>${view.busy ? "Sipariş veriliyor…" : `Siparişi Onayla · ${fmt(total)}`}</button>
           </form>`;
       }
@@ -3634,10 +3662,12 @@
       coForm.onsubmit = async ev => {
         ev.preventDefault();
         if (view.busy || !view.cart.length) return;
+        const payment = paymentData(screen);
         view.busy = true;
         render();
         try {
           const res = await postJson("/__local_phone/uber/eats/order", {
+            ...payment,
             conv_id: cid,
             restaurant_id: view.cart[0].restId,
             items: view.cart.map(x => ({id: x.id, qty: x.qty})),
@@ -3735,7 +3765,7 @@
               <span class="ub-cls-ico">${esc(o.emoji)}</span>
               <span class="ub-cls-info"><b>${esc(o.name)} · 👤${o.seats}</b><small>${esc(o.desc)} · ${o.eta_min} dk</small></span>
               <strong>${fmt(o.fare)}</strong></button>`).join("")}</div>
-            <small>MeirBank bakiye: <b>${fmt(phoneState.bank?.balance || 0)}</b></small>
+            ${paymentOptions()}
             <button type="button" class="ub-primary" data-ub-request${view.busy ? " disabled" : ""}>${view.busy ? "Araç aranıyor…" : `${esc(chosen?.name || "Uber")} Çağır · ${fmt(chosen?.fare || 0)}`}</button>
           </div>` : `<div class="ub-hint">Varış noktası seçip araç ücretlerini gör; yolculuk bitince hikâyedeki konumun otomatik güncellenir.</div>`}`;
       } else {
@@ -3784,9 +3814,11 @@
     const reqBtn = root.querySelector("[data-ub-request]");
     if (reqBtn) reqBtn.onclick = async () => {
       if (view.busy || !view.destination) return;
+      const payment = paymentData(screen);
       view.busy = true; render();
       try {
         const res = await postJson("/__local_phone/uber/ride/request", {
+          ...payment,
           conv_id: cid, pickup: view.pickup || defPickup, destination: view.destination, class_id: view.classId,
         });
         if (!res?.ok) toast(res?.error || "Araç çağrılamadı.");
@@ -3824,7 +3856,9 @@
         if (!res?.ok) toast(res?.error || "İptal edilemedi.");
         else {
           if (res.rulebook_snapshot) pushRulebookSnapshotToHud(res.target_message_id, res.rulebook_snapshot);
-          toast("Yolculuk iptal edildi, ücret MeirBank’a iade edildi.");
+          toast(res.transaction?.kind === "credit_refund"
+            ? "Yolculuk iptal edildi, ücret kart borcundan düşüldü."
+            : "Yolculuk iptal edildi, ücret ana hesaba iade edildi.");
           await loadAllData(false);
         }
       } catch { toast("Bağlantı kesildi."); }
@@ -4145,7 +4179,7 @@
             <div class="hs-discreet-note">🔒 Dış pakette HotSecret logosu veya ürün bilgisi bulunmaz. Hikâyedeki diğer karakterler sen göstermedikçe bilmez.</div>
             <label>Teslimat adresi<input name="address" maxlength="120" required value="${esc(defAddr)}"></label>
             <label>Gizli kargo notu<input name="note" maxlength="160" placeholder="Gizli paket, zili çalma, kapıya bırak…" value="${esc(view.note)}"></label>
-            <small>MeirBank bakiye: <b>${fmt(phoneState.bank?.balance || 0)}</b></small>
+            ${paymentOptions()}
             <button type="submit" class="hs-primary"${view.busy ? " disabled" : ""}>${view.busy ? "Sipariş hazırlanıyor…" : `🔒 Gizli Siparişi Onayla · ${fmt(total)}`}</button>
           </form>`;
       }
@@ -4247,10 +4281,12 @@
       coForm.onsubmit = async ev => {
         ev.preventDefault();
         if (view.busy || !view.cart.length) return;
+        const payment = paymentData(screen);
         view.busy = true;
         render();
         try {
           const res = await postJson("/__local_phone/hotsecret/order", {
+            ...payment,
             conv_id: cid,
             items: view.cart.map(x => ({ id: x.id, qty: x.qty })),
             address: view.address || defAddr,
@@ -4360,10 +4396,11 @@
       <div><span>Varış</span><b>${esc(airTime(t.arrival))}</b></div>
       <div><span>${t.km} km · ${Math.floor(t.duration/60)} sa ${t.duration%60} dk</span><b>${esc(fmtMoney(t.price,t.currency))}</b></div>
       ${t.id ? `<footer><div><b>${esc(t.passenger)}</b><code>${esc(t.id)}</code></div>
+        ${t.account ? `<small>Ödeme · ${esc(t.account)}</small>` : ""}
         <strong>${t.due ? "Kalkışa " + esc(airRemaining(t)) + " kaldı" : esc(t.status)}</strong></footer>` : ""}
     </article>`;
     screen.innerHTML = appBarHtml("MeirAir") + `<div class="mc-v2-body mc-air">
-      <section class="mc-air-head"><b>✈ MeirAir</b><span>${esc(fmtMoney(ph.bank?.balance,cur))}</span>
+      <section class="mc-air-head"><b>✈ MeirAir</b><span>Ana hesap · ${esc(fmtMoney(ph.bank?.balance,cur))}</span>
         <small>Hikâye saati · ${esc(ph.story_date || "")} · ${esc(ph.story_time || "")}</small></section>
       ${tickets.length ? `<h3>Biletlerim</h3>${tickets.filter(t => t.status !== "Tamamlandı").map(card).join("")}` : ""}
       ${past.length ? `<details><summary>Geçmiş uçuşlar (${past.length})</summary>${past.reverse().map(card).join("")}</details>` : ""}
@@ -4373,7 +4410,8 @@
         <label>Saat<input id="air-time" type="time" value="${esc(v.time || "")}"></label></div>
       <small>Uçuşlar hikâye saatine göre planlanır. Kalkışa 6 saat kaldığında telefonun haber verir.</small>
       <div id="air-offer">${v.offer ? card(v.offer) : ""}</div>
-      <button class="mc-v2-btn" id="air-submit" type="button">${v.offer ? "MeirBank ile satın al" : "Uçuşu göster"}</button>
+      ${paymentOptions()}
+      <button class="mc-v2-btn" id="air-submit" type="button">${v.offer ? "Bileti satın al" : "Uçuşu göster"}</button>
     </div>`;
     bindAppBar(screen);
     const find = id => screen.querySelector("#air-" + id);
@@ -4427,7 +4465,7 @@
         if (body.origin !== v.offer.origin || body.destination !== v.offer.destination ||
             body.departure !== v.offer.departure) return reset();
         const offer = v.offer;
-        await phoneAction(submit,"air/book",{...body, price:offer.price, currency:offer.currency},"MeirAir biletin hazır.");
+        await phoneAction(submit,"air/book",{...body, ...paymentData(screen), price:offer.price, currency:offer.currency},"MeirAir biletin hazır.");
         if (v === airDraft && phoneState?.flights?.some(t => t.departure === body.departure)) {
           airDraft = {}; scheduleFlights();
           if (activeApp === "air") render();
@@ -4442,7 +4480,7 @@
         if (!res.ok) return toast(res.error);
         v.offer = res.ticket;
         find("offer").innerHTML = card(v.offer);
-        submit.textContent = "MeirBank ile satın al";
+        submit.textContent = "Bileti satın al";
         submit.scrollIntoView({block:"nearest"});
       } catch { toast("Uçuş sorgulanamadı."); }
       finally { submit.disabled = false; }

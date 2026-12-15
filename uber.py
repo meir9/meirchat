@@ -5,6 +5,7 @@ import uuid
 from pathlib import Path
 
 import phone_os
+import phone_credit
 
 RESTAURANTS = [
     {
@@ -387,18 +388,18 @@ def place_eats_order(store, conv, phone, norm, snap, world, mid, user_name: str,
     note = " ".join(str(body.get("note") or "").split())[:160]
     now = f"{world.get('date', '')} {world.get('time', '')}".strip()
 
-    ok, tx, bank = phone_os.apply_money_change(
-        store, conv, phone, norm, snap, -total,
+    ok, tx, bank = phone_credit.purchase(
+        store, conv, phone, norm, snap, body, total,
         f"Uber Eats: {rest['name']}",
         party=f"Uber Eats · {rest['name']}",
-        kind="debit",
-        story_time=now,
-        active_msg_id=mid,
+        date=phone_os.extract_rulebook_live_context(norm, snap, world)["story_date"],
+        story_time=now, mid=mid,
     )
     if not ok:
         raise ValueError(tx)
 
     order = {
+        "payment": body.get("payment", "cash"), "account": tx["account"], "purchase_id": tx["id"],
         "id": f"ue-{uuid.uuid4().hex[:8]}",
         "restaurant_id": rest["id"],
         "restaurant": rest["name"],
@@ -468,13 +469,12 @@ def request_ride(store, conv, phone, norm, snap, world, mid, user_name: str, bod
     fare = _scale_price(cls["base_try"] + km * cls["per_km_try"], currency)
     now = f"{world.get('date', '')} {world.get('time', '')}".strip()
 
-    ok, tx, bank = phone_os.apply_money_change(
-        store, conv, phone, norm, snap, -fare,
+    ok, tx, bank = phone_credit.purchase(
+        store, conv, phone, norm, snap, body, fare,
         f"Uber {cls['name']}: {pickup} → {destination}",
         party=f"Uber · {cls['name']}",
-        kind="debit",
-        story_time=now,
-        active_msg_id=mid,
+        date=phone_os.extract_rulebook_live_context(norm, snap, world)["story_date"],
+        story_time=now, mid=mid,
     )
     if not ok:
         raise ValueError(tx)
@@ -483,6 +483,8 @@ def request_ride(store, conv, phone, norm, snap, world, mid, user_name: str, bod
     car_model = cls["cars"][digest[5] % len(cls["cars"])]
     plate = f"34 {_PLATE_LETTERS[digest[6] % len(_PLATE_LETTERS)]} {100 + (digest[7] * 3) % 899}"
     ride = {
+        "payment": body.get("payment", "cash"), "account": tx["account"], "purchase_id": tx["id"],
+        "card_cycle": bank["credit"]["cycle"] if tx["kind"] == "credit_purchase" else None,
         "id": f"ub-{uuid.uuid4().hex[:8]}",
         "class_id": cls["id"],
         "class_name": cls["name"],
@@ -572,14 +574,7 @@ def cancel_ride(store, conv, phone, norm, snap, world, mid) -> dict:
     bank = None
     tx = None
     if fare > 0:
-        ok, tx_or_err, bank = phone_os.apply_money_change(
-            store, conv, phone, norm, snap, fare,
-            f"Uber iptal iadesi: {ride['class_name']}",
-            party="Uber İade",
-            kind="credit",
-            story_time=now,
-            active_msg_id=mid,
-        )
+        ok, tx_or_err, bank = phone_credit.refund_ride(store, conv, phone, norm, snap, ride, now, mid)
         if not ok:
             raise ValueError(tx_or_err)
         tx = tx_or_err
