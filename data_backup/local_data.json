@@ -41108,7 +41108,7 @@
               "Skyler Lane": {
                 "name": "Skyler Lane",
                 "axes": {
-                  "trust": 51,
+                  "trust": 52,
                   "love": 35,
                   "attraction": 40,
                   "libido": 35,
@@ -41118,15 +41118,15 @@
                   "hurt": 10,
                   "longing": 20,
                   "courage": 55,
-                  "shyness": 29,
+                  "shyness": 28,
                   "stress": 20,
                   "fatigue": 20
                 },
                 "mood": "doğal/dengeli",
-                "updated_at": 1797292812813
+                "updated_at": 1797293237573
               }
             },
-            "updated_at": 1797292812813,
+            "updated_at": 1797293237573,
             "manual_updated_at": 1797290997916
           },
           "world_snapshot": {
@@ -59586,6 +59586,29 @@
         "corrected": false,
         "createdAt": 1797292812812,
         "is_last_id": false
+      },
+      {
+        "id": "mem-935a4096-675d-4327-9de4-2cbec2882208",
+        "conversation_id": "conv-9794f65f-ceec-49ce-a5f9-8b9dbb0ed1c1",
+        "bank_tx_id": "",
+        "content": "Gizli telefon mesajı (Anya Petrova ↔ Skyler Lane): Anya Petrova 'onlyfans/littleblondebitch beni takip et' yazdı, Skyler Lane 'Şu an tam olarak ne içerdiğini bilmiyorum ama profiline bakmadan önce biraz sohbet edebiliriz sanki? :)' diye yanıt verdi.",
+        "phone_private": true,
+        "category": "secret",
+        "known_by": [
+          "Anya Petrova",
+          "Skyler Lane"
+        ],
+        "owners": [
+          "Anya Petrova",
+          "Skyler Lane"
+        ],
+        "is_pinned": false,
+        "memory_type": "auto",
+        "rating": null,
+        "reason": null,
+        "corrected": false,
+        "createdAt": 1797293237572,
+        "is_last_id": false
       }
     ]
   },
@@ -74861,7 +74884,7 @@
         "Skyler Lane": {
           "name": "Skyler Lane",
           "axes": {
-            "trust": 51,
+            "trust": 52,
             "love": 35,
             "attraction": 40,
             "libido": 35,
@@ -74871,15 +74894,15 @@
             "hurt": 10,
             "longing": 20,
             "courage": 55,
-            "shyness": 29,
+            "shyness": 28,
             "stress": 20,
             "fatigue": 20
           },
           "mood": "doğal/dengeli",
-          "updated_at": 1797292812813
+          "updated_at": 1797293237573
         }
       },
-      "updated_at": 1797292812813,
+      "updated_at": 1797293237573,
       "manual_updated_at": 1797290997916
     }
   },
@@ -84469,6 +84492,23 @@
             "story_time": "22:12",
             "read": true,
             "ai_generated": true
+          },
+          {
+            "id": "sms-d78a59130d",
+            "from": "user",
+            "text": "onlyfans/littleblondebitch beni takip et",
+            "ts": 1797293234037,
+            "story_time": "22:12",
+            "read": true
+          },
+          {
+            "id": "sms-decc30219e",
+            "from": "npc",
+            "text": "Şu an tam olarak ne içerdiğini bilmiyorum ama profiline bakmadan önce biraz sohbet edebiliriz sanki? :)",
+            "ts": 1797293234537,
+            "story_time": "22:12",
+            "read": true,
+            "ai_generated": true
           }
         ]
       },
@@ -84501,7 +84541,7 @@
           "267": "like",
           "159": "pass"
         },
-        "last": "2026-06-05 22:12 · Callum Kerr · profili geçti",
+        "last": "22:12 · Skyler Lane ile mesajlaşma",
         "active": "Skyler Lane"
       }
     }
