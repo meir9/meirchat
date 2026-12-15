@@ -1,6 +1,8 @@
 """In-story Uber Eats & Uber Ride apps synced with MeirBank, Rulebook & world location."""
 import hashlib
+import json
 import uuid
+from pathlib import Path
 
 import phone_os
 
@@ -140,6 +142,12 @@ RESTAURANTS = [
         ],
     },
 ]
+
+with Path(__file__).with_name("eats_menus.json").open(encoding="utf-8") as _menus:
+    for restaurant in json.load(_menus):
+        for dish in restaurant["menu"]:
+            dish.update(emoji=restaurant["emoji"], desc=restaurant["category"])
+        RESTAURANTS.append(restaurant)
 
 RESTAURANT_BY_ID = {r["id"]: r for r in RESTAURANTS}
 

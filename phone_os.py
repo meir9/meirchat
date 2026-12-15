@@ -21,6 +21,7 @@ import time
 import urllib.parse
 import urllib.request
 import uuid
+from pathlib import Path
 
 from meirchat_v2_engine import CharacterPsychEngine, MemoryV2Engine
 
@@ -770,6 +771,29 @@ def story_assets(phone, norm, snap):
             ". Recent: " + ", ".join(events) + ". Available to buy: " + ", ".join(products))[:1200]
 
 
+DEPARTMENTS = {"veste": "clothing and footwear", "mira": "accessories", "filem": "groceries", "volt": "electronics"}
+STORES = {"veste": "Veste", "mira": "Mira", "filem": "Filem", "volt": "Volt"}
+PRODUCTS = {p["id"]: p for p in json.loads(
+    Path(__file__).with_name("store_products.json").read_text(encoding="utf-8"))}
+
+
+def store_item(sku, currency):
+    row = PRODUCTS[sku]
+    store = row["store"]
+    price = max(0.01, round(row["price_try"] * _currency_scale_from_try(currency), 2))
+    wearable = store == "veste" or (store == "mira" and row["category"] not in ("Parfüm", "Şemsiye"))
+    return dict(row, price=price, currency=currency, is_outfit=wearable,
+                emoji={"veste": "👕", "mira": "⌚", "filem": "🛒", "volt": "📱"}[store],
+                desc=" · ".join(filter(None, [row["brand"], row["category"], row["gender"]])))
+
+
+def store_fields(body):
+    store = str(body.get("store") or "")
+    gender = body.get("gender")
+    return {"store": store if store in STORES else "",
+            "gender": gender if gender in ("Kadın", "Erkek") and store in ("veste", "mira") else ""}
+
+
 def add_product(phone, body, currency):
     name = str(body.get("name") or "").strip()[:70]
     category = str(body.get("category") or "").strip()[:24] or "Genel"
@@ -780,6 +804,7 @@ def add_product(phone, body, currency):
     if not name or not 0 < price <= 1e12:
         raise ValueError("Ürün adı ve geçerli bir fiyat gir.")
     phone["shop"].setdefault("manual", []).append({
+        **store_fields(body),
         "id": "manual-" + uuid.uuid4().hex, "name": name, "category": category,
         "price": price, "currency": currency, "is_outfit": bool(body.get("is_outfit")),
         "emoji": "👕" if body.get("is_outfit") else "📦", "desc": str(body.get("desc") or "")[:100],
@@ -1362,10 +1387,14 @@ def send_sms_message(
     }
 
 
-def shop_search_or_generate(phone: dict, query: str, currency: str, lms_bridge) -> list:
+def shop_search_or_generate(phone: dict, query: str, currency: str, lms_bridge, filters=None) -> list:
     """Search curated catalog; if query has few matches, generate realistic priced items via LLM or fallback."""
     q = str(query or "").strip()
     cat = catalog_for(phone, currency)
+    fields = store_fields(filters or {})
+    if fields["store"]:
+        cat = [i for i in cat if i.get("store") == fields["store"] and
+               (not fields["gender"] or not i.get("gender") or fields["gender"] == i["gender"])]
     if not q:
         return cat
     ql = _tr_lower(q)
@@ -1385,7 +1414,7 @@ def shop_search_or_generate(phone: dict, query: str, currency: str, lms_bridge) 
         'Return ONLY a JSON array: [{"name": "...", "category": "Kıyafet|Hediye|Teknoloji|Yemek|Lüks|Genel", "price": 1200, "emoji": "🛍️", "desc": "short Turkish description", "is_outfit": false}]'
     )
     ok_llm, raw = lms_bridge._complete_utility_llm(
-        sys_p, f"Search query: {q}\nCurrency: {currency}", max_tokens=320, temperature=0.5, allow_horde=True, allow_colab=True
+        sys_p, f"Search query: {q}\nCurrency: {currency}\nDepartment: {DEPARTMENTS.get(fields['store'], '')} {fields['gender']}", max_tokens=320, temperature=0.5, allow_horde=True, allow_colab=True
     )
     generated = []
     parsed = _extract_json_block(raw) if ok_llm else None
@@ -1437,6 +1466,8 @@ def shop_search_or_generate(phone: dict, query: str, currency: str, lms_bridge) 
         ]
 
     custom_cat = phone["shop"].setdefault("custom_catalog", [])
+    for product in generated:
+        product.update(fields)
     custom_cat.extend(generated)
     if len(custom_cat) > 30:
         del custom_cat[:-30]

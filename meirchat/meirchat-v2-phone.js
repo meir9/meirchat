@@ -57,6 +57,12 @@
   let bankTab = "overview"; // overview | transfer | deposit
 
   let shopTab = "store"; // store | cart | inventory
+  const stores = {
+    veste: ["Veste", "Giyim ve ayakkabı"], mira: ["Mira", "Aksesuar"],
+    filem: ["Filem", "Market"], volt: ["Volt", "Teknoloji"]
+  };
+  const catalogCache = new Map();
+  let shopGender = "Tümü", shopLimit = 24;
   let shopCategory = "Tümü";
   let shopQuery = "";
   let shopSearchResults = null;
@@ -282,11 +288,12 @@
           url.indexOf("/conversations") !== -1 ||
           url.indexOf("/messages") !== -1 ||
           url.indexOf("/rulebook") !== -1 ||
-          url.indexOf("/chat") !== -1
+          url.indexOf("/__local_lms/v2/world/") !== -1 || url.indexOf("/chat") !== -1
         );
         if (isStoryMutation && p && typeof p.then === "function") {
           p.then(() => {
             scheduleLiveSyncRefresh(260);
+            scheduleFlights(800);
           }).catch(() => {});
         }
       } catch (e) {}
@@ -341,7 +348,7 @@
   }
 
   async function postJson(url, payload) {
-    const scoped = /^\/__local_phone\/(bank|shop|sms|call|chrome|dating|onlyfans|uber|hotsecret)\//.test(url)
+    const scoped = /^\/__local_phone\/(bank|shop|sms|call|chrome|dating|onlyfans|uber|hotsecret|air)\//.test(url)
       || /^\/__local_lms\/v2\/(world|rulebook\/undo)\//.test(url);
     const cid = selectedConvId;
     const route = window.location.pathname + window.location.search;
@@ -471,13 +478,14 @@
         throw new Error("Telefon ve sohbet farklı konuşmalara bağlı.");
       }
       if (phoneState?.conversation_id !== ph?.conversation_id) {
-        creator = newCreatorView();
+        creator = newCreatorView(); airDraft = {}; shopGender = "Tümü";
         datingSelected = ""; datingTab = "cards"; datingProfileDraft = null; messageDrafts.clear(); activeSmsContact = ""; datingFilter = allProfiles;
         shopCategory = "Tümü"; shopQuery = ""; shopSearchResults = null;
         uberEatsView = newUberEatsView(); uberRideView = newUberRideView(); hotSecretView = newHotSecretView();
       }
       v2State = v2;
       phoneState = ph;
+      checkFlights(ph?.conversation_id, ph?.flights, ph?.active_message_id);
       if (v2 && v2.conversation_id) selectedConvId = v2.conversation_id;
       else if (ph && ph.conversation_id) selectedConvId = ph.conversation_id;
       trashItems = (tr && tr.items) ? tr.items : [];
@@ -606,7 +614,7 @@
   function openDrawer(forcedApp) {
     ensureDom();
     applyWallpaper(document.getElementById("mc-v2-phone-drawer"));
-    if (forcedApp) activeApp = forcedApp;
+    if (forcedApp) activeApp = forcedApp === "shop" ? "veste" : forcedApp;
     isOpen = true;
     const isMobile = isTouchMobile();
     if (isMobile) {
@@ -648,6 +656,15 @@
   }
 
   function openApp(appId) {
+    if (appId === "shop") appId = "veste";
+    if (appId === "inventory") {
+      appId = "veste";
+      shopTab = "inventory";
+    } else if (stores[appId] && activeApp !== appId) {
+      shopTab = "store";
+      shopGender = shopCategory = "Tümü";
+      shopSearchResults = null; shopQuery = ""; shopLimit = 24;
+    }
     activeApp = appId;
     if (appId !== "sms") activeSmsContact = "";
     if (appId !== "chrome") chromeReaderPage = null;
@@ -735,7 +752,11 @@
     bank: '<rect x="7" y="13" width="42" height="30" rx="6" fill="#fff"/><path stroke="#096a55" stroke-width="6" d="M7 23h42"/><path stroke="#096a55" stroke-width="3" d="M13 35h11"/>',
     chrome: '<circle cx="28" cy="28" r="23" fill="#129bf5"/><circle cx="28" cy="28" r="20" fill="none" stroke="white" stroke-width="3" stroke-dasharray="1 2.14"/><path fill="#ff3b30" d="M42 14 31 31 25 25Z"/><path fill="white" d="M14 42 31 31 25 25Z"/>',
     world: '<circle cx="20" cy="20" r="11" fill="#ffda31"/><path fill="white" d="M15 43a9 9 0 0 1 1-18 13 13 0 0 1 25 2 8 8 0 0 1 0 16Z"/>',
-    shop: '<path fill="white" d="M11 19h34l2 25q0 3-4 3H13q-4 0-4-3Z"/><path d="M20 21V16a8 8 0 0 1 16 0v5" fill="none" stroke="white" stroke-width="3"/>',
+    veste: '<path d="M20 10 7 17l5 11 6-3v21h20V25l6 3 5-11-13-7a8 8 0 0 1-16 0Z" fill="white"/>',
+    mira: '<path d="m8 22 10-11h20l10 11L28 46ZM8 22h40M18 11l10 35 10-35M21 22l7-11 7 11" fill="none" stroke="white" stroke-width="2.5" stroke-linejoin="round"/>',
+    volt: '<path d="M31 6 11 32h14l-2 18 22-29H30l5-15Z" fill="#142031"/>',
+    air: '<path d="m7 28 18-8V9q3-7 6 0v11l18 8v5l-18-4v11l6 5v3l-9-2-9 2v-3l6-5V29L7 33Z" fill="white" transform="rotate(35 28 28)"/>',
+    filem: '<path fill="white" d="M11 19h34l2 25q0 3-4 3H13q-4 0-4-3Z"/><path d="M20 21V16a8 8 0 0 1 16 0v5" fill="none" stroke="white" stroke-width="3"/>',
     assets: '<path d="M6 27 28 8l22 19h-5v19H33V32H23v14H11V27Z" fill="white"/>',
     inventory: '<path d="m28 7 20 10v22L28 49 8 39V17Zm0 42V27L8 17m20 10 20-10M18 12l20 10v9" fill="none" stroke="white" stroke-width="3" stroke-linejoin="round"/>',
     psych: '<path fill="#ff315c" d="M28 47C-15 18 16-2 28 16 40-2 71 18 28 47"/>',
@@ -762,6 +783,8 @@
       ${badge ? `<span class="mc-ios-badge-dot">${esc(badge)}</span>` : ""}</span>
       <span class="mc-ios-app-lbl">${label}</span></button>`;
     screen.innerHTML = `<div class="mc-ios-home-wrap">
+      ${(ph.flights || []).filter(t => t.due).map(t =>
+        `<button class="mc-air-alert" type="button" data-open-app="air">${esc(airMessage(t))}</button>`).join("")}
       <div class="mc-widget-pair">
         <button type="button" data-open-app="world"><span>${esc(ph.story_weekday || "Bugün")}</span>
           <strong>${esc(ph.story_time || w.time || "19:30")}</strong><span>${esc(day)}</span></button>
@@ -770,7 +793,8 @@
       </div>
       <div class="mc-ios-grid">
         ${app("world","Dünya")}${app("psych","İlişkiler")}${app("notes","Notlar")}${app("settings","Ayarlar")}
-        ${app("shop","Alışveriş",ph.shop?.cart?.length)}${app("assets","Ev & Araç")}${app("inventory","Envanter")}${app("dating","Tinder",datingInbox(ph).unread)}
+        ${Object.entries(stores).map(([id, [title]]) => app(id, title, (ph.shop?.cart || []).filter(i => i.store === id).length)).join("")}
+        ${app("air","MeirAir",(ph.flights || []).filter(t => t.due).length)}${app("assets","Ev & Araç")}${app("inventory","Envanter")}${app("dating","Tinder",datingInbox(ph).unread)}
         ${app("onlyfans","OnlyFans",ph.onlyfans?.unread)}${app("ubereats","Uber Eats",eatsCount || "")}${app("uber","Uber",ph.uber?.active_ride ? "●" : "")}${app("hotsecret","HotSecret",hsBadge || "")}
         ${app("wallpaper","Duvar Kâğıdı")}
       </div></div>
@@ -778,8 +802,7 @@
         ${app("chrome","Chrome")}${app("bank","Banka")}</div>`;
     screen.querySelectorAll("[data-open-app]").forEach(el => el.onclick = () => {
       const id = el.dataset.openApp;
-      if (id === "inventory" || id === "shop") shopTab = id === "inventory" ? "inventory" : "store";
-      openApp(id === "inventory" ? "shop" : id);
+      openApp(id);
     });
   }
 
@@ -2320,10 +2343,73 @@
     }
   }
 
-  /* ==================== APP 3: ALIŞVERİŞ (MeirShop) ==================== */
+  // Store data is loaded only when a department is opened. No photos in story prompts.
+  function productPhoto(item) {
+    if (!item.image) return `<span class="mc-shop-ico">${esc(item.emoji || "📦")}</span>`;
+    const label = (item.representative ? "Temsili görsel · " : "") + item.name;
+    return `<button type="button" class="mc-product-photo" data-photo="${esc(item.image)}" data-caption="${esc(label)}" aria-label="${esc(label)} fotoğrafını büyüt">
+      <span>${esc(item.emoji || "📦")}</span><img alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" src="${esc(item.image)}">
+      ${item.representative ? "<small>Temsili</small>" : ""}
+    </button>`;
+  }
+
+  function bindProductPhotos(root) {
+    root.querySelectorAll("[data-photo]").forEach(b => {
+      const img = b.querySelector("img");
+      img.onerror = () => { img.hidden = true; };
+      if (img.complete && !img.naturalWidth && img.loading !== "lazy") img.hidden = true;
+      b.onclick = () => {
+        const dialog = document.createElement("dialog");
+        dialog.className = "mc-photo-viewer";
+        dialog.setAttribute("aria-label", b.dataset.caption);
+        const url = b.dataset.photo;
+        const large = url.replace("_small.jpg", "_large.jpg")
+          .replace(/mnpadding\/(480\/640|600\/800)\//, "mnpadding/1200/1600/");
+        dialog.innerHTML = `<button type="button" aria-label="Kapat">×</button>
+          <img alt="${esc(b.dataset.caption)}" referrerpolicy="no-referrer">
+          <p>${esc(b.dataset.caption)}</p>`;
+        const photo = dialog.querySelector("img");
+        photo.onerror = () => {
+          if (photo.src !== url) photo.src = url;
+          else { photo.hidden = true; dialog.querySelector("p").textContent = "Görsel şu an yüklenemiyor."; }
+        };
+        photo.src = large;
+        dialog.onclick = () => dialog.close();
+        dialog.onclose = () => dialog.parentNode?.removeChild(dialog);
+        document.body.appendChild(dialog);
+        dialog.showModal();
+      };
+    });
+  }
+
+  function loadStore(store, currency) {
+    const key = store + currency;
+    if (catalogCache.has(key)) return catalogCache.get(key);
+    if (!selectedConvId) return null;
+    catalogCache.set(key, null);
+    const params = new URLSearchParams({store, conv_id:selectedConvId, active_msg_id:phoneState.active_message_id || ""});
+    apiJson("/__local_phone/shop/catalog?" + params).then(r => {
+      if (!r.items || r.currency !== currency) throw Error();
+      // Interleave categories so a department opens on a varied selection.
+      const counts = new Map();
+      const ranked = r.items.map(item => {
+        const group = item.category + "|" + item.gender;
+        const rank = counts.get(group) || 0;
+        counts.set(group, rank + 1);
+        return {item, rank};
+      });
+      catalogCache.set(key, ranked.sort((a,b) => a.rank - b.rank).map(e => e.item));
+    }).catch(() => catalogCache.set(key, false)).finally(() => {
+      if (activeApp === store && shopTab === "store") render();
+    });
+    return null;
+  }
+
   function renderShopApp(screen) {
     const bank = (phoneState && phoneState.bank) || { balance: 0, currency: "₺" };
     const shop = (phoneState && phoneState.shop) || { catalog: [], cart: [], inventory: [] };
+    const store = activeApp, [title, department] = stores[store];
+    const gendered = store === "veste" || store === "mira";
     const cart = shop.cart || [];
     const inv = shop.inventory || [];
     const cur = bank.currency || "₺";
@@ -2363,41 +2449,57 @@
           ).join("")
         : '<div class="mc-v2-card"><p class="mc-v2-muted">Henüz satın alınmış ürün yok.</p></div>';
     } else {
-      const cats = [...new Set(["Tümü", ...(shop.catalog || []).map(it => it.category)])];
-      const baseList = shopSearchResults !== null ? shopSearchResults : (shop.catalog || []);
-      const filtered = baseList.filter((it) => shopCategory === "Tümü" || it.category === shopCategory);
-      const chips = cats.map((c) => '<button type="button" class="mc-v2-chip' + (shopCategory === c ? ' active' : '') + '" data-scat="' + esc(c) + '">' + esc(c) + '</button>').join("");
-      const cards = filtered.map((it) =>
-        '<div class="mc-shop-item">' +
-        '<div class="mc-shop-ico">' + esc(it.emoji || "🛍️") + '</div>' +
-        '<div class="mc-shop-info">' +
-        '  <div style="font-size:12.5px;font-weight:700">' + esc(it.name) + '</div>' +
-        '  <div class="mc-v2-muted">' + esc(it.desc || it.category || "") + '</div>' +
-        '  <div class="mc-shop-price">' + esc(fmtMoney(it.price, cur)) + '</div>' +
-        '</div>' +
-        '<div style="display:flex;flex-direction:column;gap:4px">' +
-        '  <button type="button" class="mc-v2-btn secondary mc-shop-add" data-item="' + esc(JSON.stringify(it)) + '" style="padding:4px 8px;font-size:11px">+ Sepet</button>' +
-        '  <button type="button" class="mc-v2-btn good mc-shop-buy" data-item="' + esc(JSON.stringify(it)) + '" style="padding:4px 8px;font-size:11px">Al</button>' +
-        '</div></div>'
-      ).join("");
-      subHtml =
-        `<details class="mc-v2-card"><summary>Ürün ekle</summary>
+      const catalog = loadStore(store, cur);
+      const extras = (shop.catalog || []).filter(i => i.store === store ||
+        (!i.store && /^(manual-|shop-ai-|shop-c-)/.test(i.id) &&
+          store === (i.is_outfit ? "veste" : i.category === "Teknoloji" ? "volt" : "filem")));
+      const base = [...extras, ...(catalog || [])].filter(i =>
+        !gendered || shopGender === "Tümü" || !i.gender || i.gender === "Unisex" || i.gender === shopGender);
+      const cats = [...new Set(base.map(i => i.category))].sort((a,b) => a.localeCompare(b, "tr"));
+      const tokens = ofFoldTr(shopQuery).split(/\s+/).filter(Boolean);
+      const filtered = shopSearchResults || base.filter(i => {
+        if (shopCategory !== "Tümü" && i.category !== shopCategory) return false;
+        const key = ofFoldTr([i.name, i.desc, i.brand, i.category, i.gender].join(" "));
+        return tokens.every(t => key.includes(t));
+      });
+      const cards = filtered.slice(0, shopLimit).map(it => {
+        const payload = esc(JSON.stringify(it.image ? {id:it.id, name:it.name} : it));
+        return `<article class="mc-shop-item mc-product">
+          ${productPhoto(it)}
+          <div class="mc-shop-info">
+            <small>${esc(it.brand || "Özel ürün")} · ${esc(it.category)}</small>
+            <strong>${esc(it.name)}</strong>
+            ${!it.image ? `<small>${esc(it.desc)}</small>` : ""}
+            <b>${esc(fmtMoney(it.price,cur))}</b>
+            <div><button type="button" class="mc-shop-add" data-item="${payload}">+ Sepet</button>
+              <button type="button" class="mc-shop-buy" data-item="${payload}">Satın al</button></div>
+          </div></article>`;
+      }).join("");
+      subHtml = `<section class="mc-store mc-store-${store}">
+        <div class="mc-department"><b>${department}</b><span>${filtered.length} ürün</span></div>
+        ${gendered ? `<div class="mc-ios-seg">${["Tümü","Kadın","Erkek"].map(g =>
+          `<button type="button" data-gender-store="${g}" class="${g === shopGender ? "active" : ""}">${g}</button>`).join("")}</div>` : ""}
+        <div class="mc-shop-tools"><input type="search" class="mc-v2-input" id="mc-shop-q" maxlength="80" placeholder="Ürün veya marka" value="${esc(shopQuery)}">
+          <button type="button" class="mc-v2-btn" id="mc-shop-go">Ara</button></div>
+        <select class="mc-v2-input" aria-label="Kategori" id="mc-shop-category">${["Tümü",...cats].map(cat =>
+          `<option value="${esc(cat)}"${cat === shopCategory ? " selected" : ""}>${esc(cat === "Tümü" ? "Tüm kategoriler" : cat)}</option>`).join("")}</select>
+        <details><summary>+ Ürün ekle</summary>
           <input class="mc-v2-input" id="mc-product" maxlength="70" placeholder="Ürün adı">
           <input class="mc-v2-input" id="mc-category" maxlength="24" placeholder="Kategori">
           <input class="mc-v2-input" id="mc-price" type="number" min="0.01" step="0.01" placeholder="Fiyat (${esc(cur)})">
           <input class="mc-v2-input" id="mc-desc" maxlength="100" placeholder="Açıklama">
-          <label class="mc-v2-row">Giyilebilir <input type="checkbox" id="mc-wear"></label>
+          <label class="mc-v2-row">Giyilebilir <input type="checkbox" id="mc-wear"${store==="veste"?" checked":""}></label>
           <button class="mc-v2-btn" type="button" id="mc-add-product">Kataloğa ekle</button>
-        </details>` +
-        '<div style="display:flex;gap:6px">' +
-        '  <input class="mc-v2-input" id="mc-shop-q" style="margin:0;flex:1" placeholder="İstediğin ürünü ara (ör. Rolex, kırmızı elbise)..." value="' + esc(shopQuery) + '">' +
-        '  <button type="button" class="mc-v2-btn" id="mc-shop-go"' + (shopSearching ? ' disabled' : '') + '>' + (shopSearching ? '...' : '🔍') + '</button>' +
-        '</div>' +
-        '<div class="mc-v2-chips" style="margin:0">' + chips + '</div>' +
-        (cards || '<div class="mc-v2-card"><p class="mc-v2-muted">Bu kategoride ürün yok. Yukarıdan herhangi bir ürün adı yazıp 🔍 ile oluşturabilirsin.</p></div>');
+        </details>
+        ${catalog === null ? "Katalog yükleniyor…" : catalog === false ?
+          '<button class="mc-v2-btn" id="mc-shop-retry">Kataloğu tekrar yükle</button>' : ""}
+        ${cards || (catalog ? '<div class="mc-v2-muted">Eşleşen ürün yok.</div>' : "")}
+        ${filtered.length > shopLimit ? '<button class="mc-v2-btn" id="mc-shop-more">Daha fazla göster</button>' : ""}
+        ${shopQuery ? `<button class="mc-v2-btn secondary" id="mc-shop-ai" ${shopSearching ? "disabled" : ""}>${shopSearching ? "Aranıyor…" : "Yapay zekâyla özel ürün oluştur"}</button>` : ""}
+      </section>`;
     }
 
-    screen.innerHTML = appBarHtml("MeirShop", '<span class="mc-v2-badge good">' + esc(fmtMoney(bank.balance, cur)) + '</span>') +
+    screen.innerHTML = appBarHtml(title, '<span class="mc-v2-badge good">' + esc(fmtMoney(bank.balance, cur)) + '</span>') +
       '<div class="mc-v2-body">' +
       '  <div class="mc-ios-seg">' +
       '    <button type="button" data-stab="store" class="' + (shopTab === "store" ? "active" : "") + '">🛍️ Mağaza</button>' +
@@ -2411,25 +2513,42 @@
     screen.querySelectorAll("[data-stab]").forEach((b) => {
       b.addEventListener("click", () => { shopTab = b.getAttribute("data-stab"); render(); });
     });
-    screen.querySelectorAll("[data-scat]").forEach((b) => {
-      b.addEventListener("click", () => { shopCategory = b.getAttribute("data-scat"); render(); });
+    bindProductPhotos(screen);
+    const redraw = () => { shopLimit = 24; shopSearchResults = null; render(); };
+    const picker = screen.querySelector("#mc-shop-category");
+    if (picker) picker.onchange = () => {
+      shopCategory = picker.value; shopQuery = ""; redraw();
+    };
+    screen.querySelectorAll("[data-gender-store]").forEach(b => b.onclick = () => {
+      shopGender = b.dataset.genderStore; shopCategory = "Tümü"; redraw();
     });
+    const more = screen.querySelector("#mc-shop-more");
+    if (more) more.onclick = () => {
+      const y = screen.querySelector(".mc-v2-body").scrollTop;
+      shopLimit += 24; render(); screen.querySelector(".mc-v2-body").scrollTop = y;
+    };
+    const retry = screen.querySelector("#mc-shop-retry");
+    if (retry) retry.onclick = () => { catalogCache.delete(store + cur); render(); };
     const add = screen.querySelector("#mc-add-product");
     if (add) add.onclick = () => phoneAction(add, "shop/product", {
       name: screen.querySelector("#mc-product").value, category: screen.querySelector("#mc-category").value,
       price: screen.querySelector("#mc-price").value, desc: screen.querySelector("#mc-desc").value,
-      is_outfit: screen.querySelector("#mc-wear").checked
+      store, gender:shopGender, is_outfit: screen.querySelector("#mc-wear").checked
     }, "Ürün kataloğa eklendi.");
-    const doShopSearch = async () => {
+    const doShopSearch = () => {
       const q = (screen.querySelector("#mc-shop-q").value || "").trim();
-      shopQuery = q;
-      if (!q) { shopSearchResults = null; render(); return; }
+      shopQuery = q; shopCategory = "Tümü"; redraw();
+    };
+    const generate = screen.querySelector("#mc-shop-ai");
+    if (generate) generate.onclick = async () => {
+      const q = shopQuery, cid = selectedConvId;
       shopSearching = true;
       render();
       try {
-        const res = await postJson("/__local_phone/shop/search", { conv_id: selectedConvId, query: q });
+        const res = await postJson("/__local_phone/shop/search", { conv_id: cid, query: q, store, gender:shopGender });
         shopSearching = false;
-        shopSearchResults = (res && res.items) ? res.items : [];
+        if (activeApp !== store || selectedConvId !== cid || shopQuery !== q) return;
+        shopSearchResults = res?.items || [];
         shopCategory = "Tümü";
         render();
       } catch (e) {
@@ -2446,9 +2565,12 @@
     screen.querySelectorAll(".mc-shop-add").forEach((b) => {
       b.addEventListener("click", async () => {
         const item = JSON.parse(b.getAttribute("data-item"));
-        await postJson("/__local_phone/shop/cart", { conv_id: selectedConvId, action: "add", item });
+        const result = await postJson("/__local_phone/shop/cart", { conv_id: selectedConvId, action: "add", item });
+        if (!result.ok) return toast(result.error);
         toast(item.name + " sepete eklendi!");
-        loadAllData(false);
+        const y = screen.querySelector(".mc-v2-body")?.scrollTop || 0;
+        await loadAllData(false);
+        if (activeApp === store && shopTab === "store") screen.querySelector(".mc-v2-body").scrollTop = y;
       });
     });
     const activeBotShop = getActiveBotMessageFromReact();
@@ -3524,7 +3646,7 @@
       const gTag = it.gender === "Kadın" ? "♀ Kadın" : (it.gender === "Erkek" ? "♂ Erkek" : "⚤ Çift");
       return `<article class="hs-prod${expanded ? " is-open" : ""}" data-hs-card="${esc(it.id)}">
         <div class="hs-prod-top">
-          <span class="hs-prod-emo">${esc(it.emoji || "🔥")}</span>
+          ${productPhoto(it)}
           <div class="hs-prod-head">
             <div class="hs-badges">
               <span class="hs-brand">${esc(it.brand)}</span>
@@ -3538,7 +3660,7 @@
         <div class="hs-prod-meta">
           <span class="hs-spec">📏 ${esc(it.spec)}</span>
           <span class="hs-sub-lbl">${esc(it.category)} · ${esc(it.sub)}</span>
-          <span class="hs-rate">⭐ ${it.rating} (${it.reviews})</span>
+          ${it.rating ? `<span class="hs-rate">⭐ ${it.rating} (${it.reviews})</span>` : ""}
         </div>
         <p class="hs-desc${expanded ? " full" : ""}">${esc(it.desc)}</p>
         <div class="hs-prod-foot">
@@ -3600,6 +3722,7 @@
       }
       keepScrollRender();
     };
+    bindProductPhotos(slot);
     slot.querySelectorAll("[data-hs-det]").forEach(b => b.onclick = () => {
       view.selectedId = view.selectedId === b.dataset.hsDet ? "" : b.dataset.hsDet;
       keepScrollRender();
@@ -3885,6 +4008,155 @@
     });
   }
 
+  // MeirAir uses the same simulated date/time as the world and Rulebook.
+  let airDraft = {}, flightTimer, flightRoute = "";
+  const shownFlights = new Set();
+  const airTime = iso => iso.slice(0, 10).split("-").reverse().join(".") + " · " + iso.slice(11, 16);
+  const airRemaining = t => [Math.floor(t.minutes / 60) ? Math.floor(t.minutes / 60) + " sa" : "",
+    t.minutes % 60 ? (t.minutes % 60) + " dk" : ""].filter(Boolean).join(" ");
+  const airMessage = t => `✈ MeirAir · ${t.origin} → ${t.destination} uçuşuna ${airRemaining(t)} kaldı.`;
+
+  function checkFlights(cid, flights, mid) {
+    if (!cid || !Array.isArray(flights)) return;
+    const upcoming = flights.find(t => t.notify && !shownFlights.has(cid + t.id));
+    if (!upcoming) return;
+    const key = cid + upcoming.id;
+    shownFlights.add(key);
+    if (!isOpen || activeApp !== "home") toast(airMessage(upcoming));
+    apiJson("/__local_phone/air/seen", {
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({conv_id:cid, active_msg_id:mid || "", id:upcoming.id})
+    }).then(r => { if (!r.ok) shownFlights.delete(key); }).catch(() => shownFlights.delete(key));
+  }
+
+  function scheduleFlights(delay = 500) {
+    clearTimeout(flightTimer);
+    flightTimer = setTimeout(async () => {
+      if (!isChatRoute() || document.hidden) return;
+      const {convId, charId} = detectChatContextFromUrl();
+      if (!convId && !charId) return;
+      const route = location.href;
+      const mid = getActiveBotMessageFromReact()?.id || "";
+      const params = new URLSearchParams({conv_id:convId, char_id:charId, active_msg_id:mid});
+      try {
+        const data = await apiJson("/__local_phone/air/status?" + params);
+        if (location.href !== route || document.hidden || !data.flights) return;
+        if (mid && getActiveBotMessageFromReact()?.id !== mid) return;
+        checkFlights(data.conversation_id, data.flights, mid);
+        if (isOpen && phoneState?.conversation_id === data.conversation_id &&
+            JSON.stringify(phoneState.flights) !== JSON.stringify(data.flights)) {
+          phoneState.flights = data.flights;
+          if (activeApp === "home" || activeApp === "air") render();
+        }
+        if (data.flights.some(t => t.minutes > 0)) scheduleFlights(15000);
+      } catch { scheduleFlights(30000); }
+    }, delay);
+  }
+
+  function renderAir(screen) {
+    const ph = phoneState || {};
+    const tickets = ph.flights || [], v = airDraft;
+    const past = tickets.filter(t => t.status === "Tamamlandı");
+    const cur = ph.bank?.currency || "₺";
+    const airport = (key,label) => `<label>${label}
+      <input id="air-${key}" type="search" autocomplete="off" maxlength="90" placeholder="Şehir, ülke veya IATA" value="${esc(v[key]?.label || v[key+'Text'] || "")}">
+      <span class="mc-air-options" id="air-${key}-options"></span></label>`;
+    const card = t => `<article class="mc-flight">
+      <div><b>${esc(t.origin)}</b><i>······ ✈ ······</i><b>${esc(t.destination)}</b></div>
+      <strong>${esc(t.route)}</strong>
+      <div><span>Kalkış</span><b>${esc(airTime(t.departure))}</b></div>
+      <div><span>Varış</span><b>${esc(airTime(t.arrival))}</b></div>
+      <div><span>${t.km} km · ${Math.floor(t.duration/60)} sa ${t.duration%60} dk</span><b>${esc(fmtMoney(t.price,t.currency))}</b></div>
+      ${t.id ? `<footer><div><b>${esc(t.passenger)}</b><code>${esc(t.id)}</code></div>
+        <strong>${t.due ? "Kalkışa " + esc(airRemaining(t)) + " kaldı" : esc(t.status)}</strong></footer>` : ""}
+    </article>`;
+    screen.innerHTML = appBarHtml("MeirAir") + `<div class="mc-v2-body mc-air">
+      <section class="mc-air-head"><b>✈ MeirAir</b><span>${esc(fmtMoney(ph.bank?.balance,cur))}</span>
+        <small>Hikâye saati · ${esc(ph.story_date || "")} · ${esc(ph.story_time || "")}</small></section>
+      ${tickets.length ? `<h3>Biletlerim</h3>${tickets.filter(t => t.status !== "Tamamlandı").map(card).join("")}` : ""}
+      ${past.length ? `<details><summary>Geçmiş uçuşlar (${past.length})</summary>${past.reverse().map(card).join("")}</details>` : ""}
+      <h3>Yeni uçuş</h3>
+      ${airport("origin","Nereden") }${airport("destination","Nereye")}
+      <div class="mc-air-dates"><label>Tarih<input id="air-date" type="date" min="${esc(ph.story_date)}" value="${esc(v.date || ph.story_date)}"></label>
+        <label>Saat<input id="air-time" type="time" value="${esc(v.time || "")}"></label></div>
+      <small>Uçuşlar hikâye saatine göre planlanır. Kalkışa 6 saat kaldığında telefonun haber verir.</small>
+      <div id="air-offer">${v.offer ? card(v.offer) : ""}</div>
+      <button class="mc-v2-btn" id="air-submit" type="button">${v.offer ? "MeirBank ile satın al" : "Uçuşu göster"}</button>
+    </div>`;
+    bindAppBar(screen);
+    const find = id => screen.querySelector("#air-" + id);
+    const submit = find("submit");
+    const reset = () => {
+      v.offer = null;
+      find("offer").innerHTML = "";
+      submit.textContent = "Uçuşu göster";
+    };
+    for (const field of ["origin","destination"]) {
+      const input = find(field), options = find(field+"-options");
+      let timer;
+      const suggest = () => {
+        const q = input.value.trim();
+        clearTimeout(timer);
+        options.replaceChildren();
+        timer = setTimeout(async () => {
+          try {
+            const data = await apiJson("/__local_phone/air/airports?q=" + encodeURIComponent(q));
+            if (!input.isConnected || q !== input.value.trim() || document.activeElement !== input) return;
+            options.textContent = data.airports.length ? "" : "Havalimanı bulunamadı.";
+            for (const a of data.airports) {
+              const btn = document.createElement("button");
+              btn.type = "button"; btn.dataset.airport = a.code;
+              const label = a.city + " (" + a.code + ")";
+              btn.innerHTML = `<b>${esc(label)} · ${esc(a.country)}</b><small>${esc(a.name)}</small>`;
+              btn.onmousedown = e => e.preventDefault();
+              btn.onclick = () => {
+                reset(); v[field] = {code:a.code, label}; input.value = label;
+                options.replaceChildren(); input.blur();
+              };
+              options.appendChild(btn);
+            }
+          } catch { options.textContent = "Arama başarısız. Tekrar dene."; }
+        }, 160);
+      };
+      input.onfocus = () => { input.select(); suggest(); };
+      input.oninput = () => { reset(); v[field] = null; v[field+"Text"] = input.value; suggest(); };
+      input.onblur = () => setTimeout(() => {
+        if (!options.contains(document.activeElement)) options.replaceChildren();
+      }, 200);
+    }
+    for (const k of ["date","time"]) find(k).oninput = () => { reset(); v[k] = find(k).value; };
+    submit.onclick = async () => {
+      const cid = selectedConvId;
+      if (!v.origin || !v.destination) return toast("İki havalimanını da listeden seç.");
+      if (!find("date").value || !find("time").value) return toast("Tarih ve saat seç.");
+      const body = {conv_id:cid, origin:v.origin.code, destination:v.destination.code,
+        departure:find("date").value+"T"+find("time").value};
+      if (v.offer) {
+        if (body.origin !== v.offer.origin || body.destination !== v.offer.destination ||
+            body.departure !== v.offer.departure) return reset();
+        const offer = v.offer;
+        await phoneAction(submit,"air/book",{...body, price:offer.price, currency:offer.currency},"MeirAir biletin hazır.");
+        if (v === airDraft && phoneState?.flights?.some(t => t.departure === body.departure)) {
+          airDraft = {}; scheduleFlights();
+          if (activeApp === "air") render();
+        }
+        return;
+      }
+      submit.disabled = true;
+      try {
+        const res = await postJson("/__local_phone/air/quote",body);
+        if (!submit.isConnected || body.origin !== v.origin?.code || body.destination !== v.destination?.code ||
+            body.departure !== find("date").value+"T"+find("time").value) return;
+        if (!res.ok) return toast(res.error);
+        v.offer = res.ticket;
+        find("offer").innerHTML = card(v.offer);
+        submit.textContent = "MeirBank ile satın al";
+        submit.scrollIntoView({block:"nearest"});
+      } catch { toast("Uçuş sorgulanamadı."); }
+      finally { submit.disabled = false; }
+    };
+  }
+
   /* ==================== MASTER RENDER ==================== */
   function render() {
     if (!isOpen) return;
@@ -3894,11 +4166,11 @@
     const clk = (v2State && v2State.rulebook_clock) || {};
     const tStr = (phoneState && phoneState.story_time) || (clk.at ? String(clk.at).slice(11, 16) : (w.time || "19:30"));
     dr.querySelector("#mc-v2-clock-lbl").textContent = tStr;
-    const appTitles = { onlyfans: "OnlyFans", dating: "Tinder", ubereats: "Uber Eats", uber: "Uber", hotsecret: "HotSecret", home: "iPhone", assets: "Ev & Araç", wallpaper: "Duvar Kâğıdı", call: "Telefon", sms: "Mesajlar", bank: "MeirBank", shop: "MeirShop", chrome: "Chrome", world: "Dünya", psych: "İlişkiler", notes: "Notlar", settings: "Ayarlar" };
+    const appTitles = { onlyfans: "OnlyFans", dating: "Tinder", ubereats: "Uber Eats", uber: "Uber", hotsecret: "HotSecret", home: "iPhone", assets: "Ev & Araç", wallpaper: "Duvar Kâğıdı", call: "Telefon", sms: "Mesajlar", bank: "MeirBank", air: "MeirAir", chrome: "Chrome", world: "Dünya", psych: "İlişkiler", notes: "Notlar", settings: "Ayarlar" };
     const hasLiveCall = Boolean(phoneState && phoneState.calls && phoneState.calls.active);
     const islandEl = dr.querySelector("#mc-ios-island");
     if (islandEl) islandEl.classList.toggle("is-on-call", hasLiveCall);
-    dr.querySelector("#mc-ios-island-lbl").textContent = hasLiveCall ? "📞 Görüşmede" : (appTitles[activeApp] || "MeirOS");
+    dr.querySelector("#mc-ios-island-lbl").textContent = hasLiveCall ? "📞 Görüşmede" : (stores[activeApp]?.[0] || appTitles[activeApp] || "MeirOS");
 
     const screen = dr.querySelector("#mc-ios-screen");
     dr.classList.toggle("mc-on-home", activeApp === "home");
@@ -3914,7 +4186,8 @@
     else if (activeApp === "hotsecret") renderHotSecret(screen);
     else if (activeApp === "sms") renderSmsApp(screen);
     else if (activeApp === "bank") renderBankApp(screen);
-    else if (activeApp === "shop") renderShopApp(screen);
+    else if (stores[activeApp]) renderShopApp(screen);
+    else if (activeApp === "air") renderAir(screen);
     else if (activeApp === "chrome") renderChromeApp(screen);
     else if (activeApp === "world") renderWorldApp(screen);
     else if (activeApp === "psych") renderPsychApp(screen);
@@ -4015,7 +4288,7 @@
         const cbtn = document.createElement("button");
         cbtn.id = "mc-v2-chat-phone-btn";
         cbtn.type = "button";
-        cbtn.title = "Meirchat iPhone (Mesajlar, Banka, Alışveriş, Chrome)";
+        cbtn.title = "Meirchat iPhone · Mesajlar, Banka, Mağazalar, MeirAir";
         cbtn.setAttribute("aria-label", "Meirchat iPhone");
         cbtn.innerHTML = '<span>📱</span><span class="mc-v2-chat-lbl">iPhone</span>';
         cbtn.addEventListener("click", (ev) => {
@@ -4073,17 +4346,22 @@
 
   function boot() {
     installFetchSyncObserver();
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) scheduleFlights(); });
     mountPhoneTriggers();
     setInterval(() => {
       mountPhoneTriggers();
       checkActiveSwipeOrHudChanged();
+      if (flightRoute !== location.href) {
+        flightRoute = location.href;
+        scheduleFlights();
+      }
     }, 1500);
     window.addEventListener("popstate", () => {
       if (isOpen && window.innerWidth < 1180) closeDrawer(false);
       scheduleMount();
     });
     document.addEventListener("keydown", (ev) => {
-      if (ev.key === "Escape" && isOpen) closeDrawer(true);
+      if (ev.key === "Escape" && isOpen && !document.querySelector(".mc-photo-viewer[open]")) closeDrawer(true);
     });
     if (typeof MutationObserver === "function" && document.documentElement) {
       const mo = new MutationObserver(() => {

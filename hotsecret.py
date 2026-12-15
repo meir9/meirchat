@@ -5,7 +5,10 @@ gender filters (Kadın / Erkek / Çift), realistic specifications/sizes, real ma
 (auto-scaled to story currency), discreet checkout, and wearable lingerie outfit sync.
 """
 import hashlib
+import json
 import uuid
+from itertools import zip_longest
+from pathlib import Path
 
 import phone_os
 from meirchat_v2_engine import tr_ascii_fold
@@ -704,6 +707,22 @@ _CATALOG_BLUEPRINTS = {
 }
 
 
+# Prefer a matching product type when the old story-only line has no exact photo.
+_PHOTO_TYPES = {
+    "Penis Halkaları": "cock ring", "Pozisyon & Aksesuar": "sex furniture",
+    "Erkek Oyuncakları": "male masturbator", "Kadın Harness": "harness",
+    "Vakumlu Uyarıcılar": "suction vibrator", "Hava Dalgalı": "suction vibrator",
+    "Rabbit Vibratör": "rabbit vibrator", "Wand Masaj": "wand massager",
+    "G-Noktası": "g-spot vibrator", "Bullet & Mini": "bullet vibrator",
+    "Otomatik İtmeli": "thrusters & pulsators", "Vakum & Pompa": "penis pump",
+    "Anal Boncuklar": "anal beads", "Prostat Masaj": "prostate massager",
+    "Titreşimli Anal": "vibrating anal plug", "Kırbaç & Paddle": "paddle",
+    "Ağız Topu & Maske": "ball gag", "Silikon Bazlı": "silicone lubricant",
+    "Prezervatif": "condoms", "Ölçülü Prezervatif": "condoms",
+    "Temizlik & Bakım": "toy cleaner", "Silikon Butt Plug": "anal plug",
+}
+
+
 def _build_catalog():
     items = []
     by_id = {}
@@ -746,7 +765,39 @@ def _build_catalog():
                 items.append(item)
                 by_id[pid] = item
                 cat_counts[cat] += 1
-    return items, by_id, cat_counts
+    # Keep the original ids and descriptions so older orders and outfits remain usable.
+    actual = json.loads(Path(__file__).with_name("hotsecret_products.json").read_text(encoding="utf-8"))
+    groups = {cat: [] for cat in CATEGORIES}
+    for product in actual:
+        cat = product["category"]
+        brand = product["brand"]
+        name = product["name"]
+        full_name = name if brand.lower() in name.lower() else f"{brand} · {name}"
+        gender = "Erkek" if cat == "Erkek Mastürbatörleri" else "Çift"
+        product.update(name=full_name, short_name=full_name[:70], sub="Marka koleksiyonu",
+                       gender=gender, spec=product["product_type"] or cat,
+                       desc=f"{brand} · {cat}. Gizli paket ve takipli teslimat.",
+                       emoji=_CATALOG_BLUEPRINTS[cat]["emoji"], rating=None, reviews=0,
+                       is_new=True, is_outfit=False,
+                       _search=tr_ascii_fold(f"{full_name} {cat} {gender} {product['product_type']}"))
+        groups[cat].append(product)
+        by_id[product["id"]] = product
+        cat_counts[cat] += 1
+    lingerie = [p for p in phone_os.PRODUCTS.values() if p["category"] in ("Boxer", "Sütyen", "Külot", "Atlet")]
+    for n, item in enumerate(items):
+        group = groups[item["category"]]
+        if item["category"] == "İç Çamaşırı":
+            group = [p for p in lingerie if p["gender"] == item["gender"]] or lingerie
+        kind = _PHOTO_TYPES.get(item["sub"])
+        if kind:
+            group = [p for p in actual if p["product_type"].lower() == kind] or group
+        elif item["category"] == "Erkek Mastürbatörleri":
+            group = [p for p in group if p["product_type"] == "Male Masturbator"] or group
+        similar = [p for p in group if p["brand"].lower() == item["brand"].lower()] or group
+        item.update(image=similar[n % len(similar)]["image"], representative=True)
+    # Mix the actual collections on the first page.
+    featured = [p for batch in zip_longest(*groups.values()) for p in batch if p]
+    return featured + items, by_id, cat_counts
 
 
 CATALOG, CATALOG_BY_ID, CATEGORY_COUNTS = _build_catalog()
@@ -766,6 +817,8 @@ def _public_item(it: dict, currency: str) -> dict:
         "id": it["id"],
         "name": it["name"],
         "short_name": it["short_name"],
+        "image": it["image"],
+        "representative": it.get("representative", False),
         "brand": it["brand"],
         "category": it["category"],
         "sub": it["sub"],

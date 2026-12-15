@@ -24,6 +24,7 @@ PY_FILES = [
     "onlyfans.py",
     "uber.py",
     "hotsecret.py",
+    "meirair.py",
     "colab_bridge.py",
     "cloud_sync.py",
     "chat_transfer.py",

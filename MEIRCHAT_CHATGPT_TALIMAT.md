@@ -24,7 +24,7 @@ Sen **Meirchat** projesinin kıdemli ortak yazılım mimarısın. Kullanıcı (D
 5. **Cache-bust (`?v=`) zorunludur:**
    - Güncel sürümler (`server.py` içi):
      - `lmstudio-ui.css?v=40` | `lmstudio-ui.js?v=39`
-     - `meirchat-v2-phone.css?v=23` | `dating-portraits.js?v=1` | `meirchat-v2-phone.js?v=28`
+     - `meirchat-v2-phone.css?v=24` | `dating-portraits.js?v=1` | `meirchat-v2-phone.js?v=29`
    - Hangisi değişirse `server.py`'deki `?v=` numarasını +1 artır (iPhone Safari ve masaüstü önbelleği için şart).
 6. **Sıfır dış bağımlılık:** Backend yalnızca Python standart kütüphanesi, frontend yalnızca vanilla JS/CSS kullanır (build step yok). Windows PowerShell örneklerinde `py` ve `;` kullan.
 7. **Mevcut çalışan motorların sözleşmelerini bozma** (aşağıdaki mimariye ve `AGENTS.md`'ye tam uy).
@@ -46,7 +46,7 @@ Sen **Meirchat** projesinin kıdemli ortak yazılım mimarısın. Kullanıcı (D
   - **`CharacterPsychEngine` (13 Eksen + Libido):** `trust`, `love`, `attraction`, `libido`, `loyalty`, `jealousy`, `anger`, `hurt`, `longing`, `courage`, `shyness`, `stress`, `fatigue`.
   - Kanonik isim eşleştirme (`Valeria` ↔ `Valeria Akdova` tek kartta birleşir; `{{user}}` ve `"Aile"` filtrelenir), yeni konuşan/`/cmd` karakterlerini otomatik algılar; 18 Türkçe ek-uyumlu olay grubuyla karakter bazlı dinamik günceller ve 13 ekseni davranışsal Türkçe ipuçlarıyla ana sohbet, Regenerate, `Devam Et`, SMS ve Telefon aramalarına enjekte eder.
   - **`MemoryV2Engine`**, **`WorldStateEngine`**, **`RulebookV2Engine`**, **`ReplyQualityAuditor`**, **`CloudSyncMerger`**.
-- **`phone_os.py`**: Hikâye içi çalışan iPhone 16 Pro OS backend'i: `📞 Telefon` (yalnızca yazılı görüşme, ses/TTS yok; 155/112/Taksi/Güvenlik + hikâye kişileri; 13 eksen + epistemik hafıza bağlı), `💬 Mesajlar`, `🏦 MeirBank` (çoklu Rulebook hesapları + virman + Undo), `🛍️ MeirShop` (katalog + kıyafet→Rulebook), `🌐 Chrome` (`Hikâye Ağı` + SSRF korumalı `Gerçek Web`).
+- **`phone_os.py`**: Hikâye içi çalışan iPhone 16 Pro OS backend'i: `📞 Telefon` (yalnızca yazılı görüşme, ses/TTS yok; 155/112/Taksi/Güvenlik + hikâye kişileri; 13 eksen + epistemik hafıza bağlı), `💬 Mesajlar`, `🏦 MeirBank` (çoklu Rulebook hesapları + virman + Undo), `Veste`, `Mira`, `Filem`, `Volt` (ortak sepet ve envanter), `MeirAir` (hikâye saatine göre bilet ve bildirim), `🌐 Chrome` (`Hikâye Ağı` + SSRF korumalı `Gerçek Web`).
 - **`studio.py` & `world.py`**, **`chat_transfer.py`**, **`cloud_sync.py`** (`meirchat-data` dalı).
 
 ### Frontend (`meirchat/` — Vanilla JS/CSS)

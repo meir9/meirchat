@@ -17,6 +17,7 @@ import onlyfans
 import phone_os
 import uber
 import hotsecret
+import meirair
 import verify_chat_transfer as fixtures
 
 
@@ -480,10 +481,91 @@ class PhoneOSHTTP(unittest.TestCase):
         cleared = action("profile", profile={})
         self.assertEqual(cleared["profile"], {})
 
+    def test_stores_catalog_and_shared_checkout(self):
+        cid = fixtures.CID
+        def catalog(name):
+            return self.request(f"/__local_phone/shop/catalog?conv_id={cid}&store={name}")["items"]
+        def post(url, code=200, **kw):
+            return self.request("/__local_phone/shop/" + url, dict(conv_id=cid, **kw), code=code)
+        self.assertFalse(catalog("anything"))
+        shelves = {key: catalog(key) for key in phone_os.STORES}
+        expected = {"veste": {"Ayakkabı", "Gömlek", "Jean", "Plaj"},
+                    "mira": {"Çanta", "Saat", "Kemer"},
+                    "filem": {"Meyve", "Sebze", "İçki", "Cinsel sağlık"},
+                    "volt": {"Telefon", "Bilgisayar", "Kulaklık"}}
+        for store, rows in shelves.items():
+            self.assertGreater(len(rows), 100)
+            self.assertTrue(all(i["store"] == store and i["image"].startswith("https://") and
+                                i["brand"] and i["price"] > 0 for i in rows))
+            for gender in (["Kadın", "Erkek"] if store in ("veste", "mira") else [""]):
+                self.assertTrue(expected[store] <= {i["category"] for i in rows if i["gender"] == gender})
+        post("product", store="mira", gender="Erkek", name="Mor atkı", price=150)
+        state = self.request(f"/__local_phone/state?conv_id={cid}")
+        self.assertEqual(state["shop"]["catalog"][0]["store"], "mira")
+        self.assertEqual(state["shop"]["catalog"][0]["gender"], "Erkek")
+        self.assertLess(len(state["shop"]["catalog"]), 150)
+        post("cart", 400, item={"id":"sku-unknown"})
+        grocery = min(shelves["filem"], key=lambda i: i["price"])
+        shirt = min(shelves["veste"], key=lambda i: i["price"])
+        for i in (grocery, shirt):
+            cart = post("cart", item={"id": i["id"], "price": 0.01, "name": "fake"})["cart"]
+            self.assertEqual(cart[-1]["price"], i["price"])
+        result = post("checkout")
+        self.assertEqual(result["cart"], [])
+        self.assertEqual(result["inventory"][-1]["name"], shirt["name"])
+        self.assertTrue(result["inventory"][-1]["is_outfit"])
+        self.assertAlmostEqual(result["bank"]["balance"], state["bank"]["balance"] - shirt["price"] - grocery["price"])
+        self.assertTrue(all(i["image"].startswith("https://") for i in hotsecret.CATALOG))
+        self.assertTrue(any(not i.get("representative") for i in hotsecret.CATALOG))
+
+    def test_air_booking_clock_and_reminder(self):
+        cid = fixtures.CID
+        def post(verb, code=200, **kw):
+            return self.request("/__local_phone/air/" + verb, dict(conv_id=cid, **kw), code=code)
+        def clock(date, time):
+            self.request(f"/__local_lms/v2/world/{cid}", dict(date=date, time=time))
+            return self.request(f"/__local_phone/air/status?conv_id={cid}")["flights"]
+
+        self.assertGreater(len(meirair.AIRPORTS), 4000)
+        for q, code in [("istanbul", "IST"), ("londra", "LHR"), ("Tokyo", "HND"), ("JFK", "JFK")]:
+            rows = self.request(f"/__local_phone/air/airports?q={q}")["airports"]
+            self.assertIn(code, [r["code"] for r in rows])
+        self.assertEqual(clock("2026-12-31", "20:00"), [])
+        flight = dict(origin="IST", destination="ESB", departure="2027-01-01T02:30")
+        for bad in [dict(destination="IST"), dict(origin="ZZZ"), dict(departure="2026-12-31T19:00"),
+                    dict(departure="2027-02-30T08:30")]:
+            post("quote", 400, **{**flight, **bad})
+        before = self.request(f"/__local_phone/state?conv_id={cid}")["bank"]["balance"]
+        long_trip = post("quote", **dict(flight, destination="SYD"))["ticket"]
+        post("book", 400, **long_trip)
+        quote = post("quote", **flight)["ticket"]
+        post("book", 400, **dict(quote, price=1))
+        result = post("book", **quote)
+        post("book", 400, **quote)
+        self.assertAlmostEqual(result["bank"]["balance"], before - quote["price"])
+        phone = self.app.LOCAL_STORE["conversation_phone"][cid]
+        self.assertIn("Ankara", meirair.context(phone))
+        self.assertEqual(len(phone["flights"]), 1)
+        self.assertFalse(clock("2026-12-31", "20:29")[0]["notify"])
+        alert = clock("2026-12-31", "20:30")[0]
+        self.assertTrue(alert["notify"])
+        self.assertEqual(alert["minutes"], 360)
+        self.assertTrue(clock("2027-01-01", "01:15")[0]["notify"])
+        post("seen", id=alert["id"])
+        self.assertFalse(clock("2027-01-01", "02:29")[0]["notify"])
+        self.assertEqual(clock("2027-01-01", "02:30")[0]["status"], "Uçuşta")
+        done = clock("2027-01-01", "06:00")[0]
+        self.assertEqual(done["status"], "Tamamlandı")
+        self.assertFalse(done["due"])
+
     def test_uber_eats_and_uber_ride_sync(self):
         cid = fixtures.CID
         st0 = self.request(f"/__local_phone/state?conv_id={cid}")
-        self.assertGreaterEqual(len(st0["uber"]["restaurants"]), 8)
+        self.assertGreaterEqual(len(st0["uber"]["restaurants"]), 32)
+        self.assertEqual(len(uber.RESTAURANT_BY_ID), len(uber.RESTAURANTS))
+        dishes = [d["id"] for r in uber.RESTAURANTS for d in r["menu"]]
+        self.assertGreaterEqual(len(set(dishes)), 180)
+        self.assertEqual(len(set(dishes)), len(dishes))
         self.assertEqual(len(st0["uber"]["ride_classes"]), 5)
         bal0 = st0["bank"]["balance"]
 
@@ -564,7 +646,8 @@ class PhoneOSHTTP(unittest.TestCase):
         self.assertTrue(all(it["gender"] in ("Kadın", "Çift") for it in bdsm_f["items"]))
 
         men_m = self.request(f"/__local_phone/hotsecret/catalog?conv_id={cid}&category={urllib.parse.quote('Erkek Mastürbatörleri')}&gender={urllib.parse.quote('Erkek')}&sort=price_asc")
-        self.assertEqual(men_m["total"], 100)
+        self.assertEqual(men_m["total"], hotsecret.CATEGORY_COUNTS["Erkek Mastürbatörleri"])
+        self.assertGreater(men_m["total"], 100)
         prices = [it["price"] for it in men_m["items"]]
         self.assertEqual(prices, sorted(prices))
 
@@ -1033,6 +1116,15 @@ class PhoneOSHTTP(unittest.TestCase):
 
         st_s2 = self.request(f"/__local_phone/state?conv_id={fixtures.CID}&active_msg_id=bot-s2")
         self.assertEqual(st_s2["bank"]["balance"], 47570.0)
+
+        air = dict(conv_id=fixtures.CID, active_msg_id="bot-s2")
+        quote = self.request("/__local_phone/air/quote", dict(
+            air, origin="IST", destination="JFK", departure="2026-06-06T06:00"))["ticket"]
+        booked = self.request("/__local_phone/air/book", dict(air, **quote))
+        self.assertEqual(booked["target_message_id"], "bot-s2")
+        self.assertEqual(booked["rulebook_snapshot"]["meters"]["banka"]["value"], 47570 - quote["price"])
+        self.request(f"/__local_lms/v2/rulebook/undo/{fixtures.CID}", {"active_msg_id":"bot-s2"})
+        self.assertFalse(self.request(f"/__local_phone/state?conv_id={fixtures.CID}")["flights"])
 
         # Creator payout and Undo must hit this swipe only and return the full wallet.
         base = dict(conv_id=fixtures.CID, currency="$", active_msg_id="bot-s2")

@@ -1,0 +1,1010 @@
+[
+  {
+    "id": "kiyi",
+    "name": "Kıyı Balıkçısı",
+    "category": "Deniz ürünleri",
+    "emoji": "🐟",
+    "rating": 4.5,
+    "eta": "15–25 dk",
+    "delivery_try": 20,
+    "accent": "#0e7490",
+    "menu": [
+      {
+        "id": "kiyi-1",
+        "name": "Izgara Levrek",
+        "price_try": 495
+      },
+      {
+        "id": "kiyi-2",
+        "name": "Balık Ekmek",
+        "price_try": 230
+      },
+      {
+        "id": "kiyi-3",
+        "name": "Kalamar Tava",
+        "price_try": 340
+      },
+      {
+        "id": "kiyi-4",
+        "name": "Karides Güveç",
+        "price_try": 430
+      },
+      {
+        "id": "kiyi-5",
+        "name": "Fava",
+        "price_try": 120
+      },
+      {
+        "id": "kiyi-6",
+        "name": "Roka Salatası",
+        "price_try": 105
+      }
+    ]
+  },
+  {
+    "id": "mantici",
+    "name": "Kayseri Mantı Evi",
+    "category": "Mantı",
+    "emoji": "🥟",
+    "rating": 4.6,
+    "eta": "20–30 dk",
+    "delivery_try": 25,
+    "accent": "#b45309",
+    "menu": [
+      {
+        "id": "mantici-1",
+        "name": "Sarımsaklı Mantı",
+        "price_try": 245
+      },
+      {
+        "id": "mantici-2",
+        "name": "Tepsi Mantısı",
+        "price_try": 285
+      },
+      {
+        "id": "mantici-3",
+        "name": "Çıtır Mantı",
+        "price_try": 270
+      },
+      {
+        "id": "mantici-4",
+        "name": "Yağlama",
+        "price_try": 310
+      },
+      {
+        "id": "mantici-5",
+        "name": "Nevzine Tatlısı",
+        "price_try": 150
+      },
+      {
+        "id": "mantici-6",
+        "name": "Ev Ayranı",
+        "price_try": 48
+      }
+    ]
+  },
+  {
+    "id": "pide",
+    "name": "Karadeniz Pidecisi",
+    "category": "Pide",
+    "emoji": "🫓",
+    "rating": 4.7,
+    "eta": "25–35 dk",
+    "delivery_try": 30,
+    "accent": "#be123c",
+    "menu": [
+      {
+        "id": "pide-1",
+        "name": "Bafra Pidesi",
+        "price_try": 260
+      },
+      {
+        "id": "pide-2",
+        "name": "Kavurmalı Kaşarlı",
+        "price_try": 325
+      },
+      {
+        "id": "pide-3",
+        "name": "Kuşbaşılı Pide",
+        "price_try": 295
+      },
+      {
+        "id": "pide-4",
+        "name": "Trabzon Yağlısı",
+        "price_try": 210
+      },
+      {
+        "id": "pide-5",
+        "name": "Lahmacun",
+        "price_try": 105
+      },
+      {
+        "id": "pide-6",
+        "name": "Şalgam",
+        "price_try": 48
+      }
+    ]
+  },
+  {
+    "id": "carsi",
+    "name": "Çarşı Fırın",
+    "category": "Kahvaltı",
+    "emoji": "🥯",
+    "rating": 4.8,
+    "eta": "30–40 dk",
+    "delivery_try": 35,
+    "accent": "#166534",
+    "menu": [
+      {
+        "id": "carsi-1",
+        "name": "Susamlı Simit",
+        "price_try": 25
+      },
+      {
+        "id": "carsi-2",
+        "name": "Peynirli Poğaça",
+        "price_try": 38
+      },
+      {
+        "id": "carsi-3",
+        "name": "Ispanaklı Börek",
+        "price_try": 95
+      },
+      {
+        "id": "carsi-4",
+        "name": "Karışık Tost",
+        "price_try": 155
+      },
+      {
+        "id": "carsi-5",
+        "name": "Menemen",
+        "price_try": 175
+      },
+      {
+        "id": "carsi-6",
+        "name": "Demli Çay",
+        "price_try": 28
+      }
+    ]
+  },
+  {
+    "id": "mimoza",
+    "name": "Mimoza Brunch",
+    "category": "Kahvaltı",
+    "emoji": "🍳",
+    "rating": 4.9,
+    "eta": "35–45 dk",
+    "delivery_try": 40,
+    "accent": "#6d28d9",
+    "menu": [
+      {
+        "id": "mimoza-1",
+        "name": "Avokadolu Yumurta",
+        "price_try": 235
+      },
+      {
+        "id": "mimoza-2",
+        "name": "İki Kişilik Kahvaltı",
+        "price_try": 790
+      },
+      {
+        "id": "mimoza-3",
+        "name": "Yaban Mersinli Pankek",
+        "price_try": 190
+      },
+      {
+        "id": "mimoza-4",
+        "name": "Granola Kasesi",
+        "price_try": 165
+      },
+      {
+        "id": "mimoza-5",
+        "name": "Hindi Fümeli Kruvasan",
+        "price_try": 195
+      },
+      {
+        "id": "mimoza-6",
+        "name": "Portakal Suyu",
+        "price_try": 85
+      }
+    ]
+  },
+  {
+    "id": "dong",
+    "name": "Seul Mutfağı",
+    "category": "Kore",
+    "emoji": "🍚",
+    "rating": 4.5,
+    "eta": "15–25 dk",
+    "delivery_try": 20,
+    "accent": "#0e7490",
+    "menu": [
+      {
+        "id": "dong-1",
+        "name": "Dana Bulgogi",
+        "price_try": 375
+      },
+      {
+        "id": "dong-2",
+        "name": "Bibimbap",
+        "price_try": 345
+      },
+      {
+        "id": "dong-3",
+        "name": "Kimchi",
+        "price_try": 95
+      },
+      {
+        "id": "dong-4",
+        "name": "Tteokbokki",
+        "price_try": 260
+      },
+      {
+        "id": "dong-5",
+        "name": "Yangnyeom Tavuk",
+        "price_try": 330
+      },
+      {
+        "id": "dong-6",
+        "name": "Yuja Çayı",
+        "price_try": 95
+      }
+    ]
+  },
+  {
+    "id": "ramen",
+    "name": "Nori Ramen",
+    "category": "Japon",
+    "emoji": "🍜",
+    "rating": 4.6,
+    "eta": "20–30 dk",
+    "delivery_try": 25,
+    "accent": "#b45309",
+    "menu": [
+      {
+        "id": "ramen-1",
+        "name": "Miso Ramen",
+        "price_try": 355
+      },
+      {
+        "id": "ramen-2",
+        "name": "Shoyu Ramen",
+        "price_try": 365
+      },
+      {
+        "id": "ramen-3",
+        "name": "Tavuklu Gyoza",
+        "price_try": 215
+      },
+      {
+        "id": "ramen-4",
+        "name": "Teriyaki Don",
+        "price_try": 310
+      },
+      {
+        "id": "ramen-5",
+        "name": "Edamame",
+        "price_try": 125
+      },
+      {
+        "id": "ramen-6",
+        "name": "Matcha Mochi",
+        "price_try": 145
+      }
+    ]
+  },
+  {
+    "id": "wok",
+    "name": "Bambu Wok",
+    "category": "Çin",
+    "emoji": "🥡",
+    "rating": 4.7,
+    "eta": "25–35 dk",
+    "delivery_try": 30,
+    "accent": "#be123c",
+    "menu": [
+      {
+        "id": "wok-1",
+        "name": "Sebzeli Noodle",
+        "price_try": 220
+      },
+      {
+        "id": "wok-2",
+        "name": "Acılı Dana",
+        "price_try": 355
+      },
+      {
+        "id": "wok-3",
+        "name": "Portakallı Tavuk",
+        "price_try": 295
+      },
+      {
+        "id": "wok-4",
+        "name": "Yumurtalı Pilav",
+        "price_try": 170
+      },
+      {
+        "id": "wok-5",
+        "name": "Çin Böreği",
+        "price_try": 120
+      },
+      {
+        "id": "wok-6",
+        "name": "Yasemin Çayı",
+        "price_try": 78
+      }
+    ]
+  },
+  {
+    "id": "thai",
+    "name": "Limon Otu",
+    "category": "Tayland",
+    "emoji": "🍤",
+    "rating": 4.8,
+    "eta": "30–40 dk",
+    "delivery_try": 35,
+    "accent": "#166534",
+    "menu": [
+      {
+        "id": "thai-1",
+        "name": "Karidesli Pad Thai",
+        "price_try": 360
+      },
+      {
+        "id": "thai-2",
+        "name": "Tom Yum",
+        "price_try": 290
+      },
+      {
+        "id": "thai-3",
+        "name": "Yeşil Köri",
+        "price_try": 330
+      },
+      {
+        "id": "thai-4",
+        "name": "Satay Tavuk",
+        "price_try": 275
+      },
+      {
+        "id": "thai-5",
+        "name": "Mango Sticky Rice",
+        "price_try": 175
+      },
+      {
+        "id": "thai-6",
+        "name": "Soğuk Tay Çayı",
+        "price_try": 105
+      }
+    ]
+  },
+  {
+    "id": "bahar",
+    "name": "Delhi Masala",
+    "category": "Hint",
+    "emoji": "🍛",
+    "rating": 4.9,
+    "eta": "35–45 dk",
+    "delivery_try": 40,
+    "accent": "#6d28d9",
+    "menu": [
+      {
+        "id": "bahar-1",
+        "name": "Butter Chicken",
+        "price_try": 320
+      },
+      {
+        "id": "bahar-2",
+        "name": "Chana Masala",
+        "price_try": 220
+      },
+      {
+        "id": "bahar-3",
+        "name": "Paneer Tikka",
+        "price_try": 265
+      },
+      {
+        "id": "bahar-4",
+        "name": "Tavuk Biryani",
+        "price_try": 295
+      },
+      {
+        "id": "bahar-5",
+        "name": "Sarımsaklı Naan",
+        "price_try": 80
+      },
+      {
+        "id": "bahar-6",
+        "name": "Mango Lassi",
+        "price_try": 110
+      }
+    ]
+  },
+  {
+    "id": "beyrut",
+    "name": "Beyrut Sofrası",
+    "category": "Lübnan",
+    "emoji": "🧆",
+    "rating": 4.5,
+    "eta": "15–25 dk",
+    "delivery_try": 20,
+    "accent": "#0e7490",
+    "menu": [
+      {
+        "id": "beyrut-1",
+        "name": "Falafel Dürüm",
+        "price_try": 185
+      },
+      {
+        "id": "beyrut-2",
+        "name": "Humus",
+        "price_try": 125
+      },
+      {
+        "id": "beyrut-3",
+        "name": "Tabule",
+        "price_try": 135
+      },
+      {
+        "id": "beyrut-4",
+        "name": "Tavuk Şavurma",
+        "price_try": 245
+      },
+      {
+        "id": "beyrut-5",
+        "name": "Muhammara",
+        "price_try": 130
+      },
+      {
+        "id": "beyrut-6",
+        "name": "Naneli Limonata",
+        "price_try": 85
+      }
+    ]
+  },
+  {
+    "id": "yesil",
+    "name": "Yeşil Kase",
+    "category": "Vegan",
+    "emoji": "🥗",
+    "rating": 4.6,
+    "eta": "20–30 dk",
+    "delivery_try": 25,
+    "accent": "#b45309",
+    "menu": [
+      {
+        "id": "yesil-1",
+        "name": "Kinoa Kasesi",
+        "price_try": 235
+      },
+      {
+        "id": "yesil-2",
+        "name": "Tofulu Dürüm",
+        "price_try": 225
+      },
+      {
+        "id": "yesil-3",
+        "name": "Mercimek Burger",
+        "price_try": 230
+      },
+      {
+        "id": "yesil-4",
+        "name": "Avokado Salatası",
+        "price_try": 215
+      },
+      {
+        "id": "yesil-5",
+        "name": "Chia Puding",
+        "price_try": 130
+      },
+      {
+        "id": "yesil-6",
+        "name": "Kereviz Suyu",
+        "price_try": 95
+      }
+    ]
+  },
+  {
+    "id": "fit",
+    "name": "Fit Mutfak",
+    "category": "Sağlıklı",
+    "emoji": "🥑",
+    "rating": 4.7,
+    "eta": "25–35 dk",
+    "delivery_try": 30,
+    "accent": "#be123c",
+    "menu": [
+      {
+        "id": "fit-1",
+        "name": "Somonlu Bowl",
+        "price_try": 355
+      },
+      {
+        "id": "fit-2",
+        "name": "Izgara Tavuklu Kase",
+        "price_try": 260
+      },
+      {
+        "id": "fit-3",
+        "name": "Ton Balıklı Sandviç",
+        "price_try": 195
+      },
+      {
+        "id": "fit-4",
+        "name": "Lor Peynirli Omlet",
+        "price_try": 175
+      },
+      {
+        "id": "fit-5",
+        "name": "Protein Topları",
+        "price_try": 115
+      },
+      {
+        "id": "fit-6",
+        "name": "Çilekli Smoothie",
+        "price_try": 140
+      }
+    ]
+  },
+  {
+    "id": "makarna",
+    "name": "Pasta Fresca",
+    "category": "Makarna",
+    "emoji": "🍝",
+    "rating": 4.8,
+    "eta": "30–40 dk",
+    "delivery_try": 35,
+    "accent": "#166534",
+    "menu": [
+      {
+        "id": "makarna-1",
+        "name": "Pesto Linguine",
+        "price_try": 250
+      },
+      {
+        "id": "makarna-2",
+        "name": "Ragu Tagliatelle",
+        "price_try": 325
+      },
+      {
+        "id": "makarna-3",
+        "name": "Mantarlı Ravioli",
+        "price_try": 320
+      },
+      {
+        "id": "makarna-4",
+        "name": "Sebzeli Lazanya",
+        "price_try": 290
+      },
+      {
+        "id": "makarna-5",
+        "name": "Caprese",
+        "price_try": 180
+      },
+      {
+        "id": "makarna-6",
+        "name": "Tiramisu",
+        "price_try": 175
+      }
+    ]
+  },
+  {
+    "id": "gece",
+    "name": "Gece Çorbacısı",
+    "category": "Çorba",
+    "emoji": "🥣",
+    "rating": 4.9,
+    "eta": "35–45 dk",
+    "delivery_try": 40,
+    "accent": "#6d28d9",
+    "menu": [
+      {
+        "id": "gece-1",
+        "name": "Mercimek Çorbası",
+        "price_try": 95
+      },
+      {
+        "id": "gece-2",
+        "name": "İşkembe",
+        "price_try": 190
+      },
+      {
+        "id": "gece-3",
+        "name": "Kelle Paça",
+        "price_try": 225
+      },
+      {
+        "id": "gece-4",
+        "name": "Ezogelin",
+        "price_try": 100
+      },
+      {
+        "id": "gece-5",
+        "name": "Tavuk Suyu",
+        "price_try": 145
+      },
+      {
+        "id": "gece-6",
+        "name": "Fırın Sütlaç",
+        "price_try": 105
+      }
+    ]
+  },
+  {
+    "id": "tantuni",
+    "name": "Mersin Usulü",
+    "category": "Dürüm",
+    "emoji": "🌯",
+    "rating": 4.5,
+    "eta": "15–25 dk",
+    "delivery_try": 20,
+    "accent": "#0e7490",
+    "menu": [
+      {
+        "id": "tantuni-1",
+        "name": "Et Tantuni",
+        "price_try": 255
+      },
+      {
+        "id": "tantuni-2",
+        "name": "Tavuk Tantuni",
+        "price_try": 180
+      },
+      {
+        "id": "tantuni-3",
+        "name": "Yoğurtlu Tantuni",
+        "price_try": 275
+      },
+      {
+        "id": "tantuni-4",
+        "name": "Çift Lavaş Et Dürüm",
+        "price_try": 295
+      },
+      {
+        "id": "tantuni-5",
+        "name": "Acılı Şalgam",
+        "price_try": 55
+      },
+      {
+        "id": "tantuni-6",
+        "name": "Cezerye",
+        "price_try": 95
+      }
+    ]
+  },
+  {
+    "id": "pilav",
+    "name": "Moda Pilavcısı",
+    "category": "Pilav",
+    "emoji": "🍚",
+    "rating": 4.6,
+    "eta": "20–30 dk",
+    "delivery_try": 25,
+    "accent": "#b45309",
+    "menu": [
+      {
+        "id": "pilav-1",
+        "name": "Nohutlu Pilav",
+        "price_try": 105
+      },
+      {
+        "id": "pilav-2",
+        "name": "Tavuklu Pilav",
+        "price_try": 160
+      },
+      {
+        "id": "pilav-3",
+        "name": "Kavurmalı Pilav",
+        "price_try": 235
+      },
+      {
+        "id": "pilav-4",
+        "name": "Kuru Fasulye",
+        "price_try": 170
+      },
+      {
+        "id": "pilav-5",
+        "name": "Turşu",
+        "price_try": 35
+      },
+      {
+        "id": "pilav-6",
+        "name": "Cacık",
+        "price_try": 65
+      }
+    ]
+  },
+  {
+    "id": "ev",
+    "name": "Tencere",
+    "category": "Ev yemeği",
+    "emoji": "🍲",
+    "rating": 4.7,
+    "eta": "25–35 dk",
+    "delivery_try": 30,
+    "accent": "#be123c",
+    "menu": [
+      {
+        "id": "ev-1",
+        "name": "Karnıyarık",
+        "price_try": 245
+      },
+      {
+        "id": "ev-2",
+        "name": "İzmir Köfte",
+        "price_try": 265
+      },
+      {
+        "id": "ev-3",
+        "name": "Etli Yaprak Sarma",
+        "price_try": 255
+      },
+      {
+        "id": "ev-4",
+        "name": "Taze Fasulye",
+        "price_try": 180
+      },
+      {
+        "id": "ev-5",
+        "name": "Bulgur Pilavı",
+        "price_try": 95
+      },
+      {
+        "id": "ev-6",
+        "name": "Komposto",
+        "price_try": 60
+      }
+    ]
+  },
+  {
+    "id": "izgara",
+    "name": "Kasap Izgara",
+    "category": "Izgara",
+    "emoji": "🥩",
+    "rating": 4.8,
+    "eta": "30–40 dk",
+    "delivery_try": 35,
+    "accent": "#166534",
+    "menu": [
+      {
+        "id": "izgara-1",
+        "name": "Dana Antrikot",
+        "price_try": 680
+      },
+      {
+        "id": "izgara-2",
+        "name": "Izgara Köfte",
+        "price_try": 320
+      },
+      {
+        "id": "izgara-3",
+        "name": "Tavuk Şiş",
+        "price_try": 265
+      },
+      {
+        "id": "izgara-4",
+        "name": "Kuzu Pirzola",
+        "price_try": 620
+      },
+      {
+        "id": "izgara-5",
+        "name": "Köz Sebze",
+        "price_try": 145
+      },
+      {
+        "id": "izgara-6",
+        "name": "Kaşarlı Mantar",
+        "price_try": 175
+      }
+    ]
+  },
+  {
+    "id": "sandvic",
+    "name": "Baget Durağı",
+    "category": "Sandviç",
+    "emoji": "🥪",
+    "rating": 4.9,
+    "eta": "35–45 dk",
+    "delivery_try": 40,
+    "accent": "#6d28d9",
+    "menu": [
+      {
+        "id": "sandvic-1",
+        "name": "Füme Etli Baget",
+        "price_try": 250
+      },
+      {
+        "id": "sandvic-2",
+        "name": "Tavuk Sezar Sandviç",
+        "price_try": 205
+      },
+      {
+        "id": "sandvic-3",
+        "name": "Caprese Panini",
+        "price_try": 210
+      },
+      {
+        "id": "sandvic-4",
+        "name": "Ton Balıklı Baget",
+        "price_try": 195
+      },
+      {
+        "id": "sandvic-5",
+        "name": "Patates Salatası",
+        "price_try": 120
+      },
+      {
+        "id": "sandvic-6",
+        "name": "Soğuk Çay",
+        "price_try": 65
+      }
+    ]
+  },
+  {
+    "id": "patates",
+    "name": "Ortaköy Kumpir",
+    "category": "Sokak lezzetleri",
+    "emoji": "🥔",
+    "rating": 4.5,
+    "eta": "15–25 dk",
+    "delivery_try": 20,
+    "accent": "#0e7490",
+    "menu": [
+      {
+        "id": "patates-1",
+        "name": "Klasik Kumpir",
+        "price_try": 195
+      },
+      {
+        "id": "patates-2",
+        "name": "Karışık Kumpir",
+        "price_try": 270
+      },
+      {
+        "id": "patates-3",
+        "name": "Vejetaryen Kumpir",
+        "price_try": 235
+      },
+      {
+        "id": "patates-4",
+        "name": "Sosisli Patso",
+        "price_try": 155
+      },
+      {
+        "id": "patates-5",
+        "name": "Kaşarlı Patso",
+        "price_try": 165
+      },
+      {
+        "id": "patates-6",
+        "name": "Acılı Ayran",
+        "price_try": 50
+      }
+    ]
+  },
+  {
+    "id": "tatli",
+    "name": "Fıstık Han",
+    "category": "Tatlı",
+    "emoji": "🍮",
+    "rating": 4.6,
+    "eta": "20–30 dk",
+    "delivery_try": 25,
+    "accent": "#b45309",
+    "menu": [
+      {
+        "id": "tatli-1",
+        "name": "Künefe",
+        "price_try": 220
+      },
+      {
+        "id": "tatli-2",
+        "name": "Fıstıklı Baklava",
+        "price_try": 195
+      },
+      {
+        "id": "tatli-3",
+        "name": "Soğuk Baklava",
+        "price_try": 205
+      },
+      {
+        "id": "tatli-4",
+        "name": "Kazandibi",
+        "price_try": 130
+      },
+      {
+        "id": "tatli-5",
+        "name": "Tavukgöğsü",
+        "price_try": 145
+      },
+      {
+        "id": "tatli-6",
+        "name": "Menengiç Kahvesi",
+        "price_try": 85
+      }
+    ]
+  },
+  {
+    "id": "dondurma",
+    "name": "Ada Gelato",
+    "category": "Dondurma",
+    "emoji": "🍨",
+    "rating": 4.7,
+    "eta": "25–35 dk",
+    "delivery_try": 30,
+    "accent": "#be123c",
+    "menu": [
+      {
+        "id": "dondurma-1",
+        "name": "Antep Fıstıklı",
+        "price_try": 150
+      },
+      {
+        "id": "dondurma-2",
+        "name": "Bitter Çikolatalı",
+        "price_try": 135
+      },
+      {
+        "id": "dondurma-3",
+        "name": "Çilek Sorbe",
+        "price_try": 125
+      },
+      {
+        "id": "dondurma-4",
+        "name": "Sakızlı Dondurma",
+        "price_try": 140
+      },
+      {
+        "id": "dondurma-5",
+        "name": "Karışık Yarım Kilo",
+        "price_try": 440
+      },
+      {
+        "id": "dondurma-6",
+        "name": "Affogato",
+        "price_try": 175
+      }
+    ]
+  },
+  {
+    "id": "boba",
+    "name": "Bulut Tea",
+    "category": "İçecek",
+    "emoji": "🧋",
+    "rating": 4.8,
+    "eta": "30–40 dk",
+    "delivery_try": 35,
+    "accent": "#166534",
+    "menu": [
+      {
+        "id": "boba-1",
+        "name": "Brown Sugar Boba",
+        "price_try": 155
+      },
+      {
+        "id": "boba-2",
+        "name": "Çilekli Matcha",
+        "price_try": 175
+      },
+      {
+        "id": "boba-3",
+        "name": "Taro Milk Tea",
+        "price_try": 165
+      },
+      {
+        "id": "boba-4",
+        "name": "Liçili Soğuk Çay",
+        "price_try": 145
+      },
+      {
+        "id": "boba-5",
+        "name": "Şeftalili Popping Boba",
+        "price_try": 155
+      },
+      {
+        "id": "boba-6",
+        "name": "Chai Latte",
+        "price_try": 125
+      }
+    ]
+  }
+]
