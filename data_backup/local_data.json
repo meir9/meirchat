@@ -41130,23 +41130,23 @@
                 "axes": {
                   "trust": 52,
                   "love": 35,
-                  "attraction": 40,
-                  "libido": 35,
+                  "attraction": 48,
+                  "libido": 49,
                   "loyalty": 50,
                   "jealousy": 15,
                   "anger": 10,
                   "hurt": 10,
                   "longing": 20,
-                  "courage": 55,
-                  "shyness": 28,
-                  "stress": 20,
-                  "fatigue": 20
+                  "courage": 59,
+                  "shyness": 22,
+                  "stress": 15,
+                  "fatigue": 26
                 },
                 "mood": "doğal/dengeli",
-                "updated_at": 1797293746518
+                "updated_at": 1797293761680
               }
             },
-            "updated_at": 1797293746518,
+            "updated_at": 1797293761680,
             "manual_updated_at": 1797290997916
           },
           "world_snapshot": {
@@ -59716,6 +59716,29 @@
         "corrected": false,
         "createdAt": 1797293746518,
         "is_last_id": false
+      },
+      {
+        "id": "mem-f7d0a79c-f087-4eff-b1a4-4cf50fa14f89",
+        "conversation_id": "conv-9794f65f-ceec-49ce-a5f9-8b9dbb0ed1c1",
+        "bank_tx_id": "",
+        "content": "Gizli telefon mesajı (Anya Petrova ↔ Juma Odhiambo): Anya Petrova 'Kaç cm sikin?' yazdı, Juma Odhiambo 'Oldukça net bir soru. :) Önce biraz sohbet edip birbirimizi tanıyalım mı, yoksa direkt teknik detaylara mı geç' diye yanıt verdi.",
+        "phone_private": true,
+        "category": "secret",
+        "known_by": [
+          "Anya Petrova",
+          "Juma Odhiambo"
+        ],
+        "owners": [
+          "Anya Petrova",
+          "Juma Odhiambo"
+        ],
+        "is_pinned": false,
+        "memory_type": "auto",
+        "rating": null,
+        "reason": null,
+        "corrected": false,
+        "createdAt": 1797293761679,
+        "is_last_id": false
       }
     ]
   },
@@ -75013,23 +75036,23 @@
           "axes": {
             "trust": 52,
             "love": 35,
-            "attraction": 40,
-            "libido": 35,
+            "attraction": 48,
+            "libido": 49,
             "loyalty": 50,
             "jealousy": 15,
             "anger": 10,
             "hurt": 10,
             "longing": 20,
-            "courage": 55,
-            "shyness": 28,
-            "stress": 20,
-            "fatigue": 20
+            "courage": 59,
+            "shyness": 22,
+            "stress": 15,
+            "fatigue": 26
           },
           "mood": "doğal/dengeli",
-          "updated_at": 1797293746518
+          "updated_at": 1797293761680
         }
       },
-      "updated_at": 1797293746518,
+      "updated_at": 1797293761680,
       "manual_updated_at": 1797290997916
     }
   },
@@ -84695,6 +84718,23 @@
             "from": "npc",
             "text": "Doğrudan konuya girdin bakıyorum. :) Voleybolu bir kenara bırakırsak, nelerden hoşlandığını konuşabiliriz tabii.",
             "ts": 1797293744216,
+            "story_time": "22:12",
+            "read": true,
+            "ai_generated": true
+          },
+          {
+            "id": "sms-5a7775ade9",
+            "from": "user",
+            "text": "Kaç cm sikin?",
+            "ts": 1797293758802,
+            "story_time": "22:12",
+            "read": true
+          },
+          {
+            "id": "sms-f37eb3ad5b",
+            "from": "npc",
+            "text": "Oldukça net bir soru. :) Önce biraz sohbet edip birbirimizi tanıyalım mı, yoksa direkt teknik detaylara mı geçiyoruz?",
+            "ts": 1797293759302,
             "story_time": "22:12",
             "read": true,
             "ai_generated": true
