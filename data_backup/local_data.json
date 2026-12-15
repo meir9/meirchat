@@ -41128,25 +41128,25 @@
               "Juma Odhiambo": {
                 "name": "Juma Odhiambo",
                 "axes": {
-                  "trust": 55,
-                  "love": 35,
-                  "attraction": 56,
-                  "libido": 63,
-                  "loyalty": 50,
+                  "trust": 44,
+                  "love": 31,
+                  "attraction": 66,
+                  "libido": 77,
+                  "loyalty": 43,
                   "jealousy": 15,
-                  "anger": 10,
-                  "hurt": 10,
-                  "longing": 32,
-                  "courage": 63,
-                  "shyness": 13,
-                  "stress": 10,
-                  "fatigue": 32
+                  "anger": 22,
+                  "hurt": 23,
+                  "longing": 39,
+                  "courage": 70,
+                  "shyness": 3,
+                  "stress": 12,
+                  "fatigue": 38
                 },
-                "mood": "doğal/dengeli",
-                "updated_at": 1797293914952
+                "mood": "arzulu/tutkulu",
+                "updated_at": 1797293961439
               }
             },
-            "updated_at": 1797293914952,
+            "updated_at": 1797293961439,
             "manual_updated_at": 1797290997916
           },
           "world_snapshot": {
@@ -75080,25 +75080,25 @@
         "Juma Odhiambo": {
           "name": "Juma Odhiambo",
           "axes": {
-            "trust": 55,
-            "love": 35,
-            "attraction": 56,
-            "libido": 63,
-            "loyalty": 50,
+            "trust": 44,
+            "love": 31,
+            "attraction": 66,
+            "libido": 77,
+            "loyalty": 43,
             "jealousy": 15,
-            "anger": 10,
-            "hurt": 10,
-            "longing": 32,
-            "courage": 63,
-            "shyness": 13,
-            "stress": 10,
-            "fatigue": 32
+            "anger": 22,
+            "hurt": 23,
+            "longing": 39,
+            "courage": 70,
+            "shyness": 3,
+            "stress": 12,
+            "fatigue": 38
           },
-          "mood": "doğal/dengeli",
-          "updated_at": 1797293914952
+          "mood": "arzulu/tutkulu",
+          "updated_at": 1797293961439
         }
       },
-      "updated_at": 1797293914952,
+      "updated_at": 1797293961439,
       "manual_updated_at": 1797290997916
     }
   },
@@ -84891,6 +84891,22 @@
               "text": "*Hafifçe güler, sesi daha derin ve özgüvenli bir tona bürünür*\n\n\"Vay canına, bu kadar açık sözlü olacağını tahmin etmemiştim. Bak, bu kadar aç olduğun çok belli ama o kadar da sabırsız davranma, seni gerçekten tatmin edecek bir şeyler yapmak istiyorum.\"",
               "story_time": "22:12",
               "ts": 1797293914951
+            },
+            {
+              "id": "ct-13c72bcd",
+              "from": "user",
+              "speaker": "Anya Petrova",
+              "text": "Siktir git! Beni bu kadar azgınlaştırmaya hakkın yok köpek! Ya gelip beni sikersin yada biter!",
+              "story_time": "22:12",
+              "ts": 1797293955289
+            },
+            {
+              "id": "ct-22058c14",
+              "from": "npc",
+              "speaker": "Juma Odhiambo",
+              "text": "*Hafif bir gülüş ve derin bir nefes alış sesi*\n\n\"Bak, bu kadar öfkelenmen sadece arzu dolu olduğunu gösteriyor. Madem bu kadar çok istiyorsun, o zaman gelip seni o kadar azgın bırakan adamı karşına almanını isterim.\"",
+              "story_time": "22:12",
+              "ts": 1797293961439
             }
           ]
         },
