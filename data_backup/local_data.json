@@ -41128,7 +41128,7 @@
               "Juma Odhiambo": {
                 "name": "Juma Odhiambo",
                 "axes": {
-                  "trust": 55,
+                  "trust": 56,
                   "love": 35,
                   "attraction": 48,
                   "libido": 49,
@@ -41136,17 +41136,17 @@
                   "jealousy": 15,
                   "anger": 10,
                   "hurt": 10,
-                  "longing": 29,
+                  "longing": 32,
                   "courage": 59,
-                  "shyness": 19,
+                  "shyness": 18,
                   "stress": 15,
                   "fatigue": 26
                 },
                 "mood": "doğal/dengeli",
-                "updated_at": 1797293851110
+                "updated_at": 1797293883299
               }
             },
-            "updated_at": 1797293851110,
+            "updated_at": 1797293883299,
             "manual_updated_at": 1797290997916
           },
           "world_snapshot": {
@@ -75080,7 +75080,7 @@
         "Juma Odhiambo": {
           "name": "Juma Odhiambo",
           "axes": {
-            "trust": 55,
+            "trust": 56,
             "love": 35,
             "attraction": 48,
             "libido": 49,
@@ -75088,17 +75088,17 @@
             "jealousy": 15,
             "anger": 10,
             "hurt": 10,
-            "longing": 29,
+            "longing": 32,
             "courage": 59,
-            "shyness": 19,
+            "shyness": 18,
             "stress": 15,
             "fatigue": 26
           },
           "mood": "doğal/dengeli",
-          "updated_at": 1797293851110
+          "updated_at": 1797293883299
         }
       },
-      "updated_at": 1797293851110,
+      "updated_at": 1797293883299,
       "manual_updated_at": 1797290997916
     }
   },
@@ -84875,6 +84875,22 @@
               "text": "*Hafif bir gülüş sesi* \"Valla sesin bayağı heyecanlı geliyor, bu kadar hırslı olmana şaşırdım. Bak, tahminlerin çok iddialı ama seni gerçekten şaşırtmak için biraz daha yakından görmem lazım.\"",
               "story_time": "22:12",
               "ts": 1797293851110
+            },
+            {
+              "id": "ct-6b81937a",
+              "from": "user",
+              "speaker": "Anya Petrova",
+              "text": "Miami'de yaşıyorum. Gelebilecek misin ki?",
+              "story_time": "22:12",
+              "ts": 1797293878359
+            },
+            {
+              "id": "ct-7fc74f56",
+              "from": "npc",
+              "speaker": "Juma Odhiambo",
+              "text": "*Hafif bir gülüş ve arkadan gelen dalga sesi*\n\n\"Miami ha? Güzel şehir, ama benim için sadece bir koordinat şu an. Eğer gerçekten o kadar iddialıysan, gelip seni şaşırtmam için bana bir sebep ver.\"",
+              "story_time": "22:12",
+              "ts": 1797293883298
             }
           ]
         },
