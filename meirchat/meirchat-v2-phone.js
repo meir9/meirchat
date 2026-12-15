@@ -551,7 +551,27 @@
 
   const landscapeKey = "meirchat.phone.landscape.v1";
   let isLandscape = false;
+  let savedScrollY = 0;
   try { isLandscape = localStorage.getItem(landscapeKey) === "1"; } catch {}
+
+  function isTouchMobile() {
+    return window.innerWidth < 1180 || (window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
+  }
+
+  function syncSafariViewport() {
+    const vv = window.visualViewport;
+    const h = vv ? Math.round(vv.height) : window.innerHeight;
+    const top = vv ? Math.max(0, Math.round(vv.offsetTop)) : 0;
+    document.documentElement.style.setProperty("--mc-vvh", h + "px");
+    document.documentElement.style.setProperty("--mc-vvt", top + "px");
+  }
+  syncSafariViewport();
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", syncSafariViewport);
+    window.visualViewport.addEventListener("scroll", syncSafariViewport);
+  }
+  window.addEventListener("resize", syncSafariViewport);
+  window.addEventListener("orientationchange", () => setTimeout(syncSafariViewport, 120));
 
   function applyLandscapeState() {
     const dr = document.getElementById("mc-v2-phone-drawer");
@@ -562,9 +582,10 @@
       btn.setAttribute("aria-pressed", String(isLandscape));
       btn.title = isLandscape ? "Dikey görünüme geç" : "Telefonu yan çevir";
     }
-    if (isOpen && window.innerWidth >= 1180) {
+    if (isOpen && !isTouchMobile()) {
       document.body.classList.toggle("mc-ios-desktop-docked", !isLandscape);
     }
+    syncSafariViewport();
   }
 
   function toggleLandscape(forced) {
@@ -579,8 +600,9 @@
     applyWallpaper(document.getElementById("mc-v2-phone-drawer"));
     if (forcedApp) activeApp = forcedApp;
     isOpen = true;
-    const isMobile = window.innerWidth < 1180;
+    const isMobile = isTouchMobile();
     if (isMobile) {
+      savedScrollY = window.scrollY || 0;
       document.documentElement.classList.add("mc-v2-scroll-lock");
       document.body.classList.add("mc-v2-scroll-lock");
       document.body.classList.remove("mc-ios-desktop-docked");
@@ -597,9 +619,13 @@
     if (manual) userClosedInSession = true;
     stopXcPlayer();
     isOpen = false;
+    const wasLocked = document.body.classList.contains("mc-v2-scroll-lock");
     document.documentElement.classList.remove("mc-v2-scroll-lock");
     document.body.classList.remove("mc-v2-scroll-lock");
     document.body.classList.remove("mc-ios-desktop-docked");
+    if (wasLocked && savedScrollY) {
+      try { window.scrollTo(0, savedScrollY); } catch {}
+    }
     const bd = document.getElementById("mc-v2-phone-backdrop");
     const dr = document.getElementById("mc-v2-phone-drawer");
     if (bd) bd.classList.remove("open");
@@ -3388,6 +3414,8 @@
     limit: 80,
     seriesInfo: null,
     playing: null, // {title, url, fallbackUrl, kind, id, logo}
+    directPlay: false,
+    directApi: false,
     loading: false,
     error: "",
   };
@@ -3428,7 +3456,9 @@
   async function attachXcVideo(videoEl, rawUrl, fallbackUrl="") {
     if (!videoEl || !rawUrl) return;
     if (xcHlsInstance) { try { xcHlsInstance.destroy(); } catch {} xcHlsInstance = null; }
-    const proxied = "/__local_phone/iptv/stream?url=" + encodeURIComponent(rawUrl);
+    const canDirect = location.protocol === "http:" || /^https:\/\//i.test(rawUrl);
+    const useDirect = xcState.directPlay && canDirect;
+    const playUrl = useDirect ? rawUrl : ("/__local_phone/iptv/stream?url=" + encodeURIComponent(rawUrl));
     const isM3u8 = /\.m3u8(?:$|\?)/i.test(rawUrl);
     const tryFallback = () => {
       if (fallbackUrl && fallbackUrl !== rawUrl) {
@@ -3437,7 +3467,7 @@
     };
     if (isM3u8) {
       if (videoEl.canPlayType("application/vnd.apple.mpegurl")) {
-        videoEl.src = proxied;
+        videoEl.src = playUrl;
         videoEl.onerror = tryFallback;
         videoEl.play().catch(() => {});
         return;
@@ -3447,7 +3477,7 @@
         if (Hls && Hls.isSupported()) {
           const hls = new Hls({enableWorker: true, lowLatencyMode: true});
           xcHlsInstance = hls;
-          hls.loadSource(proxied);
+          hls.loadSource(playUrl);
           hls.attachMedia(videoEl);
           hls.on(Hls.Events.MANIFEST_PARSED, () => videoEl.play().catch(() => {}));
           hls.on(Hls.Events.ERROR, (_, data) => {
@@ -3461,9 +3491,41 @@
         }
       } catch {}
     }
-    videoEl.src = proxied;
+    videoEl.src = playUrl;
     videoEl.onerror = tryFallback;
     videoEl.play().catch(() => {});
+  }
+
+  async function xcXtreamCall(creds, action, extra={}) {
+    const baseRaw = String(creds.server_base || creds.server_url || "").trim().replace(/\/+(?:player_api\.php|get\.php)?$/i, "");
+    const baseUrl = /^https?:\/\//i.test(baseRaw) ? baseRaw : ("http://" + baseRaw);
+    const canDirect = location.protocol === "http:" || /^https:\/\//i.test(baseUrl);
+    const tryDirect = async () => {
+      const qs = new URLSearchParams({username: creds.username, password: creds.password, ...(action ? {action} : {}), ...extra});
+      const r = await fetch(`${baseUrl}/player_api.php?${qs.toString()}`);
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      const payload = await r.json();
+      if (!action) {
+        const ui = payload && payload.user_info;
+        if (!ui || String(ui.auth || "0") === "0") return {ok: false, error: "Giriş başarısız."};
+        return {ok: true, server_base: baseUrl, user_info: ui, direct: true};
+      }
+      return {ok: true, server_base: baseUrl, data: Array.isArray(payload) ? payload.slice(0, 4000) : payload, direct: true};
+    };
+    if (xcState.directApi && canDirect) {
+      try { return await tryDirect(); } catch {}
+    }
+    const res = await postJson("/__local_phone/iptv/xtream", {
+      server_url: creds.server_url, username: creds.username, password: creds.password, action, ...extra,
+    });
+    if (res && res.ok) return res;
+    if (canDirect) {
+      try {
+        const dRes = await tryDirect();
+        if (dRes && dRes.ok) { xcState.directApi = true; xcState.directPlay = true; return dRes; }
+      } catch {}
+    }
+    return res;
   }
 
   function renderXciptv(screen) {
@@ -3487,10 +3549,10 @@
       const catAct = sec === "live" ? "get_live_categories" : sec === "vod" ? "get_vod_categories" : "get_series_categories";
       const listAct = sec === "live" ? "get_live_streams" : sec === "vod" ? "get_vod_streams" : "get_series";
       try {
-        const creds = {server_url: prof.server_url, username: prof.username, password: prof.password};
+        const creds = {server_url: prof.server_url, server_base: prof.server_base, username: prof.username, password: prof.password};
         const [cRes, lRes] = await Promise.all([
-          postJson("/__local_phone/iptv/xtream", {...creds, action: catAct}),
-          postJson("/__local_phone/iptv/xtream", {...creds, action: listAct}),
+          xcXtreamCall(creds, catAct),
+          xcXtreamCall(creds, listAct),
         ]);
         if (!lRes?.ok) { st.error = lRes?.error || "Liste yüklenemedi."; }
         else {
@@ -3541,7 +3603,8 @@
       } else if (lt === "m3u") {
         formHtml = `<form class="xc-card xc-form" data-xc-login="m3u">
           <label>Liste adı (isteğe bağlı)<input name="label" maxlength="50" placeholder="M3U Listem"></label>
-          <label>M3U / M3U8 URL<input name="m3u_url" placeholder="https://.../playlist.m3u8"></label>
+          <label class="xc-file-btn"><input type="file" accept=".m3u,.m3u8,text/plain" hidden data-xc-m3u-file>📁 Cihazdan .m3u / .m3u8 Dosyası Seç</label>
+          <label>veya M3U / M3U8 URL<input name="m3u_url" placeholder="https://.../playlist.m3u8"></label>
           <label>veya M3U içeriğini yapıştır<textarea name="m3u_text" rows="3" placeholder="#EXTM3U&#10;#EXTINF:-1,Kanal&#10;https://..."></textarea></label>
           <button type="submit" class="xc-primary"${st.loading ? " disabled" : ""}>${st.loading ? "Yükleniyor…" : "M3U Listesini Yükle"}</button>
         </form>`;
@@ -3557,9 +3620,9 @@
           <small>Xtream Codes API, M3U/M3U8 ve HLS yayın oynatıcı. Giriş bilgilerin yalnızca kendi tarayıcında saklanır, sunucuya kaydedilmez.</small>
         </div>
         ${st.playing ? `<div class="xc-player-wrap" id="xc-player-wrap">
-          <video id="xc-video" controls playsinline autoplay></video>
+          <video id="xc-video" controls playsinline webkit-playsinline x-webkit-airplay="allow" autoplay></video>
           <div class="xc-pbar"><b>${esc(st.playing.title)}</b>
-            <div><button type="button" data-xc-fs>⛶</button><button type="button" data-xc-stop>■</button></div>
+            <div><button type="button" class="xc-mode-btn" data-xc-mode title="Oynatma modu">${st.directPlay ? "Direkt" : "Proxy"}</button><button type="button" data-xc-fs>⛶</button><button type="button" data-xc-stop>■</button></div>
           </div></div>` : ""}
         <div class="xc-tabs">
           <button type="button" data-xc-ltab="xtream" aria-pressed="${lt==="xtream"}">Xtream API</button>
@@ -3619,9 +3682,10 @@
             <button type="button" class="xc-out" data-xc-logout>Çıkış</button>
           </div>
           ${st.playing ? `<div class="xc-player-wrap" id="xc-player-wrap">
-            <video id="xc-video" controls playsinline autoplay></video>
+            <video id="xc-video" controls playsinline webkit-playsinline x-webkit-airplay="allow" autoplay></video>
             <div class="xc-pbar"><b>${esc(st.playing.title)}</b>
               <div>
+                <button type="button" class="xc-mode-btn" data-xc-mode title="Proxy / Direkt oynatma">${st.directPlay ? "Direkt" : "Proxy"}</button>
                 <button type="button" data-xc-fav title="Favori">${isFavNow ? "★" : "☆"}</button>
                 <button type="button" data-xc-rot title="Yan çevir">⟳</button>
                 <button type="button" data-xc-fs title="Tam ekran">⛶</button>
@@ -3656,6 +3720,12 @@
       };
       const stopBtn = root.querySelector("[data-xc-stop]");
       if (stopBtn) stopBtn.onclick = () => { stopXcPlayer(); rerender(); };
+      const modeBtn = root.querySelector("[data-xc-mode]");
+      if (modeBtn) modeBtn.onclick = () => {
+        st.directPlay = !st.directPlay;
+        toast(st.directPlay ? "Doğrudan cihaz IP oynatma açıldı." : "Sunucu proxy oynatma açıldı.");
+        rerender();
+      };
       const favBtn = root.querySelector("[data-xc-fav]");
       if (favBtn) favBtn.onclick = () => {
         const list = loadXcJson(xcFavsKey, []);
@@ -3676,10 +3746,10 @@
     });
 
     const connectProfile = async (prof, saveIt=false) => {
-      st.loading = true; st.error = ""; rerender();
+      st.loading = true; st.error = ""; st.directApi = false; rerender();
       try {
         if (prof.type === "xtream") {
-          const res = await postJson("/__local_phone/iptv/xtream", {server_url: prof.server_url, username: prof.username, password: prof.password, action: ""});
+          const res = await xcXtreamCall(prof, "");
           if (!res?.ok) { st.error = res?.error || "Giriş yapılamadı."; st.loading = false; rerender(); return; }
           prof.server_base = res.server_base;
           prof.user_info = res.user_info;
@@ -3712,6 +3782,19 @@
       const p = profiles[Number(b.dataset.xcOpen)];
       if (p) connectProfile({...p}, false);
     });
+
+    const m3uFile = root.querySelector("[data-xc-m3u-file]");
+    if (m3uFile) m3uFile.onchange = () => {
+      const f = m3uFile.files?.[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const labelInp = root.querySelector('form[data-xc-login="m3u"] input[name="label"]');
+        connectProfile({type: "m3u", label: (labelInp && labelInp.value.trim()) || f.name.replace(/\.m3u8?$/i, ""), m3u_text: String(reader.result || "")}, false);
+      };
+      reader.onerror = () => toast("M3U dosyası okunamadı.");
+      reader.readAsText(f, "utf-8");
+    };
 
     const loginForm = root.querySelector("[data-xc-login]");
     if (loginForm) loginForm.onsubmit = ev => {
@@ -3764,10 +3847,7 @@
         if (st.section === "series") {
           st.loading = true; rerender();
           try {
-            const res = await postJson("/__local_phone/iptv/xtream", {
-              server_url: prof.server_url, username: prof.username, password: prof.password,
-              action: "get_series_info", series_id: it.series_id,
-            });
+            const res = await xcXtreamCall(prof, "get_series_info", {series_id: it.series_id});
             if (res?.ok && res.data) st.seriesInfo = {title: it.name, episodes: res.data.episodes || {}};
             else toast(res?.error || "Dizi bölümleri alınamadı.");
           } catch { toast("Bağlantı hatası."); }

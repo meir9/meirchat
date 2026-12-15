@@ -367,6 +367,7 @@
 #mc-lms-drawer {
   width: min(600px, 96vw);
   height: 100vh;
+  height: 100dvh;
   background: #111216;
   color: #f4f4f5;
   border-left: 1px solid rgba(255, 255, 255, 0.11);
@@ -2056,5 +2057,42 @@ body.mx-app {
   body.mx-app textarea,
   body.mx-app select {
     font-size: 16px !important;
+  }
+}
+
+/* ==================== iPhone Safari Site-Wide Optimization ==================== */
+html, body {
+  -webkit-text-size-adjust: 100%;
+  overflow-x: clip;
+}
+@supports (-webkit-touch-callout: none) {
+  /* Prevent iPhone Safari forced zoom on ANY input/textarea/select across /tr and /studio */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+  button, a, [role="button"] {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* Protect chat viewport & bottom composer from Safari address bar & Home Indicator */
+  [data-testid="ChatPage"] {
+    height: 100dvh !important;
+    min-height: 100dvh !important;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  [data-testid="NavigationHeader"] {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+  #mc-lms-drawer,
+  .mc-lms-body,
+  #mx-log,
+  #mx-side,
+  #mx-rail {
+    -webkit-overflow-scrolling: touch;
+  }
+  #mc-lms-drawer {
+    height: var(--mc-vvh, 100dvh) !important;
   }
 }

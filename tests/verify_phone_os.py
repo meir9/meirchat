@@ -553,6 +553,18 @@ class PhoneOSHTTP(unittest.TestCase):
         self.assertIn('/__local_phone/iptv/stream?url=http%3A%2F%2Fcdn.example.com%2Flive%2Fch1%2Fenc.key', rewritten)
         self.assertIn('/__local_phone/iptv/stream?url=http%3A%2F%2Fcdn.example.com%2Flive%2Fch1%2Fseg001.ts', rewritten)
 
+        # Normalize get.php / panel_api.php pasted into server_url
+        self.assertEqual(iptv.normalize_server_base("http://tv.example.com:8080/get.php?username=a&password=b"), "http://tv.example.com:8080")
+
+        # HTTP 403 returns clear actionable Turkish guidance after UA profile retries
+        import io, urllib.error
+        err403 = urllib.error.HTTPError("http://tv.example.com:8080/player_api.php", 403, "Forbidden", {}, io.BytesIO(b"Forbidden"))
+        with patch.object(iptv, "_safe_open", side_effect=err403):
+            resp403 = self.request("/__local_phone/iptv/xtream",
+                                   dict(server_url="http://tv.example.com:8080", username="u", password="p", action=""), code=400)
+            self.assertIn("HTTP 403", resp403["error"])
+            self.assertIn("M3U", resp403["error"])
+
     def test_international_dating_identity(self):
         contacts = [dict(name=p["name"], role="Tinder", dating_id=p["id"], bio=dating.description(p))
                     for p in dating.PROFILES.values()]

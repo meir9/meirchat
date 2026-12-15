@@ -3005,7 +3005,32 @@ RUNTIME_SHIM = rb"""<meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Meirchat">
+<meta name="theme-color" content="#0b0c10">
 <link rel="apple-touch-icon" sizes="180x180" href="/meirchat/meirchat-icon-180.png">
+<script>
+(function(){
+  function ensureViewportCover() {
+    try {
+      var vps = document.querySelectorAll('meta[name="viewport"]');
+      if (vps.length) {
+        var vp = vps[vps.length - 1];
+        var c = vp.getAttribute("content") || "width=device-width, initial-scale=1";
+        if (!/viewport-fit\s*=\s*cover/i.test(c)) vp.setAttribute("content", c + ", viewport-fit=cover");
+      } else if (document.head) {
+        var m = document.createElement("meta");
+        m.name = "viewport";
+        m.content = "width=device-width, initial-scale=1, viewport-fit=cover";
+        document.head.appendChild(m);
+      }
+    } catch (e) {}
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", ensureViewportCover);
+  } else {
+    ensureViewportCover();
+  }
+})();
+</script>
 <style id="meirchat-ui-overrides">
   /* 2- Remove Sign In / Sign Out controls */
   [data-testid="LoginButton"],
@@ -3324,10 +3349,10 @@ RUNTIME_SHIM = rb"""<meta name="apple-mobile-web-app-capable" content="yes">
   }
 })();
 </script>
-<link rel="stylesheet" href="/meirchat/lmstudio-ui.css?v=39">
-<link rel="stylesheet" href="/meirchat/meirchat-v2-phone.css?v=18">
+<link rel="stylesheet" href="/meirchat/lmstudio-ui.css?v=40">
+<link rel="stylesheet" href="/meirchat/meirchat-v2-phone.css?v=19">
 <script defer src="/meirchat/lmstudio-ui.js?v=39"></script>
-<script defer src="/meirchat/meirchat-v2-phone.js?v=22"></script>"""
+<script defer src="/meirchat/meirchat-v2-phone.js?v=23"></script>"""
 
 
 def run_typesense_search(search_req):

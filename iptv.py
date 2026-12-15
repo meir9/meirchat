@@ -10,7 +10,12 @@ import urllib.request
 
 import phone_os
 
-_UA = "XCIPTV/6.0 (MeirOS Web Player)"
+_UA_PROFILES = (
+    "VLC/3.0.20 LibVLC/3.0.20",
+    "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1",
+    "Dalvik/2.1.0 (Linux; U; Android 13; Pixel 7 Build/TQ3A.230805.001)",
+)
+_CHALLENGE_MARKERS = ("cf-turnstile", "challenge-platform", "g-recaptcha", "hcaptcha", "just a moment")
 _ALLOWED_XTREAM_ACTIONS = {
     "",
     "get_live_categories",
@@ -46,15 +51,36 @@ def _get_opener():
     return _OPENER
 
 
+def _is_bot_challenge(err: urllib.error.HTTPError) -> bool:
+    try:
+        snippet = (err.read(4096) or b"").decode("utf-8", "ignore").lower()
+    except Exception:
+        return False
+    return any(m in snippet for m in _CHALLENGE_MARKERS)
+
+
 def _safe_open(raw_url: str, headers: dict = None, timeout: int = 18):
     ok, safe_or_err = phone_os._is_safe_public_url(raw_url)
     if not ok:
         raise ValueError(safe_or_err)
-    req_headers = {"User-Agent": _UA}
-    if headers:
-        req_headers.update(headers)
-    req = urllib.request.Request(safe_or_err, headers=req_headers)
-    return _get_opener().open(req, timeout=timeout), safe_or_err
+    last_http_err = None
+    for ua in _UA_PROFILES:
+        req_headers = {
+            "User-Agent": ua,
+            "Accept": "*/*",
+            "Accept-Language": "tr-TR,tr;q=0.9,en;q=0.8",
+            "Connection": "keep-alive",
+        }
+        if headers:
+            req_headers.update(headers)
+        req = urllib.request.Request(safe_or_err, headers=req_headers)
+        try:
+            return _get_opener().open(req, timeout=timeout), safe_or_err
+        except urllib.error.HTTPError as err:
+            last_http_err = err
+            if err.code != 403 or _is_bot_challenge(err):
+                raise
+    raise last_http_err
 
 
 def _read_capped(resp, max_bytes: int) -> bytes:
@@ -81,15 +107,23 @@ def normalize_server_base(raw_url: str) -> str:
     if u.scheme not in ("http", "https") or not u.hostname:
         raise ValueError("Geçerli bir http:// veya https:// sunucu adresi girin.")
     base_path = u.path.rstrip("/")
-    if base_path.lower().endswith("/player_api.php"):
-        base_path = base_path[:-len("/player_api.php")]
+    for suffix in ("/player_api.php", "/get.php", "/panel_api.php"):
+        if base_path.lower().endswith(suffix):
+            base_path = base_path[:-len(suffix)]
+            break
     return urllib.parse.urlunsplit((u.scheme, u.netloc, base_path, "", ""))
 
 
 def xtream_request(body: dict) -> dict:
-    base = normalize_server_base(body.get("server_url") or "")
+    raw_server = str(body.get("server_url") or "").strip()
     user = str(body.get("username") or "").strip()
     pwd = str(body.get("password") or "").strip()
+    # Auto-extract credentials if user pasted a full get.php / player_api.php URL
+    if "?" in raw_server and (not user or not pwd):
+        qs = urllib.parse.parse_qs(urllib.parse.urlsplit(raw_server).query)
+        user = user or str((qs.get("username") or [""])[0]).strip()
+        pwd = pwd or str((qs.get("password") or [""])[0]).strip()
+    base = normalize_server_base(raw_server)
     action = str(body.get("action") or "").strip()
     if not user or not pwd:
         raise ValueError("Kullanıcı adı ve şifre girin.")
@@ -116,6 +150,11 @@ def xtream_request(body: dict) -> dict:
     except ValueError:
         raise
     except urllib.error.HTTPError as e:
+        if e.code == 403:
+            raise ValueError(
+                "IPTV sunucusu erişimi reddetti (HTTP 403). Sağlayıcın bulut/yurt dışı sunucu IP'lerini veya WAF erişimini engelliyor olabilir. "
+                "M3U sekmesinden cihazındaki .m3u dosyasını yükleyebilir veya yerel PC sunucusundan deneyebilirsin."
+            )
         raise ValueError(f"IPTV sunucusu HTTP {e.code} hatası döndürdü.")
     except Exception:
         raise ValueError("IPTV sunucusuna bağlanılamadı. URL, kullanıcı adı ve şifreyi kontrol edin.")

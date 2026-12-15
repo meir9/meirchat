@@ -318,9 +318,9 @@ class LocalHTTP(unittest.TestCase):
         for route in ("/", "/tr"):
             page = self.request(route)
             self.assertIn(b"lmstudio-ui.js?v=39", page)
-            self.assertIn(b"lmstudio-ui.css?v=39", page)
+            self.assertIn(b"lmstudio-ui.css?v=40", page)
         self.assertIn(b"mc-chat-select", self.request("/meirchat/lmstudio-ui.js?v=39"))
-        self.assertIn(b".mc-transfer-actions", self.request("/meirchat/lmstudio-ui.css?v=39"))
+        self.assertIn(b".mc-transfer-actions", self.request("/meirchat/lmstudio-ui.css?v=40"))
 
 
 if __name__ == "__main__":
