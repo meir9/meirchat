@@ -84584,15 +84584,17 @@
           "159": "pass",
           "3": "pass",
           "196": "pass",
-          "184": "pass"
+          "184": "pass",
+          "17": "pass"
         },
-        "last": "2026-06-05 22:12 · Anton Petrov · profili geçti",
+        "last": "2026-06-05 22:12 · Defne Solak · profili geçti",
         "active": "Eren Aydın",
         "passes": [
           "159",
           "3",
           "196",
-          "184"
+          "184",
+          "17"
         ],
         "restored": []
       },
