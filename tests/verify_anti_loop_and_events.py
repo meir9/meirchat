@@ -80,6 +80,106 @@ class AntiLoopAndEventTests(unittest.TestCase):
         br = lmstudio_bridge.LMStudioBridge(lambda: store, lambda: saved.append(True))
         return br, store
 
+    def test_director_policy_all_targets_and_visible_words(self):
+        br, _ = self._make_bridge()
+        status = br.get_models_and_status()
+        policy = status["director_policy"]
+        self.assertTrue(policy["format_enabled"] and policy["adult_enabled"])
+        self.assertEqual(set(policy["targets"]) | {"adaptive"}, set(lmstudio_bridge.VALID_DIALOGUE_RATIOS))
+        for choice, goal in policy["targets"].items():
+            for delta in (-15, -9, -8, 0, 8, 9, 15):
+                if not 0 <= goal + delta <= 100:
+                    continue
+                stats = {"total_words": 100, "dialogue_ratio": (goal + delta) / 100}
+                for level, limit in (("ironclad", 8), ("strict", 14), ("balanced", 100)):
+                    self.assertEqual(br._check_dialogue_ratio_violation(choice, stats, level)[0],
+                                     abs(delta) > limit, (choice, level, delta))
+            for pov in ("1st_person", "3rd_person"):
+                settings = dict(br.get_settings(), rp_dialogue_ratio=choice, rp_pov=pov)
+                prompt = "\n".join(br._build_rp_system_block(settings, "colab", "gemma", "Ece", "Deniz", True, True))
+                self.assertIn(f'{goal} kelime "replik", {100-goal} kelime *anlatım*', prompt)
+        stats = br._measure_dialogue_ratio(
+            '*Kapıyı usulca açtı.* Ece Soylu: “Ben geldim.”\n<psych_update>{"Ece":{"trust":3}}</psych_update>'
+            '<memory_add>özel kayıt</memory_add><rulebook_update>bir değişiklik</rulebook_update><think>iç ses</think>')
+        self.assertEqual((stats["spoken_words"], stats["total_words"], stats["dialogue_ratio"]), (2,5,.4))
+        for pct in (.5, .65, .7):
+            self.assertFalse(br._check_dialogue_ratio_violation("adaptive", {"total_words":50, "dialogue_ratio":pct})[0])
+        self.assertFalse(br._check_dialogue_ratio_violation("narration_slight", {"total_words":34, "dialogue_ratio":1})[0])
+
+    def test_natural_profile_repair_including_continue(self):
+        br, _ = self._make_bridge()
+        br.update_settings({"rp_dialogue_ratio":"narration_slight", "rp_pov":"3rd_person", "rp_pacing":"proactive",
+                            "rp_emotion_depth":"concise", "rp_narrative_style":"natural_vivid", "max_tokens":700})
+        history = [{"role":"user","content":"Anahtar nerede?"}]
+        bad = ('*Ben anahtarı masanın üzerindeki mavi defterin altında buldum ve kırmızı çantanın yanına bıraktım. '
+               'Sonra salondaki açık pencereyi kapatıp mutfağa geçtim ve iki bardak sıcak çay doldurdum. '
+               'Elimdeki tepsiyi kapının hemen yanındaki sehpanın üzerine koydum.* "Buyur."')
+        good = ('*Ece anahtarı masadaki mavi defterin altından çıkarıp çantanın yanına bıraktı. '
+                'Pencereyi kapatıp mutfağa geçti ve iki bardak çayı tepsiyle getirip kapının yanındaki sehpaya koydu.* '
+                '"Ben anahtarı defterin altında buldum. Çantanın yanına bıraktım, çıkarken alırsın. Şimdi çayını iç de biraz ısın."')
+        self.assertEqual(br._measure_dialogue_ratio(good)["total_words"], 40)
+        for mode in ("normal", "continue", "regenerate"):
+            hist = history + ([{"role":"bot","content":'*Ece masayı aramaya başladı.*'}] if mode=="continue" else [])
+            br.colab = FakeColabCapture([bad + '<psych_update>{"Ece":{"trust":1}}</psych_update>',
+                                         good + '<psych_update>{"Ece":{"trust":90}}</psych_update>'
+                                         '<memory_add>[{"text":"İKİNCİ TASLAK"}]</memory_add>'])
+            res = br.generate_chat_reply({"name":"Ece"}, {"name":"Deniz"}, hist,
+                                         user_message="Bulabildin mi?" if mode=="normal" else "", mode=mode)
+            self.assertTrue(res["ok"], res.get("error"))
+            self.assertEqual(len(br.colab.calls), 2)
+            tail = last_user(br.colab.calls[0])
+            for cue in ("%40", "%60", "üçüncü kişi", "hamle", "doğal ve canlı", "kısa ve öz", "özgün ve gerçekçi"):
+                self.assertIn(cue, tail)
+            self.assertIn("konuşma oranı", last_user(br.colab.calls[1]))
+            self.assertNotIn("trust", br.colab.calls[1]["messages"][-2]["content"])
+            self.assertNotIn("İKİNCİ TASLAK", str(res))
+            self.assertNotIn("psych_update", res["content"])
+            self.assertTrue(br._last_telemetry["director"]["repaired"])
+            self.assertEqual(br._last_telemetry["director"]["percent"], 40)
+
+    def test_director_levels_and_no_unsafe_rewrite(self):
+        br, _ = self._make_bridge()
+        draft = '*Ben pencereyi açtım.* "Biraz hava girsin."'
+        for level, ok, calls in (("ironclad",False,2),("strict",True,2),("balanced",True,1)):
+            br.update_settings({"rp_strictness":level})
+            br.colab = FakeColabCapture([draft, 'Deniz: "Başkasının yerine konuştum."'])
+            res = br.generate_chat_reply({"name":"Ece"}, {"name":"Deniz"}, [], user_message="Hava nasıl?")
+            self.assertEqual(res["ok"], ok)
+            self.assertEqual(len(br.colab.calls), calls)
+            if ok:
+                self.assertIn("pencereyi", res["content"])
+            else:
+                self.assertNotIn("psych_state", res)
+                self.assertIn("üçüncü kişi", res["error"])
+        settings = br.get_settings()
+        settings["rp_strictness"] = "ironclad"
+        self.assertIn("biçim", br._director_check('Ece döndü. "Ben buradayım."',settings,True,False,True,False)[0])
+        self.assertFalse(br._director_check(draft,settings,False,False,True,False)[0])
+        self.assertFalse(br._director_check('*Ece döndü.* "Ben buradayım."',settings,True,False,True,False)[0])
+
+        mixed = '*Ece döndü.* Ece: "Ben buradayım." *Masaya oturdu.*'
+        self.assertFalse(br._director_check(mixed, settings, True, False, True, True)[0])
+        self.assertIn("biçim", br._director_check('*Ece "Geldim" dedi.*', settings, True, False, True, False)[0])
+
+    def test_proactive_rejects_idle_turn_even_with_hidden_updates(self):
+        br, _ = self._make_bridge()
+        br.colab = FakeColabCapture(['*Ece sessizce bekledi.*<psych_update>{"Ece":{"trust":5}}</psych_update>',
+                                     '*Ece pencereyi araladı.* "Biraz hava girsin."'])
+        res = br.generate_chat_reply({"name":"Ece"}, {"name":"Deniz"}, [], user_message="Burası çok sıcak.")
+        self.assertTrue(res["ok"],res.get("error"))
+        self.assertIn("araladı",res["content"])
+        self.assertEqual(len(br.colab.calls), 2)
+
+    def test_command_silence_not_confused_with_speech_direction(self):
+        br, _ = self._make_bridge()
+        for cmd, silent in (("Sessiz kal",True), ("Konuşma tarzını değiştir",False)):
+            br.colab = FakeColabCapture(['*Ece kapıyı kapattı.* "Tamam."', '*Ece kapıyı kapattı.*'])
+            res = br.generate_chat_reply({"name":"Ece"}, {"name":"Deniz"}, [], user_message="/cmd " + cmd)
+            self.assertTrue(res["ok"],res.get("error"))
+            self.assertEqual("replik yazma" in last_user(br.colab.calls[0]), silent)
+            self.assertEqual("%65" in str(br.colab.calls[0]["messages"]), not silent)
+            self.assertEqual(len(br.colab.calls), 2 if silent else 1)
+
     def test_all_generation_options_and_scopes(self):
         br, store = self._make_bridge()
         for key, choices in lmstudio_bridge.GENERATION_CHOICES.items():

@@ -25,7 +25,7 @@
    - On Render, secrets live strictly in Environment Variables (`MEIRCHAT_PASSWORD`, `AIHORDE_API_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY`, `NVIDIA_API_KEY`, `ONEAI_API_KEY`, `MEIRCHAT_SYNC_GITHUB_TOKEN`, `MEIRCHAT_SYNC_GITHUB_REPO`).
    - NEVER commit personal `local_data.json` changes containing real user chats or API keys.
 5. **ALWAYS bump `?v=` cache-bust query params in `server.py`** whenever editing any `meirchat/*.js` or `meirchat/*.css` file (so desktop & iPhone Safari load fresh assets immediately):
-   - Current versions: `lmstudio-ui.css?v=41`, `lmstudio-ui.js?v=40`, `meirchat-v2-phone.css?v=25`, `dating-portraits.js?v=1`, `meirchat-v2-phone.js?v=30`.
+   - Current versions: `lmstudio-ui.css?v=42`, `lmstudio-ui.js?v=41`, `meirchat-v2-phone.css?v=25`, `dating-portraits.js?v=1`, `meirchat-v2-phone.js?v=30`.
 6. **Zero external pip dependencies & no frontend bundler:** Keep Python stdlib-only and frontend vanilla JS/CSS.
 7. **Git / PR Workflow for Multi-Agent Collaboration (ChatGPT Codex + Antigravity):**
    - When working via ChatGPT Codex, commit changes on a feature branch (`chatgpt/...` or `feature/...`) and open a Pull Request to `main`, OR ensure `python3 verify_all.py` passes 100% before merging to `main` (which triggers Render auto-deploy).

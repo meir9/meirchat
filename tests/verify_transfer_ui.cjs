@@ -72,6 +72,11 @@ async function checkSettingsDrawer() {
   const nodes = new Map(), sent = [];
   const status = {settings: {temperature: .85, top_p: .92, top_k: 0, repeat_penalty: 1.06,
     max_tokens: 517, history_window_messages: 17, context_length: 16384, rp_pacing: 'slow_burn'}};
+  status.director_policy = {
+    targets: {dialogue_pure:90, dialogue_max:80, cinematic_script:75, dialogue_heavy:65, dialogue_slight:60,
+      balanced:50, narration_slight:40, narration_heavy:30, narration_deep:20},
+    min_words:35, tolerance:{ironclad:8,strict:14}
+  };
   let markup = '';
   const panel = {
     set innerHTML(value) {
@@ -121,6 +126,32 @@ async function checkSettingsDrawer() {
       assert.ok(v >= lo && v <= hi && Math.abs((v-lo)/step - Math.round((v-lo)/step)) < 1e-6);
     }
   }
+  for (const preset of ['default','dark','novel','fast','natural']) {
+    nodes.get('rp-pre-' + preset).onclick();
+    assert.equal(nodes.get('mc-save-state').textContent, 'Kaydedilmedi');
+    assert.equal(nodes.get('f-topk').value, '0');
+    assert.equal(sent.length, 0);
+  }
+  const expected = {maxtok:'700', ctx:'16384', temp:'0.8', topp:'0.9', strictness:'ironclad',
+    content:'uncensored_nsfw', pov:'3rd_person', fmt:'spicychat_strict', style:'natural_vivid',
+    emotion:'concise', pacing:'proactive', dialogue:'sharp_authentic', dialratio:'narration_slight'};
+  for (const [key,val] of Object.entries(expected)) assert.equal(nodes.get('f-' + key).value, val, key);
+  assert.equal(nodes.get('mc-split-label').textContent, '%40 konuşma  ·  %60 anlatım');
+  assert.match(nodes.get('mc-director-note').textContent, /35 kelimeden itibaren ±8/);
+  for (const [key, val] of Object.entries(status.director_policy.targets)) {
+    nodes.get('f-dialratio').value = key;
+    nodes.get('f-dialratio').onchange();
+    assert.equal(nodes.get('mc-split').value, val);
+  }
+  nodes.get('f-dialratio').value = 'adaptive';
+  nodes.get('f-dialratio').onchange();
+  assert.equal(nodes.get('mc-split').hidden, true);
+  nodes.get('mc-discard').onclick();
+  assert.equal(nodes.get('f-maxtok').value,'517');
+  assert.equal(nodes.get('mc-discard').disabled, true);
+  status.telemetry.director = {target:'narration_slight', marked:true, percent:42, repaired:true};
+  renderDrawerBody();
+  assert.match(markup, /Hedef %40 · Konuşma %42 · Düzeltildi/);
   nodes.get('f-fmt').value = 'free';
   nodes.get('f-fmt').onchange();
   assert.equal(nodes.get('f-norm-fmt').disabled, true);

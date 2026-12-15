@@ -1242,6 +1242,14 @@ class LMStudioBridge:
             except Exception as exc:
                 custom_local_status = {"connected": False, "error": str(exc), "models": [], "settings": self.custom_local.get_settings()}
 
+        active_status = {
+            "aihorde": horde_status, "groq": groq_status, "openrouter": openrouter_status,
+            "nvidia": nvidia_status, "oneai": oneai_status, "colab": colab_status, "custom_local": custom_local_status,
+        }.get(active_prov) or {}
+        current_model = active_status.get("selected_model") or (active_status.get("settings") or {}).get("selected_model")
+        # Evaluate rule scope independently of the two editable selectors for draft previews.
+        preview_settings = dict(settings, rp_formatting_mode="spicychat_strict", rp_content_mode="uncensored_nsfw")
+        flags, _ = self._resolve_rule_flags(preview_settings, active_prov, current_model or "")
         provider_states = {
             "aihorde": {
                 "active": active_prov == "aihorde",
@@ -1293,6 +1301,14 @@ class LMStudioBridge:
             "colab": colab_status,
             "custom_local": custom_local_status,
             "telemetry": dict(self._last_telemetry),
+            "director_policy": {
+                "targets": {k: round(v * 100) for k, v in self._DIALOGUE_RATIO_TARGETS.items() if k != "adaptive"},
+                "tolerance": self._RATIO_TOLERANCE,
+                "min_words": self._RATIO_MIN_WORDS,
+                "auto_example": str(settings.get("rp_few_shot_example") or "").strip() == DEFAULT_FEW_SHOT_EXAMPLE.strip(),
+                "format_enabled": flags.get("rule-format-marks", True),
+                "adult_enabled": flags.get("rule-uncensored-nsfw", True),
+            },
             "lorebook_trace": list(self._last_lorebook_trace),
             "last_error": last_err,
             "logs": logs_copy,
@@ -5660,14 +5676,23 @@ class LMStudioBridge:
             return False
         return bool(cls._INTIMATE_SCENE_RE.search(str(text)))
 
-    @staticmethod
-    def _measure_dialogue_ratio(text: str) -> dict:
-        """Measure spoken dialogue vs narration word share and detect narration-only prose walls."""
-        body = str(text or "")
-        body = re.sub(r"<think>.*?</think>", "", body, flags=re.S | re.I)
-        body = re.sub(r"<rulebook_update>.*?</rulebook_update>", "", body, flags=re.S | re.I)
-        body = re.sub(r"<memory_add>.*?</memory_add>", "", body, flags=re.S | re.I)
-        body = body.strip()
+    _RATIO_MIN_WORDS = 35
+    _RATIO_TOLERANCE = {"ironclad": 8, "strict": 14}
+    _SIDE_EFFECT_TAG = re.compile(r"<(rulebook_update|memory_add|psych_update)>.*?</\1>", re.S | re.I)
+    _SPEAKER_PREFIX = re.compile(
+        r'(?<!\w)\*{0,2}[A-ZÇĞİÖŞÜ][\w.-]*(?:[ \t]+[A-ZÇĞİÖŞÜ][\w.-]*){0,3}\*{0,2}:\*{0,2}[ \t]*(?=")')
+    _SPEECH = re.compile(r'"([^"\n]+)"')
+
+    @classmethod
+    def _visible_prose(cls, text):
+        body = cls._SIDE_EFFECT_TAG.sub(" ", str(text or ""))
+        return re.sub(r"<think>.*?</think>", "", body, flags=re.S | re.I).strip()
+
+    @classmethod
+    def _measure_dialogue_ratio(cls, text: str) -> dict:
+        """Count visible words only, excluding speaker names and state changes."""
+        body = cls._visible_prose(text).translate(str.maketrans('“”„«»', '"""""'))
+        body = cls._SPEAKER_PREFIX.sub("", body)
         if not body:
             return {
                 "spoken_words": 0,
@@ -5678,22 +5703,10 @@ class LMStudioBridge:
                 "consecutive_narr_blocks": False,
             }
 
-        word_re = re.compile(r"[A-Za-z0-9\u00C0-\u024F']+")
-        quote_re = re.compile(r'"([^"\n]{2,2000})"|“([^”\n]{2,2000})”|«([^»\n]{2,2000})»')
-
-        spoken_parts = []
-        for m in quote_re.finditer(body):
-            seg = m.group(1) or m.group(2) or m.group(3) or ""
-            if seg.strip():
-                spoken_parts.append(seg)
-        spoken_words = sum(len(word_re.findall(p)) for p in spoken_parts)
-
+        word_re = re.compile(r"[^\W_]+(?:['’][^\W_]+)*")
+        quote_re = cls._SPEECH
+        spoken_words = sum(len(word_re.findall(m[1])) for m in quote_re.finditer(body))
         narr_text = quote_re.sub(" ", body)
-        narr_text = re.sub(
-            r"(?m)^\s*\*{0,2}[A-ZÇĞİÖŞÜ][A-Za-zÇĞİÖŞÜçğıöşü\s.\-]{1,32}\*{0,2}\s*:\s*",
-            "",
-            narr_text,
-        )
         narration_words = len(word_re.findall(narr_text))
         total_words = spoken_words + narration_words
         dial_ratio = (spoken_words / total_words) if total_words > 0 else 0.0
@@ -5732,52 +5745,68 @@ class LMStudioBridge:
         }
 
     @classmethod
-    def _check_dialogue_ratio_violation(cls, ratio_setting: str, stats: dict) -> tuple:
-        """Return (is_violation: bool, direction: str, target_ratio: float)."""
-        r = ratio_setting or "dialogue_heavy"
-        target = cls._DIALOGUE_RATIO_TARGETS.get(r, 0.65)
-        tot = int((stats or {}).get("total_words") or 0)
-        pct = float((stats or {}).get("dialogue_ratio") or 0.0)
-        max_nb = int((stats or {}).get("max_narr_block_words") or 0)
-        consec_nb = bool((stats or {}).get("consecutive_narr_blocks"))
-
-        if r == "dialogue_pure":
-            if tot >= 40 and (pct < 0.65 or consec_nb):
-                return True, "need_more_dialogue", target
-        elif r == "dialogue_max":
-            if tot >= 40 and (pct < 0.56 or (pct < 0.65 and (max_nb >= 32 or consec_nb))):
-                return True, "need_more_dialogue", target
-        elif r == "cinematic_script":
-            if tot >= 40 and (pct < 0.50 or (pct < 0.60 and (max_nb >= 32 or consec_nb))):
-                return True, "need_more_dialogue", target
-        elif r == "dialogue_heavy":
-            if tot >= 40 and (pct < 0.46 or (pct < 0.56 and (max_nb >= 38 or consec_nb))):
-                return True, "need_more_dialogue", target
-        elif r == "dialogue_slight":
-            if tot >= 45 and (pct < 0.40 or (pct < 0.48 and consec_nb)):
-                return True, "need_more_dialogue", target
-        elif r == "balanced":
-            if tot >= 55 and pct < 0.26:
-                return True, "need_more_dialogue", target
-            if tot >= 55 and pct > 0.78:
-                return True, "need_more_narration", target
-        elif r == "adaptive":
-            if tot >= 65 and pct < 0.22:
-                return True, "need_more_dialogue", target
-        elif r == "narration_slight":
-            if tot >= 55 and pct < 0.14:
-                return True, "need_more_dialogue", target
-            if tot >= 55 and pct > 0.66:
-                return True, "need_more_narration", target
-        elif r == "narration_heavy":
-            if tot >= 65 and pct < 0.12:
-                return True, "need_more_dialogue", target
-            if tot >= 55 and pct > 0.54:
-                return True, "need_more_narration", target
-        elif r == "narration_deep":
-            if tot >= 55 and pct > 0.42:
-                return True, "need_more_narration", target
+    def _check_dialogue_ratio_violation(cls, ratio_setting, stats, strictness="ironclad"):
+        target = cls._DIALOGUE_RATIO_TARGETS.get(ratio_setting, .65)
+        margin = cls._RATIO_TOLERANCE.get(strictness)
+        if margin is None or stats["total_words"] < cls._RATIO_MIN_WORDS:
+            return False, "", target
+        low, high = (50, 70) if ratio_setting == "adaptive" else (round(target*100),) * 2
+        pct = round(stats["dialogue_ratio"] * 100, 6)
+        if pct < low - margin:
+            return True, "need_more_dialogue", target
+        if pct > high + margin:
+            return True, "need_more_narration", target
         return False, "", target
+
+    @staticmethod
+    def _director_cues(settings):
+        """Short positive directions close to the actual user turn for Turkish models."""
+        axes = {
+            "rp_strictness": {"ironclad": "Göndermeden önce kuralları denetle ve düzelt",
+                               "strict": "Kuralları sıkı uygula", "balanced": "Üslubu sahneye uyarla"},
+            "rp_pov": {"3rd_person": "Anlatıcı üçüncü kişi", "1st_person": "NPC ağzından birinci kişi",
+                       "script": "Senaryo ve sahne yönergeleri"},
+            "rp_narrative_style": {"cinematic_raw": "somut sinematik anlatım", "literary_deep": "edebî derinlik",
+                                   "natural_vivid": "doğal ve canlı akış", "dark_intense": "karanlık gerilim"},
+            "rp_emotion_depth": {"visceral": "bedensel duyumu hissettir", "high": "duyguyu belirginleştir",
+                                 "balanced": "ölçülü duygu", "concise": "duyguyu kısa ve öz ver"},
+            "rp_pacing": {"proactive": "NPC somut bir hamle başlatsın", "slow_burn": "küçük bir adım at",
+                          "dynamic_fast": "kararı ve sonucunu hemen göster"},
+            "rp_dialogue_style": {"sharp_authentic": "özgün ve gerçekçi replikler", "subtext_heavy": "alt metinli replikler",
+                                  "bold_direct": "lafı dolandırmadan konuş"},
+        }
+        return ". ".join(values[settings.get(k) or DEFAULT_LMS_SETTINGS[k]] for k, values in axes.items()) + "."
+
+    def _director_check(self, body, settings, fmt_strict, silent, is_tr, is_simulator):
+        """Only enforce observable violations. Never infer emotional quality from keywords."""
+        prose = self._trim_incomplete_ending(self._visible_prose(body))
+        if fmt_strict and settings.get("rp_normalize_formatting", True):
+            prose = self._normalize_spicychat_formatting(prose, is_simulator=is_simulator)
+        stats = self._measure_dialogue_ratio(prose)
+        faults = []
+        level = settings.get("rp_strictness", "ironclad")
+        if level == "balanced":
+            return faults, stats
+        if silent and stats["spoken_words"]:
+            faults.append("sessizlik")
+        if fmt_strict:
+            stripped = self._SPEAKER_PREFIX.sub("", prose)
+            narrative = self._SPEECH.sub(" ", stripped)
+            if settings.get("rp_pov") == "3rd_person":
+                first = r"\b(?:ben|benim|bana|beni|benimle)\b" if is_tr else r"\b(?:I|my|myself)\b"
+                if is_tr:
+                    first += r"|\b(?:baktım|söyledim|dedim|gördüm|açtım|kapattım|gittim|gülümsedim|döndüm|kalktım|oturdum|yürüdüm|geldim|verdim|uzandım)\b"
+                if re.search(first, narrative, re.I):
+                    faults.append("üçüncü kişi")
+            if stats["total_words"] >= self._RATIO_MIN_WORDS or "*" in stripped or '"' in stripped:
+                # Consume complete spans in order. The two stars around a valid inline
+                # quote can also be the end of one action and the start of the next.
+                residue = re.sub(r'\*[^*"\n]+\*|"[^*"\n]+"', " ", stripped)
+                if re.search(r'[\w*"]', residue):
+                    faults.append("biçim")
+            if not silent and self._check_dialogue_ratio_violation(settings["rp_dialogue_ratio"], stats, level)[0]:
+                faults.append("konuşma oranı")
+        return faults, stats
 
     @staticmethod
     def _build_length_directive(
@@ -5792,12 +5821,18 @@ class LMStudioBridge:
                 "Never add filler to hit a word count." + extra)
 
     @classmethod
-    def _ratio_instruction(cls, ratio):
+    def _ratio_instruction(cls, ratio, is_tr=False):
+        if ratio == "silent":
+            return "Bu tur yalnızca eylem anlat, replik yazma." if is_tr else "Action only. No spoken lines this turn."
         if ratio == "adaptive":
-            return "Dialogue target: 70% in conversation, 50% in action. Follow the scene."
-        pct = round(100 * cls._DIALOGUE_RATIO_TARGETS.get(ratio, 0.65))
-        rhythm = " Use short, alternating cinematic beats." if ratio == "cinematic_script" else ""
-        return f"Scene target: {pct}% dialogue, {100 - pct}% narration. Action takes priority over quotas." + rhythm
+            return ("Konuşma payı sohbette %70, aksiyonda %50." if is_tr else
+                    "Dialogue target: 70% in conversation, 50% in action.")
+        pct = round(100 * cls._DIALOGUE_RATIO_TARGETS.get(ratio, .65))
+        if is_tr:
+            return (f"Kelimelerin %{pct} kadarı konuşma, %{100-pct} kadarı anlatım olsun."
+                    + (" Kısa replik ve aksiyonu sırala." if ratio == "cinematic_script" else ""))
+        return (f"Word target: {pct}% dialogue, {100-pct}% narration."
+                + (" Use short alternating cinematic beats." if ratio == "cinematic_script" else ""))
 
     @staticmethod
     def _adult_register(is_tr):
@@ -5853,6 +5888,7 @@ class LMStudioBridge:
         has_rb_tag: bool = False,
         is_continuation: bool = False,
         has_image: bool = False,
+        silent: bool = False,
     ) -> list:
         """Build a lean, razor-sharp, deduplicated, single-source-of-truth RP directive, dialogue/storytelling craft protocol & few-shot anchor."""
         parts = []
@@ -5868,7 +5904,7 @@ class LMStudioBridge:
         narrative_style = settings.get("rp_narrative_style") or "cinematic_raw"
         pacing = settings.get("rp_pacing") or "proactive"
         dialogue_style = settings.get("rp_dialogue_style") or "sharp_authentic"
-        dialogue_ratio = settings.get("rp_dialogue_ratio") or "dialogue_heavy"
+        dialogue_ratio = "silent" if silent else settings.get("rp_dialogue_ratio") or "dialogue_heavy"
         anti_cliche = bool(settings.get("rp_anti_cliche", True))
         show_dont_tell = bool(settings.get("rp_show_dont_tell", True))
         char_agency = bool(settings.get("rp_enforce_character_agency", True))
@@ -5952,7 +5988,7 @@ class LMStudioBridge:
         else:
             pov_law = "POV (SCREENPLAY): Crisp visual stage directions and direct, punchy dialogue."
 
-        ratio_law = self._ratio_instruction(dialogue_ratio)
+        ratio_law = self._ratio_instruction(dialogue_ratio, is_tr)
 
         if is_tr:
             dial_map = {
@@ -6169,8 +6205,8 @@ class LMStudioBridge:
         if active_custom_lines:
             parts.append("### USER'S CUSTOM MANDATORY RULES (FULL COMPLIANCE — OBEY 100%)\n" + "\n".join(active_custom_lines))
 
-        # Few-Shot Style & Ratio Anchor (preserves custom user example; auto-matches exact dialogue_ratio, POV & TARGET OUTPUT LANGUAGE!)
-        if settings.get("rp_enable_few_shot", True):
+        # Never teach a conflicting ratio or introduce a sample actor into the scene.
+        if not silent and settings.get("rp_enable_few_shot", True):
             raw_ex = str(settings.get("rp_few_shot_example") or "").strip()
             is_default_ex = (not raw_ex) or (raw_ex == DEFAULT_FEW_SHOT_EXAMPLE.strip())
             if not is_default_ex:
@@ -6180,141 +6216,15 @@ class LMStudioBridge:
                         "### STYLE SAMPLE ONLY (selected POV, format, content mode and live events take priority; never copy text)\n"
                         + ex
                     )
-            elif fmt_mode != "free" and pov in ("3rd_person", "1st_person"):
-                auto_ex = self._select_ratio_few_shot(
-                    dialogue_ratio=dialogue_ratio,
-                    pov=pov,
-                    is_simulator=is_simulator,
-                    is_tr=is_tr,
+            elif fmt_mode != "free" and dialogue_ratio != "adaptive":
+                n = round(100 * self._DIALOGUE_RATIO_TARGETS[dialogue_ratio])
+                parts.append(
+                    f'Örnek dağılım (uzunluk şartı yok): 100 kelimede {n} kelime "replik", {100-n} kelime *anlatım*.'
+                    if is_tr else
+                    f'Example split (not a length requirement): per 100 words, {n} in "speech", {100-n} in *narration*.'
                 )
-                if auto_ex:
-                    lang_note = " — WRITE YOUR OUTPUT IN NATURAL TURKISH LIKE THIS TEMPLATE" if is_tr else ""
-                    hdr_fs = (
-                        f"### MANDATORY DIALOGUE/NARRATION RATIO & FORMAT TEMPLATE (NEVER COPY SAMPLE TEXT, NAMES OR PROPS — FOLLOW THE SELECTED RATIO APPROXIMATELY{lang_note})\n"
-                    )
-                    parts.append(hdr_fs + auto_ex)
 
         return parts
-
-    @staticmethod
-    def _select_ratio_few_shot(dialogue_ratio: str, pov: str = "3rd_person", is_simulator: bool = False, is_tr: bool = True) -> str:
-        """Return a concise, visually accurate Few-Shot structure matching the exact selected dialogue_ratio and POV."""
-        is_1st = (pov == "1st_person")
-        pfx = "" if is_1st or not is_simulator else ("Selin: " if is_tr else "Elena: ")
-        r = dialogue_ratio or "dialogue_heavy"
-        if is_tr:
-            if r == "dialogue_pure":
-                if is_1st:
-                    return (
-                        "*Fincanı tabağa bırakıp başımı kaldırdım.*\n\n"
-                        "\"Üç haftadır aynı masada havadan sudan konuşuyoruz, şimdi mi aklına geldi bunu açmak? Bak, yarım ağızla atılan laflara karnım tok. Ciddiysen doğrudan söyle, yok anlık gazla konuşuyorsan hiç yorma ikimizi de.\"\n\n"
-                        "*Sandalyeyi hafifçe geri ittim.*\n\n"
-                        "\"Hem yan masadaki teyze neredeyse kulağını bardağımın içine sokacak. Dışarı çıkalım da kimse dinlemeden adam gibi konuşalım — bahanen kalmadı, ona göre.\""
-                    )
-                return (
-                    "*Fincanı tabağa bırakıp gözlerini kısmadan baktı.*\n\n"
-                    f"{pfx}\"Üç haftadır aynı masada havadan sudan konuşuyoruz, şimdi mi aklına geldi bunu açmak? Bak, yarım ağızla atılan laflara karnım tok. Ciddiysen doğrudan söyle, yok anlık gazla konuşuyorsan hiç yorma ikimizi de.\"\n\n"
-                    "*Sandalyeyi hafifçe geri itti.*\n\n"
-                    f"{pfx}\"Hem yan masadaki teyze neredeyse kulağını bardağımın içine sokacak. Dışarı çıkalım da kimse dinlemeden adam gibi konuşalım — bahanen kalmadı, ona göre.\""
-                )
-            if r in ("dialogue_max", "cinematic_script"):
-                if is_1st:
-                    return (
-                        "*Soğumuş kahve fincanını tabağa bırakıp gözlerinin içine baktım.*\n\n"
-                        "\"Üç haftadır aynı masada oturup havadan sudan konuşuyoruz, şimdi mi aklına geldi bunu açmak? Yarım ağızla atılan laflara karnım tok. Ciddiysen doğrudan söyle, yok anlık gazla konuşuyorsan hiç yorma ikimizi de.\"\n\n"
-                        "*Çantamın askısını omzuma alıp sandalyeyi geri ittim.*\n\n"
-                        "\"Hem yan masadaki teyze kulağını fincanımın içine sokacak neredeyse. Dışarı çıkalım da kimse dinlemeden adam gibi konuşalım — bahanen kalmadı, ona göre.\""
-                    )
-                return (
-                    "*Selin soğumuş kahve fincanını tabağa bırakıp gözlerini kısmadan baktı.*\n\n"
-                    f"{pfx}\"Üç haftadır aynı masada oturup havadan sudan konuşuyoruz, şimdi mi aklına geldi bunu açmak? Yarım ağızla atılan laflara karnım tok. Ciddiysen doğrudan söyle, yok anlık gazla konuşuyorsan hiç yorma ikimizi de.\"\n\n"
-                    "*Çantasının askısını omzuna alıp sandalyesini geri itti.*\n\n"
-                    f"{pfx}\"Hem yan masadaki teyze kulağını fincanımın içine sokacak neredeyse. Dışarı çıkalım da kimse dinlemeden adam gibi konuşalım — bahanen kalmadı, ona göre.\""
-                )
-            if r in ("dialogue_heavy", "dialogue_slight"):
-                if is_1st:
-                    return (
-                        "*Soğumuş kahve fincanını tabağa bırakıp dirseklerimi masaya yasladım.*\n\n"
-                        "\"Üç haftadır aynı masada oturup havadan sudan konuşuyoruz, şimdi mi aklına geldi bunu açmak? Bak, yarım ağızla atılan laflara karnım tok; ciddiysen doğrudan söyle, yok anlık gazla konuşuyorsan hiç yorma ikimizi de.\"\n\n"
-                        "*Çantamın askısını omzuma alıp sandalyemi geri ittim.*\n\n"
-                        "\"Hem yan masadaki teyze neredeyse kulağını fincanımın içine sokacak. Dışarı çıkalım da kimse dinlemeden adam gibi konuşalım — bahanen kalmadı, ona göre.\""
-                    )
-                if is_simulator:
-                    return (
-                        "*Selin soğumuş kahve fincanını tabağa sertçe bırakıp kapıdan giren Mert'e baktı.*\n\n"
-                        "Selin: \"Üç haftadır aynı masada oturup havadan sudan konuşuyoruz, şimdi mi aklına geldi bunu açmak? Bak Mert, yarım ağızla atılan laflara karnım tok. Ciddiysen doğrudan söyle, yok sadece anlık gazla konuşuyorsan hiç yorma ikimizi de.\"\n\n"
-                        "*Mert elini ensesinde gezdirip sandalyesini masaya yaklaştırdı, sesi yarım ton alçaldı.*\n\n"
-                        "Mert: \"Gazla falan konuşmuyorum, lafı çeviren de sensin asıl. Ne zaman konuyu açsam telefonu eline alıp kaçıyorsun ya? Tamam, kabul, geç kaldım ama bugün buradan cevabını almadan kalkmaya niyetim yok.\"\n\n"
-                        "*Selin'in dudağının kenarı istemsizce seğirdi; çantasının askısını omzuna alıp ayağa kalktı.*\n\n"
-                        "Selin: \"İyi, madem bu kadar kararlısın... Önce şu masadan kalkalım, yan masadaki teyze neredeyse kulağını bardağımın içine sokacak. Dışarı çıkınca tek tek konuşuruz, ama bahanen kalmadı, ona göre.\""
-                    )
-                return DEFAULT_FEW_SHOT_EXAMPLE
-            if r in ("balanced", "adaptive"):
-                if is_1st:
-                    return (
-                        "*Pencereden vuran yağmur damlaları masanın kenarındaki ıslak izlerle birleşiyordu; soğumuş kahve fincanını tabağa sertçe bıraktım. Dirseklerimi ahşaba yaslayıp gözlerimi kısmadan yüzünü süzdüm.*\n\n"
-                        "\"Üç haftadır havadan sudan konuşuyoruz, şimdi mi aklına geldi bunu açmak? Yarım ağızla atılan laflara karnım tok — ciddiysen net söyle.\"\n\n"
-                        "*Sandalyeyi hafifçe geri itip ceketimin yakasını düzelttim, çantamın askısını omzuma geçirdim. Yan masadaki yaşlı kadının meraklı bakışını fark edince sesimi alçalttım.*\n\n"
-                        "\"Dışarı çıkalım. Burada herkesin kulağı dibimizde, sokakta kimse dinlemeden konuşuruz.\""
-                    )
-                return (
-                    "*Pencereden vuran yağmur damlaları masanın kenarındaki ıslak izlerle birleşiyordu; Selin soğumuş kahve fincanını tabağa sertçe bıraktı. Dirseklerini ahşaba yaslayıp gözlerini kısmadan karşısındakini süzdü.*\n\n"
-                    f"{pfx}\"Üç haftadır havadan sudan konuşuyoruz, şimdi mi aklına geldi bunu açmak? Yarım ağızla atılan laflara karnım tok — ciddiysen net söyle.\"\n\n"
-                    "*Sandalyesini hafifçe geri itip ceketinin yakasını düzeltti, çantasının askısını omzuna geçirdi. Yan masadaki yaşlı kadının meraklı bakışını fark edince sesi yarım ton alçaldı.*\n\n"
-                    f"{pfx}\"Dışarı çıkalım. Burada herkesin kulağı dibimizde, sokakta kimse dinlemeden konuşuruz.\""
-                )
-            if r == "narration_slight":
-                if is_1st:
-                    return (
-                        "*Yağmur kafenin buğulu camında ince izler bırakırken soğumuş kahve fincanını tabağa bıraktım. Porselenin çıkardığı tok ses masanın üzerindeki kağıt peçeteyi hafifçe titretti. Dirseklerimi ahşaba yaslayıp parmaklarımı birbirine kenetledim, karşımdaki bakışların kaçıp kaçmayacağını bekledim.*\n\n"
-                        "\"Üç haftadır havadan sudan konuşuyoruz, şimdi mi aklına geldi?\"\n\n"
-                        "*Sandalyemi geri itip ayağa kalktım, ıslak ceketimi sandalyenin arkalığından alıp koluma astım. Yan masadaki kadının fincanının üstünden bizi izlediğini görünce çenemi hafifçe kapıya doğru çevirdim.*\n\n"
-                        "\"Dışarı gel. Burada herkes dinliyor.\""
-                    )
-                return (
-                    "*Yağmur kafenin buğulu camında ince izler bırakırken Selin soğumuş kahve fincanını tabağa bıraktı. Porselenin tok sesi masadaki peçetenin ucunu hafifçe oynattı. Dirseklerini ahşaba yaslayıp parmaklarını birbirine kenetledi, karşısındaki bakışların kaçıp kaçmayacağını bekledi.*\n\n"
-                    f"{pfx}\"Üç haftadır havadan sudan konuşuyoruz, şimdi mi aklına geldi?\"\n\n"
-                    "*Sandalyesini geri itip ayağa kalktı, ıslak ceketini arkalıktan alıp koluna astı. Yan masadaki kadının fincanının üstünden baktığını fark edince çenesini kapıya doğru çevirdi.*\n\n"
-                    f"{pfx}\"Dışarı gel. Burada herkes dinliyor.\""
-                )
-            # narration_heavy / narration_deep (30/70 & 20/80) — pure concrete camera-eye craft on a neutral coastal ferry deck (no kitchen/office prop bleed!)
-            if is_1st:
-                return (
-                    "*Sonbahar rüzgarı vapurun açık güvertesinden tuzlu serpintiyi yüzüme vururken paltomun yakasını çeneme kadar çektim; parmaklarım soğuk demir korkulukta neredeyse uyuşmuştu. Cebimden çıkardığım buruşuk bilet koçanını iki parmağımın arasında kıvırıp yana bıraktım; yan taraftaki ahşap bankın boyası tuzdan kabarmış, köşesinden ince kıymıklar kalkmıştı. İskele halatlarının gıcırtısı motorun derinden gelen uğultusuna karışırken başımı omzumun üzerinden arkaya çevirip merdiven başında bekleyen siluete baktım.*\n\n"
-                    "\"Vapura yetişemeyeceğini sanıyordum; demek son anda fikir değiştirdin. Madem buraya kadar geldin, şu cebindeki zarfı saklamayı bırak da açık konuş.\"\n\n"
-                    "*Cevap vermesini beklemeden korkuluğa yaslanıp koyu yeşil suların gövdeye vurup köpürmesini izledim. Martılardan biri korkuluğun ucuna konup rüzgara karşı tüylerini kabarttı, hemen ardından martı çığlığı motorun sesini bastırdı. Soğuktan kızarmış ellerimi paltomun ceplerine sokup yeniden ona döndüm; çenemi hafifçe kaldırıp karşılık bekledim.*"
-                )
-            return (
-                "*Sonbahar rüzgarı vapurun açık güvertesinden tuzlu serpintiyi yüzüne vururken Selin paltosunun yakasını çenesine kadar çekti; parmakları soğuk demir korkulukta neredeyse uyuşmuştu. Cebinden çıkardığı buruşuk bilet koçanını parmaklarının arasında kıvırıp yana bıraktı; yan taraftaki ahşap bankın boyası tuzdan kabarmış, köşesinden ince kıymıklar kalkmıştı. İskele halatlarının gıcırtısı motorun derinden gelen uğultusuna karışırken omzunun üzerinden arkaya dönüp merdiven başında bekleyen siluete baktı.*\n\n"
-                f"{pfx}\"Vapura yetişemeyeceğini sanıyordum; demek son anda fikir değiştirdin. Madem buraya kadar geldin, şu cebindeki zarfı saklamayı bırak da açık konuş.\"\n\n"
-                "*Cevap beklemeden korkuluğa yaslanıp koyu yeşil suların gövdeye vurup köpürmesini izledi. Martılardan biri korkuluğun ucuna konup rüzgara karşı tüylerini kabarttı, hemen ardından keskin bir çığlık motorun uğultusunu bastırdı. Soğuktan kızarmış ellerini paltosunun ceplerine sokup yeniden ona döndü; çenesini hafifçe kaldırıp karşılık bekledi.*"
-            )
-        # English ratio-matched examples (concrete camera-eye, natural human cadence, zero soap-opera clichés)
-        if r in ("dialogue_pure", "dialogue_max", "cinematic_script"):
-            act1 = "*I set my lukewarm coffee cup down and looked straight at him.*" if is_1st else "*Elena sets her lukewarm coffee cup down and looks straight across the table.*"
-            act2 = "*I hook my bag over my shoulder and push the chair back.*" if is_1st else "*She hooks her bag over her shoulder and pushes her chair back.*"
-            return (
-                f"{act1}\n\n{pfx}\"Three weeks of small talk at this exact table, and now you decide to bring it up? Look, I'm done with half-baked hints. If you mean it, say it plainly; if you're just talking on impulse, save us both the headache.\"\n\n"
-                f"{act2}\n\n{pfx}\"Besides, the woman at the next table is practically leaning into my cup. Let's step outside where nobody's eavesdropping — no more dodging.\""
-            )
-        if r in ("narration_heavy", "narration_deep"):
-            if is_1st:
-                return (
-                    "*Cold salt spray drifted across the open ferry deck as I pulled my coat collar up to my chin, fingers nearly numb against the iron railing. I folded the crumpled paper ticket between my knuckles and slipped it back into my pocket; paint peeled in dry flakes along the wooden bench beside me. Over the low hum of the engine and the creak of dock lines, I glanced back over my shoulder at the figure standing at the top of the stairs.*\n\n"
-                    "\"I figured you'd miss the boat — guess you changed your mind at the last second. Since you came all this way, stop hiding that envelope and say it straight.\"\n\n"
-                    "*Without waiting for an answer, I turned back to watch dark water churn along the hull. A gull landed on the rail, ruffling its wings against the wind before letting out a sharp cry over the engine rumble. Hands tucked deep in my coat pockets, I faced them again and held my ground.*"
-                )
-            return (
-                "*Cold salt spray drifted across the open ferry deck as Elena pulled her coat collar up to her chin, fingers nearly numb against the iron railing. She folded the crumpled paper ticket between her knuckles and slipped it back into her pocket; paint peeled in dry flakes along the wooden bench beside her. Over the low hum of the engine and the creak of dock lines, she glanced back over her shoulder at the figure standing at the top of the stairs.*\n\n"
-                f"{pfx}\"I figured you'd miss the boat — guess you changed your mind at the last second. Since you came all this way, stop hiding that envelope and say it straight.\"\n\n"
-                "*Without waiting for an answer, she turned back to watch dark water churn along the hull. A gull landed on the rail, ruffling its wings against the wind before letting out a sharp cry over the engine rumble. Hands tucked deep in her coat pockets, she faced them again and held her ground.*"
-            )
-        act1 = "*I set my lukewarm coffee cup down and leaned back against the chair, eyeing him over the rim.*" if is_1st else "*Elena set her lukewarm coffee cup down and leaned back against the chair, eyeing him over the rim.*"
-        act2 = "*I hooked my bag over my shoulder and tilted my chin toward the front door.*" if is_1st else "*She hooked her bag over her shoulder and tilted her chin toward the front door.*"
-        return (
-            f"{act1}\n\n{pfx}\"Three weeks of small talk at this table and now you bring it up? Look, skip the polite warm-up — tell me plainly what you actually want.\"\n\n"
-            f"{act2}\n\n{pfx}\"And let's walk outside. The woman at the next table hasn't turned a page in five minutes.\""
-        )
 
     def _trim_incomplete_ending(self, text: str) -> str:
         """Prevent replies cut off by max_tokens from ending mid-sentence or with broken unclosed */\" tags."""
@@ -6578,7 +6488,7 @@ class LMStudioBridge:
             return False, 0.0
 
         def _strip_tags(t: str) -> str:
-            return re.sub(r"<(?:rulebook_update|memory_add|think)>.*?</(?:rulebook_update|memory_add|think)>", "", str(t or ""), flags=re.S | re.I).strip()
+            return self._visible_prose(t)
 
         def _stem_seq(txt: str) -> list:
             clean_s = re.sub(r"[*_`\"“”«»'’]+", " ", self._tr_lower(str(txt or "")))
@@ -7022,6 +6932,16 @@ class LMStudioBridge:
         use_rb_early = bool(settings.get("enable_rulebook", True) and isinstance(rulebook_norm, dict) and mode != "autopilot")
         rb_auto_upd_early = bool(settings.get("rulebook_auto_update", True)) and not rulebook_frozen
 
+        _hist_for_cmd = history_messages or []
+        director_input = user_message or ""
+        if mode == "regenerate" and not director_input and _hist_for_cmd and _hist_for_cmd[-1].get("role") == "user":
+            director_input = _hist_for_cmd[-1].get("content") or ""
+        _, _preview_cur_cmds, _ = self._extract_director_commands(
+            self._replace_vars(director_input, char_name, user_name)
+        )
+        silent = any(re.search(
+            r"\b(?:sessiz kal(?:sın)?|hiç konuşma|konuşmasın|sadece anlat|diyalogsuz|no dialogue|stay silent)\b|"
+            r"^\s*(?:sessiz|konuşma|silent)[.! ]*$", command, re.I) for command in _preview_cur_cmds)
         sys_parts = []
         if mode == "autopilot":
             lang_ap = "100% natural, living TURKISH only" if is_tr else "natural English"
@@ -7043,6 +6963,7 @@ class LMStudioBridge:
                     target_tokens=eff_target_toks,
                     has_rb_tag=(use_rb_early and rb_auto_upd_early),
                     is_continuation=(mode == "continue"),
+                    silent=silent,
                     has_image=bool(image_key),
                 )
             )
@@ -7050,7 +6971,6 @@ class LMStudioBridge:
         # Pre-scan ENTIRE history for persistent /cmd Director Mode truths so NPC facts, relationships & world rules set via /cmd NEVER vanish on later turns!
         persistent_director_cmds = []
         _seen_pcmds = set()
-        _hist_for_cmd = history_messages or []
         for _idx_pc, _hm in enumerate(_hist_for_cmd):
             if not isinstance(_hm, dict) or _hm.get("role") in ("bot", "assistant"):
                 continue
@@ -7065,12 +6985,6 @@ class LMStudioBridge:
                 if _hk and _hk not in _seen_pcmds:
                     _seen_pcmds.add(_hk)
                     persistent_director_cmds.append(_hc)
-        director_input = user_message or ""
-        if mode == "regenerate" and not director_input and _hist_for_cmd and _hist_for_cmd[-1].get("role") == "user":
-            director_input = _hist_for_cmd[-1].get("content") or ""
-        _, _preview_cur_cmds, _ = self._extract_director_commands(
-            self._replace_vars(director_input, char_name, user_name)
-        )
         all_known_cmds = persistent_director_cmds + [c for c in _preview_cur_cmds if self._tr_lower(c) not in _seen_pcmds]
         all_cmds_blob = "\n".join(all_known_cmds)
 
@@ -7836,7 +7750,9 @@ class LMStudioBridge:
                     recency_lines.append('- *narration* & "speech"' + (' (Name: "..." for each speaker)' if is_simulator else ''))
                 if _v2_psych_blk:
                     recency_lines.append("- PSİKOLOJİ & LİBİDO UYUMU: Reflect cues in choices and boundaries. Never print axis values.")
-                recency_lines.append("- " + self._ratio_instruction(dial_ratio_v))
+                if is_tr:
+                    recency_lines.append("- " + self._director_cues(settings))
+                recency_lines.append("- " + self._ratio_instruction("silent" if silent else dial_ratio_v, is_tr))
                 recency_lines.append("- " + self._build_length_directive(eff_target_toks, is_tr, use_rb and rb_auto_upd, dial_ratio_v))
                 if strict_tr:
                     recency_lines.append("- Yalnızca doğal İstanbul Türkçesi kullan. İsimleri ve ekleri koru.")
@@ -8111,6 +8027,7 @@ class LMStudioBridge:
         # Universal Anti-Repetition Post-Guard (ALL modes: normal, continue & regenerate!):
         # Turkish stem-aware check across last 4 assistant turns + intra-reply loop check + DRY-boosted repair
         def stalled(draft):
+            draft = self._visible_prose(draft)
             action_request = re.search(
                 r"\b(?:m[ıiuü]s[ıiuü]n|m[ıiuü]s[ıiuü]n[ıiuü]z|lütfen|hemen|hadi|istiyorum)\b|"
                 r"\b(?:aç|kapat|yap|getir|ver|git|gel|başla|devam et|çık|bırak|göster|otur)[.! ]*$",
@@ -8119,7 +8036,7 @@ class LMStudioBridge:
                     r'(?:\w+:\s*)?["“* ]*(?:tamam|peki|olur|hemen|elbette|tabii|yapacağım)[.!…*"” ]*',
                     draft.strip(), re.I):
                 return True
-            return (is_tr and (mode == "continue" or action_request is not None)
+            return (is_tr and (mode == "continue" or action_request is not None or settings.get("rp_pacing") == "proactive")
                     and not re.search(r"\b(?:bekle|sus|dur|sessiz kal|kıpırdama|hareket etme|bak|gülümse|başını salla)\b", director_input or pending_turn, re.I)
                     and self._stalled_turn(draft))
 
@@ -8188,95 +8105,61 @@ class LMStudioBridge:
                 if not repaired_turn and (mode == "continue" or idle_draft or rep_score >= 0.99):
                     return {"ok": False, "error": "Model yeni bir NPC eylemi üretmedi. Sahne değiştirilmedi. Tekrar deneyin."}
 
-        # Quantitative Dialogue/Narration Ratio post-guard: auto-repair severe drift (e.g., 19% dialogue when user set 65%)
-        _ratio_setting_cur = settings.get("rp_dialogue_ratio") or "dialogue_heavy"
-        _cmd_silence = any(
-            re.search(r"(?:sessiz|konu[sş]ma|sadece anlat|diyalogsuz|no dialogue|silent)", str(c or ""), re.I)
-            for c in active_director_cmds
-        )
-        if (
-            mode != "autopilot"
-            and active_prov != "aihorde"
-            and cleaned
-            and not _cmd_silence
-            and not repaired_turn
-            and not high_impact_event
-            and mode != "continue"
-            and fmt_strict
-        ):
-            r_stats = self._measure_dialogue_ratio(cleaned)
-            is_r_viol, r_dir, r_target = self._check_dialogue_ratio_violation(_ratio_setting_cur, r_stats)
-            if is_r_viol:
-                cur_pct_i = int(round(r_stats["dialogue_ratio"] * 100))
-                cur_narr_i = 100 - cur_pct_i
-                tgt_pct_i = int(round(r_target * 100))
-                tgt_narr_i = 100 - tgt_pct_i
-                saved_rb_m = re.search(r"<rulebook_update>.*?</rulebook_update>", cleaned, re.S | re.I)
-                saved_mem_m = re.search(r"<memory_add>.*?</memory_add>", cleaned, re.S | re.I)
-                saved_rb_str = saved_rb_m.group(0) if saved_rb_m else ""
-                saved_mem_str = saved_mem_m.group(0) if saved_mem_m else ""
-                tag_keep_en = " Keep the exact trailing <rulebook_update>...</rulebook_update> tag intact!" if saved_rb_str else ""
-                spk_hint_en = " (using `Name: \"...\"` format)" if is_simulator else ""
-                lang_dr_en = " WRITE 100% IN NATURAL LIVING TURKISH ONLY!" if is_tr else ""
-
-                if r_dir == "need_more_dialogue":
-                    repair_prompt = (
-                        f"[MANDATORY DIALOGUE RATIO FIX]: Your previous draft had only {cur_pct_i}% spoken dialogue ({cur_narr_i}% narration), "
-                        f"violating the selected '{tgt_pct_i}% DIALOGUE / {tgt_narr_i}% SHORT NARRATION' setting! "
-                        f"Rewrite the EXACT same scene, events, characters, physical traits, and selected content mode right now:\n"
-                        f"1) Cut every *narration* block down to AT MOST 1 crisp sentence (10-16 words); NEVER write two narration paragraphs in a row!\n"
-                        f"2) Use natural exchanges{spk_hint_en}. Vary line lengths and avoid padding or new events.\n"
-                        f"3) AT LEAST {tgt_pct_i}% of total words MUST be inside \"...\" speech quotes. Never speak or act for {user_name}.{tag_keep_en}{lang_dr_en}"
-                    )
+        # One presentation-only rewrite before any world, memory or psychology updates.
+        director_report = {}
+        if mode != "autopilot" and cleaned:
+            level = settings["rp_strictness"]
+            ratio = "silent" if silent else settings["rp_dialogue_ratio"]
+            faults, stats = self._director_check(cleaned, settings, fmt_strict, silent, is_tr, is_simulator)
+            director_report = {"target": ratio, "level": level, "marked": fmt_strict,
+                               "attempted": bool(faults), "repaired": False}
+            if faults:
+                pct = round(stats["dialogue_ratio"] * 100)
+                guidance = self._director_cues(settings) if is_tr else "Respect the selected point of view and voice."
+                if fmt_strict:
+                    guidance += ' *Anlatım* ve "replik".' if is_tr else ' *Narration* and "dialogue".'
+                    if is_simulator:
+                        guidance += ' İsim: "..."' if is_tr else ' Name: "..."'
+                if is_tr:
+                    prompt = (
+                        f"[YÖNETMEN DÜZELTMESİ] Düzeltilecek alanlar: {', '.join(faults)}. "
+                        f"Önceki konuşma payı %{pct}. Aynı olayları ve kararları koru. "
+                        f"{user_name} adına yazma. Yalnızca düzeltilmiş Türkçe sahneyi ver. Etiket ve açıklama ekleme.")
                 else:
-                    repair_prompt = (
-                        f"[MANDATORY NARRATION RATIO FIX]: Your previous draft had {cur_pct_i}% dialogue, exceeding the '{tgt_pct_i}% DIALOGUE / {tgt_narr_i}% NARRATION' setting. "
-                        f"Rewrite the exact same scene with richer, multi-sentence *narration* paragraphs (at least {tgt_narr_i}% narration) and at most 1-2 brief, impactful spoken lines.{tag_keep_en}{lang_dr_en}"
-                    )
-
-                base_msgs = [copy.deepcopy(m) for m in final_messages]
-                if base_msgs and base_msgs[-1].get("role") == "assistant" and "<think>" in str(base_msgs[-1].get("content") or ""):
-                    base_msgs.pop()
-                repair_msgs = self._apply_no_think_prefill(
-                    base_msgs
-                    + [
-                        {"role": "assistant", "content": cleaned},
-                        {"role": "user", "content": repair_prompt},
-                    ],
-                    model_id,
-                    model_meta,
-                    hide_thinking=hide_think,
-                )
-                ok_dr, raw_dr, usage_dr, used_mdr, _ = _run_completion(repair_msgs, min(temp, 0.72))
-                if ok_dr and raw_dr:
-                    rc_dr = self._strip_thinking(raw_dr, hide_thinking=hide_think)
-                    imp_check_re = (
-                        re.compile(r"(?m)^\s*\*{0,3}\s*" + re.escape(user_name) + r"\s*\*{0,3}\s*:", re.I)
-                        if user_name
-                        else None
-                    )
-                    if rc_dr and (not imp_check_re or not imp_check_re.match(rc_dr)):
-                        if imp_check_re:
-                            m_i3 = imp_check_re.search(rc_dr)
-                            if m_i3 and len(rc_dr[:m_i3.start()].strip()) >= 40:
-                                rc_dr = rc_dr[:m_i3.start()].strip()
-                        r_stats2 = self._measure_dialogue_ratio(rc_dr)
-                        old_err = abs(r_stats["dialogue_ratio"] - r_target)
-                        new_err = abs(r_stats2["dialogue_ratio"] - r_target)
-                        ev_ok_dr = (not high_impact_event) or (not self._did_reply_ignore_critical_event(high_impact_event, rc_dr))
-                        if ev_ok_dr and not self._is_repetitive_continuation(recent_assistant_texts, rc_dr)[0] and r_stats2["total_words"] >= 25 and (new_err < old_err - 0.04 or (r_dir == "need_more_dialogue" and r_stats2["dialogue_ratio"] > r_stats["dialogue_ratio"] + 0.08)):
-                            if saved_rb_str and "<rulebook_update" not in rc_dr.lower():
-                                rc_dr = rc_dr.rstrip() + "\n" + saved_rb_str
-                            if saved_mem_str and "<memory_add" not in rc_dr.lower():
-                                rc_dr = rc_dr.rstrip() + "\n" + saved_mem_str
-                            cleaned = rc_dr
-                            usage = usage_dr
-                            used_model_id = used_mdr
-                            dt = time.time() - t0
-                            self._log(
-                                f"[DiyalogOrani] Oran duzeltildi ({_ratio_setting_cur}): "
-                                f"%{cur_pct_i} -> %{int(round(r_stats2['dialogue_ratio'] * 100))} (hedef %{tgt_pct_i})"
-                            )
+                    prompt = (f"[DIRECTOR REVISION] Measured dialogue {pct}%. Preserve every action and decision. "
+                              f"Never act for {user_name}. Output only the corrected scene, no tags or notes.")
+                prompt += " " + guidance + " " + self._ratio_instruction(ratio, is_tr)
+                original = self._visible_prose(cleaned)
+                base = copy.deepcopy(final_messages)
+                if base and base[-1].get("role") == "assistant" and "<think>" in str(base[-1].get("content")):
+                    base.pop()
+                msgs = self._apply_no_think_prefill(
+                    base + [{"role": "assistant", "content": original}, {"role": "user", "content": prompt}],
+                    model_id, model_meta, hide_thinking=hide_think)
+                ok_fix, raw_fix, usage_fix, model_fix, _ = _run_completion(msgs, min(temp, .72))
+                if ok_fix and raw_fix:
+                    fix = self._visible_prose(self._strip_thinking(raw_fix, hide_thinking=hide_think))
+                    if mode in ("normal", "regenerate") and director_input:
+                        fix = self._strip_echoed_user_dialogue(director_input, fix)
+                    fix = self._trim_incomplete_ending(fix)
+                    remaining, revised = self._director_check(fix, settings, fmt_strict, silent, is_tr, is_simulator)
+                    minimum = min(self._RATIO_MIN_WORDS, stats["total_words"])
+                    if silent:
+                        minimum = min(minimum, stats["narration_words"])
+                    if (fix and not remaining and revised["total_words"] >= max(1, minimum)
+                            and not re.search(r"</?(?:memory_add|psych_update|rulebook_update)\b", fix, re.I)
+                            and not imp_line_re.search(fix) and not imp_narr_start_re.match(fix)
+                            and not stalled(fix) and not self._is_repetitive_continuation(recent_assistant_texts, fix)[0]
+                            and not (high_impact_event and self._did_reply_ignore_critical_event(high_impact_event, fix))):
+                        tags = [m[0] for m in self._SIDE_EFFECT_TAG.finditer(cleaned)]
+                        cleaned = "\n".join([fix] + tags)
+                        usage, used_model_id, dt = usage_fix, model_fix, time.time() - t0
+                        director_report["repaired"] = True
+                if not director_report["repaired"]:
+                    director_report["violations"] = faults
+                    if level == "ironclad":
+                        return {"ok": False, "error": "Yönetmen denetimi geçilemedi (" + ", ".join(faults)
+                                + "). Sahne değiştirilmedi. Yeniden deneyin."}
 
         inline_memories = []
         inline_psych_deltas = {}
@@ -8391,7 +8274,10 @@ class LMStudioBridge:
                 new_world_state = world_state
             try:
                 _dr_st = self._measure_dialogue_ratio(cleaned)
-                _dr_tgt = self._DIALOGUE_RATIO_TARGETS.get(settings.get("rp_dialogue_ratio") or "dialogue_heavy")
+                director_report["words"] = _dr_st["total_words"]
+                director_report["percent"] = round(100 * _dr_st["dialogue_ratio"])
+                _dr_tgt = (self._DIALOGUE_RATIO_TARGETS.get(ratio)
+                           if fmt_strict and ratio != "adaptive" and _dr_st["total_words"] >= self._RATIO_MIN_WORDS else None)
                 quality_audit = ReplyQualityAuditor.audit(
                     reply_text=cleaned,
                     user_name=user_name,
@@ -8419,6 +8305,7 @@ class LMStudioBridge:
             "latency_ms": int(dt * 1000),
             "tokens_per_sec": tps,
             "quality": quality_audit or {},
+            "director": director_report,
             "withheld_secrets": len(_v2_withheld_secrets),
             "lorebook_hits": len(_v2_lore_trace),
             "ts": int(time.time() * 1000),
