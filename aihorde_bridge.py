@@ -1,3 +1,4 @@
+from generation_params import sampling_report
 import json
 import os
 import re
@@ -549,6 +550,7 @@ class AIHordeBridge:
                     return {
                         "ok": True,
                         "content": text.strip(),
+                        "sampling": sampling_report(payload["params"]),
                         "model": used_model,
                         "worker_name": worker_name,
                         "latency_ms": int(dt * 1000),

@@ -3,6 +3,7 @@
 Allows running 100% local private models on the user's PC (RTX GPU / RAM) or any custom
 OpenAI-compatible server without external cloud dependencies.
 """
+from generation_params import sampling_report
 import json
 import os
 import re
@@ -355,6 +356,7 @@ class CustomOpenAIBridge:
             }
             if allow_vis:
                 p2["messages"] = self._clean_messages(messages, allow_vision=False)
+            payload = p2
             ok, data, code = self._http_json("/chat/completions", method="POST", payload=p2, timeout=timeout)
 
         dt = time.time() - t0
@@ -381,6 +383,7 @@ class CustomOpenAIBridge:
         return {
             "ok": True,
             "content": cleaned,
+            "sampling": sampling_report(payload),
             "model": used_m,
             "usage": usage,
             "latency_ms": int(dt * 1000),

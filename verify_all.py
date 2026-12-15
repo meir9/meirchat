@@ -16,6 +16,7 @@ import sys
 ROOT = os.path.dirname(os.path.abspath(__file__))
 
 PY_FILES = [
+    "generation_params.py",
     "server.py",
     "lmstudio_bridge.py",
     "meirchat_v2_engine.py",

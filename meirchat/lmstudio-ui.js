@@ -129,6 +129,14 @@
       searchPlaceholder: "Y\u00fckl\u00fc Colab / \u00d6zel modellerde ara...",
       hasFallback: false,
       hasOtherToggle: false
+    },
+    {
+      id: "custom_local", name: "Yerel / Özel API", short: "Yerel", statusKey: "custom_local",
+      apiPrefix: "/__local_custom_local", defaultModel: "", isLocal: true,
+      dot: "colab", btnClass: "colab-btn", activeBtnClass: "active-colab",
+      cardClass: "colab-active-card", rowClass: "is-selected-colab", tagClass: "colab",
+      keyLabel: "API anahtarı (isteğe bağlı)", keyPlaceholder: "Boşsa kayıtlı anahtar korunur",
+      searchPlaceholder: "Yerel modellerde ara…"
     }
   ];
 
@@ -145,6 +153,7 @@
     showKeyByProv: {},
     keyBoxOpen: {},
     testResultByProv: {},
+    generationDraft: null,
     busy: false,
     toast: null,
     fetchedCatalogs: {},
@@ -233,7 +242,7 @@
     var cfg = getActiveProvCfg(st);
     var pd = getProvData(st, cfg.id);
     var sel = getActiveModelIdentifier(st);
-    var hasCred = cfg.isTunnel
+    var hasCred = cfg.isTunnel || cfg.isLocal
       ? Boolean(pd.settings && pd.settings.base_url)
       : Boolean(pd.settings && pd.settings.api_key);
     var dot = (pd.connected || hasCred) ? cfg.dot : "idle";
@@ -252,7 +261,7 @@
         if (settings.temperature != null) localStorage.setItem("inference_temperature", String(settings.temperature));
         if (settings.top_p != null) localStorage.setItem("inference_top-p", String(settings.top_p));
         if (settings.top_k != null) localStorage.setItem("inference_top-k", String(settings.top_k));
-        if (settings.max_tokens != null) localStorage.setItem("inference_max_new_tokens", String(Math.max(64, Math.min(4096, Number(settings.max_tokens) || 700))));
+        if (settings.max_tokens != null) localStorage.setItem("inference_max_new_tokens", String(Math.max(64, Math.min(8192, Number(settings.max_tokens) || 650))));
       }
     } catch (e) {}
   }
@@ -433,7 +442,7 @@
       "      <div class=\"mc-lms-badge-logo\">AI</div>" +
       "      <div>" +
       "        <h2 class=\"mc-lms-title\">Ba\u011flant\u0131 &amp; \u00dcretim Ayarlar\u0131</h2>" +
-      "        <div class=\"mc-lms-sub\" id=\"mc-lms-live-sub\">Tek merkez: 6 AI Motoru \u00b7 Model \u00b7 \u00dcretim &amp; RP</div>" +
+      "        <div class=\"mc-lms-sub\" id=\"mc-lms-live-sub\">7 AI motoru \u00b7 Model \u00b7 \u00dcretim &amp; RP</div>" +
       "      </div>" +
       "    </div>" +
       "    <button type=\"button\" class=\"mc-lms-close\" id=\"mc-lms-close-btn\" aria-label=\"Kapat\">&times;</button>" +
@@ -474,17 +483,19 @@
     var models = (pd && pd.models) || [];
     if (models.length === 0 && !state.fetchedCatalogs[cfg.id]) {
       state.fetchedCatalogs[cfg.id] = true;
-      refreshTargetCatalog(cfg.id);
+      refreshTargetCatalog(cfg.id).catch(function (err) { showToast(err.message, "err"); });
     }
   }
 
   async function refreshTargetCatalog(target) {
-    try {
-      var data = await lmsApi("/models/refresh", "POST", { target: target });
-      state.status = data;
-      updateIndicators();
-      if (state.open) renderAll();
-    } catch (e) {}
+    var data = await lmsApi("/models/refresh", "POST", { target: target });
+    state.status = data;
+    updateIndicators();
+    if (state.open) renderAll();
+    var provider = getProvData(data, target);
+    if (!provider.connected && (provider.last_error || provider.error)) {
+      throw new Error(provider.last_error || provider.error);
+    }
   }
 
   function setActiveTab(tabName) {
@@ -638,18 +649,13 @@
       if (oki.valid) {
         return "<span class=\"mc-lms-tag oneai\">Ba\u011fl\u0131 \u00b7 " + esc(pd.free_models_count || 0) + " \u00dccretsiz</span>";
       }
-      if (cfg.id === "colab") {
-      var hasUrl = Boolean(pd.settings && pd.settings.base_url);
-      if (pd.connected) {
-        return "<span class=\"mc-lms-tag colab\">Ba\u011fl\u0131 \u00b7 Colab GPU</span>";
-      }
-      return hasUrl
-        ? "<span class=\"mc-lms-tag amber\">Ba\u011flant\u0131 bekleniyor</span>"
-        : "<span class=\"mc-lms-tag amber\">T\u00fcnel URL girin</span>";
-    }
-    return pd.connected
+      return pd.connected
         ? "<span class=\"mc-lms-tag oneai\">Ba\u011fl\u0131 \u00b7 " + esc(pd.free_models_count || pd.chat_models_count || 0) + " \u00dccretsiz</span>"
         : "<span class=\"mc-lms-tag amber\">" + esc(oki.error || pd.last_error || "Anahtar kontrol et") + "</span>";
+    }
+    if (cfg.isLocal) {
+      return pd.connected ? "<span class=\"mc-lms-tag green\">Bağlı</span>" :
+        "<span class=\"mc-lms-tag amber\">" + esc(pd.error || "Bağlantı bekleniyor") + "</span>";
     }
     if (cfg.id === "colab") {
       var hasUrl = Boolean(pd.settings && pd.settings.base_url);
@@ -689,7 +695,7 @@
     } else if (m.recommended) {
       tags.push("<span class=\"mc-lms-tag green\">\u00d6nerilen</span>");
     }
-    if (!m.is_chat) {
+    if (!m.is_chat && !cfg.isLocal) {
       tags.push("<span class=\"mc-lms-tag\">" + esc(m.category || "Di\u011fer") + "</span>");
     }
     if (m.vision) tags.push("<span class=\"mc-lms-tag purple\">Vision</span>");
@@ -702,7 +708,7 @@
     var pd = getProvData(st, cfg.id);
     var ps = pd.settings || {};
     var sel = pd.selected_model || ps.selected_model || cfg.defaultModel;
-    var hasKey = Boolean(ps.api_key && String(ps.api_key).trim());
+    var hasKey = pd.has_api_key || Boolean(ps.api_key && String(ps.api_key).trim());
     var hasColabUrl = Boolean(ps.base_url && String(ps.base_url).trim());
     var keyOpen = state.keyBoxOpen[cfg.id] !== undefined
       ? state.keyBoxOpen[cfg.id]
@@ -773,7 +779,7 @@
       var mid = (cfg.id === "aihorde" ? m.name : m.id) || "";
       var isSel = mid.toLowerCase() === sel.toLowerCase();
       var isFav = Boolean(favMap[mid.toLowerCase()]);
-      var canPick = cfg.id === "aihorde" ? true : Boolean(m.is_chat);
+      var canPick = cfg.isLocal || cfg.id === "aihorde" || Boolean(m.is_chat);
       var displayTitle = ((cfg.id === "openrouter" || cfg.id === "colab") && m.name && m.name !== mid) ? m.name : mid;
       var subIdHtml = ((cfg.id === "openrouter" || cfg.id === "colab") && m.name && m.name !== mid)
         ? "<div class=\"mc-lms-model-key\" title=\"" + esc(mid) + "\">" + esc(mid) + "</div>"
@@ -837,11 +843,18 @@
       "      <div class=\"mc-conn-active-model\" title=\"" + esc(sel) + "\">Model: <strong>" + esc(sel || (cfg.isTunnel ? "Ba\u011flan\u0131nca otomatik y\u00fcklenir" : "-")) + "</strong></div>" +
       "    </div>" +
       "    <div class=\"mc-conn-actions\">" +
-      "      <button type=\"button\" class=\"mc-lms-btn success\" id=\"conn-test-btn\"" + (state.busy ? " disabled" : "") + ">Test</button>" +
+      "      <button type=\"button\" class=\"mc-lms-btn success\" id=\"conn-test-btn\"" + (state.busy ? " disabled" : "") + ">Kayıtlı modeli test et</button>" +
       "      <button type=\"button\" class=\"mc-lms-btn\" id=\"conn-refresh-btn\"" + (state.busy ? " disabled" : "") + ">Yenile</button>" +
       "    </div>" +
       "  </div>" +
       colabQuickHtml +
+      (cfg.isLocal ? "<div class=\"mc-lms-field\"><label for=\"conn-local-url\">OpenAI uyumlu API adresi</label>" +
+        "<input type=\"url\" class=\"mc-lms-input\" id=\"conn-local-url\" value=\"" + esc(ps.base_url || "") + "\" placeholder=\"http://127.0.0.1:1234/v1\">" +
+        "<label class=\"mc-lms-check\"><input type=\"checkbox\" id=\"conn-privacy\"" + (ps.local_privacy_mode ? " checked" : "") +
+        ">Sohbeti yalnızca Yerel / Özel API üzerinden gönder</label>" +
+        "<small>127.0.0.1, Meirchat sunucusunun çalıştığı cihazı gösterir. Render üzerinden evdeki PC’ye bağlanmaz.</small></div>" : "") +
+      (st.custom_local && st.custom_local.local_privacy_mode && !cfg.isLocal ?
+        "<div class=\"mc-lms-toast show err\">Yerel gizlilik açık. Bulut sohbeti engellendi.</div>" : "") +
       "  <div class=\"mc-conn-gen-link\">" +
       "    <span>Yan\u0131t uzunlu\u011fu (" + esc((st.settings && st.settings.max_tokens) || 650) + " tok), ba\u011flam (" + esc(fmtCtx((st.settings && st.settings.context_length) || 32768)) + ") ve s\u0131cakl\u0131k tek merkezden y\u00f6netilir.</span>" +
       "    <button type=\"button\" class=\"mc-link-btn\" id=\"conn-goto-gen\">\u00dcretim &amp; RP &rarr;</button>" +
@@ -894,9 +907,10 @@
     var toggleKey = document.getElementById("conn-toggle-key");
     if (toggleKey) {
       toggleKey.addEventListener("click", function () {
+        var key = document.getElementById("conn-apikey");
         state.showKeyByProv[cfg.id] = !state.showKeyByProv[cfg.id];
-        state.keyBoxOpen[cfg.id] = true;
-        renderDrawerBody();
+        key.type = state.showKeyByProv[cfg.id] ? "text" : "password";
+        toggleKey.textContent = state.showKeyByProv[cfg.id] ? "Gizle" : "Göster";
       });
     }
 
@@ -937,6 +951,7 @@
         var rawUrl = urlInp ? urlInp.value.trim() : "";
         if (!rawUrl) { showToast("L\u00fctfen Colab t\u00fcnel URL'sini yap\u0131\u015ft\u0131r\u0131n.", "err"); return; }
         var keyInp = document.getElementById("conn-apikey");
+        delete state.testResultByProv[cfg.id];
         state.busy = true;
         showToast("Colab GPU sunucusuna ba\u011flan\u0131l\u0131yor...", "info");
         try {
@@ -974,6 +989,13 @@
         selected_model: document.getElementById("conn-model").value.trim() || cfg.defaultModel,
         activate_provider: true
       };
+      if (cfg.isLocal) {
+        patch.base_url = document.getElementById("conn-local-url").value.trim();
+        patch.local_privacy_mode = document.getElementById("conn-privacy").checked;
+        if (!patch.api_key && patch.base_url === ps.base_url) delete patch.api_key;
+        if (!patch.base_url) { showToast("Önce API adresini girin.", "err"); return; }
+      }
+      delete state.testResultByProv[cfg.id];
       if (cfg.isTunnel) {
         var cUrlEl = document.getElementById("conn-colab-url");
         if (cUrlEl) patch.base_url = cUrlEl.value.trim();
@@ -983,10 +1005,15 @@
       state.busy = true;
       showToast(cfg.name + " kaydediliyor...", "info");
       try {
-        await provApi(cfg.id, "/settings", "POST", patch);
+        var result = await provApi(cfg.id, "/settings", "POST", patch);
         syncLocalInferenceStorage(null, "default");
         state.keyBoxOpen[cfg.id] = false;
-        showToast(cfg.name + " kaydedildi (" + patch.selected_model + ").", "ok");
+        var status = result.status || {};
+        if (status.connected === false) {
+          showToast("Ayarlar kaydedildi. " + (status.error || status.last_error || "Bağlantı doğrulanamadı."), "err");
+        } else {
+          showToast(cfg.name + " kaydedildi. " + (status.selected_model || patch.selected_model), "ok");
+        }
       } catch (e) {
         showToast("Kaydetme hatas\u0131: " + e.message, "err");
       } finally {
@@ -1014,6 +1041,7 @@
       state.busy = true;
       showToast(cfg.name + " modelleri yenileniyor...", "info");
       try {
+        delete state.testResultByProv[cfg.id];
         await refreshTargetCatalog(cfg.id);
         showToast(cfg.name + " listesi g\u00fcncellendi.", "ok");
       } catch (e) {
@@ -1060,6 +1088,7 @@
         state.busy = true;
         showToast(mid + " se\u00e7iliyor...", "info");
         try {
+          delete state.testResultByProv[cfg.id];
           await provApi(cfg.id, "/settings", "POST", { selected_model: mid, activate_provider: true });
           syncLocalInferenceStorage(null, "default");
           showToast("Aktif model: " + mid, "ok");
@@ -1089,12 +1118,13 @@
 
   function renderScopeOptions(selectedVal, curModel) {
     var opts = [
-      ["all", "T\u00fcm Motorlar (6 Sa\u011flay\u0131c\u0131)"],
+      ["all", "T\u00fcm Motorlar (7 Sa\u011flay\u0131c\u0131)"],
       ["aihorde", "Yaln\u0131zca AI Horde"],
       ["groq", "Yaln\u0131zca Console Groq"],
       ["openrouter", "Yaln\u0131zca OpenRouter"],
       ["nvidia", "Yaln\u0131zca NVIDIA"],
       ["oneai", "Yaln\u0131zca One AI"],
+      ["custom_local", "Yalnızca Yerel / Özel API"],
       ["colab", "Yaln\u0131zca Colab LLM"]
     ];
     var known = opts.map(function (x) { return x[0]; });
@@ -1111,9 +1141,30 @@
   }
 
   function renderGenerationTab(body, st, toastHtml) {
-    var s = st.settings || {};
+    var s = Object.assign({}, st.settings || {}, state.generationDraft || {});
     var cfg = getActiveProvCfg(st);
     var curModel = getActiveModelIdentifier(st);
+    var supportsTopK = ["custom_local", "colab", "aihorde", "openrouter"].indexOf(cfg.id) !== -1;
+    var limits = {
+      colab: "Gemma’da sıcaklık en çok 0,90. Sıcaklık 0,50 ve üstündeyse Top-P 0,88–0,92 ve pozitif Top-K en az 50. Gemma ve KoboldCpp tekrar cezası 1,04–1,08.",
+      aihorde: "AI Horde sınırı 1.024 yanıt ve 32.768 bağlam tokenı. Çalışana göre sınır düşebilir.",
+      openrouter: "Model desteklemediği ek parametreleri reddederse istek sadeleştirilir.",
+      custom_local: "Sunucunun yüklü model sınırları geçerlidir. Desteklenmeyen ek parametreler çıkarılabilir."
+    };
+    var hint = limits[cfg.id] || "Top-K gönderilmez. Tekrar cezası, sağlayıcının sıklık ve gerekirse varlık cezasına çevrilir.";
+    var last = st.telemetry || {};
+    var labels = {temperature:"Sıcaklık",top_p:"Top-P",top_k:"Top-K",min_p:"Min-P",repeat_penalty:"Tekrar",
+      rep_pen:"Tekrar",repetition_penalty:"Tekrar",frequency_penalty:"Sıklık",presence_penalty:"Varlık",
+      dry_multiplier:"DRY",dry_allowed_length:"DRY uzunluğu",max_tokens:"Token sınırı",max_length:"Token sınırı",max_context_length:"Bağlam"};
+    var details = Object.keys(labels).filter(function (k) {
+      return last.provider === cfg.id && last.sampling && typeof last.sampling[k] === "number";
+    }).map(function (k) { return labels[k] + " " + last.sampling[k]; });
+    var diagnostics = "<div class=\"mc-lms-card\" style=\"font-size:12px;line-height:1.55;overflow-wrap:anywhere\">" +
+      "<strong>" + esc(cfg.name) + "</strong> · " + esc(hint) +
+      (details.length ? "<br><strong>Son yanıtta gönderilenler</strong> · " + esc(last.model) +
+        " · " + esc(({normal:"Sohbet",continue:"Devam Et",regenerate:"Yenile",autopilot:"Otomatik"})[last.mode] || "") +
+        "<br>" + esc(details.join(" · ")) + "<br>Hikâye hedefi " + esc(last.story_budget) + " · Bağlam bütçesi " + esc(last.context_budget)
+        : "<br>İlk yanıttan sonra gönderilen değerler burada görünür.") + "</div>";
     var rules = Array.isArray(s.rp_rules) ? s.rp_rules : [];
     var activeRuleCount = rules.filter(function (x) { return x.enabled !== false; }).length;
     var rulesOpen = Boolean(state.rulesOpen || state.addingRule || state.editingRuleId);
@@ -1173,7 +1224,7 @@
       : "<button type=\"button\" class=\"mc-lms-btn primary\" id=\"mc-add-rule-open\" style=\"width:100%;\">+ Yeni LLM Kural\u0131 Ekle</button>";
 
     var curCtx = Number(s.context_length || 32768);
-    var ctxOpts = [8192, 16384, 32768, 65536, 131072, 262144];
+    var ctxOpts = [4096, 8192, 16384, 32768, 65536, 131072, 262144];
     if (ctxOpts.indexOf(curCtx) === -1) ctxOpts.push(curCtx);
     ctxOpts.sort(function (a, b) { return a - b; });
 
@@ -1188,10 +1239,11 @@
       "  <button type=\"button\" class=\"mc-link-btn\" id=\"gen-goto-conn\">Model De\u011fi\u015ftir &rarr;</button>" +
       "</div>" +
 
+      diagnostics +
       "<div class=\"mc-lms-card\">" +
       "  <div style=\"display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;\">" +
       "    <div class=\"mc-lms-card-label\" style=\"margin:0;\">\u00dcretim &amp; Y\u00f6netmen Ayarlar\u0131 (T\u00fcm Motorlar)</div>" +
-      "    <span class=\"mc-lms-tag red\">Kesin Zorunluluk</span>" +
+      "    <span class=\"mc-lms-tag blue\">Ortak ayarlar</span>" +
       "  </div>" +
       "  <div class=\"mc-rp-presets\">" +
       "    <button type=\"button\" class=\"mc-rp-preset-btn\" id=\"rp-pre-default\">Mutlak Sans\u00fcrs\u00fcz TR</button>" +
@@ -1201,8 +1253,8 @@
       "  </div>" +
       "  <div class=\"mc-lms-grid2\">" +
       "    <div class=\"mc-lms-field\">" +
-      "      <label><span>Max Yan\u0131t (Token)</span><span id=\"v-maxtok\">" + esc(s.max_tokens || 700) + "</span></label>" +
-      "      <input type=\"range\" class=\"mc-lms-range\" id=\"f-maxtok\" min=\"100\" max=\"4090\" step=\"10\" value=\"" + esc(s.max_tokens || 700) + "\">" +
+      "      <label><span>Hikâye sınırı (token)</span><span id=\"v-maxtok\">" + esc(s.max_tokens || 650) + "</span></label>" +
+      "      <input type=\"range\" class=\"mc-lms-range\" id=\"f-maxtok\" min=\"64\" max=\"8192\" step=\"1\" value=\"" + esc(s.max_tokens || 650) + "\">" +
       "    </div>" +
       "    <div class=\"mc-lms-field\">" +
       "      <label>Ba\u011flam / Haf\u0131za (Context)</label>" +
@@ -1216,11 +1268,11 @@
       "  <div class=\"mc-lms-grid2\">" +
       "    <div class=\"mc-lms-field\">" +
       "      <label><span>Yarat\u0131c\u0131l\u0131k (Temp)</span><span id=\"v-temp\">" + esc(s.temperature != null ? s.temperature : 0.8) + "</span></label>" +
-      "      <input type=\"range\" class=\"mc-lms-range\" id=\"f-temp\" min=\"0.1\" max=\"1.5\" step=\"0.02\" value=\"" + esc(s.temperature != null ? s.temperature : 0.8) + "\">" +
+      "      <input type=\"range\" class=\"mc-lms-range\" id=\"f-temp\" min=\"0\" max=\"2\" step=\"0.01\" value=\"" + esc(s.temperature != null ? s.temperature : 0.8) + "\">" +
       "    </div>" +
       "    <div class=\"mc-lms-field\">" +
       "      <label><span>Top-P</span><span id=\"v-topp\">" + esc(s.top_p != null ? s.top_p : 0.9) + "</span></label>" +
-      "      <input type=\"range\" class=\"mc-lms-range\" id=\"f-topp\" min=\"0.1\" max=\"1.0\" step=\"0.05\" value=\"" + esc(s.top_p != null ? s.top_p : 0.9) + "\">" +
+      "      <input type=\"range\" class=\"mc-lms-range\" id=\"f-topp\" min=\"0.05\" max=\"1\" step=\"0.01\" value=\"" + esc(s.top_p != null ? s.top_p : 0.9) + "\">" +
       "    </div>" +
       "  </div>" +
       "  <div class=\"mc-sec-divider\"><span>Y\u00f6netmen, Yarat\u0131c\u0131l\u0131k &amp; Kesin Kuralc\u0131l\u0131k</span></div>" +
@@ -1236,7 +1288,7 @@
       "    <div class=\"mc-lms-field\">" +
       "      <label>\u0130\u00e7erik Modu</label>" +
       "      <select class=\"mc-lms-select\" id=\"f-content\">" +
-      "        <option value=\"uncensored_nsfw\"" + ((s.rp_content_mode || "uncensored_nsfw") === "uncensored_nsfw" ? " selected" : "") + ">Mutlak Sans\u00fcrs\u00fcz / NSFW (+18)</option>" +
+      "        <option value=\"uncensored_nsfw\"" + ((s.rp_content_mode || "uncensored_nsfw") === "uncensored_nsfw" ? " selected" : "") + ">Açık dil ve küfür serbest (+18)</option>" +
       "        <option value=\"mature_drama\"" + (s.rp_content_mode === "mature_drama" ? " selected" : "") + ">Yeti\u015fkin &amp; Sert Drama</option>" +
       "        <option value=\"sfw\"" + (s.rp_content_mode === "sfw" ? " selected" : "") + ">Standart (SFW)</option>" +
       "      </select>" +
@@ -1313,7 +1365,7 @@
       "    </select>" +
       "  </div>" +
       "  <div style=\"display:flex;gap:8px;margin-top:4px;\">" +
-      "    <button type=\"button\" class=\"mc-lms-btn primary\" id=\"mc-lms-save-settings\" style=\"flex:1;padding:9px;\">Kesin Emirleri Kaydet</button>" +
+      "    <button type=\"button\" class=\"mc-lms-btn primary\" id=\"mc-lms-save-settings\" style=\"flex:1;padding:9px;\">Ayarları Kaydet</button>" +
       "    <button type=\"button\" class=\"mc-lms-btn\" id=\"mc-rp-reset-btn\">S\u0131f\u0131rla</button>" +
       "  </div>" +
       "</div>" +
@@ -1329,21 +1381,21 @@
       "  <div class=\"mc-sec-divider\" style=\"margin-top:10px;\"><span>\u00d6rnekleme &amp; Haf\u0131za Penceresi</span></div>" +
       "  <div class=\"mc-lms-grid2\">" +
       "    <div class=\"mc-lms-field\">" +
-      "      <label><span>Top-K (Colab / OR / Horde)</span><span id=\"v-topk\">" + esc(s.top_k != null ? s.top_k : 40) + "</span></label>" +
-      "      <input type=\"range\" class=\"mc-lms-range\" id=\"f-topk\" min=\"0\" max=\"150\" step=\"5\" value=\"" + esc(s.top_k != null ? s.top_k : 40) + "\">" +
+      "      <label><span>Top-K (0 = varsayılan)</span><span id=\"v-topk\">" + esc(s.top_k != null ? s.top_k : 40) + "</span></label>" +
+      "      <input type=\"range\" class=\"mc-lms-range\" id=\"f-topk\" min=\"0\" max=\"200\" step=\"1\" value=\"" + esc(s.top_k != null ? s.top_k : 40) + "\">" +
       "    </div>" +
       "    <div class=\"mc-lms-field\">" +
-      "      <label><span>Tekrar Cezas\u0131</span><span id=\"v-rep\">" + esc(s.repeat_penalty != null ? s.repeat_penalty : 1.12) + "</span></label>" +
-      "      <input type=\"range\" class=\"mc-lms-range\" id=\"f-rep\" min=\"1.0\" max=\"1.5\" step=\"0.02\" value=\"" + esc(s.repeat_penalty != null ? s.repeat_penalty : 1.12) + "\">" +
+      "      <label><span>Tekrar Cezas\u0131</span><span id=\"v-rep\">" + esc(s.repeat_penalty != null ? s.repeat_penalty : 1.06) + "</span></label>" +
+      "      <input type=\"range\" class=\"mc-lms-range\" id=\"f-rep\" min=\"1\" max=\"2\" step=\"0.01\" value=\"" + esc(s.repeat_penalty != null ? s.repeat_penalty : 1.06) + "\">" +
       "    </div>" +
       "  </div>" +
       "  <div class=\"mc-lms-field\">" +
       "    <label><span>Aktif Sohbet Haf\u0131zas\u0131 (Son Mesaj)</span><span id=\"v-histwin\">" + esc(s.history_window_messages || 32) + "</span></label>" +
-      "    <input type=\"range\" class=\"mc-lms-range\" id=\"f-histwin\" min=\"8\" max=\"64\" step=\"2\" value=\"" + esc(s.history_window_messages || 32) + "\">" +
+      "    <input type=\"range\" class=\"mc-lms-range\" id=\"f-histwin\" min=\"8\" max=\"64\" step=\"1\" value=\"" + esc(s.history_window_messages || 32) + "\">" +
       "  </div>" +
-      "  <div class=\"mc-sec-divider\"><span>Kesin Kuralc\u0131l\u0131k &amp; \u0130taat Kilitleri (Opsiyonsuz)</span></div>" +
+      "  <div class=\"mc-sec-divider\"><span>Kesin Kuralc\u0131l\u0131k &amp; \u0130taat Kilitleri</span></div>" +
       "  <div class=\"mc-strict-box\">" +
-      "    <label class=\"mc-lms-check\"><input type=\"checkbox\" id=\"f-depth0\"" + (s.rp_depth0_lock !== false ? " checked" : "") + "> <span><strong>Her turda Depth-0 emir kilidi:</strong> Kesin kurallar\u0131 her mesaj\u0131n sonuna tekrar kilitler (sapmay\u0131 engeller)</span></label>" +
+      "    <label class=\"mc-lms-check\"><input type=\"checkbox\" id=\"f-depth0\"" + (s.rp_depth0_lock !== false ? " checked" : "") + "> <span><strong>Her turda Depth-0 emir kilidi:</strong> Tur sonunda biçim, dil ve oranı hatırlatır. Kapalıyken sahne ve psikoloji korunur.</span></label>" +
       "    <label class=\"mc-lms-check\"><input type=\"checkbox\" id=\"f-anticliche\"" + (s.rp_anti_cliche !== false ? " checked" : "") + "> <span><strong>Kli\u015fe &amp; tekrar yasa\u011f\u0131:</strong> Bayat LLM kal\u0131plar\u0131n\u0131, papa\u011fan tekrar\u0131n\u0131 ve zorlama soru sonlar\u0131n\u0131 yasaklar</span></label>" +
       "    <label class=\"mc-lms-check\"><input type=\"checkbox\" id=\"f-showdont\"" + (s.rp_show_dont_tell !== false ? " checked" : "") + "> <span><strong>G\u00f6ster, s\u00f6yleme (Show Don\u0027t Tell):</strong> Kuru duygu etiketi yerine somut bak\u0131\u015f, nefes ve beden dili zorunlulu\u011fu</span></label>" +
       "    <label class=\"mc-lms-check\"><input type=\"checkbox\" id=\"f-agency\"" + (s.rp_enforce_character_agency !== false ? " checked" : "") + "> <span><strong>Karakter ki\u015fili\u011fi, g\u00f6r\u00fcn\u00fc\u015f &amp; /cmd kilidi:</strong> Kart ve Lorebook\u0027taki g\u00f6r\u00fcn\u00fc\u015f/tav\u0131rlara %100 sad\u0131k kal\u0131r; /cmd komutu verilmedik\u00e7e durduk yere asile\u015fme veya inatla\u015fma yapmaz</span></label>" +
@@ -1362,15 +1414,16 @@
       "  <label class=\"mc-lms-check\"><input type=\"checkbox\" id=\"f-fewshot-en\"" + (s.rp_enable_few_shot !== false ? " checked" : "") + "> <span>Zorunlu \u00fcslup &amp; bi\u00e7im referans\u0131n\u0131 (Few-Shot) uygula</span></label>" +
       "  <div class=\"mc-lms-field\">" +
       "    <label>Zorunlu \u00dcslup Referans\u0131 (Few-Shot)</label>" +
-      "    <textarea class=\"mc-lms-textarea\" id=\"f-fewshot-txt\" style=\"min-height:86px;font-size:12px;\">" + esc(s.rp_few_shot_example || "") + "</textarea>" +
+      "    <textarea class=\"mc-lms-textarea\" id=\"f-fewshot-txt\" maxlength=\"2400\" style=\"min-height:86px;font-size:12px;\">" + esc(s.rp_few_shot_example || "") + "</textarea>" +
       "  </div>" +
       "  <div class=\"mc-lms-field\">" +
-      "    <label><span>Kesin Zorunlu \u00d6zel Emirler</span><span class=\"mc-lms-tag red\">Opsiyonsuz</span></label>" +
+      "    <label><span>Kesin Zorunlu \u00d6zel Emirler</span><span class=\"mc-lms-tag red\">Özel</span></label>" +
       "    <textarea class=\"mc-lms-textarea\" id=\"f-sysprompt\" style=\"min-height:68px;\" placeholder=\"Buraya yazd\u0131\u011f\u0131n\u0131z her emir LLM\u0027e mutlak zorunluluk olarak iletilir...\"></textarea>" +
       "  </div>" +
       "  <button type=\"button\" class=\"mc-lms-btn primary\" id=\"mc-lms-save-adv\" style=\"width:100%;padding:8px;\">Geli\u015fmi\u015f Emirleri Kaydet</button>" +
       "</details>";
 
+    document.getElementById("f-topk").disabled = !supportsTopK;
     var sysPromptEl = document.getElementById("f-sysprompt");
     if (sysPromptEl) sysPromptEl.value = s.custom_system_prompt || "";
 
@@ -1433,20 +1486,47 @@
       };
     }
 
+    function syncDependencies() {
+      function on(id) { return document.getElementById(id).checked; }
+      function disable(id, disabled) { document.getElementById(id).disabled = disabled; }
+      disable("f-rbupd", !on("f-rb"));
+      disable("f-automem", !on("f-ltmem"));
+      disable("f-autosum", !on("f-ltmem"));
+      disable("f-norm-fmt", document.getElementById("f-fmt").value === "free");
+      disable("f-fewshot-txt", !on("f-fewshot-en"));
+    }
+    syncDependencies();
+    body.querySelectorAll('[id^="f-"]').forEach(function (field) {
+      function changed() {
+        syncDependencies();
+        state.generationDraft = collectSettingsPatch();
+      }
+      field.addEventListener("input", changed);
+      field.addEventListener("change", changed);
+    });
+
     async function saveGenPatch(patch, okMsg) {
+      if (state.busy) return;
+      state.busy = true;
       try {
-        var saved = await lmsApi("/settings", "POST", patch);
+        var snapshot = state.generationDraft;
+        var saved = await lmsApi("/settings", "POST", Object.assign({}, snapshot, patch));
+        if (state.generationDraft === snapshot) state.generationDraft = null;
+        if (state.status) state.status.settings = saved;
         syncLocalInferenceStorage(saved);
         showToast(okMsg || "Kesin emirler t\u00fcm motorlar i\u00e7in kaydedildi!", "ok");
         await refreshStatus(false);
       } catch (e) {
         showToast("Kaydetme hatas\u0131: " + e.message, "err");
+      } finally {
+        state.busy = false;
+        renderProviderBar();
       }
     }
 
     document.getElementById("mc-lms-save-settings").addEventListener("click", function () {
       var patch = collectSettingsPatch();
-      saveGenPatch(patch, "Kesin emirler & RP ayarlar\u0131 t\u00fcm 6 motor i\u00e7in kaydedildi!");
+      saveGenPatch(patch, "Üretim ve RP ayarları kaydedildi.");
     });
 
     document.getElementById("mc-lms-save-adv").addEventListener("click", function () {
@@ -1456,7 +1536,10 @@
 
     document.getElementById("mc-rp-reset-btn").addEventListener("click", async function () {
       try {
+        if (!window.confirm("RP profili ve kurallar varsayılana dönecek. Özel kurallar da sıfırlansın mı?")) return;
         var saved = await lmsApi("/rp-reset", "POST", {});
+        state.generationDraft = null;
+        if (state.status) state.status.settings = saved;
         syncLocalInferenceStorage(saved);
         showToast("Varsay\u0131lan mutlak zorunlu RP ayarlar\u0131na d\u00f6n\u00fcld\u00fc.", "ok");
         await refreshStatus(false);
@@ -1472,40 +1555,40 @@
         rp_formatting_mode: "spicychat_strict", rp_anti_cliche: true, rp_show_dont_tell: true,
         rp_enforce_character_agency: true, rp_no_rushing: true, rp_depth0_lock: true,
         rp_turkish_strict: true, rp_normalize_formatting: true, rp_enable_few_shot: true,
-        temperature: 0.8, top_p: 0.9, repeat_penalty: 1.12, max_tokens: 700, context_length: 32768
+        temperature: 0.8, top_p: 0.9, top_k: 50, repeat_penalty: 1.06, max_tokens: 700, context_length: 32768
       }, "Profil uyguland\u0131: Mutlak Sans\u00fcrs\u00fcz TR!");
     });
 
     document.getElementById("rp-pre-dark").addEventListener("click", function () {
       saveGenPatch({
         rp_strictness: "ironclad", rp_narrative_style: "dark_intense", rp_pacing: "slow_burn", rp_dialogue_style: "subtext_heavy", rp_dialogue_ratio: "balanced",
-        rp_pov: "3rd_person", rp_content_mode: "uncensored_nsfw", rp_emotion_depth: "visceral",
+        rp_pov: "3rd_person", rp_emotion_depth: "visceral",
         rp_formatting_mode: "spicychat_strict", rp_anti_cliche: true, rp_show_dont_tell: true,
         rp_enforce_character_agency: true, rp_no_rushing: true, rp_depth0_lock: true,
         rp_turkish_strict: true, rp_normalize_formatting: true, rp_enable_few_shot: true,
-        temperature: 0.86, top_p: 0.92, repeat_penalty: 1.14, max_tokens: 900, context_length: 65536
+        temperature: 0.86, top_p: 0.92, top_k: 50, repeat_penalty: 1.06, max_tokens: 900, context_length: 65536
       }, "Profil uyguland\u0131: Karanl\u0131k & Gerilim!");
     });
 
     document.getElementById("rp-pre-novel").addEventListener("click", function () {
       saveGenPatch({
         rp_strictness: "ironclad", rp_narrative_style: "literary_deep", rp_pacing: "slow_burn", rp_dialogue_style: "sharp_authentic", rp_dialogue_ratio: "narration_heavy",
-        rp_pov: "3rd_person", rp_content_mode: "uncensored_nsfw", rp_emotion_depth: "visceral",
+        rp_pov: "3rd_person", rp_emotion_depth: "visceral",
         rp_formatting_mode: "spicychat_strict", rp_anti_cliche: true, rp_show_dont_tell: true,
         rp_enforce_character_agency: true, rp_no_rushing: true, rp_depth0_lock: true,
         rp_turkish_strict: true, rp_normalize_formatting: true, rp_enable_few_shot: true,
-        temperature: 0.85, top_p: 0.92, repeat_penalty: 1.12, max_tokens: 1200, context_length: 65536
+        temperature: 0.85, top_p: 0.92, top_k: 50, repeat_penalty: 1.06, max_tokens: 1200, context_length: 65536
       }, "Profil uyguland\u0131: Edebi Roman (Derin)!");
     });
 
     document.getElementById("rp-pre-fast").addEventListener("click", function () {
       saveGenPatch({
         rp_strictness: "ironclad", rp_narrative_style: "natural_vivid", rp_pacing: "dynamic_fast", rp_dialogue_style: "bold_direct", rp_dialogue_ratio: "dialogue_max",
-        rp_pov: "3rd_person", rp_content_mode: "uncensored_nsfw", rp_emotion_depth: "concise",
+        rp_pov: "3rd_person", rp_emotion_depth: "concise",
         rp_formatting_mode: "spicychat_strict", rp_anti_cliche: true, rp_show_dont_tell: true,
         rp_enforce_character_agency: true, rp_no_rushing: true, rp_depth0_lock: true,
         rp_turkish_strict: true, rp_normalize_formatting: true, rp_enable_few_shot: false,
-        temperature: 0.74, top_p: 0.88, repeat_penalty: 1.1, max_tokens: 420, context_length: 32768
+        temperature: 0.74, top_p: 0.88, top_k: 50, repeat_penalty: 1.06, max_tokens: 420, context_length: 32768
       }, "Profil uyguland\u0131: H\u0131zl\u0131 & Keskin!");
     });
 

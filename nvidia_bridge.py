@@ -1,3 +1,4 @@
+from generation_params import sampling_report
 import json
 import os
 import re
@@ -510,8 +511,11 @@ class NvidiaBridge:
                 p2.pop("stop", None)
                 changed = True
             if changed:
+                payload = p2
                 ok, data, code = self._http_json("/chat/completions", method="POST", payload=p2, timeout=timeout)
 
+        if ok and isinstance(data, dict):
+            data["_meirchat_sampling"] = sampling_report(payload)
         return ok, data, code
 
     def complete_messages(
@@ -602,6 +606,7 @@ class NvidiaBridge:
                         return {
                             "ok": True,
                             "content": cleaned,
+                            "sampling": data.get("_meirchat_sampling", {}),
                             "model": used_model,
                             "usage": usage,
                             "latency_ms": int(dt * 1000),

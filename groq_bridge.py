@@ -1,3 +1,4 @@
+from generation_params import sampling_report
 import json
 import os
 import re
@@ -438,6 +439,7 @@ class GroqBridge:
             if allow_vision and any(k in err_s for k in ("must be a string", "image_url", "multimodal", "vision", "image")):
                 p2 = dict(payload)
                 p2["messages"] = self._clean_messages(messages, allow_vision=False)
+                payload = p2
                 ok, data, code = self._http_json("/chat/completions", method="POST", payload=p2, timeout=timeout)
                 retried = True
             if not ok and not retried and "reasoning_effort" in err_s and "reasoning_effort" in payload:
@@ -446,17 +448,20 @@ class GroqBridge:
                     p2["reasoning_effort"] = "low"
                 else:
                     p2.pop("reasoning_effort", None)
+                payload = p2
                 ok, data, code = self._http_json("/chat/completions", method="POST", payload=p2, timeout=timeout)
                 retried = True
             if not ok and not retried and ("frequency_penalty" in payload or "presence_penalty" in payload) and any(k in err_s for k in ("frequency_penalty", "presence_penalty", "penalty", "unsupported", "unknown", "unrecognized")):
                 p2 = dict(payload)
                 p2.pop("frequency_penalty", None)
                 p2.pop("presence_penalty", None)
+                payload = p2
                 ok, data, code = self._http_json("/chat/completions", method="POST", payload=p2, timeout=timeout)
                 retried = True
             if not ok and not retried and "stop" in err_s and "stop" in payload:
                 p2 = dict(payload)
                 p2.pop("stop", None)
+                payload = p2
                 ok, data, code = self._http_json("/chat/completions", method="POST", payload=p2, timeout=timeout)
 
         dt = time.time() - t0
@@ -489,6 +494,7 @@ class GroqBridge:
         return {
             "ok": True,
             "content": cleaned,
+            "sampling": sampling_report(payload),
             "model": used_model,
             "usage": usage,
             "latency_ms": int(dt * 1000),

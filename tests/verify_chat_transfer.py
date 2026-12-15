@@ -311,16 +311,29 @@ class LocalHTTP(unittest.TestCase):
         self.request(BASE + "chat/import", body, token=token, code=409)
         self.assertEqual(len(self.app.LOCAL_STORE["conversations"]), 2)
 
+    def test_custom_connection_and_model_probe(self):
+        with patch.object(self.app.CUSTOM_LOCAL_BRIDGE, "fetch_models", return_value=[]), \
+             patch.object(self.app.CUSTOM_LOCAL_BRIDGE, "complete_messages",
+                          return_value={"ok": True, "content": "Selam", "model": "example"}) as probe:
+            selected = self.request("/__local_lms/provider", {"provider": "custom_local"})
+            self.assertEqual(selected["active_provider"], "custom_local")
+            self.assertIn("Yerel", selected["message"])
+            response = self.request("/__local_custom_local/test", {})
+            self.assertEqual(response["reply"], "Selam")
+            self.assertEqual(len(probe.call_args.kwargs["messages"]), 1)
+            settings = self.request("/__local_lms/settings", {"temperature":0, "top_k":0, "top_p":0.88})
+            self.assertEqual((settings["temperature"], settings["top_k"], settings["top_p"]), (0, 0, .88))
+
     def test_smoke(self):
         self.assertTrue(self.request("/__local_health")["ok"])
         with patch.object(self.app.LMS_BRIDGE, "get_models_and_status", return_value={"settings": {}}):
             self.assertIn("cloud_sync", self.request("/__local_lms/status"))
         for route in ("/", "/tr"):
             page = self.request(route)
-            self.assertIn(b"lmstudio-ui.js?v=39", page)
-            self.assertIn(b"lmstudio-ui.css?v=40", page)
-        self.assertIn(b"mc-chat-select", self.request("/meirchat/lmstudio-ui.js?v=39"))
-        self.assertIn(b".mc-transfer-actions", self.request("/meirchat/lmstudio-ui.css?v=40"))
+            self.assertIn(b"lmstudio-ui.js?v=40", page)
+            self.assertIn(b"lmstudio-ui.css?v=41", page)
+        self.assertIn(b"mc-chat-select", self.request("/meirchat/lmstudio-ui.js?v=40"))
+        self.assertIn(b".mc-transfer-actions", self.request("/meirchat/lmstudio-ui.css?v=41"))
 
 
 if __name__ == "__main__":

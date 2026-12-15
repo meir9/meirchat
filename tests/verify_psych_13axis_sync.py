@@ -339,6 +339,7 @@ class TestPsych13AxisAndSync(unittest.TestCase):
         self.assertIn("libido", res["psych_state"]["characters"]["Mert"]["axes"])
 
         # 2. Continue mode MUST ALSO inject 13-axis psych block!
+        fake.reply_text = '*Mert çantasını askıya astı.* Mert: "İkinizi yalnız bırakayım."'
         res_cont = bridge.generate_chat_reply(
             character=ch,
             persona=persona,

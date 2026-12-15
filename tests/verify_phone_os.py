@@ -1222,7 +1222,10 @@ class PhoneOSHTTP(unittest.TestCase):
         bridge = self.app.LMS_BRIDGE
         reply = ('*Valeria evin anahtarını masanın üzerine bıraktı.* "Burada bekleyelim."'
                  '<rulebook_update>{"meters":{"lokasyon":{"selected":"l2"}}}</rulebook_update>')
-        fake = FakeColabCapture([reply] * 12)
+        # Distinct story beats keep this location test independent of duplicate rejection.
+        beats = ["Anahtarı bıraktı", "Montunu çıkardı", "Masayı topladı", "Çay koydu",
+                 "Bardağı uzattı", "Işığı yaktı", "Sandalyeyi çekti"]
+        fake = FakeColabCapture([f"*Valeria {beat.lower()}.*" + reply[reply.index("<rulebook_update>"):] for beat in beats])
         def send(label, **kwargs):
             self.request("/__local_api/v2/chat", dict(conversation_id=cid, character_id=fixtures.CHAR, **kwargs))
             self.assertEqual(self.phone_state()["story_location"], label)
@@ -1238,6 +1241,25 @@ class PhoneOSHTTP(unittest.TestCase):
             send("Valeria/Restoran", continue_chat=True)
             self.request(f"/__local_lms/v2/world/{cid}", {"location":"l2"})
             send("Ev", message="Dışarı çıkalım mı?")
+
+    def test_continue_with_player_text_keeps_action(self):
+        cid = fixtures.CID
+        with patch.object(self.app.LMS_BRIDGE, "generate_chat_reply",
+                          return_value={"ok":True,"content":"Tamam."}) as gen, \
+             patch.object(self.app.LMS_BRIDGE, "schedule_auto_memory_and_summary"):
+            self.request("/__local_api/v2/chat", dict(conversation_id=cid, character_id=fixtures.CHAR,
+                                                      message="Pencereyi aç.", continue_chat=True))
+            self.assertEqual(gen.call_args.kwargs["mode"], "normal")
+            msgs = self.app.get_conversation_by_id(cid)["messages"]
+            self.assertEqual(msgs[-2]["content"], "Pencereyi aç.")
+            self.assertEqual(msgs[-1]["prev_id"], msgs[-2]["id"])
+            player, npc = msgs[-2]["id"], msgs[-1]["id"]
+            self.request("/__local_api/v2/chat", dict(conversation_id=cid, character_id=fixtures.CHAR,
+                                                      prev_id=npc, continue_chat=True))
+            self.assertEqual(gen.call_args.kwargs["mode"], "continue")
+            self.request("/__local_api/v2/chat", dict(conversation_id=cid, character_id=fixtures.CHAR,
+                                                      prev_id=player, continue_chat=True))
+            self.assertEqual(gen.call_args.kwargs["mode"], "regenerate")
 
     def test_free_location_follows_selected_swipe(self):
         cid = fixtures.CID

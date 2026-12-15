@@ -485,6 +485,7 @@ def turn(db,c,b):
     image=text(b.get("image_key"),160)
     check(not image or re.fullmatch(r"_local/uploads/[0-9a-f]{32}\.(?:png|jpg|webp|gif)",image),"Görsel yolu hatalı.")
     mode=b.get("mode","chat")
+    if mode=="continue" and (raw or image): mode="chat"
     check(raw or image or mode=="continue","Bir mesaj yaz.")
     capture(c)
     t=max(now(),max((m.get("createdAt") or 0 for m in c["messages"]),default=0)+1)

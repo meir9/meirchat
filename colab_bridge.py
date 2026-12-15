@@ -1,4 +1,5 @@
 import http.client
+from generation_params import sampling_report
 import json
 import os
 import re
@@ -554,6 +555,7 @@ class ColabLLMBridge:
             with self._lock:
                 connected = bool(self._connected)
 
+        settings = self.get_settings()  # fetch_models may have switched the loaded GGUF.
         sel = settings.get("selected_model") or (models[0]["id"] if models else "")
         sel_obj = next((m for m in models if m["id"].lower() == sel.lower()), None)
         with self._lock:
@@ -823,7 +825,7 @@ class ColabLLMBridge:
         # Gemma 4 / Q4_K_M Turkish coherence sweet spot: stabilize overly high temp (>0.88) slightly so 12B/26B models
         # don't hallucinate nonsensical Turkish phrases or mangled suffixes while staying expressive & natural!
         if is_gemma and eff_temp > 0.88:
-            eff_temp = round(0.84 + (eff_temp - 0.88) * 0.25, 2)
+            eff_temp = min(0.90, round(0.88 + (eff_temp - 0.88) * 0.15, 2))
         if is_gemma and eff_temp >= 0.5:
             eff_top_p = min(max(eff_top_p, 0.88), 0.92)
 
@@ -840,7 +842,7 @@ class ColabLLMBridge:
         if top_k is not None:
             try:
                 tk = int(top_k)
-                if is_gemma and eff_temp >= 0.5:
+                if tk > 0 and is_gemma and eff_temp >= 0.5:
                     tk = max(tk, 50)
                 if tk > 0:
                     payload["top_k"] = tk
@@ -865,7 +867,7 @@ class ColabLLMBridge:
                 payload["dry_sequence_breakers"] = ["\n", ":", "\"", "*", "—", "…"]
                 payload["rep_pen_range"] = 1024
                 # Ultra-light presence_penalty only (zero frequency_penalty so Turkish suffixes/names stay 100% intact!)
-                payload["presence_penalty"] = round(min(0.30, 0.08 + boost * 0.55), 2)
+                payload["presence_penalty"] = 0.08
             else:
                 payload["presence_penalty"] = round(min(0.35, 0.12 + boost * 0.55), 2)
 
@@ -873,9 +875,9 @@ class ColabLLMBridge:
             try:
                 rp = float(repeat_penalty)
                 if 1.0 <= rp <= 2.0:
-                    # When DRY is active on Gemma/KoboldCpp, keep repeat_penalty gentle (1.04-1.10) to avoid Turkish suffix/name typos!
-                    if (is_gemma or is_kobold) and payload.get("dry_multiplier"):
-                        rp = round(max(1.04, min(rp, 1.06 + max(0.0, float(dry_boost or 0.0)) * 0.14)), 2)
+                    # Keep Turkish names and suffixes intact on retries and low-temperature turns too.
+                    if is_gemma or is_kobold:
+                        rp = round(max(1.04, min(rp, 1.08)), 2)
                     payload["repeat_penalty"] = rp
                     if rp >= 1.15 and "presence_penalty" not in payload:
                         payload["presence_penalty"] = round(min(0.35, (rp - 1.0) * 0.7), 2)
@@ -919,7 +921,10 @@ class ColabLLMBridge:
         if not ok and use_stream and code in (400, 405, 422, 501):
             p3 = dict(last_payload)
             p3["stream"] = False
+            last_payload = p3
             ok, data, code = self._http_json(base_url + "/chat/completions", method="POST", payload=p3, timeout=timeout)
+        if ok and isinstance(data, dict):
+            data["_meirchat_sampling"] = sampling_report(last_payload)
         return ok, data, code
 
     def complete_messages(
@@ -1031,6 +1036,7 @@ class ColabLLMBridge:
                 return {
                     "ok": True,
                     "content": cleaned,
+                    "sampling": data.get("_meirchat_sampling", {}),
                     "model": used_model,
                     "usage": usage,
                     "latency_ms": int(dt * 1000),
@@ -1047,8 +1053,8 @@ class ColabLLMBridge:
         return {"ok": False, "model": primary, "error": f"Colab LLM hatasi: {err_msg}"}
 
     def test_connection(self) -> dict:
-        settings = self.get_settings()
         models = self.fetch_models(force=True)
+        settings = self.get_settings()
         if not settings.get("base_url"):
             return {"ok": False, "error": "Once Colab tunel URL'sini girip kaydedin."}
         if not models and self._last_error:

@@ -1,3 +1,4 @@
+from generation_params import sampling_report
 import json
 import os
 import re
@@ -534,6 +535,7 @@ class OneAIBridge:
                 p2.pop("stop", None)
                 changed = True
             if changed:
+                payload = p2
                 ok, data, code = self._post_chat_serialized(p2, timeout=timeout)
 
         # Some models (e.g. glm-4.6v-flash:free) return HTTP 200 with empty content when reasoning_effort="none" is sent
@@ -545,8 +547,11 @@ class OneAIBridge:
                 p2.pop("reasoning_effort", None)
                 ok2, data2, code2 = self._post_chat_serialized(p2, timeout=timeout)
                 if ok2 and isinstance(data2, dict):
+                    payload = p2
                     ok, data, code = ok2, data2, code2
 
+        if ok and isinstance(data, dict):
+            data["_meirchat_sampling"] = sampling_report(payload)
         return ok, data, code
 
     def complete_messages(
@@ -623,6 +628,7 @@ class OneAIBridge:
                         return {
                             "ok": True,
                             "content": cleaned,
+                            "sampling": data.get("_meirchat_sampling", {}),
                             "model": used_model,
                             "usage": usage,
                             "latency_ms": int(dt * 1000),

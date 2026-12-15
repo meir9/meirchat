@@ -8,11 +8,18 @@
 import copy
 import sys
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+import aihorde_bridge
+import custom_openai_bridge
+import groq_bridge
+import nvidia_bridge
+import oneai_bridge
+import openrouter_bridge
 import colab_bridge
 import lmstudio_bridge
 
@@ -43,6 +50,10 @@ class FakeColabCapture:
         return {"ok": True, "content": txt, "model": kwargs.get("requested_model") or "gemma-4-12b-heretic-Q4_K_M.gguf", "usage": {"completion_tokens": 60}}
 
 
+def last_user(request):
+    return next(m["content"] for m in reversed(request["messages"]) if m["role"] == "user")
+
+
 class AntiLoopAndEventTests(unittest.TestCase):
     def _make_bridge(self, store_override=None):
         store = {
@@ -68,6 +79,128 @@ class AntiLoopAndEventTests(unittest.TestCase):
         saved = []
         br = lmstudio_bridge.LMStudioBridge(lambda: store, lambda: saved.append(True))
         return br, store
+
+    def test_all_generation_options_and_scopes(self):
+        br, store = self._make_bridge()
+        for key, choices in lmstudio_bridge.GENERATION_CHOICES.items():
+            blocks = set()
+            for value in choices:
+                with self.subTest(key=key, value=value):
+                    br.update_settings({key: value})
+                    settings = br.get_settings()
+                    self.assertEqual(settings[key], value)
+                    blocks.add(tuple(br._build_rp_system_block(
+                        settings, "colab", "gemma", "Ece", "Deniz", False, True, is_continuation=True)))
+            self.assertEqual(len(blocks), len(choices), key)
+            br.update_settings({key: lmstudio_bridge.DEFAULT_LMS_SETTINGS[key]})
+        for key, default in lmstudio_bridge.DEFAULT_LMS_SETTINGS.items():
+            if isinstance(default, bool):
+                for raw, expected in [("false", False), ("1", True)]:
+                    br.update_settings({key: raw})
+                    self.assertIs(br.get_settings()[key], expected, key)
+        br.update_settings({"top_k": 0, "top_p": "0,92", "temperature": 0, "max_tokens": 8192,
+                            "repeat_penalty": "nan", "history_window_messages": 17})
+        s = br.get_settings()
+        self.assertEqual([s[k] for k in ("top_k", "top_p", "temperature", "max_tokens",
+                                         "repeat_penalty", "history_window_messages")],
+                         [0, .92, 0, 8192, 1.06, 17])
+        self.assertTrue(br._match_rule_scope("custom_local", "custom_local", "abc"))
+        self.assertFalse(br._match_rule_scope("custom_local", "colab", "abc"))
+        self.assertTrue(br._match_rule_scope("qwen, gemma", "colab", "gemma-4"))
+
+    def test_provider_requests_and_actual_parameters(self):
+        from generation_params import sampling_report
+        providers = {"colab": colab_bridge.ColabLLMBridge, "custom_local": custom_openai_bridge.CustomOpenAIBridge,
+                     "oneai": oneai_bridge.OneAIBridge, "groq": groq_bridge.GroqBridge,
+                     "openrouter": openrouter_bridge.OpenRouterBridge, "nvidia": nvidia_bridge.NvidiaBridge,
+                     "aihorde": aihorde_bridge.AIHordeBridge}
+        for name, constructor in providers.items():
+            with self.subTest(name=name), patch("time.sleep"), patch("urllib.request.urlopen", side_effect=AssertionError):
+                br, store = self._make_bridge({"ai_provider": name})
+                model = "gemma-4-12b"
+                provider = constructor(lambda: store, lambda: None)
+                setattr(br, "horde" if name == "aihorde" else name, provider)
+                provider.get_settings = lambda: dict(api_key="fixture", base_url="https://example.invalid/v1",
+                                                     selected_model=model, auto_fallback=False, max_context_length=16384)
+                provider._probe_server_caps = lambda *a, **kw: {"is_kobold": True, "jinja": True}
+                provider._resolve_model_candidates = lambda x: ([model], model, False)
+                sent = []
+                def request(path, *args, **kw):
+                    if "/status/" in path:
+                        return True, {"done": True, "generations": [{"text": "Merhaba.", "model": model}]}, 200
+                    payload = kw.get("payload") or args[0]
+                    sent.append(copy.deepcopy(payload.get("params", payload)))
+                    return True, {"id": "test", "model": model, "choices": [{"message":{"content":"Merhaba."}}]}, 200
+                provider._http_json = provider._http_chat_stream = request
+                br.update_settings({"temperature": .73, "top_p": .92, "top_k": 57, "repeat_penalty": 1.06,
+                                    "max_tokens": 320, "auto_memory_extract": False})
+                res = br.generate_chat_reply({"name":"Ece"}, {"name":"Deniz"}, [], "Selam!")
+                self.assertTrue(res["ok"], res.get("error"))
+                self.assertEqual(len(sent), 1)
+                report = br._last_telemetry["sampling"]
+                self.assertEqual(report, sampling_report(sent[0]))
+                self.assertEqual(report["top_p"], .92)
+                self.assertEqual(report["temperature"], .73)
+                self.assertEqual(report.get("max_tokens", report.get("max_length")), 320)
+                self.assertEqual(report.get("top_k"), None if name in ("oneai", "nvidia", "groq") else 57)
+                self.assertNotIn("messages", report)
+                self.assertNotIn("prompt", report)
+
+    def test_continue_reacts_without_replaying_or_leaking(self):
+        br, _ = self._make_bridge()
+        br.update_settings({"rp_content_mode": "uncensored_nsfw", "rp_pacing": "slow_burn",
+                            "temperature": .62, "top_p": .92, "rp_depth0_lock": True})
+        history = [{"role":"user", "content":"Pencereyi açar mısın?"},
+                   {"role":"bot", "content":'*Ece durdu.* "Tamam."'}]
+        good = '*Ece mandalı çevirdi ve pencereyi araladı.* "Hava değişsin."'
+        fake = FakeColabCapture(['*Ece bekledi.* <memory_add>[{"text":"HATALI"}]</memory_add>', good])
+        br.colab = fake
+        res = br.generate_chat_reply({"name":"Ece"}, {"name":"Deniz"}, history, mode="continue",
+                                     phone_context="Telefon sessizde.")
+        self.assertTrue(res["ok"])
+        self.assertIn("mandalı", res["content"])
+        self.assertNotIn("HATALI", str(res["new_memories"]))
+        self.assertEqual(len(fake.calls), 2)
+        req = fake.calls[0]
+        last = last_user(req)
+        self.assertLess(last.index("Telefon sessizde."), last.index("DEVAM ET"))
+        self.assertLess(last.index("Pencereyi açar"), last.index("BU TUR KİLİDİ"))
+        self.assertIn("küfür serbest", last)
+        self.assertIn("Slow burn", req["messages"][0]["content"])
+        self.assertEqual((req["temperature"], req["top_p"]), (.62, .92))
+        self.assertIn("NPC TURU DÜZELTMESİ", last_user(fake.calls[1]))
+        for mode in ("sfw", "mature_drama"):
+            br.update_settings({"rp_content_mode": mode, "rp_depth0_lock": False})
+            fake.responses = [good]
+            br.generate_chat_reply({"name":"Ece"}, {"name":"Deniz"}, history, mode="continue")
+            prompt = str(fake.calls[-1]["messages"])
+            self.assertNotIn("+18 DİL", prompt)
+            self.assertNotIn("100% graphic", prompt)
+
+    def test_action_request_and_deliberate_wait(self):
+        br, _ = self._make_bridge()
+        fake = FakeColabCapture(['"Tamam."', '*Ece perdeyi araladı.* "İçerisi aydınlandı."', '*Ece bekledi.*'])
+        br.colab = fake
+        res = br.generate_chat_reply({"name":"Ece"}, {"name":"Deniz"}, [], "Perdeyi açar mısın?")
+        self.assertTrue(res["ok"])
+        self.assertIn("araladı", res["content"])
+        self.assertEqual(len(fake.calls), 2)
+        res = br.generate_chat_reply({"name":"Ece"}, {"name":"Deniz"}, [], "Lütfen sessizce bekle.")
+        self.assertIn("bekledi", res["content"])
+        self.assertEqual(len(fake.calls), 3)
+
+    def test_repeat_rejected_after_one_retry_and_refusal_allowed(self):
+        br, _ = self._make_bridge()
+        previous = '*Ece başını çevirdi.*'
+        history = [{"role":"bot", "content":previous}]
+        fake = FakeColabCapture([previous, previous, '"Hayır." *Ece kapıyı kilitledi.*'])
+        br.colab = fake
+        self.assertFalse(br.generate_chat_reply({"name":"Ece"}, {"name":"Deniz"}, history, mode="continue")["ok"])
+        self.assertEqual(len(fake.calls), 2)
+        res = br.generate_chat_reply({"name":"Ece"}, {"name":"Deniz"}, history, "Kapıyı aç.", mode="continue")
+        self.assertIn("Hayır", res["content"])
+        self.assertIn("Kapıyı aç.", last_user(fake.calls[-1]))
+        self.assertNotIn("DEVAM ET", last_user(fake.calls[-1]))
 
     def scene(self):
         book = {"id": "scene", "name": "Sahne", "meters": [
@@ -198,7 +331,9 @@ class AntiLoopAndEventTests(unittest.TestCase):
         self.assertEqual(p["dry_penalty_last_n"], 1536)
         self.assertGreaterEqual(p["dry_multiplier"], 0.85)
         self.assertNotIn("frequency_penalty", p)
-        self.assertLessEqual(p["repeat_penalty"], 1.12)
+        self.assertLessEqual(p["repeat_penalty"], 1.08)
+        self.assertEqual(p["presence_penalty"], .08)
+        self.assertEqual(res["sampling"]["repeat_penalty"], p["repeat_penalty"])
         self.assertLessEqual(p["temperature"], 0.90)
         self.assertGreaterEqual(p["top_k"], 50)
         self.assertLessEqual(p["top_p"], 0.92)
@@ -216,6 +351,7 @@ class AntiLoopAndEventTests(unittest.TestCase):
         res2 = cb.complete_messages(messages=[{"role": "user", "content": "Test"}], requested_model="gemma-4-12b-heretic-Q4_K_M.gguf", temperature=0.85)
         self.assertTrue(res2["ok"])
         self.assertEqual(len(fallback_payloads), 2)
+        self.assertNotIn("dry_multiplier", res2["sampling"])
         self.assertNotIn("dry_multiplier", fallback_payloads[1])
         self.assertNotIn("min_p", fallback_payloads[1])
 
