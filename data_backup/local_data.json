@@ -50180,7 +50180,7 @@
               "Gavin Cole": {
                 "name": "Gavin Cole",
                 "axes": {
-                  "trust": 59,
+                  "trust": 60,
                   "love": 45,
                   "attraction": 40,
                   "libido": 17,
@@ -50188,14 +50188,14 @@
                   "jealousy": 27,
                   "anger": 5,
                   "hurt": 10,
-                  "longing": 24,
+                  "longing": 27,
                   "courage": 61,
                   "shyness": 15,
                   "stress": 0,
                   "fatigue": 29
                 },
                 "mood": "doğal/dengeli",
-                "updated_at": 1797307770956
+                "updated_at": 1797307793867
               },
               "Moses Kato": {
                 "name": "Moses Kato",
@@ -50218,7 +50218,7 @@
                 "updated_at": 1797307285408
               }
             },
-            "updated_at": 1797307770956,
+            "updated_at": 1797307793867,
             "manual_updated_at": 1797300676834
           },
           "world_snapshot": {
@@ -73234,6 +73234,29 @@
         "corrected": false,
         "createdAt": 1797307770955,
         "is_last_id": false
+      },
+      {
+        "id": "mem-f246504e-867a-481e-845b-2f01006793f8",
+        "conversation_id": "conv-6d6891d6-4f19-4691-97b1-496314639d59",
+        "bank_tx_id": "",
+        "content": "Gizli telefon mesajı (Anya Petrova ↔ Gavin Cole): Anya Petrova 'Tamam' yazdı, Gavin Cole 'O zaman ilk kuralımız şu: Artık o masum ve zarif tavırlarını bir kenara bırakıp, benim her dediğime hazır olac' diye yanıt verdi.",
+        "phone_private": true,
+        "category": "secret",
+        "known_by": [
+          "Anya Petrova",
+          "Gavin Cole"
+        ],
+        "owners": [
+          "Anya Petrova",
+          "Gavin Cole"
+        ],
+        "is_pinned": false,
+        "memory_type": "auto",
+        "rating": null,
+        "reason": null,
+        "corrected": false,
+        "createdAt": 1797307793867,
+        "is_last_id": false
       }
     ]
   },
@@ -88737,7 +88760,7 @@
         "Gavin Cole": {
           "name": "Gavin Cole",
           "axes": {
-            "trust": 59,
+            "trust": 60,
             "love": 45,
             "attraction": 40,
             "libido": 17,
@@ -88745,14 +88768,14 @@
             "jealousy": 27,
             "anger": 5,
             "hurt": 10,
-            "longing": 24,
+            "longing": 27,
             "courage": 61,
             "shyness": 15,
             "stress": 0,
             "fatigue": 29
           },
           "mood": "doğal/dengeli",
-          "updated_at": 1797307770956
+          "updated_at": 1797307793867
         },
         "Moses Kato": {
           "name": "Moses Kato",
@@ -88775,7 +88798,7 @@
           "updated_at": 1797307285408
         }
       },
-      "updated_at": 1797307770956,
+      "updated_at": 1797307793867,
       "manual_updated_at": 1797300676834
     }
   },
@@ -103461,6 +103484,23 @@
             "from": "npc",
             "text": "O zaman ipler benim elimde desenize. Madem kontrol bende, o zaman senin o masum ama davetkar tavırlarını biraz daha serbest bırakacağız. İlk kuralımız senin o zarif duruşunun sınırlarını zorlamak olacak.",
             "ts": 1797307768406,
+            "story_time": "23:00",
+            "read": true,
+            "ai_generated": true
+          },
+          {
+            "id": "sms-dbc48ce748",
+            "from": "user",
+            "text": "Tamam",
+            "ts": 1797307790608,
+            "story_time": "23:00",
+            "read": true
+          },
+          {
+            "id": "sms-6c70f8da35",
+            "from": "npc",
+            "text": "O zaman ilk kuralımız şu: Artık o masum ve zarif tavırlarını bir kenara bırakıp, benim her dediğime hazır olacaksın. Bakalım bu kontrolü elime aldığımda ne kadar ileri gidebileceğiz?",
+            "ts": 1797307791108,
             "story_time": "23:00",
             "read": true,
             "ai_generated": true
