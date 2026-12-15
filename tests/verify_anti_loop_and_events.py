@@ -432,19 +432,40 @@ class AntiLoopAndEventTests(unittest.TestCase):
         )
         self.assertTrue(res["ok"])
         p = sent_payloads[0]
-        # Turkish-safe Gemma 4 sampling: dry_allowed_length=4 (never splits Turkish names/suffixes!), min_p=0.08, no frequency_penalty!
-        self.assertEqual(p["min_p"], 0.08)
-        self.assertEqual(p["dry_allowed_length"], 4)
+        # Turkish-morphology-safe Gemma 4 sampling: dry_allowed_length=5, min_p=0.10, gentle repeat_penalty (<=1.04),
+        # NO presence_penalty/frequency_penalty stacked on DRY, punctuation sequence breakers, temp <= 0.84!
+        self.assertEqual(p["min_p"], 0.10)
+        self.assertEqual(p["dry_allowed_length"], 5)
         self.assertEqual(p["dry_base"], 1.75)
-        self.assertEqual(p["dry_penalty_last_n"], 1536)
-        self.assertGreaterEqual(p["dry_multiplier"], 0.85)
+        self.assertEqual(p["dry_penalty_last_n"], 1024)
+        self.assertIn(".", p["dry_sequence_breakers"])
+        self.assertIn(",", p["dry_sequence_breakers"])
+        self.assertGreaterEqual(p["dry_multiplier"], 0.60)
+        self.assertLessEqual(p["dry_multiplier"], 0.75)
         self.assertNotIn("frequency_penalty", p)
-        self.assertLessEqual(p["repeat_penalty"], 1.08)
-        self.assertEqual(p["presence_penalty"], .08)
+        self.assertNotIn("presence_penalty", p)
+        self.assertLessEqual(p["repeat_penalty"], 1.04)
         self.assertEqual(res["sampling"]["repeat_penalty"], p["repeat_penalty"])
-        self.assertLessEqual(p["temperature"], 0.90)
+        self.assertLessEqual(p["temperature"], 0.84)
         self.assertGreaterEqual(p["top_k"], 50)
         self.assertLessEqual(p["top_p"], 0.92)
+
+        # top_k=0 on Gemma 4 MUST still enforce top_k=64 (never unbounded 262k vocab!) and normal-turn DRY must stay gentle (0.30)
+        res_tk0 = cb.complete_messages(
+            messages=[{"role": "user", "content": "Selam"}],
+            requested_model="Gemma 4 26B-A4B Ultra-Heretic",
+            temperature=0.80,
+            top_p=0.90,
+            top_k=0,
+            repeat_penalty=1.06,
+            dry_boost=0.0,
+        )
+        self.assertTrue(res_tk0["ok"])
+        p0 = sent_payloads[1]
+        self.assertEqual(p0["top_k"], 64)
+        self.assertEqual(p0["dry_multiplier"], 0.30)
+        self.assertNotIn("presence_penalty", p0)
+        self.assertEqual(p0["temperature"], 0.80)
 
         # Verify HTTP 400 strips DRY/extended fields cleanly on strict servers
         fallback_payloads = []
@@ -559,6 +580,54 @@ class AntiLoopAndEventTests(unittest.TestCase):
         retry_rep_prompt = [m for m in fake_colab.calls[1]["messages"] if m.get("role") == "user"][-1]["content"]
         self.assertIn("REPETITION FIX", retry_rep_prompt)
         self.assertIn("anahtarlarını çantasından", res["content"])
+
+    def test_speaker_name_prefixes_prompt_director_and_normalizer(self):
+        br, _ = self._make_bridge()
+        settings = br.get_settings()
+        settings["rp_strictness"] = "ironclad"
+
+        # 1. Normalizer cleans spaced/dashed/styled speaker prefixes cleanly
+        self.assertEqual(br._normalize_spicychat_formatting('Valeria : "Gel buraya."'), 'Valeria: "Gel buraya."')
+        self.assertEqual(br._normalize_spicychat_formatting('Valeria — "Gel buraya."'), 'Valeria: "Gel buraya."')
+        self.assertEqual(br._normalize_spicychat_formatting('Valeria - "Gel buraya."'), 'Valeria: "Gel buraya."')
+        self.assertEqual(br._normalize_spicychat_formatting('**Valeria:** "Gel buraya."'), 'Valeria: "Gel buraya."')
+        self.assertEqual(br._normalize_spicychat_formatting('Valeria: *"Gel buraya."*'), 'Valeria: "Gel buraya."')
+        self.assertEqual(
+            br._normalize_spicychat_formatting('*Valeria güldü.* Valeria : "Gel buraya."'),
+            '*Valeria güldü.* Valeria: "Gel buraya."',
+        )
+
+        # 2. _director_check flags missing speaker names in multi-character scenes and passes named lines
+        nameless = '*Valeria kapıyı araladı.*\n"İçeri gel, üşüyeceksin."'
+        half_named = '*Valeria kapıyı araladı.* Valeria: "İçeri gel."\n*Mert başını çevirdi.*\n"Geç kaldın."'
+        named_ok = '*Valeria kapıyı araladı.* Valeria: "İçeri gel, üşüyeceksin."'
+        named_action_ok = 'Valeria: *Kapıyı araladı.* "İçeri gel, üşüyeceksin."'
+        self.assertIn("konuşmacı adı", br._director_check(nameless, settings, True, False, True, True)[0])
+        self.assertIn("konuşmacı adı", br._director_check(half_named, settings, True, False, True, True)[0])
+        self.assertEqual(br._director_check(named_ok, settings, True, False, True, True)[0], [])
+        self.assertEqual(br._director_check(named_action_ok, settings, True, False, True, True)[0], [])
+
+        # 3. End-to-end multi-NPC repair: nameless draft gets repaired with speaker prefixes & Turkish recency lock
+        br.colab = FakeColabCapture([
+            '*Valeria fincanı masaya koydu.*\n"Neden bu kadar geç kaldın?"',
+            '*Valeria fincanı masaya koydu.* Valeria: "Neden bu kadar geç kaldın?"',
+        ])
+        res = br.generate_chat_reply(
+            character={"id": "sim1", "name": "Aile", "type": "META", "persona": "## Valeria\n42 yaşında."},
+            persona={"id": "p1", "name": "Deniz"},
+            history_messages=[{"role": "bot", "content": '*Mert kapıyı açtı.* Mert: "Hoş geldin."'}],
+            user_message="Valeria neredesin?",
+            mode="normal",
+            language="tr",
+        )
+        self.assertTrue(res["ok"])
+        self.assertEqual(len(br.colab.calls), 2)
+        first_tail = last_user(br.colab.calls[0])
+        self.assertIn("BİÇİM & KONUŞMACI ADI", first_tail)
+        self.assertIn('İsim: "..."', first_tail)
+        self.assertNotIn("Story ceiling:", first_tail)
+        self.assertIn("konuşmacı adı", last_user(br.colab.calls[1]))
+        self.assertIn('Valeria: "Neden bu kadar geç kaldın?"', res["content"])
 
 
 if __name__ == "__main__":

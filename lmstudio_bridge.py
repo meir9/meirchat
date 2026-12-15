@@ -5808,6 +5808,14 @@ class LMStudioBridge:
                 residue = re.sub(r'"[^"\n]+"|\*{3}[^*\n]+\*{3}|\*{2}[^*\n]+\*{2}|\*[^*"\n]+\*', " ", stripped)
                 if re.search(r'[\w*"]', residue):
                     faults.append("biçim")
+            if not silent and is_simulator and stats["spoken_words"] > 0:
+                has_any_spk = bool(re.search(
+                    r'(?<!\w)[A-ZÇĞİÖŞÜ][\w.-]*(?:[ \t]+[A-ZÇĞİÖŞÜ][\w.-]*){0,3}:[ \t]*(?:"|\*[^*\n]+\*[ \t]*")',
+                    prose,
+                ))
+                has_bare_spoken_line = bool(re.search(r'(?m)^[ \t]*"', prose))
+                if not has_any_spk or has_bare_spoken_line:
+                    faults.append("konuşmacı adı")
             if not silent and self._check_dialogue_ratio_violation(settings["rp_dialogue_ratio"], stats, level)[0]:
                 faults.append("konuşma oranı")
         return faults, stats
@@ -5820,6 +5828,12 @@ class LMStudioBridge:
         dialogue_ratio: str = None,
     ) -> str:
         tok = max(64, int(target_tokens or 650))
+        if is_tr:
+            extra = " Gizli Rulebook JSON bloğu bu sınırın dışındadır." if has_rb_tag else ""
+            return (
+                f"Üst sınır: {tok} token. Sahne anı tamamlandığında eksiksiz bir cümleyle bitir; "
+                "kelime doldurmak için boş uzatma yapma." + extra
+            )
         extra = " Hidden Rulebook JSON is outside this budget." if has_rb_tag else ""
         return (f"Story ceiling: {tok} tokens. End on a complete sentence as soon as the beat lands. "
                 "Never add filler to hit a word count." + extra)
@@ -6188,7 +6202,17 @@ class LMStudioBridge:
         parts.append(mandate_hdr + "\n" + "\n".join(laws))
 
         if fmt_mode == "spicychat_strict":
-            spk_s = " In multi-character scenes, EVERY spoken line starts with `Name: \"...\"` (NO name prefix on *narration*)." if is_simulator else ""
+            spk_ex = "Valeria" if is_simulator else char_name
+            if is_tr:
+                spk_s = (
+                    f" EVERY spoken line MUST start with the speaking character's name: `İsim: \"...\"` "
+                    f"(e.g. `{spk_ex}: \"Buraya gel.\"`). NEVER write bare `\"...\"` without the speaker's name; NEVER put a name prefix on *narration*."
+                )
+            else:
+                spk_s = (
+                    f" EVERY spoken line MUST start with the speaking character's name: `Name: \"...\"` "
+                    f"(e.g. `{spk_ex}: \"Come here.\"`). NEVER write bare `\"...\"` without a speaker name; NEVER put a name prefix on *narration*."
+                )
             parts.append(
                 "### FORMATTING (* AND \" — ZERO VIOLATIONS)\n"
                 f"- ALL narration/actions inside *single asterisks*; ALL speech inside straight \"double quotes\".{spk_s}\n"
@@ -6222,10 +6246,13 @@ class LMStudioBridge:
                     )
             elif fmt_mode != "free" and dialogue_ratio != "adaptive":
                 n = round(100 * self._DIALOGUE_RATIO_TARGETS[dialogue_ratio])
+                spk_ex = "Valeria" if is_simulator else char_name
                 parts.append(
-                    f'Örnek dağılım (uzunluk şartı yok): 100 kelimede {n} kelime "replik", {100-n} kelime *anlatım*.'
+                    f'Örnek dağılım (uzunluk şartı yok): 100 kelimede {n} kelime "replik", {100-n} kelime *anlatım*. '
+                    f'Her konuşma satırı mutlaka `{spk_ex}: "..."` (veya konuşan kişinin adı: `"..."`) biçiminde adla başlar.'
                     if is_tr else
-                    f'Example split (not a length requirement): per 100 words, {n} in "speech", {100-n} in *narration*.'
+                    f'Example split (not a length requirement): per 100 words, {n} in "speech", {100-n} in *narration*. '
+                    f'Every spoken line starts with `{spk_ex}: "..."` (speaker name before quotes).'
                 )
 
         return parts
@@ -6325,11 +6352,17 @@ class LMStudioBridge:
                 fixed_lines.append(m_star_q.group(1))
                 continue
 
-            # 3. Normalize styled speaker prefix so SpicyChat Speaker Colors (`Name: "..."`) trigger cleanly:
-            #    **Daria:** "Merhaba" | *Daria:* "Merhaba" | **Daria**: "Merhaba" -> Daria: "Merhaba"
-            m_spk = re.match(r"^\*{1,3}\s*([^:*\"\n]{1,36}?)\s*:\s*\*{1,3}\s*(\".*)$", s)
+            # 3. Normalize styled/spaced/dashed speaker prefixes so SpicyChat Speaker Colors (`Name: "..."`) trigger cleanly:
+            #    **Daria:** "Merhaba" | *Daria:* "Merhaba" | **Daria**: "Merhaba" | Daria : "Merhaba" | Daria — "Merhaba" | Daria: *"Merhaba."* -> Daria: "Merhaba"
+            m_spk = re.match(r"^\*{1,3}\s*([^:*\"\n]{1,36}?)\s*:\s*\*{1,3}\s*\*?(\".*?)\*?$", s)
             if not m_spk:
-                m_spk = re.match(r"^\*{1,3}\s*([^:*\"\n]{1,36}?)\s*\*{1,3}\s*:\s*(\".*)$", s)
+                m_spk = re.match(r"^\*{1,3}\s*([^:*\"\n]{1,36}?)\s*\*{1,3}\s*:\s*\*?(\".*?)\*?$", s)
+            if not m_spk:
+                m_spk = re.match(r"^([A-ZÇĞİÖŞÜ][\w.-]*(?:[ \t]+[A-ZÇĞİÖŞÜ][\w.-]*){0,2})[ \t]*:[ \t]*\*(\".+?)\*$", s)
+            if not m_spk:
+                m_spk = re.match(r"^([A-ZÇĞİÖŞÜ][\w.-]*(?:[ \t]+[A-ZÇĞİÖŞÜ][\w.-]*){0,2})[ \t]+:[ \t]*(\".*)$", s)
+            if not m_spk:
+                m_spk = re.match(r"^([A-ZÇĞİÖŞÜ][\w.-]*(?:[ \t]+[A-ZÇĞİÖŞÜ][\w.-]*){0,2})(?:[ \t]*[—–][ \t]*|[ \t]+-[ \t]+)(\".*)$", s)
             if m_spk:
                 spk_name = m_spk.group(1).strip()
                 rest = m_spk.group(2).strip()
@@ -6337,6 +6370,12 @@ class LMStudioBridge:
                     rest = rest + "\""
                 fixed_lines.append(f"{spk_name}: {rest}")
                 continue
+            # 3a. Normalize inline stray spaces before speaker colons: `*Daria güldü.* Daria : "Gel."` -> `*Daria güldü.* Daria: "Gel."`
+            s = re.sub(
+                r'(?<!\w)([A-ZÇĞİÖŞÜ][\w.-]*(?:[ \t]+[A-ZÇĞİÖŞÜ][\w.-]*){0,2})[ \t]+:[ \t]*(?=")',
+                r"\1: ",
+                s,
+            )
 
             # 3b. Repair unclosed leading single asterisk on narration lines (e.g. "*Kızın sesi... bırakıyordu.")
             if s.startswith("*") and not s.startswith("**") and len(re.findall(r"(?<!\*)\*(?!\*)", s)) % 2 == 1 and "\"" not in s:
@@ -7159,6 +7198,13 @@ class LMStudioBridge:
             if _kn not in _v2_scene_npcs and CharacterPsychEngine._name_in_text(_kn, _v2_scene_low):
                 _add_scene_npc(_kn)
 
+        has_multi_speakers = bool(is_simulator or len(_v2_scene_npcs) >= 2)
+        _recency_spk_ex = (
+            _v2_scene_npcs[0].split()[0]
+            if _v2_scene_npcs
+            else (char_name if not is_simulator else "Valeria")
+        )
+
         # Filter once for all consumers, including character and kinship summaries.
         lorebooks = [dict(lb, entries=[
             entry for entry in lb["entries"]
@@ -7717,19 +7763,31 @@ class LMStudioBridge:
             if location_lock:
                 ooc_note += "\n[" + location_lock + "]"
 
-            # Short English instructions with a native Turkish output anchor for local attention.
+            # Pure Turkish recency anchor when is_tr=True so Gemma 4's SWA head stays locked in native Istanbul Turkish
+            # without English-Turkish code-switching or missing speaker prefixes!
             recency_lines = []
             if not is_cont_mode:
                 if high_impact_event and d0_rflags.get("rule-reactive-world-anti-loop", True):
                     recency_lines.append(f"- {high_impact_event['directive_en']}")
+                elif is_tr:
+                    recency_lines.append(f"- {user_name}'ın bu turdaki somut eylem ve sorularına doğrudan tepki ver; yaşanmamış geçmiş uydurma.")
                 else:
                     recency_lines.append(f"- React to the concrete changes and questions in {user_name}'s turn. Do not invent history.")
             if overused_phrases:
-                recency_lines.append("- BANNED OVERUSED PHRASES/GESTURES: " + ", ".join(overused_phrases))
+                if is_tr:
+                    recency_lines.append("- BANNED OVERUSED PHRASES / TEKRARI YASAK KALIPLAR: " + ", ".join(overused_phrases))
+                else:
+                    recency_lines.append("- BANNED OVERUSED PHRASES/GESTURES: " + ", ".join(overused_phrases))
             if active_story_beats:
-                recency_lines.append("- Continue from this new time or place: " + " | ".join(active_story_beats))
+                if is_tr:
+                    recency_lines.append("- Yeni zaman veya mekândan doğrudan devam et: " + " | ".join(active_story_beats))
+                else:
+                    recency_lines.append("- Continue from this new time or place: " + " | ".join(active_story_beats))
             if active_director_cmds:
-                recency_lines.append("- Apply silently as director facts, never heard by NPCs: " + " | ".join(active_director_cmds))
+                if is_tr:
+                    recency_lines.append("- Gizli yönetmen emri (NPC duymaz, sahneye sessizce uygula): " + " | ".join(active_director_cmds))
+                else:
+                    recency_lines.append("- Apply silently as director facts, never heard by NPCs: " + " | ".join(active_director_cmds))
             if is_tr:
                 if is_cont_mode:
                     recency_lines.append(
@@ -7747,19 +7805,33 @@ class LMStudioBridge:
                 if content_v == "uncensored_nsfw" and d0_rflags.get("rule-uncensored-nsfw", True):
                     recency_lines.append("- " + self._adult_register(is_tr))
                 elif content_v == "sfw":
-                    recency_lines.append("- Strictly SFW.")
+                    recency_lines.append("- Yalnızca genel izleyiciye uygun (SFW) yaz." if is_tr else "- Strictly SFW.")
                 elif content_v == "mature_drama":
-                    recency_lines.append("- Mature drama, no graphic intimacy.")
+                    recency_lines.append("- Yetişkin draması, grafik cinsellik yok." if is_tr else "- Mature drama, no graphic intimacy.")
                 if fmt_strict:
-                    recency_lines.append('- *narration* & "speech"' + (' (Name: "..." for each speaker)' if is_simulator else ''))
+                    if is_tr:
+                        if silent:
+                            recency_lines.append('- BİÇİM (ZORUNLU): Tüm anlatım *tek yıldız* içinde olsun; bu tur replik yazma.')
+                        else:
+                            recency_lines.append(
+                                f'- BİÇİM & KONUŞMACI ADI (ZORUNLU): Anlatım *tek yıldız* içinde; HER konuşma satırı mutlaka konuşan kişinin adıyla '
+                                f'`İsim: "..."` biçiminde başlar (ör. `{_recency_spk_ex}: "Buraya gel."`). İsimsiz çıplak `"..."` yazma; anlatıma isim koyma.'
+                            )
+                    else:
+                        recency_lines.append(
+                            f'- *narration* & "speech" (start EVERY spoken line with `Name: "..."`, e.g. `{_recency_spk_ex}: "Come here."`; no name on *narration*)'
+                        )
                 if _v2_psych_blk:
-                    recency_lines.append("- PSİKOLOJİ & LİBİDO UYUMU: Reflect cues in choices and boundaries. Never print axis values.")
+                    if is_tr:
+                        recency_lines.append("- PSİKOLOJİ & LİBİDO UYUMU: Karakterlerin psikoloji ve libido durumlarını tavır, tepki ve sınırlarına doğalca yansıt; sayısal değerleri metne yazma.")
+                    else:
+                        recency_lines.append("- PSİKOLOJİ & LİBİDO UYUMU: Reflect cues in choices and boundaries. Never print axis values.")
                 if is_tr:
                     recency_lines.append("- " + self._director_cues(settings))
                 recency_lines.append("- " + self._ratio_instruction("silent" if silent else dial_ratio_v, is_tr))
                 recency_lines.append("- " + self._build_length_directive(eff_target_toks, is_tr, use_rb and rb_auto_upd, dial_ratio_v))
                 if strict_tr:
-                    recency_lines.append("- Yalnızca doğal İstanbul Türkçesi kullan. İsimleri ve ekleri koru.")
+                    recency_lines.append("- DİL (KESİN): Yalnızca akıcı, ek ve imla hatasız doğal İstanbul Türkçesi yaz; bozuk ek, İngilizce sözcük veya çeviri kalıbı kullanma. Karakter adlarını eksiksiz ve doğru yaz.")
             recency_tail = "\n\n[IMMEDIATE REACTION LOCK — BU TUR KİLİDİ:\n" + "\n".join(recency_lines) + "\n]"
 
             if ooc_note or recency_tail:
@@ -8114,21 +8186,22 @@ class LMStudioBridge:
         if mode != "autopilot" and cleaned:
             level = settings["rp_strictness"]
             ratio = "silent" if silent else settings["rp_dialogue_ratio"]
-            faults, stats = self._director_check(cleaned, settings, fmt_strict, silent, is_tr, is_simulator)
+            faults, stats = self._director_check(cleaned, settings, fmt_strict, silent, is_tr, has_multi_speakers)
             director_report = {"target": ratio, "level": level, "marked": fmt_strict,
                                "attempted": bool(faults), "repaired": False}
             if faults:
                 pct = round(stats["dialogue_ratio"] * 100)
                 guidance = self._director_cues(settings) if is_tr else "Respect the selected point of view and voice."
                 if fmt_strict:
-                    guidance += ' *Anlatım* ve "replik".' if is_tr else ' *Narration* and "dialogue".'
-                    if is_simulator:
-                        guidance += ' İsim: "..."' if is_tr else ' Name: "..."'
+                    if is_tr:
+                        guidance += f' *Anlatım* ve her replik başında `{_recency_spk_ex}: "..."` biçiminde konuşmacı adı.'
+                    else:
+                        guidance += f' *Narration* and `{_recency_spk_ex}: "..."` speaker name before every spoken line.'
                 if is_tr:
                     prompt = (
                         f"[YÖNETMEN DÜZELTMESİ] Düzeltilecek alanlar: {', '.join(faults)}. "
                         f"Önceki konuşma payı %{pct}. Aynı olayları ve kararları koru. "
-                        f"{user_name} adına yazma. Yalnızca düzeltilmiş Türkçe sahneyi ver. Etiket ve açıklama ekleme.")
+                        f"{user_name} adına yazma. Yalnızca düzeltilmiş doğal Türkçe sahneyi ver. Etiket ve açıklama ekleme.")
                 else:
                     prompt = (f"[DIRECTOR REVISION] Measured dialogue {pct}%. Preserve every action and decision. "
                               f"Never act for {user_name}. Output only the corrected scene, no tags or notes.")
@@ -8146,7 +8219,7 @@ class LMStudioBridge:
                     if mode in ("normal", "regenerate") and director_input:
                         fix = self._strip_echoed_user_dialogue(director_input, fix)
                     fix = self._trim_incomplete_ending(fix)
-                    remaining, revised = self._director_check(fix, settings, fmt_strict, silent, is_tr, is_simulator)
+                    remaining, revised = self._director_check(fix, settings, fmt_strict, silent, is_tr, has_multi_speakers)
                     minimum = min(self._RATIO_MIN_WORDS, stats["total_words"])
                     if silent:
                         minimum = min(minimum, stats["narration_words"])
@@ -8249,7 +8322,7 @@ class LMStudioBridge:
             and fmt_strict
             and settings.get("rp_normalize_formatting", True)
         ):
-            cleaned = self._normalize_spicychat_formatting(cleaned, is_simulator=is_simulator)
+            cleaned = self._normalize_spicychat_formatting(cleaned, is_simulator=has_multi_speakers)
 
         if mode == "continue" and (not cleaned.strip() or stalled(cleaned) or imp_line_re.search(cleaned) or imp_narr_start_re.match(cleaned)):
             return {"ok": False, "error": "Model geçerli bir devam üretmedi. Sahne değiştirilmedi."}

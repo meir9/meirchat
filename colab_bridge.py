@@ -784,7 +784,7 @@ class ColabLLMBridge:
         if ts == "gemma4":
             return True
         ml = str(model_id or "").lower()
-        return any(k in ml for k in ("gemma-4", "gemma4", "gemma_4", "gemma-3", "gemma3", "orion-26b", "orion_26b", "artemis-31b", "artemis_31b", "tiger-gemma", "fallen-gemma"))
+        return any(k in ml for k in ("gemma", "orion-26b", "orion_26b", "artemis-31b", "artemis_31b"))
 
     def _single_completion(
         self,
@@ -822,10 +822,10 @@ class ColabLLMBridge:
 
         eff_temp = float(max(0.0, min(2.0, temperature)))
         eff_top_p = float(max(0.05, min(1.0, top_p)))
-        # Gemma 4 / Q4_K_M Turkish coherence sweet spot: stabilize overly high temp (>0.88) slightly so 12B/26B models
-        # don't hallucinate nonsensical Turkish phrases or mangled suffixes while staying expressive & natural!
-        if is_gemma and eff_temp > 0.88:
-            eff_temp = min(0.90, round(0.88 + (eff_temp - 0.88) * 0.15, 2))
+        # Gemma 4 / Q4_K_M Turkish coherence sweet spot: keep temperature smoothly bounded (<=0.84)
+        # so 12B/26B MoE models stay expressive without hallucinating mangled Turkish suffixes or foreign tokens.
+        if is_gemma and eff_temp > 0.82:
+            eff_temp = min(0.84, round(0.82 + (eff_temp - 0.82) * 0.15, 2))
         if is_gemma and eff_temp >= 0.5:
             eff_top_p = min(max(eff_top_p, 0.88), 0.92)
 
@@ -842,32 +842,34 @@ class ColabLLMBridge:
         if top_k is not None:
             try:
                 tk = int(top_k)
-                if tk > 0 and is_gemma and eff_temp >= 0.5:
-                    tk = max(tk, 50)
+                # Gemma 4 has a 262,144-token multilingual vocab; NEVER leave top_k unbounded (0) on Gemma!
+                # Official Gemma 4 default is top_k=64; keep positive explicit values >=50 for Turkish suffixes.
+                if is_gemma and eff_temp >= 0.45:
+                    tk = 64 if tk <= 0 else max(tk, 50)
                 if tk > 0:
                     payload["top_k"] = tk
             except Exception:
-                pass
-        elif is_gemma and eff_temp >= 0.5:
-            payload["top_k"] = 50
+                if is_gemma and eff_temp >= 0.45:
+                    payload["top_k"] = 64
+        elif is_gemma and eff_temp >= 0.45:
+            payload["top_k"] = 64
 
-        # Turkish-safe anti-repetition stack for Colab (KoboldCpp / Gemma 4 / Qwen3+):
-        # CRITICAL FOR TURKISH SENTENCEPIECE TOKENIZERS:
-        # - dry_allowed_length=4 (NEVER 2! 2 subword tokens breaks Turkish names like Valeria->Valeriye & suffixes like bahset->bahsetten!)
-        # - min_p=0.08 prunes low-probability gibberish/typo tails cleanly while keeping rich literary Turkish open
-        # - NEVER stack heavy frequency_penalty + presence_penalty + high repeat_penalty on top of DRY!
+        # Turkish-morphology-safe anti-repetition stack for Colab (KoboldCpp / Gemma 4 / Qwen3+):
+        # CRITICAL FOR TURKISH AGGLUTINATIVE SUFFIXES & 262K GEMMA VOCAB:
+        # - min_p=0.10 on Gemma/Kobold prunes low-probability mangled/foreign subword tails cleanly
+        # - dry_allowed_length=5 protects 3-4 subword Turkish agglutinative words & speaker prefixes (`Valeria:`)
+        # - dry_sequence_breakers includes ".", ",", "!", "?" so Turkish punctuation/clauses never get penalized
+        # - Gentle normal-turn DRY (0.30) + gentle repeat_penalty (1.01-1.04) with ZERO stacked presence_penalty!
         if eff_temp >= 0.45:
-            payload["min_p"] = 0.08
+            payload["min_p"] = 0.10 if (is_kobold or is_gemma) else 0.08
             boost = max(0.0, min(0.5, float(dry_boost or 0.0)))
             if is_kobold or is_gemma:
-                payload["dry_multiplier"] = round(min(1.05, 0.65 + boost * 0.85), 2)
+                payload["dry_multiplier"] = round(min(0.75, 0.30 + boost * 1.15), 2)
                 payload["dry_base"] = 1.75
-                payload["dry_allowed_length"] = 4
-                payload["dry_penalty_last_n"] = 1536
-                payload["dry_sequence_breakers"] = ["\n", ":", "\"", "*", "—", "…"]
-                payload["rep_pen_range"] = 1024
-                # Ultra-light presence_penalty only (zero frequency_penalty so Turkish suffixes/names stay 100% intact!)
-                payload["presence_penalty"] = 0.08
+                payload["dry_allowed_length"] = 5
+                payload["dry_penalty_last_n"] = 1024
+                payload["dry_sequence_breakers"] = ["\n", ":", "\"", "*", ".", ",", "!", "?", "—", "…"]
+                payload["rep_pen_range"] = 512
             else:
                 payload["presence_penalty"] = round(min(0.35, 0.12 + boost * 0.55), 2)
 
@@ -875,11 +877,11 @@ class ColabLLMBridge:
             try:
                 rp = float(repeat_penalty)
                 if 1.0 <= rp <= 2.0:
-                    # Keep Turkish names and suffixes intact on retries and low-temperature turns too.
+                    # Keep Turkish agglutinative suffixes & repeated speaker names (`Valeria:`) 100% intact.
                     if is_gemma or is_kobold:
-                        rp = round(max(1.04, min(rp, 1.08)), 2)
+                        rp = round(max(1.01, min(rp, 1.04)), 2)
                     payload["repeat_penalty"] = rp
-                    if rp >= 1.15 and "presence_penalty" not in payload:
+                    if not (is_gemma or is_kobold) and rp >= 1.15 and "presence_penalty" not in payload:
                         payload["presence_penalty"] = round(min(0.35, (rp - 1.0) * 0.7), 2)
             except Exception:
                 pass
