@@ -50180,22 +50180,22 @@
               "Gavin Cole": {
                 "name": "Gavin Cole",
                 "axes": {
-                  "trust": 38,
+                  "trust": 39,
                   "love": 38,
                   "attraction": 40,
                   "libido": 7,
                   "loyalty": 30,
                   "jealousy": 27,
-                  "anger": 34,
+                  "anger": 32,
                   "hurt": 44,
                   "longing": 71,
                   "courage": 76,
                   "shyness": 0,
-                  "stress": 27,
+                  "stress": 25,
                   "fatigue": 35
                 },
                 "mood": "özlem dolu",
-                "updated_at": 1797308418125
+                "updated_at": 1797308439683
               },
               "Moses Kato": {
                 "name": "Moses Kato",
@@ -50218,7 +50218,7 @@
                 "updated_at": 1797307285408
               }
             },
-            "updated_at": 1797308418125,
+            "updated_at": 1797308439683,
             "manual_updated_at": 1797300676834
           },
           "world_snapshot": {
@@ -73579,6 +73579,29 @@
         "corrected": false,
         "createdAt": 1797308418125,
         "is_last_id": false
+      },
+      {
+        "id": "mem-785fa8ca-c2ed-4efb-87a2-bcfe02a24858",
+        "conversation_id": "conv-6d6891d6-4f19-4691-97b1-496314639d59",
+        "bank_tx_id": "",
+        "content": "Gizli telefon mesajı (Anya Petrova ↔ Gavin Cole): Anya Petrova 'Bana yaz hangi otel olduğunu' yazdı, Gavin Cole 'Tamamdır, ben hallediyorum. Akşamüstü detayları sana mesaj atarım, sadece hazır ol yeter.' diye yanıt verdi.",
+        "phone_private": true,
+        "category": "secret",
+        "known_by": [
+          "Anya Petrova",
+          "Gavin Cole"
+        ],
+        "owners": [
+          "Anya Petrova",
+          "Gavin Cole"
+        ],
+        "is_pinned": false,
+        "memory_type": "auto",
+        "rating": null,
+        "reason": null,
+        "corrected": false,
+        "createdAt": 1797308439681,
+        "is_last_id": false
       }
     ]
   },
@@ -89082,22 +89105,22 @@
         "Gavin Cole": {
           "name": "Gavin Cole",
           "axes": {
-            "trust": 38,
+            "trust": 39,
             "love": 38,
             "attraction": 40,
             "libido": 7,
             "loyalty": 30,
             "jealousy": 27,
-            "anger": 34,
+            "anger": 32,
             "hurt": 44,
             "longing": 71,
             "courage": 76,
             "shyness": 0,
-            "stress": 27,
+            "stress": 25,
             "fatigue": 35
           },
           "mood": "özlem dolu",
-          "updated_at": 1797308418125
+          "updated_at": 1797308439683
         },
         "Moses Kato": {
           "name": "Moses Kato",
@@ -89120,7 +89143,7 @@
           "updated_at": 1797307285408
         }
       },
-      "updated_at": 1797308418125,
+      "updated_at": 1797308439683,
       "manual_updated_at": 1797300676834
     }
   },
@@ -104061,6 +104084,23 @@
             "from": "npc",
             "text": "Annenle başın derde girmesin ama bu riskli tempo hoşuma gidiyor. Tamamdır, ben rezervasyonu hallederim, öğleden sonra görüşürüz.",
             "ts": 1797308415716,
+            "story_time": "23:00",
+            "read": true,
+            "ai_generated": true
+          },
+          {
+            "id": "sms-84f5248deb",
+            "from": "user",
+            "text": "Bana yaz hangi otel olduğunu",
+            "ts": 1797308437410,
+            "story_time": "23:00",
+            "read": true
+          },
+          {
+            "id": "sms-277822ae81",
+            "from": "npc",
+            "text": "Tamamdır, ben hallediyorum. Akşamüstü detayları sana mesaj atarım, sadece hazır ol yeter.",
+            "ts": 1797308437910,
             "story_time": "23:00",
             "read": true,
             "ai_generated": true
