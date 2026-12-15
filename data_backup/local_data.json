@@ -84496,25 +84496,9 @@
         "decisions": {
           "0": "match",
           "46": "match",
-          "32": "pass",
-          "33": "pass",
-          "34": "pass",
-          "35": "pass",
-          "36": "pass",
           "281": "like",
-          "204": "pass",
-          "293": "pass",
           "265": "match",
-          "270": "pass",
-          "267": "like",
-          "266": "pass",
-          "228": "pass",
-          "161": "pass",
-          "148": "pass",
-          "137": "pass",
-          "199": "pass",
-          "165": "pass",
-          "171": "pass"
+          "267": "like"
         },
         "last": "2026-06-05 22:12 · Owen Carter · profili geçti",
         "active": "Skyler Lane"
