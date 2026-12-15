@@ -50180,7 +50180,7 @@
               "Gavin Cole": {
                 "name": "Gavin Cole",
                 "axes": {
-                  "trust": 58,
+                  "trust": 59,
                   "love": 46,
                   "attraction": 50,
                   "libido": 31,
@@ -50188,14 +50188,14 @@
                   "jealousy": 27,
                   "anger": 12,
                   "hurt": 18,
-                  "longing": 59,
+                  "longing": 62,
                   "courage": 76,
                   "shyness": 0,
                   "stress": 7,
                   "fatigue": 35
                 },
                 "mood": "doğal/dengeli",
-                "updated_at": 1797308309596
+                "updated_at": 1797308329478
               },
               "Moses Kato": {
                 "name": "Moses Kato",
@@ -50218,7 +50218,7 @@
                 "updated_at": 1797307285408
               }
             },
-            "updated_at": 1797308309596,
+            "updated_at": 1797308329478,
             "manual_updated_at": 1797300676834
           },
           "world_snapshot": {
@@ -73487,6 +73487,29 @@
         "corrected": false,
         "createdAt": 1797308309596,
         "is_last_id": false
+      },
+      {
+        "id": "mem-6dc5142b-f944-471a-b22f-bbf459cc186d",
+        "conversation_id": "conv-6d6891d6-4f19-4691-97b1-496314639d59",
+        "bank_tx_id": "",
+        "content": "Gizli telefon mesajı (Anya Petrova ↔ Gavin Cole): Anya Petrova 'Sen mi geleceksin?' yazdı, Gavin Cole 'Gelip seni bulmam gerekmez mi? Yanındayken o merak ettiğin her şeyi zaten kendi gözlerinle göreceksin.' diye yanıt verdi.",
+        "phone_private": true,
+        "category": "secret",
+        "known_by": [
+          "Anya Petrova",
+          "Gavin Cole"
+        ],
+        "owners": [
+          "Anya Petrova",
+          "Gavin Cole"
+        ],
+        "is_pinned": false,
+        "memory_type": "auto",
+        "rating": null,
+        "reason": null,
+        "corrected": false,
+        "createdAt": 1797308329477,
+        "is_last_id": false
       }
     ]
   },
@@ -88990,7 +89013,7 @@
         "Gavin Cole": {
           "name": "Gavin Cole",
           "axes": {
-            "trust": 58,
+            "trust": 59,
             "love": 46,
             "attraction": 50,
             "libido": 31,
@@ -88998,14 +89021,14 @@
             "jealousy": 27,
             "anger": 12,
             "hurt": 18,
-            "longing": 59,
+            "longing": 62,
             "courage": 76,
             "shyness": 0,
             "stress": 7,
             "fatigue": 35
           },
           "mood": "doğal/dengeli",
-          "updated_at": 1797308309596
+          "updated_at": 1797308329478
         },
         "Moses Kato": {
           "name": "Moses Kato",
@@ -89028,7 +89051,7 @@
           "updated_at": 1797307285408
         }
       },
-      "updated_at": 1797308309596,
+      "updated_at": 1797308329478,
       "manual_updated_at": 1797300676834
     }
   },
@@ -103901,6 +103924,23 @@
             "from": "npc",
             "text": "Sadece boyutu değil, o boyuta nasıl hükmedişini de düşünmelisin. Yanına geldiğimde her şeyi canlı canlı göreceksin zaten, merak etme.",
             "ts": 1797308307511,
+            "story_time": "23:00",
+            "read": true,
+            "ai_generated": true
+          },
+          {
+            "id": "sms-3d4b327b33",
+            "from": "user",
+            "text": "Sen mi geleceksin?",
+            "ts": 1797308327139,
+            "story_time": "23:00",
+            "read": true
+          },
+          {
+            "id": "sms-a75dee36d5",
+            "from": "npc",
+            "text": "Gelip seni bulmam gerekmez mi? Yanındayken o merak ettiğin her şeyi zaten kendi gözlerinle göreceksin.",
+            "ts": 1797308327639,
             "story_time": "23:00",
             "read": true,
             "ai_generated": true
