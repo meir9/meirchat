@@ -1267,6 +1267,41 @@ body.mc-v2-scroll-lock {
   font-size:13px !important; line-height:1.45 !important; color:#cfe3f5; font-style:italic;
 }
 .mc-of .of-card-foot { padding-top:2px; }
+.mc-of .of-avatar-img { background-size:cover; background-position:center; }
+.mc-of .of-cover-id { display:flex; align-items:center; gap:11px; min-width:0; }
+.mc-of .of-cover-titles { display:grid; gap:3px; min-width:0; }
+.mc-of .of-cover-titles strong { font-size:20px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.mc-of .of-handle { font-size:12px !important; color:#d7f4ff; opacity:.9; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.mc-of .of-handle-btn {
+  justify-self:start; padding:4px 9px !important; min-height:26px !important; font-size:11px !important;
+  border-radius:999px; background:#05234f78 !important; color:#d9f5ff !important;
+}
+.mc-of .of-cover-meta { color:#dff7ff; font-size:12px; opacity:.9; }
+.mc-of .of-cover-bio { margin:0; font-size:13px; line-height:1.45; color:#f4fbff; white-space:pre-wrap; }
+.mc-of .of-post-head { align-items:flex-start !important; }
+.mc-of .of-post-who { display:grid; gap:2px; min-width:0; }
+.mc-of .of-del-btn {
+  flex:none; padding:5px 9px; min-height:28px; border-radius:999px; font-size:11px; font-weight:600;
+  background:#1c2d3d; color:#a8bfd4; border:1px solid #2b4257;
+}
+.mc-of .of-del-btn.armed { background:#6e1d2f; color:#ffd7de; border-color:#ff6b86; }
+.mc-of .of-photo-bar { gap:8px; }
+.mc-of .of-upload-btn {
+  flex:1; display:grid; place-items:center; min-height:38px; padding:8px 12px; border-radius:14px;
+  background:#142838; border:1px solid #28455c; color:#bfefff; font-size:13px; font-weight:600; cursor:pointer;
+}
+.mc-of .of-sec-btn {
+  padding:8px 14px; min-height:38px; border-radius:14px; background:#1c2e3d; color:#c8dced; font-size:13px;
+}
+.mc-of .of-prof-form label { display:grid; gap:5px; font-size:12px; font-weight:600; color:#b5cadf; min-width:0; }
+.mc-of .of-prof-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.mc-of .of-at-wrap {
+  display:flex; align-items:center; background:#091521; border:1px solid #253a4d; border-radius:12px; padding-left:10px;
+}
+.mc-of .of-at-wrap span { color:#59d2ff; font-weight:700; font-size:15px; }
+.mc-of .of-at-wrap input { border:none !important; background:transparent !important; padding-left:4px !important; }
+.mc-of .of-at-wrap input:focus { outline:none; }
+.mc-of .of-at-wrap:focus-within { outline:1px solid #55cfff; border-color:#55cfff; }
 
 /* Tinder in the story phone. A single square always maps to the same portrait. */
 .mc-ios-grid .ico-dating { background:linear-gradient(155deg,#ff8551,#fa206c 80%); }

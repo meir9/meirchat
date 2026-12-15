@@ -1066,8 +1066,37 @@
   }
 
   /* ==================== OnlyFans ==================== */
-  const newCreatorView = () => ({tab:"feed", handle:"", drafts:new Map(), mediaMode:"", busy:false});
+  const newCreatorView = () => ({tab:"feed", handle:"", drafts:new Map(), mediaMode:"", profileDraft:null, deleteArm:"", busy:false});
   let creator = newCreatorView();
+
+  const ofAvatarKey = cid => `meirchat.of.avatar.v1:${cid || ""}`;
+  function getOfAvatar(cid) {
+    try {
+      const v = localStorage.getItem(ofAvatarKey(cid)) || "";
+      return /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v) ? v : "";
+    } catch { return ""; }
+  }
+  function setOfAvatar(cid, dataUrl) {
+    try {
+      if (dataUrl) localStorage.setItem(ofAvatarKey(cid), dataUrl);
+      else localStorage.removeItem(ofAvatarKey(cid));
+    } catch {}
+  }
+  function ofProfileToDraft(prof) {
+    const p = prof || {};
+    return {
+      username: String(p.username || ""),
+      display_name: String(p.display_name || ""),
+      tagline: String(p.tagline || ""),
+      location: String(p.location || ""),
+      bio: String(p.bio || ""),
+      photo_note: String(p.photo_note || ""),
+    };
+  }
+  function ofCleanHandlePreview(raw, fallback) {
+    const s = ofFoldTr(String(raw || "").trim().replace(/^@+/, "")).replace(/[^a-z0-9._]+/g, "").slice(0, 24);
+    return s || fallback;
+  }
 
   const ofFoldTr = s => String(s || "").replace(/İ/g, "i").replace(/I/g, "i").toLocaleLowerCase("tr")
     .replace(/ç/g, "c").replace(/ğ/g, "g").replace(/ı/g, "i").replace(/ö/g, "o").replace(/ş/g, "s").replace(/ü/g, "u");
@@ -1197,12 +1226,36 @@
     const money = (cents, currency=data.currency) => esc(fmtMoney(cents/100, currency));
     const fee = data.price ? money(data.price) : "Ücretsiz";
     const fan = data.threads.find(t => t.handle === view.handle);
-    const name = esc(phoneState.user_name);
-    const slug = ofSlug(phoneState.user_name);
+    const prof = data.profile || {};
+    const hasProf = Object.keys(prof).length > 0;
+    const dispNameRaw = prof.display_name || phoneState.user_name || "Profilim";
+    const name = esc(dispNameRaw);
+    const slug = prof.username || ofSlug(dispNameRaw);
+    const myAvatarUrl = getOfAvatar(cid);
     const unread = data.unread ? ` · ${data.unread}` : "";
-    const tabs = [["feed","Sayfam"],["inbox","DM"+unread],["wallet","Kazanç"]];
+    const tabs = [["feed","Sayfam"],["inbox","DM"+unread],["wallet","Kazanç"],["profile",hasProf ? "Profil ●" : "Profil"]];
     const nav = `<nav>${tabs.map(([k,t]) => `<button data-of-tab="${k}" aria-pressed="${view.tab===k}">${t}</button>`).join("")}</nav>`;
-    const avatar = s => `<span class="of-avatar">${esc(s.replace(/^@/,"").slice(0,2).toLocaleUpperCase("tr"))}</span>`;
+    const avatar = (s, imgUrl="") => imgUrl
+      ? `<span class="of-avatar of-avatar-img" style="background-image:url('${imgUrl}')"></span>`
+      : `<span class="of-avatar">${esc(String(s || "OF").replace(/^@/,"").slice(0,2).toLocaleUpperCase("tr"))}</span>`;
+    const coverHtml = (p, isPreview=false) => {
+      const dn = (p.display_name || "").trim() || phoneState.user_name || "Profilim";
+      const un = ofCleanHandlePreview(p.username, ofSlug(dn));
+      const handleLine = p.username || isPreview
+        ? `<span class="of-handle">@${esc(un)} · onlyfans.com/${esc(un)}</span>`
+        : `<button type="button" class="of-handle-btn" data-of-tab="profile">@kullanıcı_adı_belirle ›</button>`;
+      const meta = [p.tagline, p.location].map(x => String(x || "").trim()).filter(Boolean).join(" · ");
+      return `<div class="of-cover">
+        <div class="of-cover-id">${avatar(dn, myAvatarUrl)}
+          <div class="of-cover-titles"><strong>${esc(dn)}</strong>${handleLine}</div>
+        </div>
+        ${meta ? `<small class="of-cover-meta">${esc(meta)}</small>` : ""}
+        ${p.bio ? `<p class="of-cover-bio">${esc(p.bio)}</p>` : ""}
+        ${p.photo_note && isPreview ? `<small class="of-cover-meta">📷 ${esc(p.photo_note)}</small>` : ""}
+        <div><span><b>${data.subscribers}</b> abone · <b>${data.posts.length}</b> gönderi</span>
+        ${isPreview ? `<span>${fee} / 30 gün</span>` : `<button data-of-tab="wallet">${fee} / 30 gün ›</button>`}</div>
+      </div>`;
+    };
     const draftKey = fan?.handle || view.tab;
     const rawDraft = view.drafts.get(draftKey) || "";
     const draft = esc(rawDraft);
@@ -1211,18 +1264,22 @@
       const modes = [["","Otomatik"],["photo","📷 Fotoğraf"],["album","🖼️ Albüm"],["video","🎬 Video"],["text","✍️ Metin"]];
       const previewContent = ofPreviewHtml(rawDraft, view.mediaMode, slug);
       const postHtml = p => {
+        const pid = String(p.id || "");
         const mediaHtml = p.media ? ofMediaCardHtml(p.media, slug) : "";
         const capText = p.media ? (p.caption || "") : (p.text || "");
         const capHtml = capText ? `<p class="${p.media ? "of-caption" : ""}">${esc(capText)}</p>` : "";
+        const armed = pid && view.deleteArm === pid;
+        const delBtn = pid
+          ? `<button type="button" class="of-del-btn${armed ? " armed" : ""}" data-of-del="${esc(pid)}" title="Gönderiyi sil">${armed ? "Silmeyi onayla" : "🗑 Sil"}</button>`
+          : "";
         const footHtml = p.media
           ? `<div class="of-row of-card-foot"><small>🔒 Yalnızca aboneler</small>${p.tips ? `<span class="of-plus">+${money(p.tips,p.currency)} bağış</span>` : ""}</div>`
           : (p.tips ? `<span class="of-plus">+${money(p.tips,p.currency)} bağış</span>` : "");
-        return `<article class="of-card"><div class="of-row"><b>${name}</b><small>${esc(p.at)}</small></div>
+        return `<article class="of-card"><div class="of-row of-post-head">
+          <div class="of-post-who"><b>${name}</b><small>@${esc(slug)} · ${esc(p.at)}</small></div>${delBtn}</div>
           ${capHtml}${mediaHtml}${footHtml}</article>`;
       };
-      content = `<div class="of-cover"><div>${avatar(phoneState.user_name)}<strong>${name}</strong></div>
-        <div><span><b>${data.subscribers}</b> abone</span>
-        <button data-of-tab="wallet">${fee} / 30 gün ›</button></div></div>
+      content = `${coverHtml(prof, false)}
         <form class="of-card" data-of-form="publish">
           <div class="of-row"><label for="of-text">Yeni gönderi</label><small>*...* medya tarifi</small></div>
           <div class="of-modes" role="group" aria-label="Gönderi türü">${modes.map(([k,lbl]) =>
@@ -1234,6 +1291,30 @@
         <div class="of-row"><b>Gönderiler</b><small>${data.posts.length}</small></div>
         ${data.posts.map(postHtml).join("") ||
           '<div class="of-empty">İlk paylaşımını yapınca hikâyendeki aboneler sana mesaj ve bağış gönderebilir.</div>'}`;
+    } else if (view.tab === "profile") {
+      const pd = view.profileDraft || ofProfileToDraft(prof);
+      content = `<div id="of-prof-preview">${coverHtml(pd, true)}</div>
+        <div class="of-row of-photo-bar">
+          <label class="of-upload-btn"><input type="file" accept="image/*" hidden data-of-avatar>📷 Profil fotoğrafı seç</label>
+          ${myAvatarUrl ? '<button type="button" class="of-sec-btn" data-of-avatar-clear>Kaldır</button>' : ""}
+        </div>
+        <form class="of-card of-prof-form" data-of-form="profile">
+          <small>Kullanıcı adın, biyografin ve profil detayların abonelere ve DM sohbetlerine yansır.</small>
+          <label>Kullanıcı adı (@)<div class="of-at-wrap"><span>@</span>
+            <input name="username" maxlength="24" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="${esc(ofSlug(phoneState.user_name))}" value="${esc(pd.username)}">
+          </div></label>
+          <label>Görünen ad<input name="display_name" maxlength="80" placeholder="${esc(phoneState.user_name || "Adın")}" value="${esc(pd.display_name)}"></label>
+          <div class="of-prof-grid">
+            <label>Kısa başlık / Tarz<input name="tagline" maxlength="100" placeholder="Özel setler & DM" value="${esc(pd.tagline)}"></label>
+            <label>Konum<input name="location" maxlength="80" placeholder="İstanbul" value="${esc(pd.location)}"></label>
+          </div>
+          <label>Biyografi / Hakkımda<textarea name="bio" rows="3" maxlength="500" placeholder="Sayfanda neler paylaştığını, abonelere özel içeriklerini yaz…">${esc(pd.bio)}</textarea></label>
+          <label>Profil görseli tarifi (yapay zekâ görsün)<input name="photo_note" maxlength="240" placeholder="Örn: Neon ışık altında ayna karşısında çekilmiş profil fotoğrafı" value="${esc(pd.photo_note)}"></label>
+          <div class="of-row">
+            ${hasProf ? '<button type="button" class="of-sec-btn" data-of-prof-reset>Sıfırla</button>' : '<span></span>'}
+            <button class="of-action">Profili Kaydet</button>
+          </div>
+        </form>`;
     } else if (view.tab === "inbox" && !fan) {
       content = data.threads.map(t => `<button class="of-thread" data-of-handle="${esc(t.handle)}">
         ${avatar(t.handle)}<span><b>${esc(t.handle)}</b><small>${esc(t.messages.at(-1).text)}</small></span>
@@ -1286,6 +1367,11 @@
         else {
           if (["publish","reply","price"].includes(action)) view.drafts.delete(draftKey);
           if (action==="publish") view.mediaMode = "";
+          if (action==="delete_post") { view.deleteArm = ""; toast("Gönderi silindi."); }
+          if (action==="profile") {
+            view.profileDraft = null;
+            toast(Object.keys(result.profile || {}).length ? "OnlyFans profilin kaydedildi." : "OnlyFans profilin sıfırlandı.");
+          }
           if (result.rulebook_snapshot) pushRulebookSnapshotToHud(result.target_message_id,result.rulebook_snapshot);
           if (action==="payout") toast("Kazancın MeirBank’a aktarıldı.");
           if (action==="price") toast("Abonelik ücreti kaydedildi.");
@@ -1303,13 +1389,27 @@
       }
     }
     root.querySelectorAll("[data-of-tab]").forEach(b => b.onclick = () => {
-      view.tab=b.dataset.ofTab; view.handle=""; render();
+      view.tab=b.dataset.ofTab; view.handle=""; view.deleteArm=""; render();
     });
     root.querySelectorAll("[data-of-handle]").forEach(b => b.onclick = () => {
       const handle = b.dataset.ofHandle;
       view.handle = handle;
       if (data.threads.find(t=>t.handle===handle).unread) act("read",{handle});
       else render();
+    });
+    root.querySelectorAll("[data-of-del]").forEach(b => b.onclick = () => {
+      const pid = b.dataset.ofDel || "";
+      if (!pid) return;
+      if (view.deleteArm === pid) {
+        act("delete_post", {post_id: pid});
+      } else {
+        view.deleteArm = pid;
+        root.querySelectorAll("[data-of-del]").forEach(btn => {
+          const isMe = btn.dataset.ofDel === pid;
+          btn.classList.toggle("armed", isMe);
+          btn.textContent = isMe ? "Silmeyi onayla" : "🗑 Sil";
+        });
+      }
     });
     const refreshPreview = () => {
       const box = find("#of-preview");
@@ -1325,14 +1425,47 @@
         btn.setAttribute("aria-pressed", String((btn.dataset.ofMode || "") === view.mediaMode)));
       refreshPreview();
     });
+    const avatarInput = find("[data-of-avatar]");
+    if (avatarInput) avatarInput.onchange = () => {
+      const file = avatarInput.files?.[0];
+      if (!file) return;
+      const img = new Image();
+      const url = URL.createObjectURL(file);
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        const canvas = document.createElement("canvas");
+        canvas.width = 360; canvas.height = 360;
+        const zoom = Math.max(360 / img.width, 360 / img.height);
+        const w = img.width * zoom, h = img.height * zoom;
+        canvas.getContext("2d").drawImage(img, (360 - w) / 2, (360 - h) / 2, w, h);
+        setOfAvatar(cid, canvas.toDataURL("image/jpeg", 0.8));
+        render();
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); toast("Fotoğraf okunamadı."); };
+      img.src = url;
+    };
+    const clearAvatar = find("[data-of-avatar-clear]");
+    if (clearAvatar) clearAvatar.onclick = () => { setOfAvatar(cid, ""); render(); };
+    const resetProf = find("[data-of-prof-reset]");
+    if (resetProf) resetProf.onclick = () => act("profile", {profile: {}});
     const form = find("form");
     if (form) {
       form.oninput = ev => {
+        if (form.dataset.ofForm === "profile") {
+          view.profileDraft = Object.fromEntries(new FormData(form));
+          const pbox = find("#of-prof-preview");
+          if (pbox) pbox.innerHTML = coverHtml(view.profileDraft, true);
+          return;
+        }
         view.drafts.set(draftKey, ev.target.value);
         if (form.dataset.ofForm === "publish") refreshPreview();
       };
       form.onsubmit = ev => {
         ev.preventDefault();
+        if (form.dataset.ofForm === "profile") {
+          act("profile", {profile: Object.fromEntries(new FormData(form))});
+          return;
+        }
         const extra = form.dataset.ofForm === "publish" ? {media_kind: view.mediaMode} : {};
         act(form.dataset.ofForm,{handle:fan?.handle,...Object.fromEntries(new FormData(form)),...extra});
       };

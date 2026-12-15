@@ -404,6 +404,76 @@ class PhoneOSHTTP(unittest.TestCase):
         self.assertIn("Subscriber-only photo album post (simulated media)", ctx)
         self.assertIn("Bacaklarının resimlerini paylaşır.", ctx)
 
+    def test_creator_profile_username_and_delete_post(self):
+        cid = fixtures.CID
+        url = "/__local_phone/onlyfans/action"
+        def state():
+            return self.request(f"/__local_phone/state?conv_id={cid}")
+        def action(verb, code=200, **kw):
+            account = state()["onlyfans"]
+            body = dict(conv_id=cid, currency=account["currency"], rev=account["rev"], action=verb)
+            return self.request(url, {**body, **kw}, code=code)
+
+        # Username validation & Turkish folding
+        for bad_user in ("ab", "a..b", "bad name", "_lead", "trail.", "a" * 25):
+            action("profile", 400, profile=dict(username=bad_user))
+        saved = action("profile", profile=dict(
+            username="@Anya_Şık",
+            display_name="Anya P.",
+            tagline="Özel fotoğraf setleri",
+            location="İstanbul",
+            bio="Sadece abonelere özel samimi içerikler.",
+            photo_note="Neon ışık altında ayna pozu",
+        ))
+        self.assertEqual(saved["profile"]["username"], "anya_sik")
+        self.assertEqual(state()["onlyfans"]["profile"]["display_name"], "Anya P.")
+
+        # Publish two posts, verify each gets an id, delete both while keeping wallet tips/fees intact
+        action("price", price="100")
+        action("publish", text="*Bacaklarının resimlerini paylaşır.*")
+        action("publish", text="İkinci gönderi")
+        page = state()["onlyfans"]
+        self.assertEqual(len(page["posts"]), 2)
+        first_id = page["posts"][0]["id"]
+        second_id = page["posts"][1]["id"]
+        self.assertTrue(first_id.startswith("ofp-") and second_id.startswith("ofp-"))
+        bal_before = page["available"]
+        self.assertGreater(bal_before, 0)
+
+        action("delete_post", 400, post_id="nonexistent")
+        action("delete_post", post_id=first_id)
+        self.assertEqual([p["id"] for p in state()["onlyfans"]["posts"]], [second_id])
+        action("delete_post", post_id=second_id)
+        after_del = state()["onlyfans"]
+        self.assertEqual(after_del["posts"], [])
+        self.assertEqual(after_del["available"], bal_before)
+
+        # Replying to a subscriber DM when 0 posts remain must not crash and must include OnlyFans profile
+        handle = after_del["threads"][0]["handle"]
+        with patch.object(self.app.LMS_BRIDGE, "_complete_utility_llm", return_value=(True, "Yeni paylaşımı bekliyorum!")) as llm:
+            action("reply", handle=handle, text="Yakında yenisi geliyor")
+            prompt = llm.call_args.args[1]
+            self.assertIn("@anya_sik", prompt)
+            self.assertIn("Sadece abonelere özel samimi içerikler.", prompt)
+            self.assertIn("no active posts", prompt)
+
+        ctx = onlyfans.context(self.app.LOCAL_STORE["conversation_phone"][cid])
+        self.assertIn("@anya_sik", ctx)
+        self.assertIn("Anya P.", ctx)
+
+        # Legacy post without id can be deleted cleanly via legacy-0
+        ph_leg = phone_os.get_or_init_phone({}, "legacy_del")
+        ph_leg["onlyfans"] = dict(onlyfans.empty(), posts=[dict(text="Eski gönderi", at="2026-12-14 20:00", currency="₺", tips=0)])
+        leg_id = onlyfans.state(ph_leg, "₺")["posts"][0]["id"]
+        self.assertEqual(leg_id, "legacy-0")
+        onlyfans.apply({}, {}, ph_leg, None, None, dict(date="2026-12-15", time="03:00"), "",
+                       dict(action="delete_post", currency="₺", rev=0, post_id=leg_id))
+        self.assertEqual(onlyfans.state(ph_leg, "₺")["posts"], [])
+
+        # Resetting profile clears cleanly
+        cleared = action("profile", profile={})
+        self.assertEqual(cleared["profile"], {})
+
     def test_international_dating_identity(self):
         contacts = [dict(name=p["name"], role="Tinder", dating_id=p["id"], bio=dating.description(p))
                     for p in dating.PROFILES.values()]
