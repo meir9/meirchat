@@ -12,8 +12,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import chat_transfer as tr
 import dating
+import iptv
 import onlyfans
 import phone_os
+import uber
 import verify_chat_transfer as fixtures
 
 
@@ -473,6 +475,83 @@ class PhoneOSHTTP(unittest.TestCase):
         # Resetting profile clears cleanly
         cleared = action("profile", profile={})
         self.assertEqual(cleared["profile"], {})
+
+    def test_uber_eats_and_uber_ride_sync(self):
+        cid = fixtures.CID
+        st0 = self.request(f"/__local_phone/state?conv_id={cid}")
+        self.assertGreaterEqual(len(st0["uber"]["restaurants"]), 8)
+        self.assertEqual(len(st0["uber"]["ride_classes"]), 5)
+        bal0 = st0["bank"]["balance"]
+
+        # Uber Eats validation
+        self.request("/__local_phone/uber/eats/order", dict(conv_id=cid, restaurant_id="nope", items=[]), code=400)
+        self.request("/__local_phone/uber/eats/order", dict(conv_id=cid, restaurant_id="ocakbasi-34", items=[]), code=400)
+        self.request("/__local_phone/uber/eats/order", dict(conv_id=cid, restaurant_id="ocakbasi-34",
+                     items=[dict(id="o34-adana", qty=0)]), code=400)
+
+        # Place Uber Eats order -> deducts MeirBank balance & records order
+        ord_res = self.request("/__local_phone/uber/eats/order", dict(
+            conv_id=cid, restaurant_id="ocakbasi-34",
+            items=[dict(id="o34-adana", qty=1), dict(id="o34-ayran", qty=1)],
+            address="Moda Ev", note="Zili çalma",
+        ))
+        order = ord_res["order"]
+        self.assertEqual(order["status"], "Yolda")
+        self.assertAlmostEqual(ord_res["bank"]["balance"], bal0 - order["total"])
+        deliv = self.request("/__local_phone/uber/eats/deliver", dict(conv_id=cid, order_id=order["id"]))
+        self.assertEqual(deliv["order"]["status"], "Teslim edildi")
+
+        # Uber Ride estimate, request, concurrent guard, cancel + refund, then complete + location sync
+        est = self.request("/__local_phone/uber/ride/estimate", dict(conv_id=cid, pickup="Ev", destination="Kadıköy Sahil"))
+        self.assertEqual(len(est["estimate"]["options"]), 5)
+        self.request("/__local_phone/uber/ride/request", dict(conv_id=cid, pickup="Ev", destination="Ev", class_id="uberx"), code=400)
+
+        bal_before_ride = self.request(f"/__local_phone/state?conv_id={cid}")["bank"]["balance"]
+        req_r = self.request("/__local_phone/uber/ride/request", dict(conv_id=cid, pickup="Ev", destination="Kadıköy Sahil", class_id="comfort"))
+        fare = req_r["ride"]["fare"]
+        self.assertAlmostEqual(req_r["bank"]["balance"], bal_before_ride - fare)
+        self.request("/__local_phone/uber/ride/request", dict(conv_id=cid, pickup="Ev", destination="AVM", class_id="uberx"), code=400)
+
+        # Cancel refunds exact fare
+        canc = self.request("/__local_phone/uber/ride/cancel", dict(conv_id=cid))
+        self.assertEqual(canc["ride"]["status"], "İptal edildi")
+        self.assertAlmostEqual(canc["bank"]["balance"], bal_before_ride)
+
+        # Request again and complete -> updates story location!
+        self.request("/__local_phone/uber/ride/request", dict(conv_id=cid, pickup="Ev", destination="Kadıköy Sahil", class_id="uberx"))
+        comp = self.request("/__local_phone/uber/ride/complete", dict(conv_id=cid))
+        self.assertEqual(comp["location"], "Kadıköy Sahil")
+        st_end = self.request(f"/__local_phone/state?conv_id={cid}")
+        self.assertEqual(st_end["story_location"], "Kadıköy Sahil")
+        self.assertIsNone(st_end["uber"]["active_ride"])
+
+        ctx = uber.context(self.app.LOCAL_STORE["conversation_phone"][cid])
+        self.assertIn("Ocakbaşı 34", ctx)
+        self.assertIn("Kadıköy Sahil", ctx)
+
+    def test_iptv_m3u_hls_rewrite_and_ssrf_block(self):
+        sample_m3u = (
+            "#EXTM3U\n"
+            '#EXTINF:-1 tvg-logo="https://example.com/a.png" group-title="Spor",Spor HD\n'
+            "https://example.com/live/spor.m3u8\n"
+            '#EXTINF:-1 group-title="Haber",Haber TV\n'
+            "https://example.com/live/haber.m3u8\n"
+        )
+        res = self.request("/__local_phone/iptv/m3u", dict(m3u_text=sample_m3u))
+        self.assertEqual(res["total"], 2)
+        self.assertEqual(len(res["categories"]), 2)
+        self.assertEqual(res["channels"][0]["name"], "Spor HD")
+
+        # Strict SSRF defense on Xtream API and Stream Proxy
+        for bad_url in ("http://127.0.0.1:8080", "http://localhost:8090", "http://192.168.1.1", "http://169.254.169.254"):
+            self.request("/__local_phone/iptv/xtream", dict(server_url=bad_url, username="u", password="p", action=""), code=400)
+        self.request("/__local_phone/iptv/stream?url=http%3A%2F%2F127.0.0.1%3A8090%2Ftr", code=400)
+
+        # HLS manifest relative segment & key URI rewriting
+        manifest = '#EXTM3U\n#EXT-X-KEY:METHOD=AES-128,URI="enc.key"\n#EXTINF:6.0,\nseg001.ts\n'
+        rewritten = iptv.rewrite_hls_manifest(manifest, "http://cdn.example.com/live/ch1/index.m3u8")
+        self.assertIn('/__local_phone/iptv/stream?url=http%3A%2F%2Fcdn.example.com%2Flive%2Fch1%2Fenc.key', rewritten)
+        self.assertIn('/__local_phone/iptv/stream?url=http%3A%2F%2Fcdn.example.com%2Flive%2Fch1%2Fseg001.ts', rewritten)
 
     def test_international_dating_identity(self):
         contacts = [dict(name=p["name"], role="Tinder", dating_id=p["id"], bio=dating.description(p))

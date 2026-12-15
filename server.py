@@ -31,6 +31,8 @@ import chat_transfer
 import phone_os
 import dating
 import onlyfans
+import uber
+import iptv
 import studio
 studio.app = sys.modules[__name__]
 import lmstudio_bridge
@@ -3323,9 +3325,9 @@ RUNTIME_SHIM = rb"""<meta name="apple-mobile-web-app-capable" content="yes">
 })();
 </script>
 <link rel="stylesheet" href="/meirchat/lmstudio-ui.css?v=39">
-<link rel="stylesheet" href="/meirchat/meirchat-v2-phone.css?v=17">
+<link rel="stylesheet" href="/meirchat/meirchat-v2-phone.css?v=18">
 <script defer src="/meirchat/lmstudio-ui.js?v=39"></script>
-<script defer src="/meirchat/meirchat-v2-phone.js?v=21"></script>"""
+<script defer src="/meirchat/meirchat-v2-phone.js?v=22"></script>"""
 
 
 def run_typesense_search(search_req):
@@ -4337,6 +4339,25 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 self._send_json(phone_os.chrome_real_web_read(body_ph.get("url") or ""))
                 return True
 
+            if ph_path == "/iptv/xtream" and method == "POST":
+                try:
+                    self._send_json(iptv.xtream_request(body_ph))
+                except ValueError as err:
+                    self._send_json({"ok": False, "error": str(err)}, 400)
+                return True
+
+            if ph_path == "/iptv/m3u" and method == "POST":
+                try:
+                    self._send_json(iptv.fetch_m3u(body_ph))
+                except ValueError as err:
+                    self._send_json({"ok": False, "error": str(err)}, 400)
+                return True
+
+            if ph_path == "/iptv/stream" and method == "GET":
+                stream_url = str((qs_ph.get("url") or [""])[0] or "").strip()
+                iptv.stream_proxy(self, stream_url)
+                return True
+
             if not cid_x or not isinstance(target_c, dict) or ph_x is None:
                 if ph_path == "/state":
                     self._send_json({"ok": True, "conversation_id": "", "contacts": [], "threads": {}, "calls": {"active": None, "history": []}, "service_lines": [{k: v for k, v in s.items() if k in ("id", "name", "number", "role", "emoji", "is_emergency")} for s in phone_os.SERVICE_LINES], "bank": {"balance": 5000.0, "currency": "₺", "accounts": [], "transactions": []}, "shop": {"catalog": phone_os.scaled_catalog("₺"), "cart": [], "inventory": []}, "chrome": {"story_history": [], "web_history": []}, "unread_total": 0})
@@ -4410,6 +4431,44 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 self._send_json({"ok": True, "profile": saved})
                 return True
 
+            if ph_path.startswith("/uber/") and method == "POST":
+                user_u = str((per_x or {}).get("name") or "Deniz").strip()
+                try:
+                    if not req_cid or req_cid != cid_x:
+                        raise ValueError("Önce bir sohbet seç.")
+                    if ph_path == "/uber/ride/estimate":
+                        cur_u = phone_os.resolve_bank_state(ph_x, norm_rb_x, rb_snap_x)["currency"]
+                        est = uber.estimate_rides(
+                            body_ph.get("pickup") or live_ctx_x["story_location"] or "Ev",
+                            body_ph.get("destination") or "",
+                            cur_u,
+                        )
+                        self._send_json({"ok": True, "estimate": est})
+                        return True
+                    with STORE_LOCK:
+                        if ph_path == "/uber/eats/order":
+                            res_u = uber.place_eats_order(LOCAL_STORE, target_c, ph_x, norm_rb_x, rb_snap_x,
+                                                          world_x, req_active_mid or active_mid_x, user_u, body_ph)
+                        elif ph_path == "/uber/eats/deliver":
+                            res_u = uber.mark_eats_delivered(ph_x, body_ph.get("order_id") or "")
+                        elif ph_path == "/uber/ride/request":
+                            res_u = uber.request_ride(LOCAL_STORE, target_c, ph_x, norm_rb_x, rb_snap_x,
+                                                      world_x, req_active_mid or active_mid_x, user_u, body_ph)
+                        elif ph_path == "/uber/ride/complete":
+                            res_u = uber.complete_ride(LOCAL_STORE, target_c, ph_x, norm_rb_x, rb_snap_x,
+                                                       world_x, req_active_mid or active_mid_x, user_u)
+                        elif ph_path == "/uber/ride/cancel":
+                            res_u = uber.cancel_ride(LOCAL_STORE, target_c, ph_x, norm_rb_x, rb_snap_x,
+                                                     world_x, req_active_mid or active_mid_x)
+                        else:
+                            raise ValueError("Geçersiz Uber işlemi.")
+                        save_local_store()
+                except ValueError as err:
+                    self._send_json({"ok": False, "error": str(err)}, 400)
+                    return True
+                self._send_json(res_u)
+                return True
+
             if method == "POST" and ph_path in ("/bank/open", "/shop/product"):
                 state = phone_os.resolve_bank_state(ph_x, norm_rb_x, rb_snap_x)
                 try:
@@ -4453,6 +4512,7 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                     "contacts": contacts_st,
                     "dating": dating.state(ph_x, user_nm, contacts_st, cid_x),
                     "onlyfans": onlyfans.state(ph_x, bank_st["currency"]),
+                    "uber": uber.state(ph_x, bank_st["currency"], live_ctx_x["story_location"]),
                     "threads": ph_x.get("threads") or {},
                     "unread_total": unread_tot,
                     "calls": {
@@ -6402,6 +6462,9 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
             dating_before = dating.context(current_phone, user_text, history_msgs)
             if dating_before:
                 phone_call_ctx = (phone_call_ctx + "\n" + dating_before).strip()
+            uber_before = uber.context(current_phone)
+            if uber_before:
+                phone_call_ctx = (phone_call_ctx + "\n" + uber_before).strip()
             assets_before = phone_os.story_assets(current_phone, norm_rb, current_snap)
             if assets_before:
                 phone_call_ctx = (phone_call_ctx + "\n" + assets_before).strip()

@@ -465,6 +465,7 @@
         creator = newCreatorView();
         datingSelected = ""; datingTab = "cards"; datingProfileDraft = null; messageDrafts.clear(); activeSmsContact = ""; datingFilter = allProfiles;
         shopCategory = "Tümü"; shopQuery = ""; shopSearchResults = null;
+        uberEatsView = newUberEatsView(); uberRideView = newUberRideView();
       }
       v2State = v2;
       phoneState = ph;
@@ -513,6 +514,7 @@
         '<path d="M0 8h3v4H0zm4-2h3v6H4zm4-3h3v9H8zm4-2h3v11h-3z"/>' +
         '<rect x="19" y="1" width="20" height="11" rx="3" stroke="white" fill="none"/>' +
         '<path d="M21 3h16v7H21zm19 1h2v5h-2z"/></svg>',
+        '    <button type="button" class="mc-ios-rotate-btn" id="mc-v2-rotate" title="Telefonu yan çevir / dikey yap" aria-label="Telefonu yan çevir" aria-pressed="false">⟳</button>',
         '    <button type="button" class="mc-ios-close-x" id="mc-v2-close" title="Kapat" aria-label="Telefonu Kapat">✕</button>',
         '  </div>',
         '</div>',
@@ -521,6 +523,11 @@
       ].join("");
       document.body.appendChild(dr);
 
+      dr.querySelector("#mc-v2-rotate").addEventListener("click", (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        toggleLandscape();
+      });
       dr.querySelector("#mc-v2-close").addEventListener("click", (ev) => {
         ev.preventDefault();
         ev.stopPropagation();
@@ -528,6 +535,7 @@
       });
       dr.querySelector("#mc-ios-homebar").addEventListener("click", () => {
         if (activeApp !== "home") {
+          stopXcPlayer();
           activeApp = "home";
           activeSmsContact = "";
           chromeReaderPage = null;
@@ -541,6 +549,31 @@
     }
   }
 
+  const landscapeKey = "meirchat.phone.landscape.v1";
+  let isLandscape = false;
+  try { isLandscape = localStorage.getItem(landscapeKey) === "1"; } catch {}
+
+  function applyLandscapeState() {
+    const dr = document.getElementById("mc-v2-phone-drawer");
+    if (!dr) return;
+    dr.classList.toggle("is-landscape", isLandscape);
+    const btn = dr.querySelector("#mc-v2-rotate");
+    if (btn) {
+      btn.setAttribute("aria-pressed", String(isLandscape));
+      btn.title = isLandscape ? "Dikey görünüme geç" : "Telefonu yan çevir";
+    }
+    if (isOpen && window.innerWidth >= 1180) {
+      document.body.classList.toggle("mc-ios-desktop-docked", !isLandscape);
+    }
+  }
+
+  function toggleLandscape(forced) {
+    isLandscape = typeof forced === "boolean" ? forced : !isLandscape;
+    try { localStorage.setItem(landscapeKey, isLandscape ? "1" : "0"); } catch {}
+    applyLandscapeState();
+    toast(isLandscape ? "📱 Telefon yatay moda çevrildi." : "📱 Telefon dikey moda alındı.");
+  }
+
   function openDrawer(forcedApp) {
     ensureDom();
     applyWallpaper(document.getElementById("mc-v2-phone-drawer"));
@@ -552,8 +585,9 @@
       document.body.classList.add("mc-v2-scroll-lock");
       document.body.classList.remove("mc-ios-desktop-docked");
     } else {
-      document.body.classList.add("mc-ios-desktop-docked");
+      document.body.classList.toggle("mc-ios-desktop-docked", !isLandscape);
     }
+    applyLandscapeState();
     document.getElementById("mc-v2-phone-backdrop").classList.add("open");
     document.getElementById("mc-v2-phone-drawer").classList.add("open");
     loadAllData(true);
@@ -561,6 +595,7 @@
 
   function closeDrawer(manual) {
     if (manual) userClosedInSession = true;
+    stopXcPlayer();
     isOpen = false;
     document.documentElement.classList.remove("mc-v2-scroll-lock");
     document.body.classList.remove("mc-v2-scroll-lock");
@@ -580,9 +615,11 @@
   }
 
   function openApp(appId) {
+    if (activeApp === "xciptv" && appId !== "xciptv") stopXcPlayer();
     activeApp = appId;
     if (appId !== "sms") activeSmsContact = "";
     if (appId !== "chrome") chromeReaderPage = null;
+    if (appId === "xciptv") xcNeedsRender = true;
     render();
   }
 
@@ -673,6 +710,9 @@
     psych: '<path fill="#ff315c" d="M28 47C-15 18 16-2 28 16 40-2 71 18 28 47"/>',
     notes: '<path stroke="#c5c5ca" d="M0 24h56M0 33h56M0 42h56"/>',
     wallpaper: '<circle cx="37" cy="18" r="6" fill="#ffdc68"/><path d="M4 46 20 19l10 16 7-7 15 18Z" fill="white"/>',
+    ubereats: '<path d="M13 33a15 15 0 0 1 30 0Z" fill="white"/><rect x="10" y="36" width="36" height="4.5" rx="2.2" fill="white"/><circle cx="28" cy="15" r="3" fill="white"/><path d="M21 26c2-3 5-5 7-5" stroke="#06c167" stroke-width="2.5" stroke-linecap="round" fill="none"/>',
+    uber: '<rect x="10" y="23" width="36" height="14" rx="5" fill="white"/><path d="M16 23l4-9h16l4 9Z" fill="white"/><circle cx="18" cy="38" r="4" fill="#111"/><circle cx="38" cy="38" r="4" fill="#111"/><rect x="20" y="17" width="16" height="5" rx="2" fill="#111"/>',
+    xciptv: '<rect x="8" y="13" width="40" height="27" rx="5" fill="none" stroke="white" stroke-width="3.2"/><path d="M24 21l11 5.5-11 5.5Z" fill="#67e8f9"/><path d="M20 44h16" stroke="white" stroke-width="3.2" stroke-linecap="round"/>',
     settings: '<g fill="none" stroke="#474851"><circle cx="28" cy="28" r="20" stroke-width="6" stroke-dasharray="3 2.24"/><circle cx="28" cy="28" r="16" stroke-width="4"/><circle cx="28" cy="28" r="11" stroke-dasharray="3 2.76" stroke-width="7"/><circle cx="28" cy="28" r="7" stroke-width="3"/></g>',
   };
 
@@ -682,6 +722,8 @@
     const date = ph.story_date || w.date;
     const validDate = /^\d{4}-\d{2}-\d{2}$/.test(String(date || ""));
     const day = validDate ? new Date(date + "T12:00").toLocaleDateString("tr-TR", {day:"numeric", month:"long"}) : "Bugün";
+    const eatsCount = uberEatsView.cart.reduce((s, x) => s + x.qty, 0) ||
+      (ph.uber?.eats_orders || []).filter(o => o.status === "Yolda").length;
     const app = (id, label, badge) => `<button type="button" class="mc-ios-app-btn" data-open-app="${id}" aria-label="${label}">
       <span class="mc-ios-icon ico-${id}"><svg aria-hidden="true" viewBox="0 0 56 56">${glyphs[id]}</svg>
       ${badge ? `<span class="mc-ios-badge-dot">${esc(badge)}</span>` : ""}</span>
@@ -696,7 +738,8 @@
       <div class="mc-ios-grid">
         ${app("world","Dünya")}${app("psych","İlişkiler")}${app("notes","Notlar")}${app("settings","Ayarlar")}
         ${app("shop","Alışveriş",ph.shop?.cart?.length)}${app("assets","Ev & Araç")}${app("inventory","Envanter")}${app("dating","Tinder",datingInbox(ph).unread)}
-        ${app("onlyfans","OnlyFans",ph.onlyfans?.unread)}${app("wallpaper","Duvar Kâğıdı")}
+        ${app("onlyfans","OnlyFans",ph.onlyfans?.unread)}${app("ubereats","Uber Eats",eatsCount || "")}${app("uber","Uber",ph.uber?.active_ride ? "●" : "")}${app("xciptv","XCIPTV")}
+        ${app("wallpaper","Duvar Kâğıdı")}
       </div></div>
       <div class="mc-ios-dock">${app("call","Telefon",ph.calls?.active ? "●" : "")}${app("sms","Mesajlar",ph.unread_total)}
         ${app("chrome","Chrome")}${app("bank","Banka")}</div>`;
@@ -2957,6 +3000,821 @@
     }));
   }
 
+  /* ==================== UBER EATS ==================== */
+  const newUberEatsView = () => ({tab:"restaurants", restId:"", category:"Tümü", query:"", cart:[], address:"", note:"", busy:false});
+  let uberEatsView = newUberEatsView();
+
+  function renderUberEats(screen) {
+    const u = phoneState?.uber;
+    const view = uberEatsView;
+    const cid = selectedConvId;
+    if (!cid || !u) {
+      screen.innerHTML = appBarHtml("Uber Eats") + '<div class="mc-v2-body">Önce bir sohbet aç.</div>';
+      bindAppBar(screen);
+      return;
+    }
+    const cur = u.currency || "₺";
+    const fmt = v => esc(fmtMoney(v, cur));
+    const rests = u.restaurants || [];
+    const orders = u.eats_orders || [];
+    const cartCount = view.cart.reduce((s, it) => s + it.qty, 0);
+    const activeRest = rests.find(r => r.id === view.restId);
+    const defAddr = view.address || phoneState.story_location || u.default_pickup || "Ev";
+
+    const cats = ["Tümü", ...Array.from(new Set(rests.map(r => r.category)))];
+    const tabs = [
+      ["restaurants", "Restoranlar"],
+      ["cart", cartCount ? `Sepet · ${cartCount}` : "Sepet"],
+      ["orders", orders.length ? `Sipariş · ${orders.length}` : "Sipariş"],
+    ];
+
+    const renderRestCards = () => {
+      const q = ofFoldTr(view.query.trim());
+      const filtered = rests.filter(r => {
+        if (view.category !== "Tümü" && r.category !== view.category) return false;
+        if (!q) return true;
+        if (ofFoldTr(r.name + " " + r.category).includes(q)) return true;
+        return r.menu.some(m => ofFoldTr(m.name + " " + m.desc).includes(q));
+      });
+      if (!filtered.length) return '<div class="ue-empty">Aramana uygun restoran bulunamadı.</div>';
+      return filtered.map(r => `<button type="button" class="ue-rest-card" data-ue-rest="${esc(r.id)}">
+        <span class="ue-rest-ico" style="background:${esc(r.accent || "#06c167")}22;border-color:${esc(r.accent || "#06c167")}55">${esc(r.emoji)}</span>
+        <span class="ue-rest-info"><b>${esc(r.name)}</b>
+          <small>⭐ ${r.rating} · ${esc(r.eta)} · Teslimat ${fmt(r.delivery_fee)}</small>
+          <small class="ue-cat-lbl">${esc(r.category)} · ${r.menu.length} ürün</small>
+        </span><i>›</i></button>`).join("");
+    };
+
+    let body = "";
+    if (view.tab === "restaurants" && activeRest) {
+      const cartMap = new Map(view.cart.filter(x => x.restId === activeRest.id).map(x => [x.id, x.qty]));
+      const restTotal = view.cart.filter(x => x.restId === activeRest.id).reduce((s, x) => s + x.price * x.qty, 0);
+      body = `<button type="button" class="ue-back-rest" data-ue-back>‹ Tüm restoranlar</button>
+        <div class="ue-rest-hero" style="border-color:${esc(activeRest.accent || "#06c167")}66">
+          <div class="ue-rest-hero-top"><span>${esc(activeRest.emoji)}</span>
+            <div><h3>${esc(activeRest.name)}</h3><small>⭐ ${activeRest.rating} · ${esc(activeRest.eta)} · Teslimat ${fmt(activeRest.delivery_fee)}</small></div>
+          </div>
+        </div>
+        <div class="ue-menu-list">${activeRest.menu.map(m => {
+          const qty = cartMap.get(m.id) || 0;
+          return `<div class="ue-menu-item">
+            <div class="ue-menu-txt"><b>${esc(m.emoji)} ${esc(m.name)}</b><small>${esc(m.desc)}</small><span>${fmt(m.price)}</span></div>
+            <div class="ue-qty-ctrl">${qty ? `<button type="button" data-ue-dec="${esc(m.id)}">−</button><b>${qty}</b>` : ""}
+              <button type="button" class="add" data-ue-inc="${esc(m.id)}">+</button></div>
+          </div>`;
+        }).join("")}</div>
+        ${cartCount && restTotal > 0 ? `<button type="button" class="ue-go-cart" data-ue-tab="cart">Sepete git (${cartCount}) · ${fmt(restTotal + activeRest.delivery_fee)}</button>` : ""}`;
+    } else if (view.tab === "restaurants") {
+      body = `<div class="ue-addr-bar"><span>📍</span><input id="ue-addr-quick" maxlength="120" value="${esc(defAddr)}" placeholder="Teslimat adresi…"></div>
+        <input class="ue-search" id="ue-search" maxlength="80" value="${esc(view.query)}" placeholder="🔍 Restoran veya yemek ara…">
+        <div class="ue-cats">${cats.map(c => `<button type="button" data-ue-cat="${esc(c)}" aria-pressed="${view.category===c}">${esc(c)}</button>`).join("")}</div>
+        <div id="ue-rest-list" class="ue-rest-list">${renderRestCards()}</div>`;
+    } else if (view.tab === "cart") {
+      const cartRest = view.cart.length ? rests.find(r => r.id === view.cart[0].restId) : null;
+      if (!cartRest || !view.cart.length) {
+        body = '<div class="ue-empty">Sepetin şu an boş. Restoranlardan dilediğin yemekleri ekleyebilirsin.</div>' +
+          '<button type="button" class="ue-go-cart" data-ue-tab="restaurants">Restoranlara göz at</button>';
+      } else {
+        const sub = view.cart.reduce((s, x) => s + x.price * x.qty, 0);
+        const total = sub + cartRest.delivery_fee;
+        body = `<div class="ue-card"><div class="ue-row"><b>${esc(cartRest.emoji)} ${esc(cartRest.name)}</b><small>${esc(cartRest.eta)}</small></div>
+          ${view.cart.map(it => `<div class="ue-cart-row">
+            <span><b>${esc(it.name)}</b><small>${fmt(it.price)} × ${it.qty}</small></span>
+            <div class="ue-qty-ctrl"><button type="button" data-ue-dec="${esc(it.id)}">−</button><b>${it.qty}</b>
+              <button type="button" class="add" data-ue-inc="${esc(it.id)}">+</button></div>
+          </div>`).join("")}
+          <div class="ue-totals">
+            <div class="ue-row"><small>Ara toplam</small><small>${fmt(sub)}</small></div>
+            <div class="ue-row"><small>Teslimat ücreti</small><small>${fmt(cartRest.delivery_fee)}</small></div>
+            <div class="ue-row"><b>Toplam</b><b>${fmt(total)}</b></div>
+          </div></div>
+          <form class="ue-card ue-checkout" data-ue-checkout>
+            <label>Teslimat adresi<input name="address" maxlength="120" required value="${esc(defAddr)}"></label>
+            <label>Kurye notu (isteğe bağlı)<input name="note" maxlength="160" placeholder="Zili çalma, kapıya bırak…" value="${esc(view.note)}"></label>
+            <small>MeirBank bakiye: <b>${fmt(phoneState.bank?.balance || 0)}</b></small>
+            <button type="submit" class="ue-go-cart"${view.busy ? " disabled" : ""}>${view.busy ? "Sipariş veriliyor…" : `Siparişi Onayla · ${fmt(total)}`}</button>
+          </form>`;
+      }
+    } else {
+      body = orders.length ? orders.map(o => {
+        const isLive = o.status === "Yolda";
+        const itemsLine = (o.items || []).map(i => `${i.qty}× ${i.name}`).join(", ");
+        return `<article class="ue-card">
+          <div class="ue-row"><b>${esc(o.emoji || "🛍️")} ${esc(o.restaurant)}</b>
+            <span class="ue-status ${isLive ? "live" : "done"}">${isLive ? "🛵 Yolda" : "✅ Teslim edildi"}</span></div>
+          <p class="ue-ord-items">${esc(itemsLine)}</p>
+          <small>📍 ${esc(o.address)} · ${esc(o.at || "")} · <b>${fmt(o.total)}</b></small>
+          ${o.note ? `<small>📝 ${esc(o.note)}</small>` : ""}
+          <div class="ue-ord-acts">
+            ${isLive ? `<button type="button" class="ue-btn-sm good" data-ue-deliver="${esc(o.id)}">✅ Teslim aldım</button>` : ""}
+            <button type="button" class="ue-btn-sm" data-ue-story="${esc(o.id)}">↩ Hikâyeye aktar</button>
+          </div></article>`;
+      }).join("") : '<div class="ue-empty">Henüz Uber Eats siparişin yok.</div>';
+    }
+
+    screen.innerHTML = appBarHtml("Uber Eats") + `<div class="mc-ue">
+      <nav>${tabs.map(([k, lbl]) => `<button type="button" data-ue-tab="${k}" aria-pressed="${view.tab===k}">${lbl}</button>`).join("")}</nav>
+      <div class="ue-body">${body}</div></div>`;
+    bindAppBar(screen);
+    const root = screen.querySelector(".mc-ue");
+    const bindRestCards = () => root.querySelectorAll("[data-ue-rest]").forEach(b => b.onclick = () => {
+      view.restId = b.dataset.ueRest; render();
+    });
+    bindRestCards();
+    root.querySelectorAll("[data-ue-tab]").forEach(b => b.onclick = () => {
+      view.tab = b.dataset.ueTab; if (view.tab !== "restaurants") view.restId = ""; render();
+    });
+    const backR = root.querySelector("[data-ue-back]");
+    if (backR) backR.onclick = () => { view.restId = ""; render(); };
+    const addrQ = root.querySelector("#ue-addr-quick");
+    if (addrQ) addrQ.oninput = () => { view.address = addrQ.value; };
+    const srch = root.querySelector("#ue-search");
+    if (srch) srch.oninput = () => {
+      view.query = srch.value;
+      const box = root.querySelector("#ue-rest-list");
+      if (box) { box.innerHTML = renderRestCards(); bindRestCards(); }
+    };
+    root.querySelectorAll("[data-ue-cat]").forEach(b => b.onclick = () => {
+      view.category = b.dataset.ueCat; render();
+    });
+
+    const adjustCart = (itemId, delta) => {
+      const targetRest = activeRest || (view.cart.length ? rests.find(r => r.id === view.cart[0].restId) : null);
+      if (!targetRest) return;
+      const m = targetRest.menu.find(x => x.id === itemId);
+      if (!m) return;
+      if (view.cart.length && view.cart[0].restId !== targetRest.id) {
+        view.cart = [];
+        toast("Sepet yeni restoran için sıfırlandı.");
+      }
+      const ex = view.cart.find(x => x.id === itemId);
+      if (ex) {
+        ex.qty += delta;
+        if (ex.qty <= 0) view.cart = view.cart.filter(x => x.id !== itemId);
+      } else if (delta > 0) {
+        view.cart.push({restId: targetRest.id, id: m.id, name: m.name, emoji: m.emoji, price: m.price, qty: 1});
+      }
+      render();
+    };
+    root.querySelectorAll("[data-ue-inc]").forEach(b => b.onclick = () => adjustCart(b.dataset.ueInc, 1));
+    root.querySelectorAll("[data-ue-dec]").forEach(b => b.onclick = () => adjustCart(b.dataset.ueDec, -1));
+
+    const coForm = root.querySelector("[data-ue-checkout]");
+    if (coForm) {
+      coForm.oninput = () => {
+        const fd = new FormData(coForm);
+        view.address = String(fd.get("address") || "");
+        view.note = String(fd.get("note") || "");
+      };
+      coForm.onsubmit = async ev => {
+        ev.preventDefault();
+        if (view.busy || !view.cart.length) return;
+        view.busy = true;
+        render();
+        try {
+          const res = await postJson("/__local_phone/uber/eats/order", {
+            conv_id: cid,
+            restaurant_id: view.cart[0].restId,
+            items: view.cart.map(x => ({id: x.id, qty: x.qty})),
+            address: view.address || defAddr,
+            note: view.note,
+          });
+          if (!res?.ok) toast(res?.error || "Sipariş verilemedi.");
+          else {
+            if (res.rulebook_snapshot) pushRulebookSnapshotToHud(res.target_message_id, res.rulebook_snapshot);
+            view.cart = []; view.note = ""; view.restId = ""; view.tab = "orders";
+            toast("🛵 Uber Eats siparişin alındı!");
+            await loadAllData(false);
+          }
+        } catch { toast("Bağlantı kesildi."); }
+        finally { view.busy = false; render(); }
+      };
+    }
+    root.querySelectorAll("[data-ue-deliver]").forEach(b => b.onclick = async () => {
+      const res = await postJson("/__local_phone/uber/eats/deliver", {conv_id: cid, order_id: b.dataset.ueDeliver});
+      if (res?.ok) { toast("Afiyet olsun! Sipariş teslim edildi."); await loadAllData(false); }
+      else toast(res?.error || "Güncellenemedi.");
+    });
+    root.querySelectorAll("[data-ue-story]").forEach(b => b.onclick = () => {
+      const ord = orders.find(o => o.id === b.dataset.ueStory);
+      if (!ord) return;
+      const itemsLine = (ord.items || []).map(i => `${i.qty}x ${i.name}`).join(", ");
+      const txt = ord.status === "Teslim edildi"
+        ? `*Uber Eats'ten ${ord.restaurant} siparişi (${itemsLine}) kapıya ulaştı ve poşeti aldı.*`
+        : `*Telefonundan Uber Eats üzerinden ${ord.restaurant} restoranından ${itemsLine} sipariş etti.*`;
+      injectChatText(txt);
+    });
+  }
+
+  /* ==================== UBER RIDE ==================== */
+  const newUberRideView = () => ({tab:"book", pickup:"", destination:"", classId:"uberx", estimate:null, busy:false});
+  let uberRideView = newUberRideView();
+
+  function renderUberRide(screen) {
+    const u = phoneState?.uber;
+    const view = uberRideView;
+    const cid = selectedConvId;
+    if (!cid || !u) {
+      screen.innerHTML = appBarHtml("Uber") + '<div class="mc-v2-body">Önce bir sohbet aç.</div>';
+      bindAppBar(screen);
+      return;
+    }
+    const cur = u.currency || "₺";
+    const fmt = v => esc(fmtMoney(v, cur));
+    const active = u.active_ride;
+    const rides = u.rides || [];
+    const defPickup = view.pickup || phoneState.story_location || u.default_pickup || "Ev";
+    const rbLocs = (phoneState.location_options || []).map(x => x.label).filter(Boolean);
+    const presets = Array.from(new Set([...rbLocs, ...(u.presets || [])])).filter(p => p.toLowerCase() !== defPickup.toLowerCase()).slice(0, 10);
+
+    let body = "";
+    if (active) {
+      body = `<div class="ub-live-map">
+          <div class="ub-route-line">
+            <div><span class="ub-dot green"></span><b>${esc(active.pickup)}</b></div>
+            <div><span class="ub-dot white"></span><b>${esc(active.destination)}</b></div>
+          </div>
+          <div class="ub-eta-pill">⏱ ${active.eta_min} dk · ${active.distance_km} km</div>
+        </div>
+        <div class="ub-card">
+          <div class="ub-row">
+            <div><b>${esc(active.emoji)} ${esc(active.class_name)} · ${esc(active.driver)}</b>
+              <small>⭐ ${active.rating} · ${esc(active.car)}</small></div>
+            <span class="ub-plate">${esc(active.plate)}</span>
+          </div>
+          <div class="ub-row ub-meta-row"><small>Tahmini süre: ~${active.trip_min} dk</small><b>${fmt(active.fare)} (Ödendi)</b></div>
+          <div class="ub-live-acts">
+            <button type="button" class="ub-primary" data-ub-complete${view.busy ? " disabled" : ""}>✅ Varışa ulaştım (Konumu güncelle)</button>
+            <button type="button" class="ub-sec" data-ub-story-live>↩ Hikâyeye aktar</button>
+            <button type="button" class="ub-danger" data-ub-cancel${view.busy ? " disabled" : ""}>✕ İptal et (Ücret iadesi)</button>
+          </div>
+        </div>`;
+    } else {
+      const tabs = [["book", "Araç Çağır"], ["history", rides.length ? `Geçmiş · ${rides.length}` : "Geçmiş"]];
+      let inner = "";
+      if (view.tab === "book") {
+        const est = view.estimate;
+        const opts = est?.options || [];
+        const chosen = opts.find(o => o.id === view.classId) || opts[0];
+        inner = `<form class="ub-card ub-route-form" data-ub-route>
+            <label><span class="ub-dot green"></span>Alış konumu
+              <input name="pickup" maxlength="100" required value="${esc(defPickup)}" placeholder="Nereden?"></label>
+            <label><span class="ub-dot white"></span>Nereye gidiyorsun?
+              <input name="destination" maxlength="100" required value="${esc(view.destination)}" placeholder="Varış yeri yaz veya aşağıdan seç…"></label>
+            <div class="ub-presets">${presets.map(p => `<button type="button" data-ub-preset="${esc(p)}">${esc(p)}</button>`).join("")}</div>
+            <button type="submit" class="ub-sec"${view.busy ? " disabled" : ""}>🔎 Ücret & Araç Seçeneklerini Hesapla</button>
+          </form>
+          ${est ? `<div class="ub-card">
+            <div class="ub-row"><b>Araç seç</b><small>${est.distance_km} km · ~${est.trip_min} dk</small></div>
+            <div class="ub-classes">${opts.map(o => `<button type="button" class="ub-cls" data-ub-cls="${esc(o.id)}" aria-pressed="${(chosen?.id)===o.id}">
+              <span class="ub-cls-ico">${esc(o.emoji)}</span>
+              <span class="ub-cls-info"><b>${esc(o.name)} · 👤${o.seats}</b><small>${esc(o.desc)} · ${o.eta_min} dk</small></span>
+              <strong>${fmt(o.fare)}</strong></button>`).join("")}</div>
+            <small>MeirBank bakiye: <b>${fmt(phoneState.bank?.balance || 0)}</b></small>
+            <button type="button" class="ub-primary" data-ub-request${view.busy ? " disabled" : ""}>${view.busy ? "Araç aranıyor…" : `${esc(chosen?.name || "Uber")} Çağır · ${fmt(chosen?.fare || 0)}`}</button>
+          </div>` : `<div class="ub-hint">Varış noktası seçip araç ücretlerini gör; yolculuk bitince hikâyedeki konumun otomatik güncellenir.</div>`}`;
+      } else {
+        inner = rides.length ? rides.map(r => `<article class="ub-card">
+          <div class="ub-row"><b>${esc(r.emoji || "🚗")} ${esc(r.class_name)}</b><small>${esc(r.status)}</small></div>
+          <p class="ub-hist-route">${esc(r.pickup)} → ${esc(r.destination)}</p>
+          <small>${esc(r.driver)} · ${esc(r.car)} (${esc(r.plate)}) · <b>${fmt(r.fare)}</b></small>
+          <button type="button" class="ub-sec ub-again" data-ub-again="${esc(r.destination)}">↻ Tekrar çağır</button>
+        </article>`).join("") : '<div class="ue-empty">Henüz Uber yolculuk geçmişin yok.</div>';
+      }
+      body = `<nav class="ub-nav">${tabs.map(([k, l]) => `<button type="button" data-ub-tab="${k}" aria-pressed="${view.tab===k}">${l}</button>`).join("")}</nav>
+        <div class="ub-inner">${inner}</div>`;
+    }
+
+    screen.innerHTML = appBarHtml("Uber") + `<div class="mc-ub"><div class="ub-body">${body}</div></div>`;
+    bindAppBar(screen);
+    const root = screen.querySelector(".mc-ub");
+    root.querySelectorAll("[data-ub-tab]").forEach(b => b.onclick = () => { view.tab = b.dataset.ubTab; render(); });
+
+    const doEstimate = async (pickup, dest) => {
+      if (!dest.trim() || view.busy) return;
+      view.pickup = pickup.trim() || defPickup;
+      view.destination = dest.trim();
+      view.busy = true;
+      try {
+        const res = await postJson("/__local_phone/uber/ride/estimate", {conv_id: cid, pickup: view.pickup, destination: view.destination});
+        if (res?.ok) view.estimate = res.estimate;
+        else toast(res?.error || "Ücret hesaplanamadı.");
+      } catch { toast("Bağlantı kesildi."); }
+      finally { view.busy = false; render(); }
+    };
+
+    const rForm = root.querySelector("[data-ub-route]");
+    if (rForm) {
+      rForm.oninput = () => {
+        const fd = new FormData(rForm);
+        view.pickup = String(fd.get("pickup") || "");
+        view.destination = String(fd.get("destination") || "");
+      };
+      rForm.onsubmit = ev => { ev.preventDefault(); doEstimate(view.pickup || defPickup, view.destination); };
+    }
+    root.querySelectorAll("[data-ub-preset]").forEach(b => b.onclick = () => doEstimate(view.pickup || defPickup, b.dataset.ubPreset));
+    root.querySelectorAll("[data-ub-cls]").forEach(b => b.onclick = () => { view.classId = b.dataset.ubCls; render(); });
+    root.querySelectorAll("[data-ub-again]").forEach(b => b.onclick = () => { view.tab = "book"; doEstimate(defPickup, b.dataset.ubAgain); });
+
+    const reqBtn = root.querySelector("[data-ub-request]");
+    if (reqBtn) reqBtn.onclick = async () => {
+      if (view.busy || !view.destination) return;
+      view.busy = true; render();
+      try {
+        const res = await postJson("/__local_phone/uber/ride/request", {
+          conv_id: cid, pickup: view.pickup || defPickup, destination: view.destination, class_id: view.classId,
+        });
+        if (!res?.ok) toast(res?.error || "Araç çağrılamadı.");
+        else {
+          if (res.rulebook_snapshot) pushRulebookSnapshotToHud(res.target_message_id, res.rulebook_snapshot);
+          view.estimate = null;
+          toast(`🚗 ${res.ride.driver} (${res.ride.plate}) yola çıktı!`);
+          await loadAllData(false);
+        }
+      } catch { toast("Bağlantı kesildi."); }
+      finally { view.busy = false; render(); }
+    };
+    const compBtn = root.querySelector("[data-ub-complete]");
+    if (compBtn) compBtn.onclick = async () => {
+      if (view.busy) return;
+      view.busy = true; render();
+      try {
+        const res = await postJson("/__local_phone/uber/ride/complete", {conv_id: cid});
+        if (!res?.ok) toast(res?.error || "Tamamlanamadı.");
+        else {
+          if (res.rulebook_snapshot) pushRulebookSnapshotToHud(res.target_message_id, res.rulebook_snapshot);
+          view.pickup = res.location || ""; view.destination = "";
+          toast(`📍 ${res.location} konumuna ulaştın!`);
+          await loadAllData(false);
+        }
+      } catch { toast("Bağlantı kesildi."); }
+      finally { view.busy = false; render(); }
+    };
+    const cancBtn = root.querySelector("[data-ub-cancel]");
+    if (cancBtn) cancBtn.onclick = async () => {
+      if (view.busy) return;
+      view.busy = true; render();
+      try {
+        const res = await postJson("/__local_phone/uber/ride/cancel", {conv_id: cid});
+        if (!res?.ok) toast(res?.error || "İptal edilemedi.");
+        else {
+          if (res.rulebook_snapshot) pushRulebookSnapshotToHud(res.target_message_id, res.rulebook_snapshot);
+          toast("Yolculuk iptal edildi, ücret MeirBank’a iade edildi.");
+          await loadAllData(false);
+        }
+      } catch { toast("Bağlantı kesildi."); }
+      finally { view.busy = false; render(); }
+    };
+    const storyBtn = root.querySelector("[data-ub-story-live]");
+    if (storyBtn && active) storyBtn.onclick = () => {
+      injectChatText(`*${active.pickup} konumundan ${active.destination} yönüne çağırdığı ${active.class_name} (${active.car} · ${active.plate}) aracına bindi.*`);
+    };
+  }
+
+  /* ==================== WEB XCIPTV PLAYER ==================== */
+  const xcProfilesKey = "meirchat.xciptv.profiles.v1";
+  const xcFavsKey = "meirchat.xciptv.favs.v1";
+  let xcHlsInstance = null;
+  let xcHlsLoaderPromise = null;
+  let xcNeedsRender = false;
+  const xcState = {
+    loginTab: "xtream", // xtream | m3u | direct
+    activeProfile: null,
+    section: "live", // live | vod | series | favs
+    categories: [],
+    items: [],
+    selectedCat: "",
+    query: "",
+    limit: 80,
+    seriesInfo: null,
+    playing: null, // {title, url, fallbackUrl, kind, id, logo}
+    loading: false,
+    error: "",
+  };
+
+  function loadXcJson(key, fallback) {
+    try { return JSON.parse(localStorage.getItem(key) || "null") || fallback; } catch { return fallback; }
+  }
+  function saveXcJson(key, val) {
+    try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
+  }
+
+  function stopXcPlayer() {
+    if (xcHlsInstance) {
+      try { xcHlsInstance.destroy(); } catch {}
+      xcHlsInstance = null;
+    }
+    const vid = document.getElementById("xc-video");
+    if (vid) {
+      try { vid.pause(); vid.removeAttribute("src"); vid.load(); } catch {}
+    }
+    xcState.playing = null;
+  }
+
+  function loadHlsJs() {
+    if (window.Hls) return Promise.resolve(window.Hls);
+    if (xcHlsLoaderPromise) return xcHlsLoaderPromise;
+    xcHlsLoaderPromise = new Promise((resolve, reject) => {
+      const s = document.createElement("script");
+      s.src = "https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js";
+      s.async = true;
+      s.onload = () => resolve(window.Hls);
+      s.onerror = () => reject(new Error("HLS oynatıcı yüklenemedi."));
+      document.head.appendChild(s);
+    });
+    return xcHlsLoaderPromise;
+  }
+
+  async function attachXcVideo(videoEl, rawUrl, fallbackUrl="") {
+    if (!videoEl || !rawUrl) return;
+    if (xcHlsInstance) { try { xcHlsInstance.destroy(); } catch {} xcHlsInstance = null; }
+    const proxied = "/__local_phone/iptv/stream?url=" + encodeURIComponent(rawUrl);
+    const isM3u8 = /\.m3u8(?:$|\?)/i.test(rawUrl);
+    const tryFallback = () => {
+      if (fallbackUrl && fallbackUrl !== rawUrl) {
+        attachXcVideo(videoEl, fallbackUrl, "");
+      }
+    };
+    if (isM3u8) {
+      if (videoEl.canPlayType("application/vnd.apple.mpegurl")) {
+        videoEl.src = proxied;
+        videoEl.onerror = tryFallback;
+        videoEl.play().catch(() => {});
+        return;
+      }
+      try {
+        const Hls = await loadHlsJs();
+        if (Hls && Hls.isSupported()) {
+          const hls = new Hls({enableWorker: true, lowLatencyMode: true});
+          xcHlsInstance = hls;
+          hls.loadSource(proxied);
+          hls.attachMedia(videoEl);
+          hls.on(Hls.Events.MANIFEST_PARSED, () => videoEl.play().catch(() => {}));
+          hls.on(Hls.Events.ERROR, (_, data) => {
+            if (data && data.fatal) {
+              try { hls.destroy(); } catch {}
+              if (xcHlsInstance === hls) xcHlsInstance = null;
+              tryFallback();
+            }
+          });
+          return;
+        }
+      } catch {}
+    }
+    videoEl.src = proxied;
+    videoEl.onerror = tryFallback;
+    videoEl.play().catch(() => {});
+  }
+
+  function renderXciptv(screen) {
+    xcNeedsRender = false;
+    const st = xcState;
+    const profiles = loadXcJson(xcProfilesKey, []);
+    const favs = loadXcJson(xcFavsKey, []);
+    const rerender = () => { xcNeedsRender = true; render(); };
+
+    const playStream = item => {
+      st.playing = item;
+      rerender();
+    };
+
+    const loadXtreamSection = async (sec) => {
+      const prof = st.activeProfile;
+      if (!prof || prof.type !== "xtream") return;
+      st.section = sec; st.selectedCat = ""; st.query = ""; st.limit = 80; st.seriesInfo = null; st.error = "";
+      if (sec === "favs") { st.categories = []; st.items = []; rerender(); return; }
+      st.loading = true; rerender();
+      const catAct = sec === "live" ? "get_live_categories" : sec === "vod" ? "get_vod_categories" : "get_series_categories";
+      const listAct = sec === "live" ? "get_live_streams" : sec === "vod" ? "get_vod_streams" : "get_series";
+      try {
+        const creds = {server_url: prof.server_url, username: prof.username, password: prof.password};
+        const [cRes, lRes] = await Promise.all([
+          postJson("/__local_phone/iptv/xtream", {...creds, action: catAct}),
+          postJson("/__local_phone/iptv/xtream", {...creds, action: listAct}),
+        ]);
+        if (!lRes?.ok) { st.error = lRes?.error || "Liste yüklenemedi."; }
+        else {
+          st.categories = Array.isArray(cRes?.data) ? cRes.data : [];
+          st.items = Array.isArray(lRes.data) ? lRes.data : [];
+        }
+      } catch { st.error = "IPTV sunucusuna bağlanılamadı."; }
+      finally { st.loading = false; rerender(); }
+    };
+
+    const buildXtreamItemUrl = (prof, item, kind) => {
+      const base = prof.server_base || prof.server_url.replace(/\/+$/, "");
+      const u = encodeURIComponent(prof.username), p = encodeURIComponent(prof.password);
+      if (kind === "live") {
+        return {
+          url: `${base}/live/${u}/${p}/${item.stream_id}.m3u8`,
+          fallbackUrl: `${base}/live/${u}/${p}/${item.stream_id}.ts`,
+        };
+      }
+      if (kind === "vod") {
+        const ext = item.container_extension || "mp4";
+        return {url: `${base}/movie/${u}/${p}/${item.stream_id}.${ext}`, fallbackUrl: ""};
+      }
+      return {url: "", fallbackUrl: ""};
+    };
+
+    const rightBar = `<button type="button" class="mc-ios-appact" data-xc-rot title="Yan çevir">${isLandscape ? "📱 Dikey" : "⟳ Yatay"}</button>`;
+    let content = "";
+
+    if (!st.activeProfile) {
+      const savedHtml = profiles.length ? `<div class="xc-card"><b>Kayıtlı Hesaplar / Listeler</b>
+        ${profiles.map((p, idx) => `<div class="xc-saved-row">
+          <button type="button" class="xc-saved-open" data-xc-open="${idx}">
+            <b>${esc(p.label || p.username || "IPTV Liste")}</b>
+            <small>${p.type === "xtream" ? `Xtream · ${esc(p.server_url)}` : `M3U · ${esc((p.m3u_url || "Yapıştırılan liste").slice(0, 44))}`}</small>
+          </button>
+          <button type="button" class="xc-del" data-xc-rm="${idx}" title="Sil">✕</button></div>`).join("")}</div>` : "";
+      const lt = st.loginTab;
+      let formHtml = "";
+      if (lt === "xtream") {
+        formHtml = `<form class="xc-card xc-form" data-xc-login="xtream">
+          <label>Profil adı (isteğe bağlı)<input name="label" maxlength="50" placeholder="Ev TV / Spor…"></label>
+          <label>Sunucu URL (Xtream Codes)<input name="server_url" required placeholder="http://sunucu.com:8080"></label>
+          <label>Kullanıcı adı<input name="username" required autocomplete="off" placeholder="Kullanıcı adı"></label>
+          <label>Şifre<input name="password" type="password" required autocomplete="off" placeholder="Şifre"></label>
+          <button type="submit" class="xc-primary"${st.loading ? " disabled" : ""}>${st.loading ? "Bağlanıyor…" : "XCIPTV Giriş Yap"}</button>
+        </form>`;
+      } else if (lt === "m3u") {
+        formHtml = `<form class="xc-card xc-form" data-xc-login="m3u">
+          <label>Liste adı (isteğe bağlı)<input name="label" maxlength="50" placeholder="M3U Listem"></label>
+          <label>M3U / M3U8 URL<input name="m3u_url" placeholder="https://.../playlist.m3u8"></label>
+          <label>veya M3U içeriğini yapıştır<textarea name="m3u_text" rows="3" placeholder="#EXTM3U&#10;#EXTINF:-1,Kanal&#10;https://..."></textarea></label>
+          <button type="submit" class="xc-primary"${st.loading ? " disabled" : ""}>${st.loading ? "Yükleniyor…" : "M3U Listesini Yükle"}</button>
+        </form>`;
+      } else {
+        formHtml = `<form class="xc-card xc-form" data-xc-login="direct">
+          <label>Yayın adı<input name="title" maxlength="80" placeholder="Canlı Yayın / Video"></label>
+          <label>Doğrudan Yayın URL (.m3u8 / .mp4)<input name="url" required placeholder="https://.../stream.m3u8"></label>
+          <button type="submit" class="xc-primary">▶ Hemen Oynat</button>
+        </form>`;
+      }
+      content = `<div class="xc-hero">
+          <div class="xc-logo">📺 <span>XCIPTV</span><em>Web Player</em></div>
+          <small>Xtream Codes API, M3U/M3U8 ve HLS yayın oynatıcı. Giriş bilgilerin yalnızca kendi tarayıcında saklanır, sunucuya kaydedilmez.</small>
+        </div>
+        ${st.playing ? `<div class="xc-player-wrap" id="xc-player-wrap">
+          <video id="xc-video" controls playsinline autoplay></video>
+          <div class="xc-pbar"><b>${esc(st.playing.title)}</b>
+            <div><button type="button" data-xc-fs>⛶</button><button type="button" data-xc-stop>■</button></div>
+          </div></div>` : ""}
+        <div class="xc-tabs">
+          <button type="button" data-xc-ltab="xtream" aria-pressed="${lt==="xtream"}">Xtream API</button>
+          <button type="button" data-xc-ltab="m3u" aria-pressed="${lt==="m3u"}">M3U Liste</button>
+          <button type="button" data-xc-ltab="direct" aria-pressed="${lt==="direct"}">Direkt URL</button>
+        </div>
+        ${st.error ? `<div class="xc-err">${esc(st.error)}</div>` : ""}
+        ${formHtml}${savedHtml}`;
+    } else {
+      const prof = st.activeProfile;
+      const isXt = prof.type === "xtream";
+      const secTabs = isXt
+        ? [["live", "📺 Canlı"], ["vod", "🎬 Film"], ["series", "🎞️ Dizi"], ["favs", `⭐ ${favs.length}`]]
+        : [["live", "📺 Kanallar"], ["favs", `⭐ ${favs.length}`]];
+
+      const q = ofFoldTr(st.query.trim());
+      const renderList = () => {
+        if (st.loading) return '<div class="xc-empty">Yükleniyor…</div>';
+        if (st.error) return `<div class="xc-err">${esc(st.error)}</div>`;
+        if (st.seriesInfo) {
+          const info = st.seriesInfo;
+          const eps = info.episodes || {};
+          const seasons = Object.keys(eps).sort((a, b) => Number(a) - Number(b));
+          return `<button type="button" class="xc-back-s" data-xc-series-back>‹ Dizilere dön</button>
+            <div class="xc-card"><b>${esc(info.title || "Dizi")}</b>
+              ${seasons.map(sn => `<div class="xc-season"><small>Sezon ${esc(sn)}</small>
+                ${(eps[sn] || []).map(ep => `<button type="button" class="xc-ch" data-xc-ep="${esc(ep.id)}" data-xc-ep-ext="${esc(ep.container_extension || "mp4")}" data-xc-ep-title="${esc(`${info.title} S${sn}B${ep.episode_num || ""} ${ep.title || ""}`.trim())}">
+                  <span>▶</span><b>${esc(ep.title || `Bölüm ${ep.episode_num || ""}`)}</b></button>`).join("")}
+              </div>`).join("") || '<small>Bölüm bulunamadı.</small>'}</div>`;
+        }
+        const rawList = st.section === "favs" ? favs : st.items;
+        const filtered = rawList.filter(it => {
+          const catVal = String(it.category_id || it.group || "");
+          if (st.section !== "favs" && st.selectedCat && catVal !== st.selectedCat) return false;
+          if (!q) return true;
+          return ofFoldTr(it.name || it.title || "").includes(q);
+        });
+        if (!filtered.length) return '<div class="xc-empty">Kanal veya içerik bulunamadı.</div>';
+        const visible = filtered.slice(0, st.limit);
+        return visible.map((it, idx) => {
+          const title = it.name || it.title || "Yayın";
+          const sub = it.group || (st.section === "vod" ? (it.rating ? `⭐ ${it.rating}` : "Film") : st.section === "series" ? "Dizi" : "Canlı");
+          const itemId = String(it.stream_id || it.series_id || it.id || idx);
+          const activePlay = st.playing && st.playing.id === itemId;
+          return `<button type="button" class="xc-ch${activePlay ? " active" : ""}" data-xc-idx="${idx}" data-xc-id="${esc(itemId)}">
+            <span>${st.section === "series" ? "🎞️" : activePlay ? "🔊" : "▶"}</span>
+            <div><b>${esc(title)}</b><small>${esc(sub)}</small></div></button>`;
+        }).join("") + (filtered.length > st.limit ? `<button type="button" class="xc-more" data-xc-more>Daha fazla göster (${filtered.length - st.limit} kaldı)</button>` : "");
+      };
+
+      const isFavNow = st.playing && favs.some(f => f.url === st.playing.url);
+      content = `<div class="xc-shell">
+        <div class="xc-main-col">
+          <div class="xc-topbar">
+            <div><b>${esc(prof.label || prof.username || "XCIPTV")}</b>
+              <small>${prof.user_info ? `${esc(prof.user_info.status)} · ${esc(prof.server_base || prof.server_url)}` : "M3U Liste"}</small></div>
+            <button type="button" class="xc-out" data-xc-logout>Çıkış</button>
+          </div>
+          ${st.playing ? `<div class="xc-player-wrap" id="xc-player-wrap">
+            <video id="xc-video" controls playsinline autoplay></video>
+            <div class="xc-pbar"><b>${esc(st.playing.title)}</b>
+              <div>
+                <button type="button" data-xc-fav title="Favori">${isFavNow ? "★" : "☆"}</button>
+                <button type="button" data-xc-rot title="Yan çevir">⟳</button>
+                <button type="button" data-xc-fs title="Tam ekran">⛶</button>
+                <button type="button" data-xc-stop title="Durdur">■</button>
+              </div>
+            </div></div>` : '<div class="xc-stage-idle"><span>📺</span><small>İzlemek için bir kanal, film veya bölüm seç.</small></div>'}
+        </div>
+        <div class="xc-list-col">
+          <div class="xc-tabs">${secTabs.map(([k, l]) => `<button type="button" data-xc-sec="${k}" aria-pressed="${st.section===k}">${l}</button>`).join("")}</div>
+          ${st.section !== "favs" && !st.seriesInfo ? `<div class="xc-filters">
+            <input id="xc-search" maxlength="80" value="${esc(st.query)}" placeholder="🔍 Kanal / film ara…">
+            ${st.categories.length ? `<select id="xc-cat"><option value="">Tüm kategoriler (${st.categories.length})</option>
+              ${st.categories.map(c => `<option value="${esc(c.category_id)}" ${st.selectedCat===String(c.category_id)?"selected":""}>${esc(c.category_name)}</option>`).join("")}</select>` : ""}
+          </div>` : ""}
+          <div class="xc-list" id="xc-list">${renderList()}</div>
+        </div>
+      </div>`;
+    }
+
+    screen.innerHTML = appBarHtml("XCIPTV", rightBar) + `<div class="mc-xc" id="xc-root">${content}</div>`;
+    bindAppBar(screen);
+    const root = screen.querySelector("#xc-root");
+    screen.querySelectorAll("[data-xc-rot]").forEach(b => b.onclick = () => toggleLandscape());
+
+    if (st.playing) {
+      const vid = root.querySelector("#xc-video");
+      attachXcVideo(vid, st.playing.url, st.playing.fallbackUrl || "");
+      const fsBtn = root.querySelector("[data-xc-fs]");
+      if (fsBtn && vid) fsBtn.onclick = () => {
+        if (vid.requestFullscreen) vid.requestFullscreen().catch(() => {});
+        else if (vid.webkitEnterFullscreen) vid.webkitEnterFullscreen();
+      };
+      const stopBtn = root.querySelector("[data-xc-stop]");
+      if (stopBtn) stopBtn.onclick = () => { stopXcPlayer(); rerender(); };
+      const favBtn = root.querySelector("[data-xc-fav]");
+      if (favBtn) favBtn.onclick = () => {
+        const list = loadXcJson(xcFavsKey, []);
+        const idx = list.findIndex(f => f.url === st.playing.url);
+        if (idx >= 0) { list.splice(idx, 1); toast("Favorilerden çıkarıldı."); }
+        else { list.unshift({id: st.playing.id, name: st.playing.title, url: st.playing.url, fallbackUrl: st.playing.fallbackUrl || "", group: "Favoriler"}); toast("⭐ Favorilere eklendi."); }
+        saveXcJson(xcFavsKey, list.slice(0, 120));
+        rerender();
+      };
+    }
+
+    root.querySelectorAll("[data-xc-ltab]").forEach(b => b.onclick = () => { st.loginTab = b.dataset.xcLtab; st.error = ""; rerender(); });
+    root.querySelectorAll("[data-xc-rm]").forEach(b => b.onclick = () => {
+      const idx = Number(b.dataset.xcRm);
+      profiles.splice(idx, 1);
+      saveXcJson(xcProfilesKey, profiles);
+      rerender();
+    });
+
+    const connectProfile = async (prof, saveIt=false) => {
+      st.loading = true; st.error = ""; rerender();
+      try {
+        if (prof.type === "xtream") {
+          const res = await postJson("/__local_phone/iptv/xtream", {server_url: prof.server_url, username: prof.username, password: prof.password, action: ""});
+          if (!res?.ok) { st.error = res?.error || "Giriş yapılamadı."; st.loading = false; rerender(); return; }
+          prof.server_base = res.server_base;
+          prof.user_info = res.user_info;
+          if (saveIt) {
+            const clean = {type: "xtream", label: prof.label || prof.username, server_url: prof.server_url, server_base: res.server_base, username: prof.username, password: prof.password};
+            const list = loadXcJson(xcProfilesKey, []).filter(x => !(x.type === "xtream" && x.server_url === clean.server_url && x.username === clean.username));
+            list.unshift(clean);
+            saveXcJson(xcProfilesKey, list.slice(0, 10));
+          }
+          st.activeProfile = prof;
+          st.loading = false;
+          await loadXtreamSection("live");
+        } else {
+          const res = await postJson("/__local_phone/iptv/m3u", {m3u_url: prof.m3u_url || "", m3u_text: prof.m3u_text || ""});
+          if (!res?.ok) { st.error = res?.error || "M3U listesi okunamadı."; st.loading = false; rerender(); return; }
+          if (saveIt && prof.m3u_url) {
+            const clean = {type: "m3u", label: prof.label || "M3U Liste", m3u_url: prof.m3u_url};
+            const list = loadXcJson(xcProfilesKey, []).filter(x => !(x.type === "m3u" && x.m3u_url === clean.m3u_url));
+            list.unshift(clean);
+            saveXcJson(xcProfilesKey, list.slice(0, 10));
+          }
+          st.activeProfile = prof;
+          st.section = "live"; st.categories = res.categories || []; st.items = res.channels || []; st.selectedCat = ""; st.query = ""; st.limit = 80;
+          st.loading = false; rerender();
+        }
+      } catch { st.error = "Sunucuya bağlanılamadı."; st.loading = false; rerender(); }
+    };
+
+    root.querySelectorAll("[data-xc-open]").forEach(b => b.onclick = () => {
+      const p = profiles[Number(b.dataset.xcOpen)];
+      if (p) connectProfile({...p}, false);
+    });
+
+    const loginForm = root.querySelector("[data-xc-login]");
+    if (loginForm) loginForm.onsubmit = ev => {
+      ev.preventDefault();
+      const fd = Object.fromEntries(new FormData(loginForm));
+      const mode = loginForm.dataset.xcLogin;
+      if (mode === "direct") {
+        const u = String(fd.url || "").trim();
+        if (!u) return;
+        playStream({id: "direct", title: String(fd.title || "Canlı Yayın").trim(), url: u, fallbackUrl: ""});
+        return;
+      }
+      if (mode === "xtream") connectProfile({type: "xtream", label: fd.label, server_url: fd.server_url, username: fd.username, password: fd.password}, true);
+      else connectProfile({type: "m3u", label: fd.label, m3u_url: fd.m3u_url, m3u_text: fd.m3u_text}, true);
+    };
+
+    const logoutBtn = root.querySelector("[data-xc-logout]");
+    if (logoutBtn) logoutBtn.onclick = () => {
+      stopXcPlayer();
+      st.activeProfile = null; st.categories = []; st.items = []; st.seriesInfo = null; st.error = "";
+      rerender();
+    };
+    root.querySelectorAll("[data-xc-sec]").forEach(b => b.onclick = () => {
+      const sec = b.dataset.xcSec;
+      if (st.activeProfile?.type === "xtream") loadXtreamSection(sec);
+      else { st.section = sec; st.selectedCat = ""; st.query = ""; st.limit = 80; rerender(); }
+    });
+
+    const bindChannels = () => {
+      const rawList = st.section === "favs" ? favs : st.items;
+      const q = ofFoldTr(st.query.trim());
+      const filtered = rawList.filter(it => {
+        const catVal = String(it.category_id || it.group || "");
+        if (st.section !== "favs" && st.selectedCat && catVal !== st.selectedCat) return false;
+        if (!q) return true;
+        return ofFoldTr(it.name || it.title || "").includes(q);
+      });
+      root.querySelectorAll("[data-xc-idx]").forEach(b => b.onclick = async () => {
+        const it = filtered[Number(b.dataset.xcIdx)];
+        if (!it) return;
+        const prof = st.activeProfile;
+        if (st.section === "favs") {
+          playStream({id: String(it.id || it.url), title: it.name, url: it.url, fallbackUrl: it.fallbackUrl || ""});
+          return;
+        }
+        if (prof.type === "m3u") {
+          playStream({id: String(it.id), title: it.name, url: it.url, fallbackUrl: ""});
+          return;
+        }
+        if (st.section === "series") {
+          st.loading = true; rerender();
+          try {
+            const res = await postJson("/__local_phone/iptv/xtream", {
+              server_url: prof.server_url, username: prof.username, password: prof.password,
+              action: "get_series_info", series_id: it.series_id,
+            });
+            if (res?.ok && res.data) st.seriesInfo = {title: it.name, episodes: res.data.episodes || {}};
+            else toast(res?.error || "Dizi bölümleri alınamadı.");
+          } catch { toast("Bağlantı hatası."); }
+          finally { st.loading = false; rerender(); }
+          return;
+        }
+        const built = buildXtreamItemUrl(prof, it, st.section);
+        playStream({id: String(it.stream_id), title: it.name || "Yayın", url: built.url, fallbackUrl: built.fallbackUrl});
+      });
+      root.querySelectorAll("[data-xc-ep]").forEach(b => b.onclick = () => {
+        const prof = st.activeProfile;
+        const base = prof.server_base || prof.server_url.replace(/\/+$/, "");
+        const epUrl = `${base}/series/${encodeURIComponent(prof.username)}/${encodeURIComponent(prof.password)}/${b.dataset.xcEp}.${b.dataset.xcEpExt || "mp4"}`;
+        playStream({id: "ep-" + b.dataset.xcEp, title: b.dataset.xcEpTitle || "Bölüm", url: epUrl, fallbackUrl: ""});
+      });
+      const backS = root.querySelector("[data-xc-series-back]");
+      if (backS) backS.onclick = () => { st.seriesInfo = null; rerender(); };
+      const moreBtn = root.querySelector("[data-xc-more]");
+      if (moreBtn) moreBtn.onclick = () => { st.limit += 80; rerender(); };
+    };
+    bindChannels();
+
+    const xcSrch = root.querySelector("#xc-search");
+    if (xcSrch) xcSrch.oninput = () => {
+      st.query = xcSrch.value; st.limit = 80;
+      const listEl = root.querySelector("#xc-list");
+      if (listEl) {
+        const rawList = st.section === "favs" ? favs : st.items;
+        const q = ofFoldTr(st.query.trim());
+        const filtered = rawList.filter(it => {
+          const catVal = String(it.category_id || it.group || "");
+          if (st.selectedCat && catVal !== st.selectedCat) return false;
+          return !q || ofFoldTr(it.name || it.title || "").includes(q);
+        });
+        listEl.innerHTML = filtered.length ? filtered.slice(0, st.limit).map((it, idx) => {
+          const title = it.name || it.title || "Yayın";
+          const sub = it.group || (st.section === "vod" ? "Film" : st.section === "series" ? "Dizi" : "Canlı");
+          const itemId = String(it.stream_id || it.series_id || it.id || idx);
+          return `<button type="button" class="xc-ch" data-xc-idx="${idx}" data-xc-id="${esc(itemId)}"><span>${st.section==="series"?"🎞️":"▶"}</span><div><b>${esc(title)}</b><small>${esc(sub)}</small></div></button>`;
+        }).join("") : '<div class="xc-empty">Sonuç bulunamadı.</div>';
+        bindChannels();
+      }
+    };
+    const xcCat = root.querySelector("#xc-cat");
+    if (xcCat) xcCat.onchange = () => { st.selectedCat = xcCat.value; st.limit = 80; rerender(); };
+  }
+
   /* ==================== MASTER RENDER ==================== */
   function render() {
     if (!isOpen) return;
@@ -2966,7 +3824,7 @@
     const clk = (v2State && v2State.rulebook_clock) || {};
     const tStr = (phoneState && phoneState.story_time) || (clk.at ? String(clk.at).slice(11, 16) : (w.time || "19:30"));
     dr.querySelector("#mc-v2-clock-lbl").textContent = tStr;
-    const appTitles = { onlyfans: "OnlyFans", dating: "Tinder", home: "iPhone", assets: "Ev & Araç", wallpaper: "Duvar Kâğıdı", call: "Telefon", sms: "Mesajlar", bank: "MeirBank", shop: "MeirShop", chrome: "Chrome", world: "Dünya", psych: "İlişkiler", notes: "Notlar", settings: "Ayarlar" };
+    const appTitles = { onlyfans: "OnlyFans", dating: "Tinder", ubereats: "Uber Eats", uber: "Uber", xciptv: "XCIPTV", home: "iPhone", assets: "Ev & Araç", wallpaper: "Duvar Kâğıdı", call: "Telefon", sms: "Mesajlar", bank: "MeirBank", shop: "MeirShop", chrome: "Chrome", world: "Dünya", psych: "İlişkiler", notes: "Notlar", settings: "Ayarlar" };
     const hasLiveCall = Boolean(phoneState && phoneState.calls && phoneState.calls.active);
     const islandEl = dr.querySelector("#mc-ios-island");
     if (islandEl) islandEl.classList.toggle("is-on-call", hasLiveCall);
@@ -2975,12 +3833,18 @@
     const screen = dr.querySelector("#mc-ios-screen");
     dr.classList.toggle("mc-on-home", activeApp === "home");
     screen.classList.toggle("is-home", activeApp === "home");
+    if (activeApp === "xciptv" && xcState.playing && screen.querySelector("#xc-video") && !xcNeedsRender) {
+      return;
+    }
     if (activeApp === "home") renderHomeScreen(screen);
     else if (activeApp === "assets") renderAssets(screen);
     else if (activeApp === "wallpaper") renderWallpaper(screen);
     else if (activeApp === "call") renderCallApp(screen);
     else if (activeApp === "onlyfans") renderOnlyFans(screen);
     else if (activeApp === "dating") renderDating(screen);
+    else if (activeApp === "ubereats") renderUberEats(screen);
+    else if (activeApp === "uber") renderUberRide(screen);
+    else if (activeApp === "xciptv") renderXciptv(screen);
     else if (activeApp === "sms") renderSmsApp(screen);
     else if (activeApp === "bank") renderBankApp(screen);
     else if (activeApp === "shop") renderShopApp(screen);
