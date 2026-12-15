@@ -50180,7 +50180,7 @@
               "Gavin Cole": {
                 "name": "Gavin Cole",
                 "axes": {
-                  "trust": 61,
+                  "trust": 62,
                   "love": 45,
                   "attraction": 40,
                   "libido": 17,
@@ -50188,14 +50188,14 @@
                   "jealousy": 27,
                   "anger": 5,
                   "hurt": 10,
-                  "longing": 30,
+                  "longing": 33,
                   "courage": 61,
                   "shyness": 15,
                   "stress": 0,
                   "fatigue": 29
                 },
                 "mood": "doğal/dengeli",
-                "updated_at": 1797307828421
+                "updated_at": 1797307859158
               },
               "Moses Kato": {
                 "name": "Moses Kato",
@@ -50218,7 +50218,7 @@
                 "updated_at": 1797307285408
               }
             },
-            "updated_at": 1797307828421,
+            "updated_at": 1797307859158,
             "manual_updated_at": 1797300676834
           },
           "world_snapshot": {
@@ -73280,6 +73280,29 @@
         "corrected": false,
         "createdAt": 1797307828420,
         "is_last_id": false
+      },
+      {
+        "id": "mem-a0db006f-f169-4007-a1d2-946901717971",
+        "conversation_id": "conv-6d6891d6-4f19-4691-97b1-496314639d59",
+        "bank_tx_id": "",
+        "content": "Gizli telefon mesajı (Anya Petrova ↔ Gavin Cole): Anya Petrova 'Bana ne yapmak isterdin mesela?' yazdı, Gavin Cole 'Senin o narin ellerinle kurallarıma uyup uymayacağını görmekle başlayabiliriz. Belki de önce o zarif duruşunun' diye yanıt verdi.",
+        "phone_private": true,
+        "category": "secret",
+        "known_by": [
+          "Anya Petrova",
+          "Gavin Cole"
+        ],
+        "owners": [
+          "Anya Petrova",
+          "Gavin Cole"
+        ],
+        "is_pinned": false,
+        "memory_type": "auto",
+        "rating": null,
+        "reason": null,
+        "corrected": false,
+        "createdAt": 1797307859158,
+        "is_last_id": false
       }
     ]
   },
@@ -88783,7 +88806,7 @@
         "Gavin Cole": {
           "name": "Gavin Cole",
           "axes": {
-            "trust": 61,
+            "trust": 62,
             "love": 45,
             "attraction": 40,
             "libido": 17,
@@ -88791,14 +88814,14 @@
             "jealousy": 27,
             "anger": 5,
             "hurt": 10,
-            "longing": 30,
+            "longing": 33,
             "courage": 61,
             "shyness": 15,
             "stress": 0,
             "fatigue": 29
           },
           "mood": "doğal/dengeli",
-          "updated_at": 1797307828421
+          "updated_at": 1797307859158
         },
         "Moses Kato": {
           "name": "Moses Kato",
@@ -88821,7 +88844,7 @@
           "updated_at": 1797307285408
         }
       },
-      "updated_at": 1797307828421,
+      "updated_at": 1797307859158,
       "manual_updated_at": 1797300676834
     }
   },
@@ -103541,6 +103564,23 @@
             "from": "npc",
             "text": "\"Daddy\" mi? Bu hitap hoşuma gitti. O zaman ilk görevinde, bu itaatin sınırlarını senin o narin ellerinle test edeceğiz.",
             "ts": 1797307826222,
+            "story_time": "23:00",
+            "read": true,
+            "ai_generated": true
+          },
+          {
+            "id": "sms-5ed75c3c70",
+            "from": "user",
+            "text": "Bana ne yapmak isterdin mesela?",
+            "ts": 1797307855808,
+            "story_time": "23:00",
+            "read": true
+          },
+          {
+            "id": "sms-9e4cb9c84e",
+            "from": "npc",
+            "text": "Senin o narin ellerinle kurallarıma uyup uymayacağını görmekle başlayabiliriz. Belki de önce o zarif duruşunun arkasındaki asıl isteği keşfetmek için seni biraz zorlarım.",
+            "ts": 1797307856308,
             "story_time": "23:00",
             "read": true,
             "ai_generated": true
