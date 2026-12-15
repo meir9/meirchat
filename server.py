@@ -3374,9 +3374,9 @@ RUNTIME_SHIM = rb"""<meta name="apple-mobile-web-app-capable" content="yes">
   }
 })();
 </script>
-<link rel="stylesheet" href="/meirchat/lmstudio-ui.css?v=41">
+<link rel="stylesheet" href="/meirchat/lmstudio-ui.css?v=42">
 <link rel="stylesheet" href="/meirchat/meirchat-v2-phone.css?v=25">
-<script defer src="/meirchat/lmstudio-ui.js?v=40"></script>
+<script defer src="/meirchat/lmstudio-ui.js?v=41"></script>
 <script defer src="/meirchat/dating-portraits.js?v=1"></script>
 <script defer src="/meirchat/meirchat-v2-phone.js?v=30"></script>"""
 
@@ -4024,8 +4024,8 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Meirchat | St&#252;dyo</title><link rel="icon" href="/meirchat/meirchat-icon.svg">
-<link rel="stylesheet" href="/meirchat/lmstudio-ui.css?v=41">
-<script defer src="/meirchat/lmstudio-ui.js?v=40"></script></head>
+<link rel="stylesheet" href="/meirchat/lmstudio-ui.css?v=42">
+<script defer src="/meirchat/lmstudio-ui.js?v=41"></script></head>
 <body class="mx-app"><main id="mx"><p>Meirchat a&#231;&#305;l&#305;yor...</p></main>
 <dialog id="mx-dialog"></dialog><div id="mx-note" role="status"></div><article id="mx-print"></article></body></html>""")
             return True
