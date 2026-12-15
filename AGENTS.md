@@ -46,6 +46,7 @@
   - **Gemma 4 SWA Recency Layout:** Places lean scene context (`ACTIVE SCENE CONTEXT & CANON`) ABOVE the user's live turn, and places a crisp native-Turkish `[IMMEDIATE REACTION LOCK — BU TUR KİLİDİ]` IMMEDIATELY AFTER the user's message so the last 3–4 full turns stay inside Gemma 4's 2,176-token Sliding-Window Attention.
   - **Injects 13-axis Psychology + Libido** in `normal`, `regenerate`, `continue`, AND `depth0_lock=False` modes with explicit behavioral obedience directives.
   - **High-Impact Event Reactivity & Anti-Loop:** `_detect_high_impact_user_event` (police/155/112, weapons, violence, escape, evidence) + `_did_reply_ignore_critical_event` auto-repair guard + `_extract_overused_phrases` blacklist + universal anti-repetition guard across `normal`, `continue`, and `regenerate`.
+  - **Player location** is resolved by `story_location.py` before Lorebook matching and committed from the same player action. Keep generated replies, model patches and NPC movement out of this decision. Preserve manual edits and completed rides.
   - **Director Mode (`/cmd`) & Scene Transitions (`***...***`):** `/cmd` is invisible to characters; `***...***` advances story time/location/flow.
   - **100% Uncensored +18, Realism Engine V1.0 & Kinship Lock:** Active persona is single source of truth for `{{user}}`; prevents false `anne/baba/kızım/oğlum` address errors.
 - **`colab_bridge.py`**:

@@ -2278,10 +2278,20 @@ def _world_view(world, norm_rb, snap):
     return view
 
 
-def _phone_world(conv, norm, snap):
+def _branch_location(world, active):
+    # Free-text locations belong to the chosen answer even without a Rulebook.
+    branch = (active or {}).get("world_snapshot") or {}
+    if "location" in branch:
+        return dict(world or {}, location=branch["location"])
+    return world
+
+
+def _phone_world(conv, norm, snap, mid=""):
     cid = (conv or {}).get("conversation_id")
     world = (LOCAL_STORE.get("conversation_world") or {}).get(cid)
     scene = (conv or {}).get("studio")
+    if not scene and not phone_os.location_meter(norm):
+        world = _branch_location(world, phone_os.get_active_bot_message(conv, active_msg_id=mid))
     if scene:
         live = scene["live"]
         world = WorldStateEngine.sync_world_state(world, {"clock": {"at": live["at"]}})
@@ -4374,7 +4384,7 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                         if cl_obj and cl_obj.get("id") not in seen_lb:
                             seen_lb.add(cl_obj["id"])
                             lbs_x.append(normalize_lorebook(cl_obj))
-                world_x = _phone_world(target_c, norm_rb_x, rb_snap_x)
+                world_x = _phone_world(target_c, norm_rb_x, rb_snap_x, req_active_mid)
                 raw_psych_x = (LOCAL_STORE.get("conversation_psych") or {}).get(cid_x) or {"characters": {}}
                 live_ctx_x = phone_os.extract_rulebook_live_context(norm_rb_x, rb_snap_x, world_x)
                 story_time_x = live_ctx_x["story_time"]
@@ -5281,7 +5291,7 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                     "character_name": (ch_v2 or {}).get("name") or "",
                     "user_name": (per_v2 or {}).get("name") or "Deniz",
                     "psych": psych_v2,
-                    "world": _phone_world(target_conv, norm_rb_v2, rb_snap_v2),
+                    "world": _phone_world(target_conv, norm_rb_v2, rb_snap_v2, req_active_mid_v2),
                     "rulebook_clock": (rb_snap_v2 or {}).get("clock") if isinstance(rb_snap_v2, dict) else None,
                     "rulebook_meters": rb_meters_out,
                     "rb_history": list(((LOCAL_STORE.get("conversation_rb_history") or {}).get(cid_v2) or []))[-20:],
@@ -5355,7 +5365,7 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                     return True
                 norm_w, snap_w, target_w = _conversation_snapshot(conv_w, mid_w)
                 w_map = LOCAL_STORE.setdefault("conversation_world", {})
-                cur_w = _phone_world(conv_w, norm_w, snap_w)
+                cur_w = _phone_world(conv_w, norm_w, snap_w, mid_w)
                 snapshot_changed = False
                 location = str(body.get("location") or "").strip()
                 if body.get("location") is not None and location != cur_w.get("location", ""):
@@ -6720,6 +6730,9 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 if prior_world:
                     cur_world_state = copy.deepcopy(prior_world[-1])
 
+            if not conv.get("studio") and not phone_os.location_meter(norm_rb):
+                tail = next((m for m in reversed(history_msgs) if m.get("role") == "bot"), None)
+                cur_world_state = _branch_location(cur_world_state, tail)
             cur_world_state = _world_view(cur_world_state, norm_rb, current_snap)
             phone_call_ctx = phone_os.format_recent_calls_context(
                 (LOCAL_STORE.get("conversation_phone") or {}).get(conv["conversation_id"])
@@ -7393,6 +7406,16 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 snap["meters"] = meters_map
                 phone_os._mirror_snapshot_to_conv(LOCAL_STORE, conv, snap, msg_id)
                 _sync_world_from_rulebook(conv_id, norm_rb, snap)
+                if mdef is phone_os.location_meter(norm_rb):
+                    location = LOCAL_STORE["conversation_world"][conv_id].get("location", "")
+                    active = phone_os.get_active_bot_message(conv, active_msg_id=msg_id)
+                    if active:
+                        if not isinstance(active.get("world_snapshot"), dict):
+                            active["world_snapshot"] = copy.deepcopy(LOCAL_STORE["conversation_world"][conv_id])
+                        active["world_snapshot"]["location"] = location
+                    if conv.get("studio"):
+                        conv["studio"]["live"]["location"] = location
+                        studio.capture(conv)
                 if mtype == "clock":
                     phone_credit.collect(LOCAL_STORE, conv, LOCAL_STORE.get("conversation_phone", {}).get(conv_id),
                                          norm_rb, snap, _phone_world(conv, norm_rb, snap).get("date"), msg_id)

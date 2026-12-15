@@ -10,6 +10,7 @@ Working In-Story iPhone with:
 import copy
 import datetime
 import dating
+import story_location as scene_place
 import html as html_lib
 import ipaddress
 import json
@@ -73,9 +74,6 @@ _NON_MONEY_KEYS = (
 _OUTFIT_KEYS = (
     "gorunum", "görünüm", "kiyafet", "kıyafet", "giyim", "giysi",
     "outfit", "clothes", "appearance", "stil",
-)
-_LOCATION_KEYS = (
-    "lokasyon", "konum", "mekan", "mekân", "yer", "location", "place", "where", "bulundugu", "bulunduğu",
 )
 _INVENTORY_KEYS = (
     "envanter", "inventory", "canta", "çanta", "esya", "eşya", "items", "bag",
@@ -273,7 +271,7 @@ def find_all_money_meters(norm_rb: dict) -> list:
 
 
 def location_meter(norm_rb):
-    return find_rulebook_meter(norm_rb, _LOCATION_KEYS, types=("select", "text", "string", ""))
+    return scene_place.meter(norm_rb)
 
 
 def set_story_location(norm_rb, snapshot, location):
@@ -331,22 +329,7 @@ def extract_rulebook_live_context(norm_rb: dict = None, rb_snap: dict = None, wo
         story_weekday = "Bugün"
 
     # Resolve location directly from active Rulebook meter (select or text) first!
-    story_location = ""
-    loc_meter = location_meter(norm_rb)
-    if isinstance(loc_meter, dict) and isinstance(rb_snap, dict):
-        lmid = str(loc_meter.get("id") or "")
-        lmstate = (rb_snap.get("meters") or {}).get(lmid)
-        if isinstance(lmstate, dict):
-            if str(loc_meter.get("type") or "").lower() == "select":
-                sel_id = str(lmstate.get("selected") or "").strip()
-                if sel_id:
-                    item_def = next(
-                        (it for it in (loc_meter.get("items") or []) if isinstance(it, dict) and str(it.get("id") or "") == sel_id),
-                        None,
-                    )
-                    story_location = str((item_def or {}).get("label") or (item_def or {}).get("name") or lmstate.get("text") or sel_id).strip()
-            else:
-                story_location = str(lmstate.get("text") or "").strip()
+    story_location = scene_place.read(norm_rb, rb_snap)
     if not story_location and w.get("location"):
         story_location = str(w["location"]).strip()
 

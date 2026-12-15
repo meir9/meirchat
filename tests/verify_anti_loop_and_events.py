@@ -69,6 +69,104 @@ class AntiLoopAndEventTests(unittest.TestCase):
         br = lmstudio_bridge.LMStudioBridge(lambda: store, lambda: saved.append(True))
         return br, store
 
+    def scene(self):
+        book = {"id": "scene", "name": "Sahne", "meters": [
+            {"id": "kariyer", "type": "select", "items": [{"id": "a", "label": "Ev"}]},
+            {"id": "loc", "label": "Lokasyon", "type": "select", "default": "ev", "items": [
+                {"id": "ev", "label": "Ev"},
+                {"id": "out", "label": "Dışarı"},
+                {"id": "v", "label": "Valeria/Restoran", "instruction": "Masalar mavi örtülü."},
+                {"id": "x", "label": "Ada/Restoran", "revealed": False}]}]}
+        return book, {"rulebook_id": "scene", "meters": {"loc": {"selected": "ev", "value": 1}}}
+
+    def test_location_blocks_dialogue_plans_npc_travel_and_model_edits(self):
+        br, _ = self._make_bridge()
+        book, snap = self.scene()
+        book["meter_triggers"] = [{"meter_id":"loc", "triggers":[{"id":"jump", "fire":"always",
+            "conditions":[{"meter_id":"loc","op":"selected_is","value":"ev"}],
+            "effect":{"kind":"set","selected":"x"}}]}]
+        reply = ('*Valeria dışarı çıktı.* "Restorana vardım."'
+                 '<rulebook_update>{"meters":{"loc":{"selected":"x"}}}</rulebook_update>')
+        for message in ("Valeria nerede?", "Restorana gidelim mi?", "Valeria: Dışarı çıktım.",
+                        "Dışarı çıkarım.", "Her sabah dışarı çıkarım.", "Evden çıkmak istiyorum.", "*Valeria dışarı çıktı.*",
+                        "*Dışarı çıkılmadı.*", "*Dışarı çıkıldı mı?*", "Valeria dışarıda oturuyor.",
+                        "Dün dışarı çıktım.", '"Dışarı çıktım" dedim.', "Dışarı çıkmayı düşünüyorum.",
+                        "Restorana gidildi.", "*Valeria evden çıktı ve restorana gitti.*",
+                        "Dışarı çıkıldı diye duydum.", "*Evden çıkmadım.*", "*Valeria'nın restoranını aradım.*"):
+            with self.subTest(message=message):
+                self.assertEqual(br._preview_rulebook_snapshot_for_prompt(book, snap, message), snap)
+                _, after = br._extract_and_apply_rulebook_update(reply, book, snap, user_message=message)
+                self.assertEqual(after["meters"]["loc"], snap["meters"]["loc"])
+        _, cont = br._extract_and_apply_rulebook_update(reply, book, snap, user_message="*Dışarı çıkıldı*",
+                                                       is_continuation=True)
+        self.assertEqual(cont["meters"]["loc"], snap["meters"]["loc"])
+        _, frozen = br._extract_and_apply_rulebook_update(reply, book, snap, user_message="*Dışarı çıkıldı*",
+                                                         auto_update=False)
+        self.assertEqual(frozen, snap)
+
+    def test_location_preview_matches_commit_and_first_prompt(self):
+        br, _ = self._make_bridge()
+        book, snap = self.scene()
+        message = "*Valeria'nın restorana gidildi.*"
+        for raw, expected in [("*Dışarı çıkıldı*", "out"), (message, "v"), ("***Dışarı***", "out"),
+                              ("*Dışarı çıkıyorum.*", "out"), ("*Dışarı çıkıldı, sonra eve döndük.*", "ev"),
+                              ("***Evden Valeria’nın restoranına geçildi.***", "v"),
+                              ("*Ada'nın restoranına vardım.*", "x"),
+                              ("*Dışarı çıktım. Eve döndüm.*", "ev")]:
+            with self.subTest(raw=raw):
+                preview = br._preview_rulebook_snapshot_for_prompt(book, snap, raw)
+                _, after = br._extract_and_apply_rulebook_update("*Kapıyı açar.*", book, snap,
+                                                                 user_message=raw, allow_utility_audit=False)
+                self.assertEqual(preview["meters"]["loc"]["selected"], expected)
+                self.assertEqual(preview["meters"], after["meters"])
+                self.assertEqual(snap["meters"]["loc"]["selected"], "ev")
+        reply = ('*Valeria bir an durup masayı işaret etti.* "Buraya oturabilirsin."'
+                 '<rulebook_update>{"meters":{"loc":{"selected":"ev"}}}</rulebook_update>')
+        for mode in ("normal", "regenerate", "continue"):
+            br.colab = FakeColabCapture([reply])
+            history = [] if mode == "normal" else [{"role":"user","content":message}]
+            if mode == "continue":
+                history.append({"role":"bot","content":"Bekliyorum."})
+            result = br.generate_chat_reply(
+                character={"id":"c1","name":"Valeria"}, persona={"id":"p1","name":"Deniz"},
+                history_messages=history, user_message=message if mode == "normal" else "", mode=mode,
+                rulebook_norm=book, rulebook_snapshot=snap, world_state={"location":"Eski konum","time":"18:00"},
+                lorebooks=[{"name":"Şehir","entries":[{"name":"Giriş", "keywords":["unusedkey"],
+                    "location_keywords":["Restoran"],"content":"Girişte büyük bir akvaryum var."}]}],
+                language="tr", inference_model="gemma-4-12b-heretic-Q4_K_M.gguf")
+            self.assertTrue(result["ok"])
+            label = "Ev" if mode == "continue" else "Valeria/Restoran"
+            prompt = [x["content"] for x in br.colab.calls[0]["messages"] if x["role"] == "user"][-1]
+            self.assertIn("CURRENT PLAYER LOCATION = " + label, prompt)
+            self.assertNotIn("Eski konum", prompt)
+            self.assertEqual(result["world_state"]["location"], label)
+            if mode != "continue":
+                self.assertIn("Masalar mavi örtülü.", prompt)
+                self.assertTrue(any(x["reason"] == "location" for x in result["lorebook_trace"]))
+
+    def test_location_ignores_auditor_and_venue_city_suffix(self):
+        from unittest.mock import patch
+        br, _ = self._make_bridge()
+        book, snap = self.scene()
+        book["meters"][1]["items"].append({"id":"stadium","label":"Rams Park/İstanbul"})
+        book["meters"].append({"id":"puan","type":"number","default":0})
+        patch_data = {"meters":{"loc":{"selected":"v"}, "puan":{"delta":3}}}
+        with patch.object(br, "_turn_needs_rulebook_audit", return_value=True), patch.object(
+                br, "_audit_rulebook_with_utility_llm", return_value=patch_data):
+            _, after = br._extract_and_apply_rulebook_update("Tamam.",book,snap,user_message="*İstanbul'a vardım.*")
+        self.assertEqual(after["meters"]["loc"]["selected"], "ev")
+        self.assertEqual(after["meters"]["puan"]["value"], 3)
+
+    def test_free_text_location_only_changes_on_player_action(self):
+        br, _ = self._make_bridge()
+        book = {"id":"b","meters":[{"id":"konum","type":"text"}]}
+        start = {"meters":{"konum":{"text":"Ev"}}}
+        reply = '*Valeria parka gitti.* <rulebook_update>{"konum":"Park"}</rulebook_update>'
+        for raw, label in [("Neredesin?", "Ev"), ("*Dışarı çıkıldı*", "Dışarı"),
+                           ("*Valeria’nın restoranına gidildi.*", "Valeria’nın restoranı")]:
+            _, after = br._extract_and_apply_rulebook_update(reply, book, start, user_message=raw)
+            self.assertEqual(after["meters"]["konum"]["text"], label)
+
     def test_colab_gemma4_dry_sampling_and_400_fallback(self):
         store = {"colab_settings": {"base_url": "https://fake-colab.trycloudflare.com/v1", "selected_model": "gemma-4-12b-heretic-Q4_K_M.gguf"}}
         cb = colab_bridge.ColabLLMBridge(lambda: store, lambda: None)

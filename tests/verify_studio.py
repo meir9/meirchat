@@ -145,6 +145,26 @@ class Studio(unittest.TestCase):
         self.assertGreater(len(self.store["lorebooks"][-1]["entries"]),0)
         self.assertNotIn("known",self.store["lorebooks"][-1]["entries"][0])
 
+    def test_location_is_not_replaced_with_city_or_npc_destination(self):
+        self.store["rulebooks"].append({"id":"places","name":"Sahne", "meters":[
+            {"id":"scene","label":"Konum","type":"select","default":"home","items":[
+                {"id":"home","label":"Ev"},{"id":"city","label":"İstanbul"},
+                {"id":"out","label":"Dışarı"},{"id":"cafe","label":"Valeria/Restoran"}]}]})
+        self.do("books",ids=["places"],primary="places",initialize=True)
+        self.do("send",mode="action",message="*Dışarı çıkıldı*")
+        self.assertEqual(self.w["location"],"Dışarı")
+        self.do("advance",minutes=10)
+        self.assertEqual(self.w["books"]["places"]["meters"]["scene"]["selected"],"out")
+        with patch.object(self.app.LMS_BRIDGE, "generate_chat_reply", return_value={
+                "ok":True,"content":"*Valeria eve gitti.*"}) as gen:
+            self.do("send",message="*Valeria'nın restorana gidildi.*")
+            self.assertIn("kullanıcının konumu Valeria/Restoran",gen.call_args.kwargs["scene_context"])
+            self.assertEqual(self.w["location"],"Valeria/Restoran")
+            self.do("send",mode="continue")
+            self.assertEqual((self.w["city"],self.w["location"]),("İstanbul","Valeria/Restoran"))
+        self.do("book_value",book="places",key="scene",value="home")
+        self.assertEqual((self.w["city"],self.w["location"]),("İstanbul","Ev"))
+
     def test_rules_and_multibook(self):
         self.do("books",ids=["rb","rb2"],primary="rb",lbs=["lb"])
         self.assertEqual(len(self.r["books"]),2)

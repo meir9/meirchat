@@ -525,27 +525,26 @@ def complete_ride(store, conv, phone, norm, snap, world, mid, user_name: str) ->
     if not isinstance(ride, dict):
         raise ValueError("Aktif yolculuk bulunamadı.")
     now = f"{world.get('date', '')} {world.get('time', '')}".strip()
+    dest = ride["destination"]
+    # Validate before changing the ride, so an invalid destination cannot complete the trip.
+    rb_updated = phone_os.set_story_location(norm, snap, dest)
     ride["status"] = "Tamamlandı"
     ride["completed_at"] = now
     u["rides"].append(ride)
     del u["rides"][:-40]
     u["active_ride"] = None
 
-    dest = ride["destination"]
-    # Sync arrived location into world state and Rulebook location meter
     cid = conv["conversation_id"]
-    w_store = store.setdefault("conversation_world", {}).setdefault(cid, {})
-    w_store["location"] = dest
-    rb_updated = False
-    if norm and isinstance(snap, dict):
-        rb_updated = bool(phone_os.set_story_location(norm, snap, dest))
-        if rb_updated:
-            # Also sync onto active bot message snapshot if present
-            for m in reversed(conv.get("messages") or []):
-                if isinstance(m, dict) and m.get("role") == "bot" and (not mid or m.get("id") == mid):
-                    if isinstance(m.get("rulebook"), dict):
-                        phone_os.set_story_location(norm, m["rulebook"], dest)
-                    break
+    store.setdefault("conversation_world", {}).setdefault(cid, {})["location"] = dest
+    if rb_updated:
+        phone_os._mirror_snapshot_to_conv(store, conv, snap, mid)
+    active = phone_os.get_active_bot_message(conv, active_msg_id=mid)
+    if active:
+        if not isinstance(active.get("world_snapshot"), dict):
+            active["world_snapshot"] = dict(world)
+        active["world_snapshot"]["location"] = dest
+    if conv.get("studio"):
+        conv["studio"]["live"]["location"] = dest
 
     phone_os.append_story_memory(
         store,

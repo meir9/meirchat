@@ -329,9 +329,6 @@ def evaluate_action(s,raw,minutes=None,action=None,to=""):
                     (19 if when[1].startswith("aksam") else 23 if when[1].startswith("gece") else 7)*60)
             delta=target-current.hour*60-current.minute
             if delta<0 or (when and when[1].startswith("ertesi")): delta+=1440
-    if not to and action=="travel":
-        m=re.search(r"\b(eve|okula|ofise|markete|kafeye|sahile|işe|parka)\b",raw,re.I)
-        if m: to={"eve":"Ev","okula":"Okul","ofise":"Ofis","markete":"Market","kafeye":"Kafe","sahile":"Sahil","işe":"İş yeri","parka":"Park"}.get(m.group().lower(),"")
     advance(s,delta if minutes is None else minutes,action,to)
     for signal,(pattern,_) in SIGNALS.items():
         if re.search(pattern,raw,re.I) and not re.search(r"etmedim|söylemedim|vermedim|yapmadım",raw,re.I):

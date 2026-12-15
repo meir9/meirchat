@@ -9,6 +9,7 @@ from datetime import datetime
 
 import world as sim
 import phone_os
+import story_location
 import phone_credit
 import dating
 import onlyfans
@@ -105,17 +106,14 @@ def setup(db,c):
     city="Miami" if "miami" in fold((primary or {}).get("name","")+" "+char.get("name","")) else "İstanbul"
     balance=debt=0
     currency="$" if city=="Miami" else "₺"
-    loc="Ev"
+    loc=story_location.read(definition(db,rid),state) if primary else ""
+    loc=loc or "Ev"
     for m in (primary or {}).get("meters",[]):
         current=state.get("meters",{}).get(m["id"],{})
         if m["id"] in ("para","money","balance"):
             balance=max(0,float(current.get("value") or 0))
             currency=m.get("unit") or currency
         if m["id"] in ("toplam-borc","debt"): debt=max(0,float(current.get("value") or 0))
-        if m["id"] in ("lokasyon","konum","location"):
-            sel=current.get("selected")
-            item=find(m.get("items",[]),sel.get("id") if isinstance(sel,dict) else sel)
-            loc=(item or {}).get("label") or current.get("text") or loc
     s=sim.new(char.get("name") or "Karakter",at,city,loc,balance,currency,debt)
     w=s["live"]
     # Stable IDs allow previewing legacy chats without migrating them on read.
@@ -419,6 +417,7 @@ def update_books(db,s,raw="",answer="",primary_result=None,turn=False,reason="Sa
         if not original: continue
         book=app.normalize_rulebook(original)
         state=copy.deepcopy(prev)
+        loc_meter=story_location.meter(book)
         if turn:
             if rid==w["primary"] and primary_result:
                 state=copy.deepcopy(primary_result)
@@ -440,14 +439,19 @@ def update_books(db,s,raw="",answer="",primary_result=None,turn=False,reason="Sa
             if rid==w["primary"] and bound_need(m):
                 need=bound_need(m)[0]
                 entry["value"]=need_value(m,w["needs"][need])
-            if rid==w["primary"] and m.get("type")=="select" and key in ("lokasyon","konum","location"):
-                city=next((opt for opt in m.get("items",[]) if fold(opt.get("label",""))==fold(w["city"])),None)
-                if turn and entry.get("selected")!=old.get("selected"):
-                    chosen=find(m.get("items",[]),entry.get("selected"))
-                    if chosen:
-                        sim.change(s,w,"city",chosen["label"],"Şehir",reason,"location")
-                elif city:
-                    entry.update(selected=city["id"],value=1)
+            if rid==w["primary"] and m is loc_meter:
+                # A venue is not the city. Never reset a room to the city on a quiet turn.
+                if turn and entry!=old and story_location.read(book,state)!=story_location.read(book,prev):
+                    loc=story_location.read(book,state)
+                    sim.change(s,w,"location",loc,"Konum",reason,"location")
+                    if fold(loc) in sim.CLIMATE:
+                        sim.change(s,w,"city",loc,"Şehir",reason,"location")
+                elif m.get("type")=="select":
+                    match=next((opt for opt in m.get("items",[]) if fold(opt.get("label",""))==fold(w["location"])),None)
+                    if match:
+                        entry.update(selected=match["id"],value=1)
+                else:
+                    entry["text"]=w["location"]
             if m.get("type")=="clock":
                 a,b=prev.get("clock",{}).get("at"),state.get("clock",{}).get("at")
             else:
@@ -485,10 +489,21 @@ def turn(db,c,b):
     capture(c)
     t=max(now(),max((m.get("createdAt") or 0 for m in c["messages"]),default=0)+1)
     p=npc(w)
+    primary=w.get("primary")
+    norm=definition(db,primary) if primary and find(db["rulebooks"],primary) else None
     history=app.build_linear_history(c["messages"])
     history=[m for m in history if p["id"] in m.get("witnesses",[w["people"][0]["id"]])]
     if mode!="continue":
-        sim.evaluate_action(s,raw,b.get("minutes"),b.get("action"),b.get("to",""))
+        to=b.get("to","")
+        if not to and not w["frozen"]:
+            if story_location.meter(norm):
+                draft=copy.deepcopy(w["books"][primary])
+                story_location.apply(norm,draft,raw,p["name"],user["name"])
+                if draft != w["books"][primary]:
+                    to=story_location.read(norm,draft)
+            else:
+                to=story_location.destination(raw,char_name=p["name"],user_name=user["name"])
+        sim.evaluate_action(s,raw,b.get("minutes"),b.get("action"),to)
         fields={"image_url":"https://cdn.nd-api.com/"+image} if image else {}
         row=record(c,"user",raw,t,**fields)
         if b.get("voice"): row["voice"]=b["voice"]
@@ -501,8 +516,6 @@ def turn(db,c,b):
         capture(c)
         return
     prompt,memories=context(w,s)
-    primary=w.get("primary")
-    norm=definition(db,primary) if primary and find(db["rulebooks"],primary) else None
     lorebooks=[app.normalize_lorebook(x) for x in db["lorebooks"] if x["id"] in w["lbs"]]
     lorebooks.append({"name":"Sahne defteri","entries":visible_lore(w)})
     speaker=copy.deepcopy(char) if p is w["people"][0] else {"name":p["name"],"id":p["id"],"persona":p["role"]+" · "+p["habit"]+" · "+p["goal"]}
@@ -526,7 +539,8 @@ def turn(db,c,b):
         user_message=raw,memories=memories,rolling_summary=w["summary"] if w["summary_owner"]==p["id"] and len(w["people"])==1 else "",
         mode="continue" if mode=="continue" else "normal",story_mode=c.get("mode")=="story",
         lorebooks=lorebooks,rulebook_norm=norm,rulebook_snapshot=preview,rulebook_frozen=w["frozen"],
-        image_key=image,language="tr",scene_context=prompt,phone_context=phone_context)
+        image_key=image,language="tr",scene_context=prompt,phone_context=phone_context,
+        world_state={"location":w["location"],"weather":sim.weather(w),"date":w["at"][:10],"time":w["at"][11:16]})
     check(gen.get("ok"),str(gen.get("error") or "Model yanıt vermedi.")[:500])
     answer=check_reply(s,gen["content"])
     update_books(db,s,raw,answer,gen.get("rulebook_snapshot"),mode!="continue",raw[:130] or "Devam")
@@ -706,7 +720,7 @@ def adjust(db,c,b):
             if meter_ids.intersection(("para","money","balance")):
                 w.update(balance=init["balance"],currency=init["currency"])
             if meter_ids.intersection(("debt","toplam-borc")): w["debt"]=init["debt"]
-            if meter_ids.intersection(("lokasyon","location","konum")):
+            if story_location.meter(definition(db,ids[0])):
                 w.update(city=init["city"],location=init["location"])
             for key in meter_ids.intersection(NEED_LINK):
                 state_key=NEED_LINK[key][0]
@@ -720,7 +734,8 @@ def adjust(db,c,b):
         event(s,"Etkin kitaplar değişti","book")
     elif op=="book_value":
         check(not w["frozen"],"Önce kitapları çöz.")
-        m=get(definition(db,b["book"])["meters"],key)
+        book=definition(db,b["book"])
+        m=get(book["meters"],key)
         check(m["type"] in ("bar","number","pips","text","select"))
         entry=w["books"][b["book"]]["meters"][key]
         field="value"
@@ -738,8 +753,11 @@ def adjust(db,c,b):
             if bound_need(m):
                 need=bound_need(m)[0]
                 sim.change(s,w["needs"],need,need_value(m,value),sim.NEEDS[need],"Editör","need")
-            if key in ("lokasyon","konum","location") and m["type"]=="select":
-                sim.change(s,w,"city",get(m["items"],value)["label"],"Şehir","Editör","location")
+            if m is story_location.meter(book):
+                loc=get(m["items"],value)["label"] if m["type"]=="select" else value
+                sim.change(s,w,"location",loc,"Konum","Editör","location")
+                if fold(loc) in sim.CLIMATE:
+                    sim.change(s,w,"city",loc,"Şehir","Editör","location")
         sim.change(s,entry,field,value,m.get("label",key),"Editör","book",hidden=m.get("visible") in (False,"hidden"))
     elif op=="photo":
         key=upload(b)

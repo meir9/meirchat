@@ -1214,6 +1214,47 @@ class PhoneOSHTTP(unittest.TestCase):
 
         return conv
 
+    def test_chat_location_matches_phone_and_world(self):
+        from verify_anti_loop_and_events import FakeColabCapture
+        cid = fixtures.CID
+        self.attach_two_swipes()
+        self.app.LOCAL_STORE["rulebooks"][-1]["meters"][-1]["items"].append({"id":"l3","label":"Dışarı"})
+        bridge = self.app.LMS_BRIDGE
+        reply = ('*Valeria evin anahtarını masanın üzerine bıraktı.* "Burada bekleyelim."'
+                 '<rulebook_update>{"meters":{"lokasyon":{"selected":"l2"}}}</rulebook_update>')
+        fake = FakeColabCapture([reply] * 12)
+        def send(label, **kwargs):
+            self.request("/__local_api/v2/chat", dict(conversation_id=cid, character_id=fixtures.CHAR, **kwargs))
+            self.assertEqual(self.phone_state()["story_location"], label)
+            self.assertEqual(self.request(f"/__local_lms/v2/state?conv_id={cid}")["world"]["location"], label)
+            self.assertIn("CURRENT PLAYER LOCATION = "+label,
+                          str(fake.calls[-1]["messages"]))
+        with patch.object(bridge, "colab", fake), patch.object(bridge, "get_active_provider", return_value="colab"), \
+                patch.object(bridge, "schedule_auto_memory_and_summary"):
+            send("Dışarı", message="*Dışarı çıkıldı*")
+            send("Dışarı", message="Valeria eve mi gitti?")
+            send("Valeria/Restoran", message="*Valeria'nın restorana gidildi.*")
+            send("Valeria/Restoran", regenerate=True)
+            send("Valeria/Restoran", continue_chat=True)
+            self.request(f"/__local_lms/v2/world/{cid}", {"location":"l2"})
+            send("Ev", message="Dışarı çıkalım mı?")
+
+    def test_free_location_follows_selected_swipe(self):
+        cid = fixtures.CID
+        conv = self.app.get_conversation_by_id(cid)
+        conv["messages"] = [
+            dict(id="right", prev_id="u", role="bot", content="Merhaba.", is_alternative=True,
+                 world_snapshot={"location":"Salon"}),
+            dict(id="left", prev_id="u", role="bot", content="Selam.", is_last_id=True,
+                 world_snapshot={"location":"Park"})]
+        self.request(f"/__local_lms/v2/world/{cid}", {"location":"Teras","active_msg_id":"right"})
+        self.assertEqual(self.phone_state()["story_location"], "Park")
+        self.assertEqual(self.request(f"/__local_phone/state?conv_id={cid}&active_msg_id=right")["story_location"], "Teras")
+        with patch.object(self.app.LMS_BRIDGE, "schedule_auto_memory_and_summary"), patch.object(
+                self.app.LMS_BRIDGE, "generate_chat_reply",return_value={"ok":True,"content":"Peki."}) as gen:
+            self.request("/__local_api/v2/chat",dict(conversation_id=cid,alt_message_id="left",message="Selam!"))
+            self.assertEqual(gen.call_args.kwargs["world_state"]["location"], "Park")
+
     def test_credit_due_and_undo_on_active_swipe(self):
         conv = self.attach_two_swipes()
         cid = fixtures.CID

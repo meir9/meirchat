@@ -14,6 +14,7 @@ import urllib.parse
 import urllib.request
 import uuid
 
+import story_location
 from meirchat_v2_engine import (
     CharacterPsychEngine,
     MemoryV2Engine,
@@ -2693,6 +2694,7 @@ class LMStudioBridge:
         catalog_items_hint = []
         d0_triggers = []
         empty_text_ids = []
+        location_meter = story_location.meter(norm_rb)
         has_clock = False
         has_types = set()
 
@@ -2702,7 +2704,7 @@ class LMStudioBridge:
             mid = m["id"]
             mtype = m.get("type") or "bar"
             can_narrate = (m.get("tell_model") is not False)
-            ai_ok = self._is_meter_ai_updatable(m)
+            ai_ok = m is not location_meter and self._is_meter_ai_updatable(m)
             label = self._replace_vars(m.get("label") or mid, char_name, user_name)
             tracks_v = str(m.get("tracks") or "").strip().lower()
             owner_sfx = f" ({user_name})" if tracks_v == "user" else (f" ({char_name})" if tracks_v == "char" else "")
@@ -3091,13 +3093,6 @@ class LMStudioBridge:
                 )
         return "\n".join(lines)
 
-    _TR_MOVE_OR_LOC_RE = (
-        r"(?:gitti|gider|gidiyor|geldi|gelir|geliyor|vardı|varır|varıyor|geçti|geçer|geçiyor|"
-        r"döndü|döner|dönüyor|uçtu|uçar|uçuyor|ulaştı|ulaşır|ulaşıyor|girdi|girer|giriyor|indi|iner|iniyor|"
-        r"çıktı|çıkar|çıkıyor|oturdu|oturur|oturuyor|taşındı|taşınır|konum|mekan|mekân|bulunuyor|buradayım|"
-        r"\w+(?:deyim|dayım|teyim|tayım|deyiz|dayız|teyiz|tayız|deyken|dayken|deydi|daydı))"
-    )
-
     def _preview_rulebook_snapshot_for_prompt(self, norm_rb: dict, snapshot: dict, user_message: str, char_name: str = "", user_name: str = "") -> dict:
         """Non-destructively preview user-initiated time skips / location moves (e.g. ***Sabah olur...*** / Saat 12 oldu) so prompt rules fire on THIS turn."""
         if not isinstance(norm_rb, dict) or not isinstance(snapshot, dict) or not user_message:
@@ -3125,100 +3120,8 @@ class LMStudioBridge:
                     "minute_of_day": new_dt.hour * 60 + new_dt.minute,
                     "label": new_at.replace("T", " · "),
                 }
-        # Preview user-initiated select location transition (e.g. ***... salona gider*** / "Kafeye gidiyorum" / "Eve döndüm")
-        u_narr = self._tr_lower(self._strip_quoted_dialogue(user_message))
-        u_raw_low = self._tr_lower(user_message)
-        scan_u = u_narr if u_narr.strip() else u_raw_low
-        if scan_u and re.search(self._TR_MOVE_OR_LOC_RE, scan_u):
-            for m in meters:
-                if not isinstance(m, dict) or m.get("type") != "select" or not m.get("items"):
-                    continue
-                mid = m.get("id")
-                cur_sel = (prev.get("meters", {}).get(mid) or {}).get("selected")
-                matched = self._match_select_location_in_text(m, scan_u, cur_sel, char_name=char_name, user_name=user_name)
-                if matched:
-                    prev.setdefault("meters", {})[mid] = {**(prev.get("meters", {}).get(mid) or {}), "selected": matched, "value": 1}
+        story_location.apply(norm_rb, prev, user_message, char_name, user_name)
         return prev
-
-    def _match_select_location_in_text(self, mdef: dict, narr_lower: str, cur_sel: str = None, char_name: str = "", user_name: str = ""):
-        """Match a select meter item (handling short names like Ev/Bar/Oda, {{user}} vars, multi-word labels, and Turkish softening/suffixes)."""
-        if not narr_lower or not isinstance(mdef, dict):
-            return None
-        all_items = [it for it in (mdef.get("items") or []) if isinstance(it, dict) and it.get("id")]
-        if not all_items:
-            return None
-
-        def _soften(word: str) -> str:
-            if len(word) >= 3 and word[-1] in ("k", "p", "ç", "t"):
-                return word[:-1] + {"k": "ğ", "p": "b", "ç": "c", "t": "d"}[word[-1]]
-            return ""
-
-        def _has_phrase(phrase: str, allow_short: bool = False) -> bool:
-            p = phrase.strip()
-            if not p:
-                return False
-            if len(p) >= 4:
-                if p in narr_lower:
-                    return True
-                sf = _soften(p)
-                if sf and sf in narr_lower:
-                    return True
-                # Handle possessive-final 'i'/'ı'/'u'/'ü' drop on multi-word nouns (e.g. "yatak odası" -> "yatak odasına", "gece kulübü" -> "gece kulübüne")
-                if p[-1] in ("ı", "i", "u", "ü") and len(p) >= 5 and p[:-1] in narr_lower:
-                    return True
-                return False
-            if allow_short and len(p) >= 2:
-                # Word-boundary Turkish suffix match for short places: ev->eve/evde/evden/evine/evdeyim, bar->bara/barda, oda->odaya/odada, spa->spaya, avm->avm'ye
-                sf = _soften(p)
-                stems = [re.escape(p)] + ([re.escape(sf)] if sf else [])
-                pat = r"\b(?:" + "|".join(stems) + r")(?:['’]?(?:e|a|ye|ya|de|da|te|ta|den|dan|ten|tan|i|ı|u|ü|in|ın|ine|ına|inde|ında|ime|ıma|imde|ımda|deyim|dayım|deyiz|dayız|teyim|tayım|teyiz|tayız))?\b"
-                return bool(re.search(pat, narr_lower))
-            return False
-
-        # Pass 1: Primary location name match (handles "Rams Park/İstanbul" without falsely matching trailing "/İstanbul" city suffix!)
-        best_id = None
-        best_len = 0
-        for it in all_items:
-            if it["id"] == cur_sel:
-                continue
-            raw_lbl = self._replace_vars(str(it.get("label") or ""), char_name or "", user_name or "").strip()
-            # Split "Venue/City" so primary venue name ("Rams Park") is matched cleanly without letting trailing "/İstanbul" steal city-only matches
-            primary_lbl = raw_lbl.split("/", 1)[0].strip() if "/" in raw_lbl else raw_lbl
-            raw_segs = [self._tr_lower(p.strip()) for p in re.split(r"[|(),-]+", primary_lbl) if p.strip()]
-            full_low = self._tr_lower(raw_lbl)
-            if full_low and full_low not in raw_segs:
-                raw_segs.insert(0, full_low)
-            segs = list(raw_segs)
-            # Also add owner-stripped form so "{{user}}'ın Yatak Odası" matches "yatak odasına"
-            for seg in raw_segs:
-                stripped = re.sub(r"^\S+['’](?:in|ın|un|ün|nin|nın|nun|nün)\s+", "", seg).strip()
-                if stripped and stripped != seg:
-                    segs.append(stripped)
-            for seg in segs:
-                if _has_phrase(seg, allow_short=True) and len(seg) > best_len:
-                    best_id = it["id"]
-                    best_len = len(seg)
-        if best_id:
-            return best_id
-
-        # Pass 2: Distinctive tail noun match for possessive labels (e.g. "Deniz'in Evi" -> "eve/evde" ONLY if unique across items)
-        tail_counts = {}
-        item_tails = []
-        _STOP_TAIL = {"yer", "alan", "bölge", "mekan", "mekân", "merkez", "oda", "odası", "kat", "katı"}
-        for it in all_items:
-            raw_lbl = self._replace_vars(str(it.get("label") or ""), char_name or "", user_name or "")
-            toks = [self._tr_lower(w) for w in re.findall(r"[A-Za-zÇĞİÖŞÜçğıöşü]+", raw_lbl) if len(w) >= 2]
-            tail = toks[-1] if len(toks) >= 2 else ""
-            if tail and tail not in _STOP_TAIL:
-                base_t = tail[:-1] if (tail.endswith(("i", "ı", "u", "ü")) and len(tail) >= 3) else tail
-                tail_counts[base_t] = tail_counts.get(base_t, 0) + 1
-                item_tails.append((it["id"], base_t))
-        for iid, base_t in item_tails:
-            if iid == cur_sel or tail_counts.get(base_t, 0) != 1:
-                continue
-            if _has_phrase(base_t, allow_short=True):
-                return iid
-        return None
 
     _TR_NUM_HOURS = {
         "bir": 1, "iki": 2, "üç": 3, "dört": 4, "beş": 5, "altı": 6,
@@ -3506,13 +3409,12 @@ class LMStudioBridge:
         if len(turn_all) < 12:
             return False
         t_low = self._tr_lower(turn_all)
-        u_low = self._tr_lower(u_raw)
         narr_low = self._tr_lower(self._strip_quoted_dialogue(turn_all))
-        meters = norm_rb.get("meters") or []
+        place_meter = story_location.meter(norm_rb)
+        meters = [m for m in norm_rb.get("meters") or [] if m is not place_meter]
         snap_m = (prev_snapshot or {}).get("meters") or {}
 
         has_clock = any(isinstance(m, dict) and m.get("type") == "clock" for m in meters)
-        has_select = any(isinstance(m, dict) and m.get("type") == "select" and self._is_meter_ai_updatable(m) for m in meters)
         has_number = any(isinstance(m, dict) and m.get("type") == "number" and self._is_meter_ai_updatable(m) for m in meters)
         has_text = any(isinstance(m, dict) and m.get("type") == "text" and self._is_meter_ai_updatable(m) for m in meters)
         has_coll = any(isinstance(m, dict) and m.get("type") in ("collection", "journal") and self._is_meter_ai_updatable(m) for m in meters)
@@ -3528,10 +3430,6 @@ class LMStudioBridge:
             r"(?:₺|€|\$|\btl\b|\blira\b|\beuro\b|\bdolar\b|\bpara\b|\bharca|\böde|\bsatın\s+al|\bkazan|\bmaaş|\bfatura|\bhesab|\bborç|\bkredi|\bbahşiş|\bfiyat|\bücret)",
             t_low,
         ) and re.search(r"\d", t_low):
-            return True
-
-        # 3. Location / movement cue for select meters
-        if has_select and (re.search(self._TR_MOVE_OR_LOC_RE, narr_low) or re.search(self._TR_MOVE_OR_LOC_RE, u_low)):
             return True
 
         # 4. Empty required text meter OR outfit/appearance change cue
@@ -3987,6 +3885,7 @@ class LMStudioBridge:
         auto_update: bool = True,
         allow_utility_audit: bool = True,
         is_continuation: bool = False,
+        location_message: str = None,
     ):
         if not isinstance(norm_rb, dict):
             return text, None
@@ -4198,6 +4097,16 @@ class LMStudioBridge:
             if delta_mins != 0:
                 cm_entry["delta"] = delta_mins
             new_snap["meters"][clock_mid] = cm_entry
+
+        # The model, utility auditor, keyword rules and triggered effects cannot move the player.
+        place_meter = story_location.meter(norm_rb)
+        if place_meter:
+            place_id = place_meter["id"]
+            resolved_m_updates.pop(place_id, None)
+            explicitly_updated.add(place_id)
+            if not is_continuation:
+                story_location.apply(norm_rb, new_snap, user_message if location_message is None else location_message,
+                                     char_name, user_name)
 
         # 2. Apply explicit LLM meter updates (respects ai.enabled, tracks real changes so no-ops don't block decay/fallbacks)
         for mid, patch in resolved_m_updates.items():
@@ -4484,7 +4393,6 @@ class LMStudioBridge:
                 explicitly_updated.add(mid)
 
         # 4. Condition-aware deterministic fallback detector (ONLY for meters LLM did NOT already update, narration-only + user message)
-        user_narr_low = self._tr_lower(self._strip_quoted_dialogue(user_message or ""))
         u_full_low_all = self._tr_lower(user_message or "")
         fb_scan_low = f"{u_full_low_all}\n{turn_lower}".strip()
         _FALLBACK_PATTERNS = [
@@ -4566,29 +4474,6 @@ class LMStudioBridge:
                                 rv = min(pt_max, rv)
                             self._apply_trigger_effect(new_snap, mid, mdef, {"kind": "change", "delta": rv})
                         explicitly_updated.add(mid)
-            elif mtype == "select" and mdef.get("items"):
-                cur_sel = (new_snap["meters"].get(mid) or {}).get("selected")
-                u_full_low = self._tr_lower(user_message or "")
-                # Check user narration -> raw user message -> full turn narration (handles 1st-person -iyorum/-dim & locatives)
-                for scan_t in (user_narr_low, u_full_low, turn_lower):
-                    if scan_t and re.search(self._TR_MOVE_OR_LOC_RE, scan_t):
-                        hit_id = self._match_select_location_in_text(mdef, scan_t, cur_sel, char_name=char_name, user_name=user_name)
-                        if hit_id:
-                            self._apply_trigger_effect(new_snap, mid, mdef, {"kind": "set", "selected": hit_id})
-                            # Reveal unrevealed item using exact SpicyChat {id, label} format
-                            hit_obj = next((it for it in (mdef.get("items") or []) if isinstance(it, dict) and it.get("id") == hit_id), None)
-                            if hit_obj and hit_obj.get("revealed") is False:
-                                cur_m = new_snap["meters"].get(mid) or {}
-                                rev_l = [
-                                    (r if isinstance(r, dict) else {"id": str(r), "label": str(r)})
-                                    for r in (cur_m.get("revealed_items") or [])
-                                ]
-                                if not any(r.get("id") == hit_id for r in rev_l):
-                                    rev_lbl = self._replace_vars(str(hit_obj.get("label") or hit_id), char_name or "", user_name or "")
-                                    rev_l.append({"id": hit_id, "label": rev_lbl})
-                                cur_m["revealed_items"] = rev_l
-                            explicitly_updated.add(mid)
-                            break
             elif mtype == "number" and ai_cfg.get("enabled", True):
                 m_blob = self._tr_lower(f"{mid} {mdef.get('label') or ''} {mdef.get('unit') or ''} {ai_cfg.get('extract_hint') or ''}")
                 is_money_m = any(k in m_blob for k in ("para", "money", "bakiye", "nakit", "cüzdan", "wallet", "cash", "altın", "gold", "₺", "€", "$", "tl", "dolar", "euro", "harcama"))
@@ -4693,7 +4578,7 @@ class LMStudioBridge:
                     continue
                 target_mid = mt.get("meter_id")
                 mdef_t = raw_meters_by_id.get(target_mid)
-                if not mdef_t:
+                if not mdef_t or mdef_t is place_meter:
                     continue
                 for trig in (mt.get("triggers") or []):
                     if not isinstance(trig, dict):
@@ -7430,6 +7315,23 @@ class LMStudioBridge:
             profile_context = self._replace_vars(profile_context, char_name, user_name)
             sys_parts.append("### ACTIVE NPC FACTS (private canon, newest corrections last)\n" + profile_context)
 
+        # Resolve the player's move before lore matching, active effects and the final prompt.
+        use_rb, rb_auto_upd = use_rb_early, rb_auto_upd_early
+        move_input = director_input if mode in ("normal", "regenerate") else ""
+        rb_prompt_snap = rulebook_snapshot
+        if use_rb and rb_auto_upd and move_input:
+            if scene_context:
+                rb_prompt_snap = copy.deepcopy(rulebook_snapshot)
+                story_location.apply(rulebook_norm, rb_prompt_snap, move_input, char_name, user_name)
+            else:
+                rb_prompt_snap = self._preview_rulebook_snapshot_for_prompt(
+                    rulebook_norm, rulebook_snapshot, move_input, char_name, user_name)
+        place = story_location.read(rulebook_norm, rb_prompt_snap)
+        if not story_location.meter(rulebook_norm) and not rulebook_frozen:
+            place = story_location.destination(self._replace_vars(move_input, char_name, user_name), user_name=user_name)
+        if place:
+            world_state = dict(world_state or {}, location=self._replace_vars(place, char_name, user_name))
+
         # Compute current world clock/location for Semantic Lorebook V2 triggers
         _v2_cur_loc = str((world_state or {}).get("location") or "") if isinstance(world_state, dict) else ""
         _v2_cur_hhmm = str((world_state or {}).get("time") or "") if isinstance(world_state, dict) else ""
@@ -7438,6 +7340,15 @@ class LMStudioBridge:
             if "T" in _at_s:
                 _v2_cur_hhmm = _at_s.split("T", 1)[1][:5]
         _v2_lore_trace = []
+        location_lock = ""
+        if _v2_cur_loc:
+            location_lock = (
+                f"CURRENT PLAYER LOCATION = {_v2_cur_loc}. Set the scene here now. Match the surroundings, "
+                "available objects, privacy, witnesses and possible actions to this place. "
+                "Older locations, plans, calls and NPC movements cannot relocate the player. "
+                "Do not bring absent characters here or move the player on your own."
+            )
+            sys_parts.append(location_lock)
 
         if settings.get("enable_lorebook", True) and lorebooks:
             sub_lore_text = "\n".join(
@@ -7536,13 +7447,7 @@ class LMStudioBridge:
                 "Use only facts established in this scene. List only actual witnesses as owners. Omit small talk."
             )
 
-        use_rb = bool(settings.get("enable_rulebook", True) and isinstance(rulebook_norm, dict) and mode != "autopilot")
-        rb_auto_upd = bool(settings.get("rulebook_auto_update", True)) and not rulebook_frozen
-        rb_prompt_snap = rulebook_snapshot
         if use_rb:
-            # Preview user-initiated time skips / location transitions (e.g. ***Sabah olur...*** / Saat 12 oldu) so active Rulebook rules fire on THIS turn!
-            if not scene_context:
-                rb_prompt_snap = self._preview_rulebook_snapshot_for_prompt(rulebook_norm, rulebook_snapshot, user_message, char_name=char_name, user_name=user_name)
             rb_block = self._format_rulebook_prompt(
                 rulebook_norm,
                 rb_prompt_snap,
@@ -8027,6 +7932,9 @@ class LMStudioBridge:
                     world_line = " | ".join(str(world_state[k]) for k in ("location", "weather") if world_state.get(k))
                 if world_line:
                     ooc_note += "\n[WORLD STATE (use live Rulebook changes first)] " + world_line
+
+            if location_lock:
+                ooc_note += "\n[" + location_lock + "]"
 
             # Short English instructions with a native Turkish output anchor for local attention.
             recency_lines = []
@@ -8531,6 +8439,7 @@ class LMStudioBridge:
                 user_message=user_message,
                 auto_update=rb_auto_upd,
                 allow_utility_audit=(mode == "normal"),
+                location_message=move_input,
                 is_continuation=(mode == "continue"),
             )
             if isinstance(rulebook_snapshot, dict) and isinstance(new_rb_snapshot, dict):

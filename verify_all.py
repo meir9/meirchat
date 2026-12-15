@@ -27,6 +27,7 @@ PY_FILES = [
     "meirair.py",
     "rota.py",
     "phone_credit.py",
+    "story_location.py",
     "colab_bridge.py",
     "cloud_sync.py",
     "chat_transfer.py",

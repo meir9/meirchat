@@ -21,6 +21,8 @@ import re
 import time
 import uuid
 
+import story_location
+
 
 # ---------- Turkish Normalization Helpers ----------
 
@@ -1643,21 +1645,7 @@ class WorldStateEngine:
         elif not ws.get("weather"):
             ws["weather"] = "Açık"
 
-        # 3. Active location synced from Rulebook select meter if present
-        loc_lbl = ""
-        if isinstance(rulebook_norm, dict) and isinstance(rulebook_snapshot, dict):
-            ms = rulebook_snapshot.get("meters") or {}
-            for mdef in (rulebook_norm.get("meters") or []):
-                if not isinstance(mdef, dict) or mdef.get("type") != "select":
-                    continue
-                mid = str(mdef.get("id") or "")
-                lbl_l = tr_lower(str(mdef.get("label") or mdef.get("name") or mid))
-                if any(k in lbl_l for k in ("konum", "mekan", "mekân", "lokasyon", "yer", "bölge", "location")):
-                    sel_id = (ms.get(mid) or {}).get("selected")
-                    if sel_id:
-                        it = next((x for x in (mdef.get("items") or []) if isinstance(x, dict) and x.get("id") == sel_id), None)
-                        loc_lbl = str((it or {}).get("label") or sel_id)
-                        break
+        loc_lbl = story_location.read(rulebook_norm, rulebook_snapshot)
         if loc_lbl:
             ws["location"] = loc_lbl
 

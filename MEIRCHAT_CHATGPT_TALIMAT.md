@@ -38,6 +38,7 @@ Sen **Meirchat** projesinin kıdemli ortak yazılım mimarısın. Kullanıcı (D
 - **`lmstudio_bridge.py`**: 7 sağlayıcıyı (AI Horde, Groq, OpenRouter, NVIDIA NIM, One AI, Google Colab/KoboldCpp, Yerel/Özel OpenAI API) yöneten ana RP motoru.
   - **Gemma 4 SWA Recency Düzeni:** Bağlam bloğu kullanıcının son mesajının ÜSTÜNDE, ultra-kompakt Türkçe `[IMMEDIATE REACTION LOCK — BU TUR KİLİDİ]` ise hemen ALTINDA yer alır (son 3–4 tur Gemma 4'ün 2.176 token'lık SWA penceresinde kalır).
   - **Anti-Loop & Kritik Olay Koruması:** Polis/155/112, silah/şiddet, kaçış, kayıt olayları `_detect_high_impact_user_event` + `_did_reply_ignore_critical_event` ile denetlenir; tekrarlı kalıplar kara listeye alınır.
+  - **Konum** oyuncunun açık eylemiyle değişir. `*Dışarı çıkıldı*` veya `*Valeria’nın restoranına gidildi.*` gibi eylemler aynı turda mekân kurallarını ve Lorebook kayıtlarını etkinleştirir. Seçenekli sayaçta hedef tek bir mekânla eşleşmelidir. Öneriler, NPC hareketleri ve Devam Et konumu değiştirmez. Elle seçim ve tamamlanan Uber yolculukları geçerlidir.
   - **Director Mode (`/cmd`) & Sahne Geçişi (`***...***`):** `/cmd` görünmez yönetmen emri, `***...***` zaman/mekân akış geçişidir.
   - **%100 Sansürsüz +18 & Gerçekçilik Motoru V1.0:** Aktif persona (`{{user}}`) tek doğruluk kaynağıdır; akrabalık kilidi sahte "anne/baba/kızım/oğlum" hatalarını önler.
 - **`colab_bridge.py`**: Google Colab + KoboldCpp köprüsü (`Meirchat_Colab_LLM.ipynb`).
