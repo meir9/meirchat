@@ -50180,7 +50180,7 @@
               "Gavin Cole": {
                 "name": "Gavin Cole",
                 "axes": {
-                  "trust": 63,
+                  "trust": 64,
                   "love": 45,
                   "attraction": 55,
                   "libido": 43,
@@ -50188,14 +50188,14 @@
                   "jealousy": 27,
                   "anger": 5,
                   "hurt": 10,
-                  "longing": 49,
+                  "longing": 52,
                   "courage": 76,
                   "shyness": 0,
                   "stress": 0,
                   "fatigue": 35
                 },
                 "mood": "doğal/dengeli",
-                "updated_at": 1797308209997
+                "updated_at": 1797308230805
               },
               "Moses Kato": {
                 "name": "Moses Kato",
@@ -50218,7 +50218,7 @@
                 "updated_at": 1797307285408
               }
             },
-            "updated_at": 1797308209997,
+            "updated_at": 1797308230805,
             "manual_updated_at": 1797300676834
           },
           "world_snapshot": {
@@ -73395,6 +73395,29 @@
         "corrected": false,
         "createdAt": 1797308209997,
         "is_last_id": false
+      },
+      {
+        "id": "mem-f11daa6f-0dd9-4fbf-91fe-e78ef7a75069",
+        "conversation_id": "conv-6d6891d6-4f19-4691-97b1-496314639d59",
+        "bank_tx_id": "",
+        "content": "Gizli telefon mesajı (Anya Petrova ↔ Gavin Cole): Anya Petrova 'Hayır bu önemli. Kaç cm?' yazdı, Gavin Cole 'Bu kadar ısrarcı olman hoşuma gidiyor. Boyutu bir kenara bırakıp önce o güzel kıyafetlerin içinde nasıl göründ' diye yanıt verdi.",
+        "phone_private": true,
+        "category": "secret",
+        "known_by": [
+          "Anya Petrova",
+          "Gavin Cole"
+        ],
+        "owners": [
+          "Anya Petrova",
+          "Gavin Cole"
+        ],
+        "is_pinned": false,
+        "memory_type": "auto",
+        "rating": null,
+        "reason": null,
+        "corrected": false,
+        "createdAt": 1797308230804,
+        "is_last_id": false
       }
     ]
   },
@@ -88898,7 +88921,7 @@
         "Gavin Cole": {
           "name": "Gavin Cole",
           "axes": {
-            "trust": 63,
+            "trust": 64,
             "love": 45,
             "attraction": 55,
             "libido": 43,
@@ -88906,14 +88929,14 @@
             "jealousy": 27,
             "anger": 5,
             "hurt": 10,
-            "longing": 49,
+            "longing": 52,
             "courage": 76,
             "shyness": 0,
             "stress": 0,
             "fatigue": 35
           },
           "mood": "doğal/dengeli",
-          "updated_at": 1797308209997
+          "updated_at": 1797308230805
         },
         "Moses Kato": {
           "name": "Moses Kato",
@@ -88936,7 +88959,7 @@
           "updated_at": 1797307285408
         }
       },
-      "updated_at": 1797308209997,
+      "updated_at": 1797308230805,
       "manual_updated_at": 1797300676834
     }
   },
@@ -103741,6 +103764,23 @@
             "from": "npc",
             "text": "Oldukça iddialı bir soru. Önce bir görüşelim de, boyutunuza değil, o boyuta nasıl hükmedeceğine karar verirsin.",
             "ts": 1797308207914,
+            "story_time": "23:00",
+            "read": true,
+            "ai_generated": true
+          },
+          {
+            "id": "sms-8942e880b5",
+            "from": "user",
+            "text": "Hayır bu önemli. Kaç cm?",
+            "ts": 1797308227988,
+            "story_time": "23:00",
+            "read": true
+          },
+          {
+            "id": "sms-7bb13c8716",
+            "from": "npc",
+            "text": "Bu kadar ısrarcı olman hoşuma gidiyor. Boyutu bir kenara bırakıp önce o güzel kıyafetlerin içinde nasıl göründüğüne odaklanalım, sonra ölçüleri hallederiz.",
+            "ts": 1797308228488,
             "story_time": "23:00",
             "read": true,
             "ai_generated": true
