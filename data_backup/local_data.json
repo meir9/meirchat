@@ -84588,9 +84588,10 @@
           "17": "pass",
           "20": "pass",
           "31": "pass",
-          "15": "pass"
+          "15": "pass",
+          "22": "pass"
         },
-        "last": "2026-06-05 22:12 · Nil İleri · profili geçti",
+        "last": "2026-06-05 22:12 · Beste Eren · profili geçti",
         "active": "Eren Aydın",
         "passes": [
           "159",
@@ -84600,7 +84601,8 @@
           "17",
           "20",
           "31",
-          "15"
+          "15",
+          "22"
         ],
         "restored": []
       },
