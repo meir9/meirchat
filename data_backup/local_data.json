@@ -46728,7 +46728,7 @@
                   "trust": 72,
                   "love": 82,
                   "attraction": 78,
-                  "libido": 46,
+                  "libido": 100,
                   "loyalty": 76,
                   "jealousy": 15,
                   "anger": 0,
@@ -46739,8 +46739,11 @@
                   "stress": 11,
                   "fatigue": 32
                 },
-                "mood": "istekli, sıcak/bağlı",
-                "updated_at": 1797300666732
+                "mood": "arzulu/tutkulu, sıcak/bağlı",
+                "updated_at": 1797300676834,
+                "manual_axes": {
+                  "libido": 1797300676834
+                }
               },
               "Eric": {
                 "name": "Eric",
@@ -46766,8 +46769,8 @@
                 }
               }
             },
-            "updated_at": 1797300673779,
-            "manual_updated_at": 1797300673779
+            "updated_at": 1797300676834,
+            "manual_updated_at": 1797300676834
           },
           "world_snapshot": {
             "at": "2026-06-05T22:18",
@@ -84414,7 +84417,7 @@
             "trust": 72,
             "love": 82,
             "attraction": 78,
-            "libido": 46,
+            "libido": 100,
             "loyalty": 76,
             "jealousy": 15,
             "anger": 0,
@@ -84425,8 +84428,11 @@
             "stress": 11,
             "fatigue": 32
           },
-          "mood": "istekli, sıcak/bağlı",
-          "updated_at": 1797300666732
+          "mood": "arzulu/tutkulu, sıcak/bağlı",
+          "updated_at": 1797300676834,
+          "manual_axes": {
+            "libido": 1797300676834
+          }
         },
         "Eric": {
           "name": "Eric",
@@ -84452,8 +84458,8 @@
           }
         }
       },
-      "updated_at": 1797300673779,
-      "manual_updated_at": 1797300673779
+      "updated_at": 1797300676834,
+      "manual_updated_at": 1797300676834
     }
   },
   "conversation_world": {
