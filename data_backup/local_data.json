@@ -59632,6 +59632,24 @@
         "corrected": false,
         "createdAt": 1797293272803,
         "is_last_id": false
+      },
+      {
+        "id": "mem-8bb8674b-b86b-4c11-afd5-045cadc7cc1c",
+        "conversation_id": "conv-9794f65f-ceec-49ce-a5f9-8b9dbb0ed1c1",
+        "memory_type": "auto",
+        "content": "2026-06-05 22:12 · Anya Petrova ve Juma Odhiambo Tinder’da eşleşti. Juma Odhiambo, 24 yaşında, erkek. Takı tasarımcısı. Memleketi: Nairobi, Kenya. Zevkleri: Voleybol, Deniz, Spor. Profilinde şöyle yazıyor: Sahilde iki kişilik takım kuracak birini arıyorum.",
+        "known_by": [
+          "Anya Petrova",
+          "Juma Odhiambo"
+        ],
+        "owners": [
+          "Anya Petrova",
+          "Juma Odhiambo"
+        ],
+        "category": "secret",
+        "phone_private": true,
+        "is_pinned": false,
+        "createdAt": 1797293642924
       }
     ]
   },
@@ -74923,6 +74941,26 @@
           },
           "mood": "doğal/dengeli",
           "updated_at": 1797293237573
+        },
+        "Juma Odhiambo": {
+          "name": "Juma Odhiambo",
+          "axes": {
+            "trust": 50,
+            "love": 35,
+            "attraction": 40,
+            "libido": 35,
+            "loyalty": 50,
+            "jealousy": 15,
+            "anger": 10,
+            "hurt": 10,
+            "longing": 20,
+            "courage": 55,
+            "shyness": 30,
+            "stress": 20,
+            "fatigue": 20
+          },
+          "mood": "doğal/dengeli",
+          "updated_at": 1797293642924
         }
       },
       "updated_at": 1797293272803,
@@ -84495,6 +84533,13 @@
           "bio": "Skyler Lane, 19 yaşında, trans kadın. Müzik öğrencisi. Memleketi: New York, ABD. Zevkleri: Caz, Kamp, Çikolata. Profilinde şöyle yazıyor: Küçük bir kulüpte saksafon dinlerken saat duruyor.",
           "dating_id": "265",
           "emoji": "💗"
+        },
+        {
+          "name": "Juma Odhiambo",
+          "role": "Tinder eşleşmesi",
+          "bio": "Juma Odhiambo, 24 yaşında, erkek. Takı tasarımcısı. Memleketi: Nairobi, Kenya. Zevkleri: Voleybol, Deniz, Spor. Profilinde şöyle yazıyor: Sahilde iki kişilik takım kuracak birini arıyorum.",
+          "dating_id": "126",
+          "emoji": "💗"
         }
       ],
       "threads": {
@@ -84590,10 +84635,11 @@
           "31": "pass",
           "15": "pass",
           "22": "pass",
-          "12": "pass"
+          "12": "pass",
+          "126": "match"
         },
-        "last": "2026-06-05 22:12 · Bade Ural · profili geçti",
-        "active": "Eren Aydın",
+        "last": "2026-06-05 22:12 · Juma Odhiambo · karşılıklı eşleşti",
+        "active": "Juma Odhiambo",
         "passes": [
           "159",
           "3",
