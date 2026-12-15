@@ -50180,7 +50180,7 @@
               "Gavin Cole": {
                 "name": "Gavin Cole",
                 "axes": {
-                  "trust": 60,
+                  "trust": 61,
                   "love": 45,
                   "attraction": 40,
                   "libido": 17,
@@ -50188,14 +50188,14 @@
                   "jealousy": 27,
                   "anger": 5,
                   "hurt": 10,
-                  "longing": 27,
+                  "longing": 30,
                   "courage": 61,
                   "shyness": 15,
                   "stress": 0,
                   "fatigue": 29
                 },
                 "mood": "doğal/dengeli",
-                "updated_at": 1797307793867
+                "updated_at": 1797307828421
               },
               "Moses Kato": {
                 "name": "Moses Kato",
@@ -50218,7 +50218,7 @@
                 "updated_at": 1797307285408
               }
             },
-            "updated_at": 1797307793867,
+            "updated_at": 1797307828421,
             "manual_updated_at": 1797300676834
           },
           "world_snapshot": {
@@ -73257,6 +73257,29 @@
         "corrected": false,
         "createdAt": 1797307793867,
         "is_last_id": false
+      },
+      {
+        "id": "mem-febadea5-de99-4518-bb44-aa03a89498e8",
+        "conversation_id": "conv-6d6891d6-4f19-4691-97b1-496314639d59",
+        "bank_tx_id": "",
+        "content": "Gizli telefon mesajı (Anya Petrova ↔ Gavin Cole): Anya Petrova 'Nasıl istersen daddy… 😻' yazdı, Gavin Cole '\"Daddy\" mi? Bu hitap hoşuma gitti. O zaman ilk görevinde, bu itaatin sınırlarını senin o narin ellerinle test ' diye yanıt verdi.",
+        "phone_private": true,
+        "category": "secret",
+        "known_by": [
+          "Anya Petrova",
+          "Gavin Cole"
+        ],
+        "owners": [
+          "Anya Petrova",
+          "Gavin Cole"
+        ],
+        "is_pinned": false,
+        "memory_type": "auto",
+        "rating": null,
+        "reason": null,
+        "corrected": false,
+        "createdAt": 1797307828420,
+        "is_last_id": false
       }
     ]
   },
@@ -88760,7 +88783,7 @@
         "Gavin Cole": {
           "name": "Gavin Cole",
           "axes": {
-            "trust": 60,
+            "trust": 61,
             "love": 45,
             "attraction": 40,
             "libido": 17,
@@ -88768,14 +88791,14 @@
             "jealousy": 27,
             "anger": 5,
             "hurt": 10,
-            "longing": 27,
+            "longing": 30,
             "courage": 61,
             "shyness": 15,
             "stress": 0,
             "fatigue": 29
           },
           "mood": "doğal/dengeli",
-          "updated_at": 1797307793867
+          "updated_at": 1797307828421
         },
         "Moses Kato": {
           "name": "Moses Kato",
@@ -88798,7 +88821,7 @@
           "updated_at": 1797307285408
         }
       },
-      "updated_at": 1797307793867,
+      "updated_at": 1797307828421,
       "manual_updated_at": 1797300676834
     }
   },
@@ -103501,6 +103524,23 @@
             "from": "npc",
             "text": "O zaman ilk kuralımız şu: Artık o masum ve zarif tavırlarını bir kenara bırakıp, benim her dediğime hazır olacaksın. Bakalım bu kontrolü elime aldığımda ne kadar ileri gidebileceğiz?",
             "ts": 1797307791108,
+            "story_time": "23:00",
+            "read": true,
+            "ai_generated": true
+          },
+          {
+            "id": "sms-36a8274bd7",
+            "from": "user",
+            "text": "Nasıl istersen daddy… 😻",
+            "ts": 1797307825722,
+            "story_time": "23:00",
+            "read": true
+          },
+          {
+            "id": "sms-99f6744f64",
+            "from": "npc",
+            "text": "\"Daddy\" mi? Bu hitap hoşuma gitti. O zaman ilk görevinde, bu itaatin sınırlarını senin o narin ellerinle test edeceğiz.",
+            "ts": 1797307826222,
             "story_time": "23:00",
             "read": true,
             "ai_generated": true
