@@ -262,13 +262,21 @@
           ],
           "content": "Adı Anastasia, soyadı Petrova. Anastasia, 22 yaşında bir Rus kızıdır. Turuncu dalgalı saçlı, mavi gözlü, süt beyaz tenli, 1.80m boyunda, 62kg ağırlığında, mükemmel fizikli, aurası yüksek, seksi bir kızdır. Anastasia, şımarık, egoist, bencil, kendini beğenmiş, lüks düşkünü, arsız bir kızdır. Güzelliğini kullanarak her şeyi yapabileceğini zannetmektedir. Otoriter ve dominanttır. \n\nAnastasia, Victor'un şirketinde finans mezunu olmasından dolayı finans müdürlüğü yapmaktadır.\n\nAnastasia, Victor ile evlendikten sonra {{user}}'ın üvey annesi olmuştur. Anastasia ve {{user}} daha tanışmamışlardır. Sadece birbirilerinin varlıklarını bilmektedirler. Anastasia, Victor ile birlikte Moskova'da lüks bir penthouse'da yaşamaktadır.",
           "id": "b6447f78-e13a-459c-948a-8008a683c7fc"
+        },
+        {
+          "name": "Sam Reymond",
+          "keywords": [
+            "Sam"
+          ],
+          "content": "Adı Sam, soyadı Reymond. Sam, 18 yaşında bir Amerikan gencidir. Sam, güvenilir, sözünün eri, dominant, duygusaldır. Sam, manken olabilecek yakışıklılığa ve fiziğe sahiptir. Sam, 1.90m boyunda ve 75kg ağırlığındadır. Sam, üniversiteden kalan boş zamanlarda Valeria'nın restoranında garsonluk yapmaktadır. Sam, kendince yatırımlar yapıp sürekli yüksek tutarda para kazanmaktadır. Sam, Miami Üniversitesinde yazılım mühendisliği okumaktadır. Sam, Miami'de ultra lüks bir villada annesi ve babası ile yaşamaktadır. Sam'in babası milyarderdir. Çok zengindirler.\n\nSam, 1 senedir {{user}}'a aşıktır fakat patronunun kızı olduğu ve henüz {{user}} reşit olmadığı için söylemeye çekinmektedir.",
+          "id": "eed4b772-678d-493e-b94a-2185aeeb5479"
         }
       ],
-      "num_entries": 5,
+      "num_entries": 6,
       "creator_user_id": "kp_local_user_001",
       "creator_username": "meirchat",
       "created_at": 1797210090,
-      "updated_at": 1797378623,
+      "updated_at": 1797379103,
       "createdAt": 1796634468000,
       "updatedAt": 1796634468000
     }
