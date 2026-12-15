@@ -72805,6 +72805,24 @@
         "phone_private": true,
         "is_pinned": false,
         "createdAt": 1797306628609
+      },
+      {
+        "id": "mem-7f4d2550-8525-4697-9bff-427f431595b9",
+        "conversation_id": "conv-6d6891d6-4f19-4691-97b1-496314639d59",
+        "memory_type": "auto",
+        "content": "2026-06-05 23:00 · Anya Petrova ve Gavin Cole Tinder’da eşleşti. Gavin Cole, 42 yaşında, erkek. Satış danışmanı. Memleketi: Toronto, Kanada. Zevkleri: Ahşap, Kamp, Hayvanlar. Profilinde şöyle yazıyor: Kendi yaptığım masada dostlarla saatlerce otururum.",
+        "known_by": [
+          "Anya Petrova",
+          "Gavin Cole"
+        ],
+        "owners": [
+          "Anya Petrova",
+          "Gavin Cole"
+        ],
+        "category": "secret",
+        "phone_private": true,
+        "is_pinned": false,
+        "createdAt": 1797307274210
       }
     ]
   },
@@ -88304,6 +88322,26 @@
           },
           "mood": "doğal/dengeli",
           "updated_at": 1797306628609
+        },
+        "Gavin Cole": {
+          "name": "Gavin Cole",
+          "axes": {
+            "trust": 50,
+            "love": 35,
+            "attraction": 40,
+            "libido": 35,
+            "loyalty": 50,
+            "jealousy": 15,
+            "anger": 10,
+            "hurt": 10,
+            "longing": 20,
+            "courage": 55,
+            "shyness": 30,
+            "stress": 20,
+            "fatigue": 20
+          },
+          "mood": "doğal/dengeli",
+          "updated_at": 1797307274210
         }
       },
       "updated_at": 1797306391150,
@@ -102789,6 +102827,13 @@
           "bio": "Chidi Eze, 36 yaşında, erkek. Pazarlama uzmanı. Memleketi: Lagos, Nijerya. Zevkleri: Gece yürüyüşü, Satranç, Astronomi. Profilinde şöyle yazıyor: Sokak lambaları yanınca şehri gezmek hoşuma gidiyor.",
           "dating_id": "138",
           "emoji": "💗"
+        },
+        {
+          "name": "Gavin Cole",
+          "role": "Tinder eşleşmesi",
+          "bio": "Gavin Cole, 42 yaşında, erkek. Satış danışmanı. Memleketi: Toronto, Kanada. Zevkleri: Ahşap, Kamp, Hayvanlar. Profilinde şöyle yazıyor: Kendi yaptığım masada dostlarla saatlerce otururum.",
+          "dating_id": "119",
+          "emoji": "💗"
         }
       ],
       "threads": {},
@@ -102864,7 +102909,8 @@
           "153": "pass",
           "75": "pass",
           "256": "pass",
-          "143": "pass"
+          "143": "pass",
+          "119": "match"
         },
         "passes": [
           "165",
@@ -102883,8 +102929,8 @@
           "143"
         ],
         "restored": [],
-        "last": "2026-06-05 23:00 · Adi Wijaya · profili geçti",
-        "active": "Chidi Eze"
+        "last": "2026-06-05 23:00 · Gavin Cole · karşılıklı eşleşti",
+        "active": "Gavin Cole"
       }
     }
   },
