@@ -66686,7 +66686,7 @@
     "default_model": "deepseek-v4-pro-qwen3.5-4b-uncensored-heretic",
     "context_length": 16384,
     "gpu_offload": "max",
-    "max_tokens": 470,
+    "max_tokens": 380,
     "use_custom_max_tokens": true,
     "temperature": 0.7,
     "top_p": 0.75,
@@ -66705,12 +66705,12 @@
     "timeout_seconds": 180,
     "rp_pov": "3rd_person",
     "rp_content_mode": "uncensored_nsfw",
-    "rp_emotion_depth": "high",
+    "rp_emotion_depth": "balanced",
     "rp_formatting_mode": "spicychat_strict",
     "rp_strictness": "ironclad",
     "rp_narrative_style": "natural_vivid",
     "rp_pacing": "dynamic_fast",
-    "rp_dialogue_style": "bold_direct",
+    "rp_dialogue_style": "sharp_authentic",
     "rp_dialogue_ratio": "balanced",
     "rp_anti_cliche": true,
     "rp_show_dont_tell": true,
@@ -70357,7 +70357,7 @@
       "koboldcpp/gemma-4-31B-it-heretic"
     ],
     "max_context_length": 16384,
-    "max_length": 470,
+    "max_length": 380,
     "trusted_workers": false,
     "slow_workers": true,
     "timeout_seconds": 120
@@ -70368,7 +70368,7 @@
     "base_url": "https://api.groq.com/openai/v1",
     "selected_model": "qwen/qwen3.8-27b",
     "max_context_length": 16384,
-    "max_tokens": 470,
+    "max_tokens": 380,
     "timeout_seconds": 60
   },
   "openrouter_settings": {
@@ -70383,7 +70383,7 @@
       "openrouter/free"
     ],
     "max_context_length": 16384,
-    "max_tokens": 470,
+    "max_tokens": 380,
     "timeout_seconds": 90
   },
   "favorite_collections": [],
@@ -70400,7 +70400,7 @@
       "nvidia/nemotron-3.5-bolt-e4b"
     ],
     "max_context_length": 16384,
-    "max_tokens": 470,
+    "max_tokens": 380,
     "timeout_seconds": 60
   },
   "oneai_settings": {
@@ -70416,7 +70416,7 @@
       "laguna-xs-2.1:free"
     ],
     "max_context_length": 16384,
-    "max_tokens": 470,
+    "max_tokens": 380,
     "timeout_seconds": 60
   },
   "favorite_models": {
@@ -70432,7 +70432,7 @@
     "api_key": "",
     "selected_model": "koboldcpp/gemma-4-12b-heretic-Q4_K_M",
     "max_context_length": 16384,
-    "max_tokens": 470,
+    "max_tokens": 380,
     "timeout_seconds": 180
   },
   "_dialogue_balance_migrated": true,
