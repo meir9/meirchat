@@ -11,6 +11,7 @@ from itertools import zip_longest
 from pathlib import Path
 
 import phone_os
+import phone_credit
 from meirchat_v2_engine import tr_ascii_fold
 
 CATEGORIES = [
@@ -965,18 +966,18 @@ def place_order(store, conv, phone, norm, snap, world, mid, user_name: str, body
     note = " ".join(str(body.get("note") or "Gizli paket, içerik belirtilmesin").split())[:160]
     now = f"{world.get('date', '')} {world.get('time', '')}".strip()
 
-    ok, tx, bank = phone_os.apply_money_change(
-        store, conv, phone, norm, snap, -total,
+    ok, tx, bank = phone_credit.purchase(
+        store, conv, phone, norm, snap, body, total,
         "HotSecret Gizli Kargo",
         party="HotSecret",
-        kind="debit",
-        story_time=now,
-        active_msg_id=mid,
+        date=phone_os.extract_rulebook_live_context(norm, snap, world)["story_date"],
+        story_time=now, mid=mid,
     )
     if not ok:
         raise ValueError(tx)
 
     order = {
+        "payment": body.get("payment", "cash"), "account": tx["account"], "purchase_id": tx["id"],
         "id": f"hso-{uuid.uuid4().hex[:8]}",
         "items": items,
         "subtotal": subtotal,
