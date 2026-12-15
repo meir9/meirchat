@@ -26817,7 +26817,117 @@
           "prev_id": "",
           "is_last_id": false,
           "createdAt": 1796835571883,
-          "created_at": "2026-12-09T16:59:31.000Z"
+          "created_at": "2026-12-09T16:59:31.000Z",
+          "rulebook": {
+            "rulebook_id": "63e475fa-2de2-465e-8481-043361bfcddb",
+            "version": 3,
+            "meters": {
+              "story-clock": {
+                "value": 0
+              },
+              "bank-usd": {
+                "value": 50000
+              },
+              "btc-balance": {
+                "value": 37853
+              },
+              "investment-usd": {
+                "value": 42963
+              },
+              "story-journal": {
+                "value": 1,
+                "items": [
+                  {
+                    "id": "journal-year-2026",
+                    "count": 1
+                  }
+                ]
+              },
+              "age": {
+                "value": 15
+              },
+              "libido": {
+                "value": 20
+              },
+              "partner_bilgisi": {
+                "value": 0,
+                "text": "Yalnız / Partner Yok"
+              },
+              "alcohol": {
+                "value": 0
+              },
+              "cigarettes": {
+                "value": 20
+              },
+              "vape": {
+                "value": 60000
+              },
+              "nicotine": {
+                "value": 100
+              },
+              "drug-effects": {
+                "value": 0
+              },
+              "appearance": {
+                "value": 0,
+                "text": "Gecelik | düz uçları bakır tonlu kestane kahverengi saç"
+              },
+              "phone": {
+                "value": 0,
+                "text": "iPhone 16 Pro Max"
+              },
+              "cars": {
+                "value": 0,
+                "text": "2026 Siyah BMW XM"
+              },
+              "property": {
+                "value": 0,
+                "text": "Miami/Villa "
+              },
+              "accessories": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "piercings": {
+                "value": 0,
+                "text": "Burnunda altın Septum and Barbell nipples piercings"
+              },
+              "neck-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "chest-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "abdomen-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "back-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "left-arm-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "right-arm-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "location": {
+                "value": 1,
+                "selected": "miami-family-villa"
+              }
+            },
+            "clock": {
+              "at": "2026-06-05T22:00",
+              "day": 1,
+              "minute_of_day": 1320,
+              "label": "2026-06-05 · 22:00"
+            }
+          }
         },
         {
           "id": "msg-20480c97-4ca4-4d90-a6fb-3f4270b4c4a7",
@@ -26960,7 +27070,8 @@
             "clock": {
               "at": "2026-06-05T11:03",
               "day": 1,
-              "label": "2026-06-05 · 11:03"
+              "label": "2026-06-05 · 11:03",
+              "minute_of_day": 663
             },
             "_turn_index": 1,
             "_trigger_last_turn": {
@@ -27103,7 +27214,8 @@
             "clock": {
               "at": "2026-06-05T11:05",
               "day": 1,
-              "label": "2026-06-05 · 11:05"
+              "label": "2026-06-05 · 11:05",
+              "minute_of_day": 665
             },
             "_turn_index": 2,
             "_trigger_last_turn": {
@@ -27246,7 +27358,8 @@
             "clock": {
               "at": "2026-06-05T11:10",
               "day": 1,
-              "label": "2026-06-05 · 11:10"
+              "label": "2026-06-05 · 11:10",
+              "minute_of_day": 670
             },
             "_turn_index": 3,
             "_trigger_last_turn": {
@@ -27391,7 +27504,8 @@
             "clock": {
               "at": "2026-06-05T17:00",
               "day": 1,
-              "label": "2026-06-05 · 17:00"
+              "label": "2026-06-05 · 17:00",
+              "minute_of_day": 1020
             },
             "_turn_index": 4,
             "_trigger_last_turn": {
@@ -27534,7 +27648,8 @@
             "clock": {
               "at": "2026-06-05T17:02",
               "day": 1,
-              "label": "2026-06-05 · 17:02"
+              "label": "2026-06-05 · 17:02",
+              "minute_of_day": 1022
             },
             "_turn_index": 5,
             "_trigger_last_turn": {
@@ -27678,7 +27793,8 @@
             "clock": {
               "at": "2026-06-05T17:12",
               "day": 1,
-              "label": "2026-06-05 · 17:12"
+              "label": "2026-06-05 · 17:12",
+              "minute_of_day": 1032
             },
             "_turn_index": 6,
             "_trigger_last_turn": {
@@ -27822,7 +27938,8 @@
             "clock": {
               "at": "2026-06-06T17:12",
               "day": 2,
-              "label": "2026-06-06 · 17:12"
+              "label": "2026-06-06 · 17:12",
+              "minute_of_day": 1032
             },
             "_turn_index": 7,
             "_trigger_last_turn": {
@@ -27966,7 +28083,8 @@
             "clock": {
               "at": "2026-06-07T11:05",
               "day": 3,
-              "label": "2026-06-07 · 11:05"
+              "label": "2026-06-07 · 11:05",
+              "minute_of_day": 665
             },
             "_turn_index": 8,
             "_trigger_last_turn": {
@@ -28110,7 +28228,8 @@
             "clock": {
               "at": "2026-06-07T11:10",
               "day": 3,
-              "label": "2026-06-07 · 11:10"
+              "label": "2026-06-07 · 11:10",
+              "minute_of_day": 670
             },
             "_turn_index": 9,
             "_trigger_last_turn": {
@@ -28254,7 +28373,8 @@
             "clock": {
               "at": "2026-06-07T11:15",
               "day": 3,
-              "label": "2026-06-07 · 11:15"
+              "label": "2026-06-07 · 11:15",
+              "minute_of_day": 675
             },
             "_turn_index": 10,
             "_trigger_last_turn": {
@@ -28385,7 +28505,8 @@
             "clock": {
               "at": "2026-06-07T11:20",
               "day": 3,
-              "label": "2026-06-07 · 11:20"
+              "label": "2026-06-07 · 11:20",
+              "minute_of_day": 680
             },
             "_turn_index": 11,
             "_trigger_last_turn": {
@@ -28528,7 +28649,8 @@
             "clock": {
               "at": "2026-06-07T11:23",
               "day": 3,
-              "label": "2026-06-07 · 11:23"
+              "label": "2026-06-07 · 11:23",
+              "minute_of_day": 683
             },
             "_turn_index": 12,
             "_trigger_last_turn": {
@@ -28672,7 +28794,8 @@
             "clock": {
               "at": "2026-06-07T11:33",
               "day": 3,
-              "label": "2026-06-07 · 11:33"
+              "label": "2026-06-07 · 11:33",
+              "minute_of_day": 693
             },
             "_turn_index": 13,
             "_trigger_last_turn": {
@@ -28816,7 +28939,8 @@
             "clock": {
               "at": "2026-06-07T11:43",
               "day": 3,
-              "label": "2026-06-07 · 11:43"
+              "label": "2026-06-07 · 11:43",
+              "minute_of_day": 703
             },
             "_turn_index": 14,
             "_trigger_last_turn": {
@@ -28947,7 +29071,8 @@
             "clock": {
               "at": "2026-06-07T11:48",
               "day": 3,
-              "label": "2026-06-07 · 11:48"
+              "label": "2026-06-07 · 11:48",
+              "minute_of_day": 708
             },
             "_turn_index": 15,
             "_trigger_last_turn": {
@@ -29079,7 +29204,8 @@
             "clock": {
               "at": "2026-06-07T11:58",
               "day": 3,
-              "label": "2026-06-07 · 11:58"
+              "label": "2026-06-07 · 11:58",
+              "minute_of_day": 718
             },
             "_turn_index": 16,
             "_trigger_last_turn": {
@@ -29221,7 +29347,8 @@
             "clock": {
               "at": "2026-06-07T12:01",
               "day": 3,
-              "label": "2026-06-07 · 12:01"
+              "label": "2026-06-07 · 12:01",
+              "minute_of_day": 721
             },
             "_turn_index": 17,
             "_trigger_last_turn": {
@@ -29353,7 +29480,8 @@
             "clock": {
               "at": "2026-06-07T12:04",
               "day": 3,
-              "label": "2026-06-07 · 12:04"
+              "label": "2026-06-07 · 12:04",
+              "minute_of_day": 724
             },
             "_turn_index": 18,
             "_trigger_last_turn": {
@@ -29486,7 +29614,8 @@
             "clock": {
               "at": "2026-06-07T12:05",
               "day": 3,
-              "label": "2026-06-07 · 12:05"
+              "label": "2026-06-07 · 12:05",
+              "minute_of_day": 725
             },
             "_turn_index": 19,
             "_trigger_last_turn": {
@@ -29637,7 +29766,8 @@
             "clock": {
               "at": "2026-06-07T12:10",
               "day": 3,
-              "label": "2026-06-07 · 12:10"
+              "label": "2026-06-07 · 12:10",
+              "minute_of_day": 730
             },
             "_turn_index": 20,
             "_trigger_last_turn": {
@@ -29768,7 +29898,8 @@
             "clock": {
               "at": "2026-06-07T12:15",
               "day": 3,
-              "label": "2026-06-07 · 12:15"
+              "label": "2026-06-07 · 12:15",
+              "minute_of_day": 735
             },
             "_turn_index": 21,
             "_trigger_last_turn": {
@@ -29913,7 +30044,8 @@
             "clock": {
               "at": "2026-06-07T12:20",
               "day": 3,
-              "label": "2026-06-07 · 12:20"
+              "label": "2026-06-07 · 12:20",
+              "minute_of_day": 740
             },
             "_turn_index": 22,
             "_trigger_last_turn": {
@@ -30056,7 +30188,8 @@
             "clock": {
               "at": "2026-06-07T12:30",
               "day": 3,
-              "label": "2026-06-07 · 12:30"
+              "label": "2026-06-07 · 12:30",
+              "minute_of_day": 750
             },
             "_turn_index": 23,
             "_trigger_last_turn": {
@@ -30188,7 +30321,8 @@
             "clock": {
               "at": "2026-06-07T12:35",
               "day": 3,
-              "label": "2026-06-07 · 12:35"
+              "label": "2026-06-07 · 12:35",
+              "minute_of_day": 755
             },
             "_turn_index": 24,
             "_trigger_last_turn": {
@@ -30319,7 +30453,8 @@
             "clock": {
               "at": "2026-06-07T12:45",
               "day": 3,
-              "label": "2026-06-07 · 12:45"
+              "label": "2026-06-07 · 12:45",
+              "minute_of_day": 765
             },
             "_turn_index": 25,
             "_trigger_last_turn": {
@@ -30462,7 +30597,8 @@
             "clock": {
               "at": "2026-06-07T12:50",
               "day": 3,
-              "label": "2026-06-07 · 12:50"
+              "label": "2026-06-07 · 12:50",
+              "minute_of_day": 770
             },
             "_turn_index": 26,
             "_trigger_last_turn": {
@@ -82071,7 +82207,8 @@
         "reason": null,
         "corrected": false,
         "createdAt": 1796848229255,
-        "is_last_id": false
+        "is_last_id": false,
+        "category": "relationship"
       },
       {
         "id": "mem-f7f166e5-dab2-4a7a-a010-cec5934ffe1d",
@@ -82087,7 +82224,8 @@
         "reason": null,
         "corrected": false,
         "createdAt": 1796858993324,
-        "is_last_id": false
+        "is_last_id": false,
+        "category": "event"
       }
     ],
     "conv-242c7ae1-49a7-48c3-8385-cefd39721b59": [
@@ -100226,6 +100364,151 @@
         }
       },
       "updated_at": 1797377907728
+    },
+    "conv-bd8f08ae-62d9-4b37-a36b-c403ac852959": {
+      "characters": {
+        "Maria Irina Pavlova": {
+          "name": "Maria Irina Pavlova",
+          "axes": {
+            "trust": 65,
+            "love": 75,
+            "attraction": 40,
+            "libido": 35,
+            "loyalty": 75,
+            "jealousy": 15,
+            "anger": 10,
+            "hurt": 10,
+            "longing": 20,
+            "courage": 55,
+            "shyness": 30,
+            "stress": 20,
+            "fatigue": 20
+          },
+          "mood": "sıcak/bağlı",
+          "updated_at": 1797378798522
+        },
+        "Valeria Akdova": {
+          "name": "Valeria Akdova",
+          "axes": {
+            "trust": 68,
+            "love": 75,
+            "attraction": 68,
+            "libido": 62,
+            "loyalty": 75,
+            "jealousy": 15,
+            "anger": 10,
+            "hurt": 10,
+            "longing": 20,
+            "courage": 76,
+            "shyness": 18,
+            "stress": 20,
+            "fatigue": 20
+          },
+          "mood": "sıcak/bağlı",
+          "updated_at": 1797378798522
+        },
+        "Siyahi Adam": {
+          "name": "Siyahi Adam",
+          "axes": {
+            "trust": 50,
+            "love": 35,
+            "attraction": 40,
+            "libido": 35,
+            "loyalty": 50,
+            "jealousy": 15,
+            "anger": 10,
+            "hurt": 10,
+            "longing": 20,
+            "courage": 55,
+            "shyness": 30,
+            "stress": 20,
+            "fatigue": 20
+          },
+          "mood": "doğal/dengeli",
+          "updated_at": 1797378798522
+        },
+        "Eric": {
+          "name": "Eric",
+          "axes": {
+            "trust": 50,
+            "love": 35,
+            "attraction": 40,
+            "libido": 35,
+            "loyalty": 50,
+            "jealousy": 15,
+            "anger": 10,
+            "hurt": 10,
+            "longing": 20,
+            "courage": 55,
+            "shyness": 30,
+            "stress": 20,
+            "fatigue": 20
+          },
+          "mood": "doğal/dengeli",
+          "updated_at": 1797378798522
+        },
+        "Valentina": {
+          "name": "Valentina",
+          "axes": {
+            "trust": 50,
+            "love": 35,
+            "attraction": 40,
+            "libido": 35,
+            "loyalty": 50,
+            "jealousy": 15,
+            "anger": 10,
+            "hurt": 10,
+            "longing": 20,
+            "courage": 55,
+            "shyness": 30,
+            "stress": 20,
+            "fatigue": 20
+          },
+          "mood": "doğal/dengeli",
+          "updated_at": 1797378798522
+        },
+        "Nijerya": {
+          "name": "Nijerya",
+          "axes": {
+            "trust": 50,
+            "love": 35,
+            "attraction": 40,
+            "libido": 35,
+            "loyalty": 50,
+            "jealousy": 15,
+            "anger": 10,
+            "hurt": 10,
+            "longing": 20,
+            "courage": 55,
+            "shyness": 30,
+            "stress": 20,
+            "fatigue": 20
+          },
+          "mood": "doğal/dengeli",
+          "updated_at": 1797378798522
+        },
+        "Amerikalı": {
+          "name": "Amerikalı",
+          "axes": {
+            "trust": 50,
+            "love": 35,
+            "attraction": 40,
+            "libido": 35,
+            "loyalty": 50,
+            "jealousy": 15,
+            "anger": 10,
+            "hurt": 10,
+            "longing": 20,
+            "courage": 55,
+            "shyness": 30,
+            "stress": 20,
+            "fatigue": 20
+          },
+          "mood": "doğal/dengeli",
+          "updated_at": 1797378798522
+        }
+      },
+      "updated_at": 1797378798522
     }
   },
   "conversation_world": {
@@ -119185,6 +119468,30 @@
         ],
         "restored": [],
         "last": "2026-06-05 22:06 · Skyler Lin · profili geçti"
+      }
+    },
+    "conv-bd8f08ae-62d9-4b37-a36b-c403ac852959": {
+      "contacts": [],
+      "threads": {},
+      "bank": {
+        "balance": 145.0,
+        "currency": "$",
+        "card_last4": "7896",
+        "iban": "TR74 0006 2000 0014 7896 0048 76",
+        "transactions": []
+      },
+      "shop": {
+        "cart": [],
+        "inventory": [],
+        "custom_catalog": []
+      },
+      "chrome": {
+        "story_history": [],
+        "web_history": []
+      },
+      "calls": {
+        "active": null,
+        "history": []
       }
     }
   },
