@@ -84583,14 +84583,16 @@
           "267": "like",
           "159": "pass",
           "3": "pass",
-          "196": "pass"
+          "196": "pass",
+          "184": "pass"
         },
-        "last": "2026-06-05 22:12 · Itai Cohen · profili geçti",
+        "last": "2026-06-05 22:12 · Anton Petrov · profili geçti",
         "active": "Eren Aydın",
         "passes": [
           "159",
           "3",
-          "196"
+          "196",
+          "184"
         ],
         "restored": []
       },
