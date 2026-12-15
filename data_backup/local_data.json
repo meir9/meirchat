@@ -84585,6 +84585,59 @@
         },
         "last": "22:12 · Eren Aydın ile mesajlaşma",
         "active": "Eren Aydın"
+      },
+      "onlyfans": {
+        "rev": 1,
+        "posts": [
+          {
+            "text": "*{{user}} çıplak yaklarının resimlerini paylaşır.*",
+            "at": "2026-06-05 22:12",
+            "currency": "$",
+            "tips": 100
+          }
+        ],
+        "members": {
+          "@blue_01": {
+            "messages": [
+              {
+                "sender": "fan",
+                "text": "Selam, yeni abone oldum! “*{{user}} çıplak yaklarının resimlerini paylaşı…” Bunu yazarken aklında ne vardı?",
+                "at": "2026-06-05 22:12",
+                "seq": 0
+              }
+            ],
+            "unread": 1,
+            "since": 739772,
+            "currency": "$"
+          }
+        },
+        "events": [
+          {
+            "kind": "sub",
+            "amount": 0,
+            "currency": "$",
+            "source": "@blue_01",
+            "at": "2026-06-05 22:12",
+            "tx_id": ""
+          },
+          {
+            "kind": "tip",
+            "amount": 100,
+            "currency": "$",
+            "source": "@blue_01",
+            "at": "2026-06-05 22:12",
+            "tx_id": ""
+          }
+        ],
+        "wallets": {
+          "$": {
+            "available": 100,
+            "tips": 100,
+            "fees": 0
+          }
+        },
+        "prices": {},
+        "turns": 0
       }
     }
   },
