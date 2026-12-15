@@ -41128,7 +41128,7 @@
               "Juma Odhiambo": {
                 "name": "Juma Odhiambo",
                 "axes": {
-                  "trust": 53,
+                  "trust": 54,
                   "love": 35,
                   "attraction": 48,
                   "libido": 49,
@@ -41136,17 +41136,17 @@
                   "jealousy": 15,
                   "anger": 10,
                   "hurt": 10,
-                  "longing": 23,
+                  "longing": 26,
                   "courage": 59,
-                  "shyness": 21,
+                  "shyness": 20,
                   "stress": 15,
                   "fatigue": 26
                 },
                 "mood": "doğal/dengeli",
-                "updated_at": 1797293779712
+                "updated_at": 1797293797028
               }
             },
-            "updated_at": 1797293779712,
+            "updated_at": 1797293797028,
             "manual_updated_at": 1797290997916
           },
           "world_snapshot": {
@@ -59762,6 +59762,29 @@
         "corrected": false,
         "createdAt": 1797293779712,
         "is_last_id": false
+      },
+      {
+        "id": "mem-027ea535-4dea-454f-bf4b-9f04f115c7a9",
+        "conversation_id": "conv-9794f65f-ceec-49ce-a5f9-8b9dbb0ed1c1",
+        "bank_tx_id": "",
+        "content": "Gizli telefon mesajı (Anya Petrova ↔ Juma Odhiambo): Anya Petrova '20cm?' yazdı, Juma Odhiambo 'Tahminlerin oldukça iddialı ama seni şaşırtmakten hoşlanırım. :) Bakalım bu özgüveninle başa çıkabilecek misin' diye yanıt verdi.",
+        "phone_private": true,
+        "category": "secret",
+        "known_by": [
+          "Anya Petrova",
+          "Juma Odhiambo"
+        ],
+        "owners": [
+          "Anya Petrova",
+          "Juma Odhiambo"
+        ],
+        "is_pinned": false,
+        "memory_type": "auto",
+        "rating": null,
+        "reason": null,
+        "corrected": false,
+        "createdAt": 1797293797028,
+        "is_last_id": false
       }
     ]
   },
@@ -75057,7 +75080,7 @@
         "Juma Odhiambo": {
           "name": "Juma Odhiambo",
           "axes": {
-            "trust": 53,
+            "trust": 54,
             "love": 35,
             "attraction": 48,
             "libido": 49,
@@ -75065,17 +75088,17 @@
             "jealousy": 15,
             "anger": 10,
             "hurt": 10,
-            "longing": 23,
+            "longing": 26,
             "courage": 59,
-            "shyness": 21,
+            "shyness": 20,
             "stress": 15,
             "fatigue": 26
           },
           "mood": "doğal/dengeli",
-          "updated_at": 1797293779712
+          "updated_at": 1797293797028
         }
       },
-      "updated_at": 1797293779712,
+      "updated_at": 1797293797028,
       "manual_updated_at": 1797290997916
     }
   },
@@ -84775,6 +84798,23 @@
             "from": "npc",
             "text": "Sabırsızlanıyorsun herhalde. :) Şimdilik sadece şunu söyleyeyim: Seni şaşırtacak kadar uzun ve etkileyici.",
             "ts": 1797293776794,
+            "story_time": "22:12",
+            "read": true,
+            "ai_generated": true
+          },
+          {
+            "id": "sms-487f584bf5",
+            "from": "user",
+            "text": "20cm?",
+            "ts": 1797293793278,
+            "story_time": "22:12",
+            "read": true
+          },
+          {
+            "id": "sms-c484b9babe",
+            "from": "npc",
+            "text": "Tahminlerin oldukça iddialı ama seni şaşırtmakten hoşlanırım. :) Bakalım bu özgüveninle başa çıkabilecek misin?",
+            "ts": 1797293793778,
             "story_time": "22:12",
             "read": true,
             "ai_generated": true
