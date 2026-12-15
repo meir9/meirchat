@@ -41084,9 +41084,49 @@
                 },
                 "mood": "doğal/dengeli",
                 "updated_at": 1797291650616
+              },
+              "Eren Aydın": {
+                "name": "Eren Aydın",
+                "axes": {
+                  "trust": 50,
+                  "love": 35,
+                  "attraction": 40,
+                  "libido": 35,
+                  "loyalty": 50,
+                  "jealousy": 15,
+                  "anger": 10,
+                  "hurt": 10,
+                  "longing": 20,
+                  "courage": 55,
+                  "shyness": 30,
+                  "stress": 20,
+                  "fatigue": 20
+                },
+                "mood": "doğal/dengeli",
+                "updated_at": 1797292359959
+              },
+              "Skyler Lane": {
+                "name": "Skyler Lane",
+                "axes": {
+                  "trust": 51,
+                  "love": 35,
+                  "attraction": 40,
+                  "libido": 35,
+                  "loyalty": 50,
+                  "jealousy": 15,
+                  "anger": 10,
+                  "hurt": 10,
+                  "longing": 20,
+                  "courage": 55,
+                  "shyness": 29,
+                  "stress": 20,
+                  "fatigue": 20
+                },
+                "mood": "doğal/dengeli",
+                "updated_at": 1797292812813
               }
             },
-            "updated_at": 1797291687273,
+            "updated_at": 1797292812813,
             "manual_updated_at": 1797290997916
           },
           "world_snapshot": {
@@ -59523,6 +59563,29 @@
         "phone_private": true,
         "is_pinned": false,
         "createdAt": 1797292563349
+      },
+      {
+        "id": "mem-04fe765b-5648-4f9b-9bdb-ade6f6990189",
+        "conversation_id": "conv-9794f65f-ceec-49ce-a5f9-8b9dbb0ed1c1",
+        "bank_tx_id": "",
+        "content": "Gizli telefon mesajı (Anya Petrova ↔ Skyler Lane): Anya Petrova 'Selam. Arayışın nedir?' yazdı, Skyler Lane 'Selam Anya. Şimdilik sadece yeni insanlarla tanışmak ve güzel sohbetler etmek istiyorum, bakalım neler olacak.' diye yanıt verdi.",
+        "phone_private": true,
+        "category": "secret",
+        "known_by": [
+          "Anya Petrova",
+          "Skyler Lane"
+        ],
+        "owners": [
+          "Anya Petrova",
+          "Skyler Lane"
+        ],
+        "is_pinned": false,
+        "memory_type": "auto",
+        "rating": null,
+        "reason": null,
+        "corrected": false,
+        "createdAt": 1797292812812,
+        "is_last_id": false
       }
     ]
   },
@@ -74798,7 +74861,7 @@
         "Skyler Lane": {
           "name": "Skyler Lane",
           "axes": {
-            "trust": 50,
+            "trust": 51,
             "love": 35,
             "attraction": 40,
             "libido": 35,
@@ -74808,15 +74871,15 @@
             "hurt": 10,
             "longing": 20,
             "courage": 55,
-            "shyness": 30,
+            "shyness": 29,
             "stress": 20,
             "fatigue": 20
           },
           "mood": "doğal/dengeli",
-          "updated_at": 1797292563349
+          "updated_at": 1797292812813
         }
       },
-      "updated_at": 1797291687273,
+      "updated_at": 1797292812813,
       "manual_updated_at": 1797290997916
     }
   },
@@ -84388,7 +84451,27 @@
           "emoji": "💗"
         }
       ],
-      "threads": {},
+      "threads": {
+        "Skyler Lane": [
+          {
+            "id": "sms-9c8fe33c5c",
+            "from": "user",
+            "text": "Selam. Arayışın nedir?",
+            "ts": 1797292808839,
+            "story_time": "22:12",
+            "read": true
+          },
+          {
+            "id": "sms-1cff7d797f",
+            "from": "npc",
+            "text": "Selam Anya. Şimdilik sadece yeni insanlarla tanışmak ve güzel sohbetler etmek istiyorum, bakalım neler olacak. :)",
+            "ts": 1797292809339,
+            "story_time": "22:12",
+            "read": true,
+            "ai_generated": true
+          }
+        ]
+      },
       "bank": {
         "balance": 145.0,
         "currency": "$",
@@ -84428,7 +84511,7 @@
           "228": "pass",
           "161": "pass"
         },
-        "last": "2026-06-05 22:12 · Bryce Hall · profili geçti",
+        "last": "22:12 · Skyler Lane ile mesajlaşma",
         "active": "Skyler Lane"
       }
     }
