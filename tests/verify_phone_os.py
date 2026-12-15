@@ -817,20 +817,45 @@ class PhoneOSHTTP(unittest.TestCase):
         for country, keys in dating.BY_COUNTRY.items():
             counts = Counter(dating.PROFILES[k]["gender"] for k in keys)
             self.assertEqual(counts, {"F": 100, "M": 100, "TW": 100}, country)
-        assets = ROOT / "meirchat"
-        faces = json.loads((assets / "dating-faces.json").read_text())["faces"]
-        self.assertEqual(len(faces), 125)
-        for sheet in range(5):
-            self.assertTrue((assets / f"dating-photo-{sheet}.webp").is_file())
-        portraits = set()
-        for p in cards:
-            if int(p["id"]) >= 1000:
-                portrait = p["portrait"]
-                self.assertEqual(len(set(portrait)), 3)
-                self.assertTrue(all(0 <= i < len(faces) for i in portrait))
-                self.assertNotIn(portrait, portraits)
-                portraits.add(portrait)
-                self.assertTrue(p["city"] and p["job"] and len(set(p["interests"])) >= 3)
+            self.assertEqual(len({dating.PROFILES[k]["photo"] for k in keys}), len(keys), country)
+        photos = set()
+        for card in cards:
+            group = "M" if card["gender"] == "M" else "F"
+            slot = card["photo"]
+            self.assertIn(slot, dating.PHOTO_AGES[group])
+            self.assertLessEqual(abs(dating.PHOTO_AGES[group][slot] - card["age"]), 7)
+            photos.add(slot)
+            self.assertTrue(card["city"] and card["job"] and len(set(card["interests"])) >= 3)
+        self.assertEqual(len(photos), 516)
+        assets = ROOT / "meirchat" / "dating-v2"
+        self.assertEqual({int(p.stem) for p in assets.glob("*.webp")}, photos)
+        import hashlib
+        hashes = set()
+        for slot in photos:
+            payload = (assets / f"{slot}.webp").read_bytes()
+            self.assertEqual(payload[:4], b"RIFF")
+            self.assertEqual(payload[8:12], b"WEBP")
+            self.assertEqual(int.from_bytes(payload[4:8], "little") + 8, len(payload))
+            hashes.add(hashlib.sha256(payload).digest())
+        self.assertEqual(len(hashes), len(photos))
+
+    def test_dating_photo_continuity(self):
+        cid = fixtures.CID
+        phone = {}
+        seen = set()
+        for _ in range(516):
+            deck = dating.state(phone, "Deniz", [], cid)["cards"]
+            self.assertEqual(len({c["photo"] for c in deck}), dating.PAGE_SIZE)
+            card = deck[0]
+            self.assertNotIn(card["photo"], seen)
+            seen.add(card["photo"])
+            dating.choose({}, cid, phone, "Deniz", [], card["id"], "pass", "17:00")
+        dating.choose({}, cid, phone, "Deniz", [], card["id"], "undo", "17:01")
+        self.assertEqual(dating.state(phone, "Deniz", [], cid)["cards"][0], card)
+        old_phone = {"dating": {"decisions": {"0": "match", card["id"]: "like"}}}
+        data = dating.state(old_phone, "Deniz", [], cid)
+        self.assertEqual(data["likes"][0]["photo"], card["photo"])
+        self.assertEqual(data["matches"][0]["photo"], dating.PROFILES["0"]["photo"])
 
     def test_world_dating_filters_and_memory(self):
         cid = fixtures.CID
@@ -1030,9 +1055,7 @@ class PhoneOSHTTP(unittest.TestCase):
             self.assertEqual({p["age"] for p in group}, set(range(18, 51)))
         for p in cards:
             self.assertTrue(p["city"] and p["country"] and p["job"] and len(set(p["interests"])) >= 3)
-            i = int(p["id"])
-            sheet = i // 16 if i < 48 else 3 + (i - 48) // 36
-            self.assertTrue((ROOT / "meirchat" / f"dating-{sheet}.png").is_file())
+        self.assertEqual(len({p["photo"] for p in cards}), 300)
         aylin = next(c for c in cards if c["id"] == "0")
         hidden = dating.state({}, "Deniz", [{"name": "Aylin"}])
         self.assertNotIn(aylin, hidden["cards"])
