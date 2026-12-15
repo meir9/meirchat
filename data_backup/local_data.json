@@ -50182,20 +50182,20 @@
                 "axes": {
                   "trust": 63,
                   "love": 45,
-                  "attraction": 47,
-                  "libido": 29,
+                  "attraction": 55,
+                  "libido": 43,
                   "loyalty": 48,
                   "jealousy": 27,
                   "anger": 5,
                   "hurt": 10,
-                  "longing": 46,
-                  "courage": 72,
-                  "shyness": 5,
+                  "longing": 49,
+                  "courage": 76,
+                  "shyness": 0,
                   "stress": 0,
-                  "fatigue": 29
+                  "fatigue": 35
                 },
                 "mood": "doğal/dengeli",
-                "updated_at": 1797308161596
+                "updated_at": 1797308209997
               },
               "Moses Kato": {
                 "name": "Moses Kato",
@@ -50218,7 +50218,7 @@
                 "updated_at": 1797307285408
               }
             },
-            "updated_at": 1797308161596,
+            "updated_at": 1797308209997,
             "manual_updated_at": 1797300676834
           },
           "world_snapshot": {
@@ -73372,6 +73372,29 @@
         "corrected": false,
         "createdAt": 1797308161595,
         "is_last_id": false
+      },
+      {
+        "id": "mem-c1dc6d25-d8aa-4c87-9895-d6f900837d7d",
+        "conversation_id": "conv-6d6891d6-4f19-4691-97b1-496314639d59",
+        "bank_tx_id": "",
+        "content": "Gizli telefon mesajı (Anya Petrova ↔ Gavin Cole): Anya Petrova 'Bilmiyorum. Çaresine bakacağım. Söylesene sikin ne kadar büyük? Kaç cm?' yazdı, Gavin Cole 'Oldukça iddialı bir soru. Önce bir görüşelim de, boyutunuza değil, o boyuta nasıl hükmedeceğine karar verirsin' diye yanıt verdi.",
+        "phone_private": true,
+        "category": "secret",
+        "known_by": [
+          "Anya Petrova",
+          "Gavin Cole"
+        ],
+        "owners": [
+          "Anya Petrova",
+          "Gavin Cole"
+        ],
+        "is_pinned": false,
+        "memory_type": "auto",
+        "rating": null,
+        "reason": null,
+        "corrected": false,
+        "createdAt": 1797308209997,
+        "is_last_id": false
       }
     ]
   },
@@ -88877,20 +88900,20 @@
           "axes": {
             "trust": 63,
             "love": 45,
-            "attraction": 47,
-            "libido": 29,
+            "attraction": 55,
+            "libido": 43,
             "loyalty": 48,
             "jealousy": 27,
             "anger": 5,
             "hurt": 10,
-            "longing": 46,
-            "courage": 72,
-            "shyness": 5,
+            "longing": 49,
+            "courage": 76,
+            "shyness": 0,
             "stress": 0,
-            "fatigue": 29
+            "fatigue": 35
           },
           "mood": "doğal/dengeli",
-          "updated_at": 1797308161596
+          "updated_at": 1797308209997
         },
         "Moses Kato": {
           "name": "Moses Kato",
@@ -88913,7 +88936,7 @@
           "updated_at": 1797307285408
         }
       },
-      "updated_at": 1797308161596,
+      "updated_at": 1797308209997,
       "manual_updated_at": 1797300676834
     }
   },
@@ -103701,6 +103724,23 @@
             "from": "npc",
             "text": "Annenin izin vermemesi işleri biraz zorlaştırabilir ama senin bu kadar hevesli olman yeterli. Belki de kurallarımı biraz daha esnek tutarak onu ikna etmenin bir yolunu buluruz, ne dersin?",
             "ts": 1797308159012,
+            "story_time": "23:00",
+            "read": true,
+            "ai_generated": true
+          },
+          {
+            "id": "sms-c4c854aaef",
+            "from": "user",
+            "text": "Bilmiyorum. Çaresine bakacağım. Söylesene sikin ne kadar büyük? Kaç cm?",
+            "ts": 1797308207414,
+            "story_time": "23:00",
+            "read": true
+          },
+          {
+            "id": "sms-c5fc8f3a90",
+            "from": "npc",
+            "text": "Oldukça iddialı bir soru. Önce bir görüşelim de, boyutunuza değil, o boyuta nasıl hükmedeceğine karar verirsin.",
+            "ts": 1797308207914,
             "story_time": "23:00",
             "read": true,
             "ai_generated": true
