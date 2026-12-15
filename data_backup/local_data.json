@@ -72787,6 +72787,24 @@
         "phone_private": true,
         "is_pinned": false,
         "createdAt": 1797306593868
+      },
+      {
+        "id": "mem-86834ffe-c914-4816-9566-01f82b5bbb2a",
+        "conversation_id": "conv-6d6891d6-4f19-4691-97b1-496314639d59",
+        "memory_type": "auto",
+        "content": "2026-06-05 23:00 · Anya Petrova ve Chidi Eze Tinder’da eşleşti. Chidi Eze, 36 yaşında, erkek. Pazarlama uzmanı. Memleketi: Lagos, Nijerya. Zevkleri: Gece yürüyüşü, Satranç, Astronomi. Profilinde şöyle yazıyor: Sokak lambaları yanınca şehri gezmek hoşuma gidiyor.",
+        "known_by": [
+          "Anya Petrova",
+          "Chidi Eze"
+        ],
+        "owners": [
+          "Anya Petrova",
+          "Chidi Eze"
+        ],
+        "category": "secret",
+        "phone_private": true,
+        "is_pinned": false,
+        "createdAt": 1797306628609
       }
     ]
   },
@@ -88266,6 +88284,26 @@
           },
           "mood": "doğal/dengeli",
           "updated_at": 1797306593868
+        },
+        "Chidi Eze": {
+          "name": "Chidi Eze",
+          "axes": {
+            "trust": 50,
+            "love": 35,
+            "attraction": 40,
+            "libido": 35,
+            "loyalty": 50,
+            "jealousy": 15,
+            "anger": 10,
+            "hurt": 10,
+            "longing": 20,
+            "courage": 55,
+            "shyness": 30,
+            "stress": 20,
+            "fatigue": 20
+          },
+          "mood": "doğal/dengeli",
+          "updated_at": 1797306628609
         }
       },
       "updated_at": 1797306391150,
@@ -102744,6 +102782,13 @@
           "bio": "Nour Zaki, 20 yaşında, kadın. Pastacı çırağı. Memleketi: Kahire, Mısır. Zevkleri: Eskrim, Bisiklet, Moda. Profilinde şöyle yazıyor: Maskeyi çıkarınca epey güler yüzlüyüm.",
           "dating_id": "86",
           "emoji": "💗"
+        },
+        {
+          "name": "Chidi Eze",
+          "role": "Tinder eşleşmesi",
+          "bio": "Chidi Eze, 36 yaşında, erkek. Pazarlama uzmanı. Memleketi: Lagos, Nijerya. Zevkleri: Gece yürüyüşü, Satranç, Astronomi. Profilinde şöyle yazıyor: Sokak lambaları yanınca şehri gezmek hoşuma gidiyor.",
+          "dating_id": "138",
+          "emoji": "💗"
         }
       ],
       "threads": {},
@@ -102814,7 +102859,8 @@
           "98": "pass",
           "86": "match",
           "212": "pass",
-          "61": "pass"
+          "61": "pass",
+          "138": "match"
         },
         "passes": [
           "165",
@@ -102829,8 +102875,8 @@
           "61"
         ],
         "restored": [],
-        "last": "2026-06-05 23:00 · Adaeze Obi · profili geçti",
-        "active": "Nour Zaki"
+        "last": "2026-06-05 23:00 · Chidi Eze · karşılıklı eşleşti",
+        "active": "Chidi Eze"
       }
     }
   },
