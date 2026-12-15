@@ -50180,22 +50180,22 @@
               "Gavin Cole": {
                 "name": "Gavin Cole",
                 "axes": {
-                  "trust": 58,
-                  "love": 41,
+                  "trust": 57,
+                  "love": 45,
                   "attraction": 40,
-                  "libido": 35,
-                  "loyalty": 50,
-                  "jealousy": 15,
-                  "anger": 0,
+                  "libido": 17,
+                  "loyalty": 48,
+                  "jealousy": 27,
+                  "anger": 5,
                   "hurt": 10,
-                  "longing": 20,
+                  "longing": 18,
                   "courage": 61,
                   "shyness": 16,
                   "stress": 0,
-                  "fatigue": 20
+                  "fatigue": 29
                 },
                 "mood": "doğal/dengeli",
-                "updated_at": 1797307652574
+                "updated_at": 1797307734401
               },
               "Moses Kato": {
                 "name": "Moses Kato",
@@ -50218,7 +50218,7 @@
                 "updated_at": 1797307285408
               }
             },
-            "updated_at": 1797307652574,
+            "updated_at": 1797307734401,
             "manual_updated_at": 1797300676834
           },
           "world_snapshot": {
@@ -73165,6 +73165,29 @@
         "corrected": false,
         "createdAt": 1797307652573,
         "is_last_id": false
+      },
+      {
+        "id": "mem-01d83e36-7f0e-41d1-84e5-bc78becec48c",
+        "conversation_id": "conv-6d6891d6-4f19-4691-97b1-496314639d59",
+        "bank_tx_id": "",
+        "content": "Gizli telefon mesajı (Anya Petrova ↔ Gavin Cole): Anya Petrova 'Daha önce seks yapmadım. Bu yüzden nelerden hoşlandığımı bilmiyorum. Ama 10 dakika önce annemin sevgilisinin o' yazdı, Gavin Cole 'Vay canına, oldukça hızlı ve etkileyici bir başlangıç olmuş. Peki, bu tür maceralarda senin sınırlarını ve nel' diye yanıt verdi.",
+        "phone_private": true,
+        "category": "secret",
+        "known_by": [
+          "Anya Petrova",
+          "Gavin Cole"
+        ],
+        "owners": [
+          "Anya Petrova",
+          "Gavin Cole"
+        ],
+        "is_pinned": false,
+        "memory_type": "auto",
+        "rating": null,
+        "reason": null,
+        "corrected": false,
+        "createdAt": 1797307734400,
+        "is_last_id": false
       }
     ]
   },
@@ -88668,22 +88691,22 @@
         "Gavin Cole": {
           "name": "Gavin Cole",
           "axes": {
-            "trust": 58,
-            "love": 41,
+            "trust": 57,
+            "love": 45,
             "attraction": 40,
-            "libido": 35,
-            "loyalty": 50,
-            "jealousy": 15,
-            "anger": 0,
+            "libido": 17,
+            "loyalty": 48,
+            "jealousy": 27,
+            "anger": 5,
             "hurt": 10,
-            "longing": 20,
+            "longing": 18,
             "courage": 61,
             "shyness": 16,
             "stress": 0,
-            "fatigue": 20
+            "fatigue": 29
           },
           "mood": "doğal/dengeli",
-          "updated_at": 1797307652574
+          "updated_at": 1797307734401
         },
         "Moses Kato": {
           "name": "Moses Kato",
@@ -88706,7 +88729,7 @@
           "updated_at": 1797307285408
         }
       },
-      "updated_at": 1797307652574,
+      "updated_at": 1797307734401,
       "manual_updated_at": 1797300676834
     }
   },
@@ -103341,6 +103364,23 @@
             "from": "npc",
             "text": "Seksi sohbetler mi? O zaman senin o zarif duruşunu hayal ederek başlayalım. Nelerden hoşlandığını anlat bana.",
             "ts": 1797307650711,
+            "story_time": "23:00",
+            "read": true,
+            "ai_generated": true
+          },
+          {
+            "id": "sms-47810729be",
+            "from": "user",
+            "text": "Daha önce seks yapmadım. Bu yüzden nelerden hoşlandığımı bilmiyorum. Ama 10 dakika önce annemin sevgilisinin oğluna oral yaptım ve çocuk ağzıma boşaldı. Bunu sevdim 😂",
+            "ts": 1797307731532,
+            "story_time": "23:00",
+            "read": true
+          },
+          {
+            "id": "sms-c40d84aca6",
+            "from": "npc",
+            "text": "Vay canına, oldukça hızlı ve etkileyici bir başlangıç olmuş. Peki, bu tür maceralarda senin sınırlarını ve nelerden keyif alacağını keşfetmeye hazır mısın?",
+            "ts": 1797307732032,
             "story_time": "23:00",
             "read": true,
             "ai_generated": true
