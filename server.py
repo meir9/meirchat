@@ -3323,9 +3323,9 @@ RUNTIME_SHIM = rb"""<meta name="apple-mobile-web-app-capable" content="yes">
 })();
 </script>
 <link rel="stylesheet" href="/meirchat/lmstudio-ui.css?v=39">
-<link rel="stylesheet" href="/meirchat/meirchat-v2-phone.css?v=13">
+<link rel="stylesheet" href="/meirchat/meirchat-v2-phone.css?v=14">
 <script defer src="/meirchat/lmstudio-ui.js?v=39"></script>
-<script defer src="/meirchat/meirchat-v2-phone.js?v=17"></script>"""
+<script defer src="/meirchat/meirchat-v2-phone.js?v=18"></script>"""
 
 
 def run_typesense_search(search_req):
@@ -4389,7 +4389,10 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                     self._send_json({"ok": False, "error": str(err)}, 400)
                     return True
                 save_local_store()
-                self._send_json({"ok": True, "outcome": outcome})
+                result = {"ok": True, "outcome": outcome}
+                if outcome == "undo":
+                    result["profile"] = dating.PROFILES[str(body_ph["id"])]
+                self._send_json(result)
                 return True
 
             if method == "POST" and ph_path in ("/bank/open", "/shop/product"):
@@ -4552,6 +4555,11 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 cnm = str(body_ph.get("contact") or "").strip()
                 th = (ph_x.get("threads") or {}).get(cnm) or []
                 changed = False
+                # Only acknowledge messages actually displayed by the client.
+                through = body_ph.get("through_id")
+                if through:
+                    end = next((i + 1 for i, m in enumerate(th) if m.get("id") == through), 0)
+                    th = th[:end]
                 for m_s in th:
                     if m_s.get("from") == "npc" and not m_s.get("read"):
                         m_s["read"] = True

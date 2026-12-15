@@ -1302,7 +1302,8 @@ def send_sms_message(
         "text": reply_txt,
         "ts": now_ms + 500,
         "story_time": story_time,
-        "read": True,
+        # A Tinder reply may arrive after the user has left the thread.
+        "read": not bool(match),
         "ai_generated": bool(ok_llm),
     }
     thread.append(npc_bubble)

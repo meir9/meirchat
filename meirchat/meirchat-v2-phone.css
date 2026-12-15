@@ -1200,7 +1200,23 @@ body.mc-v2-scroll-lock {
 }
 .mc-date button:active { opacity:.75; }
 .mc-date nav { display:flex; gap:4px; padding:8px 12px; }
-.mc-date nav button { flex:auto; font-size:12px; background:none; font-weight:600; color:#c4becd; padding:6px; }
+.mc-date nav button { flex:auto; font-size:12px; background:none; font-weight:600; color:#c4becd; padding:4px; }
+.mc-date-count { display:grid; text-align:center; gap:2px; margin:0 4px; }
+.mc-date button.mc-date-undo { min-height:36px; width:auto; height:auto; border-radius:20px; color:#ffd270; font-size:13px; font-weight:600; padding:4px 10px; }
+.mc-date-undo span { font-size:19px; vertical-align:middle; }
+.mc-date-undo:disabled { opacity:.45; cursor:default; }
+.mc-date .mc-date-chat { background:#211e2a; padding:12px; }
+.mc-date-chat .mc-date-meta { font-size:11px; color:#c4becd; display:grid; justify-items:end; gap:5px; }
+.mc-date-chat .mc-date-meta i { font:600 12px/21px system-ui; background:#ff4168; color:white; border-radius:12px; text-align:center; min-width:21px; }
+.mc-date-thread { display:flex; align-items:center; gap:8px; padding:9px 14px; background:#1c1824; }
+.mc-date-thread button { display:flex; align-items:center; text-align:left; gap:11px; background:none; padding:0; border:none; color:white; font:600 15px system-ui; cursor:pointer; }
+.mc-date-thread [data-view-profile] { flex:1; min-width:0; overflow-wrap:anywhere; }
+.mc-date-thread button > span:first-child { width:46px; height:46px; border-radius:50%; overflow:hidden; flex:none; }
+.mc-date-thread small { color:#ff98ad; font-size:12px; display:block; margin-top:2px; }
+.mc-date-thread [data-call] { background:#412335; color:#ff98ad; padding:10px 16px; border-radius:20px; font-size:13px; }
+.mc-date-thread ~ .mc-sms-thread { background:linear-gradient(#19141d,#0b0c12); }
+.mc-date-thread ~ .mc-sms-thread .user, .mc-date-thread ~ .mc-sms-composer button { background:linear-gradient(120deg,#ed4555,#d91b64); }
+.mc-date-thread ~ .mc-sms-composer input { min-width:0; font-size:16px; }
 .mc-date nav [aria-pressed=true], .mc-date [data-message], .mc-date-filters button {
   background:linear-gradient(120deg,#ff6951,#ed246e); color:white;
 }
@@ -1241,6 +1257,7 @@ body.mc-v2-scroll-lock {
 .mc-date-empty { color:#c5c2d3; margin:34px 0 18px; }
 .mc-date-body > button:not(.mc-date-person) { width:100%; margin-bottom:8px; }
 @media(max-height:720px) {
+  .mc-date nav button { font-size:11px; padding:3px; }
   .mc-date-hero { max-height:38dvh; width:100%; }
   .mc-date-hero .mc-date-photo { position:absolute; aspect-ratio:1; height:auto; top:45%; transform:translateY(-45%) scale(1.016); }
   .mc-date-bio { padding:10px 12px; }

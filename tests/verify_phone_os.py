@@ -355,6 +355,55 @@ class PhoneOSHTTP(unittest.TestCase):
         self.assertNotIn(profile, state["dating"]["cards"])
         self.assertEqual([m["name"] for m in state["contacts"]].count("Inês Rocha"), 1)
 
+    def test_tinder_pass_stack_and_unread_threads(self):
+        cid = fixtures.CID
+        def choose(key, action, code=200):
+            return self.request("/__local_phone/dating/choose", dict(conv_id=cid, id=key, action=action), code=code)
+        def state():
+            return self.request(f"/__local_phone/state?conv_id={cid}")
+
+        self.assertIsNone(state()["dating"]["undo_id"])
+        choose("2", "pass")
+        choose("3", "pass")
+        choose("0", "like")
+        choose("4", "like")
+        for invalid in ("0", "4", "2", "99"):
+            choose(invalid, "undo", 400)
+        self.assertEqual(state()["dating"]["undo_id"], "3")
+        self.assertEqual(choose("3", "undo")["profile"]["id"], "3")
+        choose("3", "undo", 400)
+        self.assertEqual(state()["dating"]["cards"][0]["id"], "3")
+        choose("2", "undo")
+        page = state()["dating"]
+        self.assertEqual([p["id"] for p in page["cards"][:2]], ["2", "3"])
+        self.assertEqual([p["id"] for p in page["matches"]], ["0"])
+        self.assertEqual([p["id"] for p in page["likes"]], ["4"])
+        self.assertEqual(page["passed"], 0)
+        self.assertIsNone(page["undo_id"])
+        choose("3", "pass")
+        choose("", "revisit")
+        choose("3", "undo", 400)
+
+        name = page["matches"][0]["name"]
+        with patch.object(self.app.LMS_BRIDGE, "_complete_utility_llm", return_value=(True, "Nasılsın?")):
+            self.request("/__local_phone/sms/send", dict(conv_id=cid, contact=name, text="Selam"))
+        phone = state()
+        self.assertEqual(phone["unread_total"], 1)
+        self.assertFalse(phone["threads"][name][-1]["read"])
+        # A stale screen cannot clear an incoming reply it has never displayed.
+        for message, expected in zip(phone["threads"][name], [1, 0]):
+            self.request("/__local_phone/sms/read", dict(conv_id=cid, contact=name, through_id=message["id"]))
+            self.assertEqual(state()["unread_total"], expected)
+
+    def test_tinder_legacy_pass_respects_new_contacts(self):
+        ph = {"dating":{"decisions":{"2":"pass","3":"pass","4":"like"}}}
+        contacts = [{"name":"Sedef"}]
+        self.assertEqual(dating.state(ph, "Deniz", contacts)["undo_id"], "2")
+        dating.choose({}, "cid", ph, "Deniz", contacts, "2", "undo", "17:00")
+        self.assertEqual(dating.state(ph, "Deniz", contacts)["cards"][0]["id"], "2")
+        self.assertIsNone(dating.state(ph, "Deniz", contacts)["undo_id"])
+        self.assertEqual(dating.state(ph, "Deniz", [])["undo_id"], "3")
+
     def test_dating_choices_and_private_story(self):
         cid = fixtures.CID
         db = self.app.LOCAL_STORE

@@ -47,21 +47,40 @@ def state(phone, user, contacts, cid=""):
     dating = phone.get("dating") or {}
     taken = {tr_ascii_fold(c["name"]).split()[0] for c in contacts if str(c.get("name") or "").strip()}
     decisions = dating.get("decisions", {})
-    cards = [PROFILES[key] for key in _discovery_order(cid)
-             if key not in decisions and tr_ascii_fold(PROFILES[key]["name"]).split()[0] not in taken
-             and CharacterPsychEngine.is_valid_person_name(PROFILES[key]["name"], user)]
-    return dict(cards=cards, matches=[PROFILES[k] for k in reversed(decisions)
+    def available(key):
+        return (key in PROFILES and tr_ascii_fold(PROFILES[key]["name"]).split()[0] not in taken
+                and CharacterPsychEngine.is_valid_person_name(PROFILES[key]["name"], user))
+
+    # Older saves only have decisions, ordered by the original swipe sequence.
+    passes = dating.get("passes", list(decisions))
+    undo_id = next((k for k in reversed(passes) if decisions.get(k) == "pass" and available(k)), None)
+    order = dict.fromkeys(dating.get("restored", []) + _discovery_order(cid))
+    cards = [PROFILES[key] for key in order if key not in decisions and available(key)]
+    return dict(cards=cards, undo_id=undo_id, matches=[PROFILES[k] for k in reversed(decisions)
                                       if k in PROFILES and decisions[k] == "match"],
                 passed=sum(v == "pass" for v in decisions.values()),
                 likes=[PROFILES[k] for k in decisions if k in PROFILES and decisions[k] == "like"])
 
 
 def choose(store, cid, phone, user, contacts, key, action, stamp):
-    decisions = phone.setdefault("dating", {}).setdefault("decisions", {})
+    data = phone.setdefault("dating", {})
+    decisions = data.setdefault("decisions", {})
+    passes = data.setdefault("passes", [k for k in decisions if decisions[k] == "pass"])
+    restored = data.setdefault("restored", [])
+    if action == "undo":
+        if not key or key != state(phone, user, contacts, cid)["undo_id"]:
+            raise ValueError("Son geçilen profil değişti. Listeyi yenile.")
+        passes.remove(key)
+        del decisions[key]
+        restored.insert(0, key)
+        data["last"] = f"{stamp} · {PROFILES[key]['name']} yeniden keşfette. Henüz bir seçim yapılmadı."
+        return "undo"
     if action == "revisit":
         for k in list(decisions):
             if decisions[k] == "pass":
                 del decisions[k]
+        passes.clear()
+        data["last"] = f"{stamp} · Geçilen Tinder profilleri yeniden keşfette."
         return "revisit"
     if action not in ("pass", "like") or key not in {p["id"] for p in state(phone, user, contacts, cid)["cards"]}:
         raise ValueError("Bu profil artık listede yok. Listeyi yenile.")
@@ -70,6 +89,10 @@ def choose(store, cid, phone, user, contacts, key, action, stamp):
     # Stable reciprocal interest for this story. Reloads cannot re-roll a decision.
     mutual = hashlib.sha256(f"{cid}:{key}".encode()).digest()[0] < 174
     result = "match" if action == "like" and mutual else action
+    if key in restored:
+        restored.remove(key)
+    if result == "pass":
+        passes.append(key)
     decisions[key] = result
     verb = {"pass":"profili geçti", "like":"beğendi, henüz eşleşme yok", "match":"karşılıklı eşleşti"}[result]
     phone["dating"]["last"] = f"{stamp} · {name} · {verb}"
