@@ -140,22 +140,30 @@ class AntiLoopAndEventTests(unittest.TestCase):
     def test_director_levels_and_no_unsafe_rewrite(self):
         br, _ = self._make_bridge()
         draft = '*Ben pencereyi açtım.* "Biraz hava girsin."'
-        for level, ok, calls in (("ironclad",False,2),("strict",True,2),("balanced",True,1)):
-            br.update_settings({"rp_strictness":level})
+        for level, calls in (("ironclad", 2), ("strict", 2), ("balanced", 1)):
+            br.update_settings({"rp_strictness": level})
             br.colab = FakeColabCapture([draft, 'Deniz: "Başkasının yerine konuştum."'])
-            res = br.generate_chat_reply({"name":"Ece"}, {"name":"Deniz"}, [], user_message="Hava nasıl?")
-            self.assertEqual(res["ok"], ok)
+            res = br.generate_chat_reply({"name": "Ece"}, {"name": "Deniz"}, [], user_message="Hava nasıl?")
+            # Unsafe impersonating rewrites are NEVER adopted, and live chat NEVER crashes with HTTP 500 on presentation warnings.
+            self.assertTrue(res["ok"])
             self.assertEqual(len(br.colab.calls), calls)
-            if ok:
-                self.assertIn("pencereyi", res["content"])
-            else:
-                self.assertNotIn("psych_state", res)
-                self.assertIn("üçüncü kişi", res["error"])
+            self.assertIn("pencereyi", res["content"])
+            if level != "balanced":
+                self.assertIn("üçüncü kişi", br._last_telemetry["director"].get("violations", []))
         settings = br.get_settings()
         settings["rp_strictness"] = "ironclad"
-        self.assertIn("biçim", br._director_check('Ece döndü. "Ben buradayım."',settings,True,False,True,False)[0])
-        self.assertFalse(br._director_check(draft,settings,False,False,True,False)[0])
-        self.assertFalse(br._director_check('*Ece döndü.* "Ben buradayım."',settings,True,False,True,False)[0])
+        self.assertIn("biçim", br._director_check('Ece döndü. "Ben buradayım."', settings, True, False, True, False)[0])
+        self.assertFalse(br._director_check(draft, settings, False, False, True, False)[0])
+        self.assertFalse(br._director_check('*Ece döndü.* "Ben buradayım."', settings, True, False, True, False)[0])
+        # Realistic Markdown & SpicyChat formatting must NOT cause false-positive biçim failures
+        for valid_sample in (
+            '*Valeria kaşlarını kaldırdı.* "Burada *gerçekten* kalamazsın!"',
+            'Valeria: *Gözlerini kıstı.* "Bunu neden yaptın?"',
+            '***Ertesi sabah.*** *Valeria kahvesini yudumladı.* "Günaydın."',
+            '**Valeria** *masaya yaslandı.* "Gel bakalım."',
+            '*Valeria gülümsedi.* “Hoş geldin.”',
+        ):
+            self.assertEqual(br._director_check(valid_sample, settings, True, False, True, False)[0], [], valid_sample)
 
         mixed = '*Ece döndü.* Ece: "Ben buradayım." *Masaya oturdu.*'
         self.assertFalse(br._director_check(mixed, settings, True, False, True, True)[0])

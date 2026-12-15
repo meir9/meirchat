@@ -99,7 +99,7 @@ class Studio(unittest.TestCase):
         self.assertEqual(self.before,self.store)
         self.assertEqual(json.loads((self.base/"local_data.json").read_text()),self.before)
         self.assertIn(b'mx-app',self.request("/studio"))
-        self.assertIn(b'function startStudio()',self.request("/meirchat/lmstudio-ui.js?v=41"))
+        self.assertIn(b'function startStudio()',self.request("/meirchat/lmstudio-ui.js?v=42"))
         self.assertIn(b'#mx-print',self.request("/meirchat/lmstudio-ui.css?v=42"))
         self.post({"op":"list"},403,Origin="https://other.invalid")
         with patch.object(self.app,"AUTH_PASSWORD","local-fixture"):

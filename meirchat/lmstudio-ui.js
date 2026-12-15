@@ -2593,6 +2593,61 @@
   }
 
 
+  function showFloatingChatError(msg) {
+    if (!msg || typeof document === "undefined" || !document.body) return;
+    var id = "mc-chat-err-banner";
+    var old = document.getElementById(id);
+    if (old) old.remove();
+    var el = document.createElement("div");
+    el.id = id;
+    el.setAttribute("role", "alert");
+    el.style.cssText = "position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:2147483000;max-width:min(92vw,540px);background:#2b0d14;color:#ffe4e6;border:1px solid #f43f5e;border-radius:12px;padding:10px 14px;font:600 13px/1.4 -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;box-shadow:0 12px 32px rgba(0,0,0,.55);display:flex;align-items:center;gap:10px;";
+    var txt = document.createElement("span");
+    txt.style.cssText = "flex:1;min-width:0;word-break:break-word;";
+    txt.textContent = "⚠️ " + String(msg).slice(0, 260);
+    var openBtn = document.createElement("button");
+    openBtn.type = "button";
+    openBtn.textContent = "Ayarlar";
+    openBtn.style.cssText = "flex:none;background:#e11d48;color:#fff;border:none;border-radius:8px;padding:5px 10px;font:700 12px inherit;cursor:pointer;";
+    openBtn.onclick = function () { el.remove(); openDrawer("connection"); };
+    var xBtn = document.createElement("button");
+    xBtn.type = "button";
+    xBtn.textContent = "×";
+    xBtn.setAttribute("aria-label", "Kapat");
+    xBtn.style.cssText = "flex:none;background:none;color:#fda4af;border:none;font:700 18px/1 inherit;cursor:pointer;padding:0 4px;";
+    xBtn.onclick = function () { el.remove(); };
+    el.appendChild(txt);
+    el.appendChild(openBtn);
+    el.appendChild(xBtn);
+    document.body.appendChild(el);
+    setTimeout(function () { if (el.parentNode) el.remove(); }, 10000);
+  }
+
+  function installChatErrorObserver() {
+    if (typeof window === "undefined" || typeof window.fetch !== "function" || window.__mcChatErrHooked) return;
+    window.__mcChatErrHooked = true;
+    var origFetch = window.fetch.bind(window);
+    window.fetch = function (input, init) {
+      var url = typeof input === "string" ? input : (input && input.url) || "";
+      var p = origFetch(input, init);
+      if (url && /\/v2\/chat(?:[/?#]|$)/.test(url)) {
+        p.then(function (resp) {
+          if (resp && !resp.ok) {
+            resp.clone().json().then(function (data) {
+              var err = (data && (data.error || data.message)) || ("Sunucu hatası (HTTP " + resp.status + ")");
+              showFloatingChatError(err);
+            }).catch(function () {
+              showFloatingChatError("Sohbet isteği başarısız oldu (HTTP " + resp.status + "). Bağlantıyı kontrol et.");
+            });
+          }
+        }).catch(function () {
+          showFloatingChatError("Sunucu bağlantısı zaman aşımına uğradı veya koptu. Colab tünelini kontrol et.");
+        });
+      }
+      return p;
+    };
+  }
+
   function boot() {
     if(document.body.classList.contains("mx-app")) {
       startStudio();
@@ -2603,6 +2658,7 @@
     link.title="Meirchat Stüdyo'yu aç";
     document.body.appendChild(link);
 
+    installChatErrorObserver();
     installGenerationSettingsHook();
     injectChromeButtons();
     injectCharacterModeSelector();

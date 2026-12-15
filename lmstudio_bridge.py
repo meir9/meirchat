@@ -5782,6 +5782,7 @@ class LMStudioBridge:
         prose = self._trim_incomplete_ending(self._visible_prose(body))
         if fmt_strict and settings.get("rp_normalize_formatting", True):
             prose = self._normalize_spicychat_formatting(prose, is_simulator=is_simulator)
+        prose = prose.translate(str.maketrans('“”„«»', '"""""'))
         stats = self._measure_dialogue_ratio(prose)
         faults = []
         level = settings.get("rp_strictness", "ironclad")
@@ -5790,7 +5791,11 @@ class LMStudioBridge:
         if silent and stats["spoken_words"]:
             faults.append("sessizlik")
         if fmt_strict:
-            stripped = self._SPEAKER_PREFIX.sub("", prose)
+            stripped = re.sub(
+                r'(?<!\w)\*{0,2}[A-ZÇĞİÖŞÜ][\w.-]*(?:[ \t]+[A-ZÇĞİÖŞÜ][\w.-]*){0,3}\*{0,2}:\*{0,2}[ \t]*(?=["*])',
+                "",
+                prose,
+            )
             narrative = self._SPEECH.sub(" ", stripped)
             if settings.get("rp_pov") == "3rd_person":
                 first = r"\b(?:ben|benim|bana|beni|benimle)\b" if is_tr else r"\b(?:I|my|myself)\b"
@@ -5799,9 +5804,8 @@ class LMStudioBridge:
                 if re.search(first, narrative, re.I):
                     faults.append("üçüncü kişi")
             if stats["total_words"] >= self._RATIO_MIN_WORDS or "*" in stripped or '"' in stripped:
-                # Consume complete spans in order. The two stars around a valid inline
-                # quote can also be the end of one action and the start of the next.
-                residue = re.sub(r'\*[^*"\n]+\*|"[^*"\n]+"', " ", stripped)
+                # Strip valid dialogue ("..." allowing inner *emphasis*), ***scene transitions***, **bold**, and *narration*.
+                residue = re.sub(r'"[^"\n]+"|\*{3}[^*\n]+\*{3}|\*{2}[^*\n]+\*{2}|\*[^*"\n]+\*', " ", stripped)
                 if re.search(r'[\w*"]', residue):
                     faults.append("biçim")
             if not silent and self._check_dialogue_ratio_violation(settings["rp_dialogue_ratio"], stats, level)[0]:
@@ -8102,7 +8106,7 @@ class LMStudioBridge:
                             dt = time.time() - t0
                             self._log(f"[TekrarKorumasi:{mode}] Tekrar giderildi: skor {rep_score:.2f} -> {rep_score2:.2f}")
 
-                if not repaired_turn and (mode == "continue" or idle_draft or rep_score >= 0.99):
+                if not repaired_turn and mode == "continue":
                     return {"ok": False, "error": "Model yeni bir NPC eylemi üretmedi. Sahne değiştirilmedi. Tekrar deneyin."}
 
         # One presentation-only rewrite before any world, memory or psychology updates.
@@ -8146,20 +8150,28 @@ class LMStudioBridge:
                     minimum = min(self._RATIO_MIN_WORDS, stats["total_words"])
                     if silent:
                         minimum = min(minimum, stats["narration_words"])
-                    if (fix and not remaining and revised["total_words"] >= max(1, minimum)
-                            and not re.search(r"</?(?:memory_add|psych_update|rulebook_update)\b", fix, re.I)
-                            and not imp_line_re.search(fix) and not imp_narr_start_re.match(fix)
-                            and not stalled(fix) and not self._is_repetitive_continuation(recent_assistant_texts, fix)[0]
-                            and not (high_impact_event and self._did_reply_ignore_critical_event(high_impact_event, fix))):
+                    safe_fix = (
+                        bool(fix) and revised["total_words"] >= max(1, minimum)
+                        and not re.search(r"</?(?:memory_add|psych_update|rulebook_update)\b", fix, re.I)
+                        and not imp_line_re.search(fix) and not imp_narr_start_re.match(fix)
+                        and not stalled(fix) and not self._is_repetitive_continuation(recent_assistant_texts, fix)[0]
+                        and not (high_impact_event and self._did_reply_ignore_critical_event(high_impact_event, fix))
+                    )
+                    tgt_r = self._DIALOGUE_RATIO_TARGETS.get(ratio, 0.65)
+                    closer_ratio = (
+                        remaining == faults == ["konuşma oranı"]
+                        and abs(revised["dialogue_ratio"] - tgt_r) + 0.02 < abs(stats["dialogue_ratio"] - tgt_r)
+                    )
+                    if safe_fix and (not remaining or len(remaining) < len(faults) or closer_ratio):
                         tags = [m[0] for m in self._SIDE_EFFECT_TAG.finditer(cleaned)]
                         cleaned = "\n".join([fix] + tags)
                         usage, used_model_id, dt = usage_fix, model_fix, time.time() - t0
                         director_report["repaired"] = True
+                        if remaining:
+                            director_report["violations"] = remaining
                 if not director_report["repaired"]:
                     director_report["violations"] = faults
-                    if level == "ironclad":
-                        return {"ok": False, "error": "Yönetmen denetimi geçilemedi (" + ", ".join(faults)
-                                + "). Sahne değiştirilmedi. Yeniden deneyin."}
+                    self._log(f"[YonetmenDenetim] Kismi uyari ({', '.join(faults)}) — guvenli taslak korundu.")
 
         inline_memories = []
         inline_psych_deltas = {}

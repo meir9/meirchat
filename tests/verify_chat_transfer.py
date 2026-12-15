@@ -330,9 +330,9 @@ class LocalHTTP(unittest.TestCase):
             self.assertIn("cloud_sync", self.request("/__local_lms/status"))
         for route in ("/", "/tr"):
             page = self.request(route)
-            self.assertIn(b"lmstudio-ui.js?v=41", page)
+            self.assertIn(b"lmstudio-ui.js?v=42", page)
             self.assertIn(b"lmstudio-ui.css?v=42", page)
-        self.assertIn(b"mc-chat-select", self.request("/meirchat/lmstudio-ui.js?v=41"))
+        self.assertIn(b"mc-chat-select", self.request("/meirchat/lmstudio-ui.js?v=42"))
         self.assertIn(b".mc-transfer-actions", self.request("/meirchat/lmstudio-ui.css?v=42"))
 
 
