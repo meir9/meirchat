@@ -84582,13 +84582,15 @@
           "265": "match",
           "267": "like",
           "159": "pass",
-          "3": "pass"
+          "3": "pass",
+          "196": "pass"
         },
-        "last": "2026-06-05 22:12 · Sedef Acar · profili geçti",
+        "last": "2026-06-05 22:12 · Itai Cohen · profili geçti",
         "active": "Eren Aydın",
         "passes": [
           "159",
-          "3"
+          "3",
+          "196"
         ],
         "restored": []
       },
