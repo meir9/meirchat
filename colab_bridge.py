@@ -765,9 +765,13 @@ class ColabLLMBridge:
             "stream": False,
             "chat_template_kwargs": {"enable_thinking": False},
         }
+        is_gemma = self._is_gemma_family(sel)
+        if is_gemma:
+            payload["top_p"] = 0.90
+            self._apply_sampling(payload, is_gemma=True, is_kobold=False)
         ok, data, code = self._http_json(base_url + "/chat/completions", method="POST", payload=payload, timeout=45.0)
         if not ok and code in (400, 422):
-            p2 = {k: v for k, v in payload.items() if k not in ("reasoning_effort", "chat_template_kwargs")}
+            p2 = self._compat_payload(payload, is_gemma, data)
             ok, data, _ = self._http_json(base_url + "/chat/completions", method="POST", payload=p2, timeout=45.0)
         if ok and isinstance(data, dict):
             choices = data.get("choices") or []
@@ -785,6 +789,73 @@ class ColabLLMBridge:
             return True
         ml = str(model_id or "").lower()
         return any(k in ml for k in ("gemma", "orion-26b", "orion_26b", "artemis-31b", "artemis_31b"))
+
+    @staticmethod
+    def _apply_sampling(payload, *, is_gemma, is_kobold, top_k=None, repeat_penalty=None, dry_boost=0.0):
+        # Chat, utility and vision requests share the Gemma bounds, even at low temperature.
+        temperature = payload["temperature"]
+        top_p = payload["top_p"]
+        eff_temp = float(max(0.0, min(2.0, temperature)))
+        eff_top_p = float(max(0.05, min(1.0, top_p)))
+        # Gemma 4 / Q4_K_M Turkish coherence sweet spot: keep temperature smoothly bounded (<=0.84)
+        # so 12B/26B MoE models stay expressive without hallucinating mangled Turkish suffixes or foreign tokens.
+        if is_gemma and eff_temp > 0.82:
+            eff_temp = min(0.84, round(0.82 + (eff_temp - 0.82) * 0.15, 2))
+        if is_gemma:
+            eff_top_p = min(max(eff_top_p, 0.88), 0.92)
+
+        payload.update(temperature=eff_temp, top_p=eff_top_p)
+        try:
+            tk = int(top_k) if top_k is not None else 0
+        except (TypeError, ValueError, OverflowError):
+            tk = 0
+        if is_gemma:
+            tk = 64 if tk <= 0 else max(tk, 50)
+        if tk > 0:
+            payload["top_k"] = tk
+
+        # Turkish-morphology-safe anti-repetition stack for Colab (KoboldCpp / Gemma 4 / Qwen3+):
+        # CRITICAL FOR TURKISH AGGLUTINATIVE SUFFIXES & 262K GEMMA VOCAB:
+        # - min_p=0.10 on Gemma/Kobold prunes low-probability mangled/foreign subword tails cleanly
+        # - dry_allowed_length=5 protects 3-4 subword Turkish agglutinative words & speaker prefixes (`Valeria:`)
+        # - dry_sequence_breakers includes ".", ",", "!", "?" so Turkish punctuation/clauses never get penalized
+        # - Gentle normal-turn DRY (0.30) + gentle repeat_penalty (1.01-1.04) with ZERO stacked presence_penalty!
+        if is_gemma or eff_temp >= 0.45:
+            payload["min_p"] = 0.10 if (is_kobold or is_gemma) else 0.08
+            boost = max(0.0, min(0.5, float(dry_boost or 0.0)))
+            if is_kobold or is_gemma:
+                payload["dry_multiplier"] = round(min(0.75, 0.30 + boost * 1.15), 2)
+                payload["dry_base"] = 1.75
+                payload["dry_allowed_length"] = 5
+                payload["dry_penalty_last_n"] = 1024
+                payload["dry_sequence_breakers"] = ["\n", ":", "\"", "*", ".", ",", "!", "?", "—", "…"]
+                payload["rep_pen_range"] = 512
+            else:
+                payload["presence_penalty"] = round(min(0.35, 0.12 + boost * 0.55), 2)
+
+        try:
+            rp = float(repeat_penalty)
+        except (TypeError, ValueError, OverflowError):
+            rp = 1.01 if is_gemma else 0.0
+        if is_gemma or 1.0 <= rp <= 2.0:
+            if is_gemma or is_kobold:
+                rp = round(max(1.01, min(rp, 1.04)), 2)
+            elif rp >= 1.15 and "presence_penalty" not in payload:
+                payload["presence_penalty"] = round(min(0.35, (rp - 1.0) * 0.7), 2)
+            payload["repeat_penalty"] = rp
+
+    @staticmethod
+    def _compat_payload(payload, is_gemma, error):
+        skip = {"reasoning_effort", "chat_template_kwargs", "continue_assistant_turn"}
+        # A template error does not mean the server rejected the sampling controls.
+        # Keep Gemma's vocabulary bound even if a strict endpoint rejects DRY.
+        if not is_gemma or any(field in str(error).lower() for field in ("dry_", "min_p", "rep_pen_range")):
+            skip.update(("min_p", "rep_pen_range", "presence_penalty", "frequency_penalty",
+                         "dry_multiplier", "dry_base", "dry_allowed_length", "dry_penalty_last_n",
+                         "dry_sequence_breakers"))
+        if not is_gemma:
+            skip.update(("top_k", "repeat_penalty"))
+        return {k: v for k, v in payload.items() if k not in skip}
 
     def _single_completion(
         self,
@@ -820,71 +891,18 @@ class ColabLLMBridge:
             send_msgs = self._prepare_no_think_messages(clean_msgs, use_fam)
             used_native_prefill = True
 
-        eff_temp = float(max(0.0, min(2.0, temperature)))
-        eff_top_p = float(max(0.05, min(1.0, top_p)))
-        # Gemma 4 / Q4_K_M Turkish coherence sweet spot: keep temperature smoothly bounded (<=0.84)
-        # so 12B/26B MoE models stay expressive without hallucinating mangled Turkish suffixes or foreign tokens.
-        if is_gemma and eff_temp > 0.82:
-            eff_temp = min(0.84, round(0.82 + (eff_temp - 0.82) * 0.15, 2))
-        if is_gemma and eff_temp >= 0.5:
-            eff_top_p = min(max(eff_top_p, 0.88), 0.92)
-
         payload = {
             "model": model_id or "default",
             "messages": send_msgs,
             "max_tokens": gen_max,
-            "temperature": eff_temp,
-            "top_p": eff_top_p,
+            "temperature": temperature,
+            "top_p": top_p,
             "stream": bool(use_stream),
         }
         if stops:
             payload["stop"] = stops[:4]
-        if top_k is not None:
-            try:
-                tk = int(top_k)
-                # Gemma 4 has a 262,144-token multilingual vocab; NEVER leave top_k unbounded (0) on Gemma!
-                # Official Gemma 4 default is top_k=64; keep positive explicit values >=50 for Turkish suffixes.
-                if is_gemma and eff_temp >= 0.45:
-                    tk = 64 if tk <= 0 else max(tk, 50)
-                if tk > 0:
-                    payload["top_k"] = tk
-            except Exception:
-                if is_gemma and eff_temp >= 0.45:
-                    payload["top_k"] = 64
-        elif is_gemma and eff_temp >= 0.45:
-            payload["top_k"] = 64
-
-        # Turkish-morphology-safe anti-repetition stack for Colab (KoboldCpp / Gemma 4 / Qwen3+):
-        # CRITICAL FOR TURKISH AGGLUTINATIVE SUFFIXES & 262K GEMMA VOCAB:
-        # - min_p=0.10 on Gemma/Kobold prunes low-probability mangled/foreign subword tails cleanly
-        # - dry_allowed_length=5 protects 3-4 subword Turkish agglutinative words & speaker prefixes (`Valeria:`)
-        # - dry_sequence_breakers includes ".", ",", "!", "?" so Turkish punctuation/clauses never get penalized
-        # - Gentle normal-turn DRY (0.30) + gentle repeat_penalty (1.01-1.04) with ZERO stacked presence_penalty!
-        if eff_temp >= 0.45:
-            payload["min_p"] = 0.10 if (is_kobold or is_gemma) else 0.08
-            boost = max(0.0, min(0.5, float(dry_boost or 0.0)))
-            if is_kobold or is_gemma:
-                payload["dry_multiplier"] = round(min(0.75, 0.30 + boost * 1.15), 2)
-                payload["dry_base"] = 1.75
-                payload["dry_allowed_length"] = 5
-                payload["dry_penalty_last_n"] = 1024
-                payload["dry_sequence_breakers"] = ["\n", ":", "\"", "*", ".", ",", "!", "?", "—", "…"]
-                payload["rep_pen_range"] = 512
-            else:
-                payload["presence_penalty"] = round(min(0.35, 0.12 + boost * 0.55), 2)
-
-        if repeat_penalty is not None:
-            try:
-                rp = float(repeat_penalty)
-                if 1.0 <= rp <= 2.0:
-                    # Keep Turkish agglutinative suffixes & repeated speaker names (`Valeria:`) 100% intact.
-                    if is_gemma or is_kobold:
-                        rp = round(max(1.01, min(rp, 1.04)), 2)
-                    payload["repeat_penalty"] = rp
-                    if not (is_gemma or is_kobold) and rp >= 1.15 and "presence_penalty" not in payload:
-                        payload["presence_penalty"] = round(min(0.35, (rp - 1.0) * 0.7), 2)
-            except Exception:
-                pass
+        self._apply_sampling(payload, is_gemma=is_gemma, is_kobold=is_kobold,
+                             top_k=top_k, repeat_penalty=repeat_penalty, dry_boost=dry_boost)
         if hide_thinking:
             if used_native_prefill:
                 # Keep the trailing '<think></think>' assistant message open on KoboldCpp AutoGuess
@@ -907,16 +925,7 @@ class ColabLLMBridge:
         ok, data, code = _send(payload)
         last_payload = payload
         if not ok and code in (400, 422):
-            p2 = {
-                k: v
-                for k, v in payload.items()
-                if k not in (
-                    "top_k", "min_p", "repeat_penalty", "rep_pen_range",
-                    "presence_penalty", "frequency_penalty",
-                    "dry_multiplier", "dry_base", "dry_allowed_length", "dry_penalty_last_n", "dry_sequence_breakers",
-                    "reasoning_effort", "chat_template_kwargs", "continue_assistant_turn",
-                )
-            }
+            p2 = self._compat_payload(payload, is_gemma, data)
             if len(p2) != len(payload):
                 last_payload = p2
                 ok, data, code = _send(p2)

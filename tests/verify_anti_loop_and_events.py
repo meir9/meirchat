@@ -587,6 +587,74 @@ class AntiLoopAndEventTests(unittest.TestCase):
         self.assertNotIn("dry_multiplier", res2["sampling"])
         self.assertNotIn("dry_multiplier", fallback_payloads[1])
         self.assertNotIn("min_p", fallback_payloads[1])
+        self.assertEqual(fallback_payloads[1]["top_k"], 64)
+        self.assertEqual(res2["sampling"]["top_k"], 64)
+
+    def test_gemma_sampling_boundaries_and_stream_retry(self):
+        cb = colab_bridge.ColabLLMBridge(lambda: {}, lambda: None)
+        for temp, k, expected, top_p, rp, boost in (
+            (0.0, None, 64, 0.1, None, 0),
+            (0.40, 0, 64, 0.99, 0.8, 0.5),
+            (0.44, 1, 50, 0.91, 1.02, 0),
+            (0.47, 80, 80, 0.99, 1.03, 0),
+            (1.3, -1, 64, 0.8, 1.3, 0.5),
+        ):
+            with self.subTest(temperature=temp, top_k=k):
+                with patch.object(cb, "_http_chat_stream", side_effect=[
+                    (False, {"error": "unsupported chat_template_kwargs"}, 422),
+                    (False, {}, 405),
+                ]) as stream, patch.object(cb, "_http_json", return_value=(True, {}, 200)) as plain:
+                    ok, data, _ = cb._single_completion(
+                        "https://example.invalid/v1", "gemma-4-12b", [], 64,
+                        temp, top_p, k, rp, [], 1, caps={"is_kobold": True, "jinja": True},
+                        dry_boost=boost,
+                    )
+                self.assertTrue(ok)
+                self.assertEqual(stream.call_count, 2)
+                self.assertEqual(plain.call_count, 1)
+                self.assertEqual(data["_meirchat_sampling"]["top_k"], expected)
+                for call in stream.call_args_list + plain.call_args_list:
+                    p = call.kwargs["payload"]
+                    self.assertEqual(p["top_k"], expected)
+                    self.assertEqual(p["top_p"], max(0.88, min(0.92, top_p)))
+                    self.assertLessEqual(p["temperature"], 0.84)
+                    self.assertEqual(p["min_p"], 0.10)
+                    self.assertEqual(p["repeat_penalty"], max(1.01, min(1.04, rp or 1.01)))
+                    self.assertEqual(p["rep_pen_range"], 512)
+                    self.assertEqual(p["dry_multiplier"], 0.75 if boost else 0.30)
+                    self.assertEqual(p["dry_allowed_length"], 5)
+                    self.assertEqual(p["dry_penalty_last_n"], 1024)
+                    self.assertEqual(p["dry_sequence_breakers"], ["\n", ":", '"', "*", ".", ",", "!", "?", "—", "…"])
+                    self.assertNotIn("presence_penalty", p)
+                    self.assertNotIn("frequency_penalty", p)
+                self.assertNotIn("chat_template_kwargs", plain.call_args.kwargs["payload"])
+                self.assertFalse(plain.call_args.kwargs["payload"]["stream"])
+
+    def test_gemma_vision_sampling_and_other_models(self):
+        store = {"colab_settings": {"base_url": "https://example.invalid/v1",
+                                    "selected_model": "gemma-4-12b"}}
+        cb = colab_bridge.ColabLLMBridge(lambda: store, lambda: None)
+        with patch.object(cb, "is_vision_model", return_value=True), patch.object(
+            cb, "_http_json", side_effect=[
+                (False, {"error": "unknown field chat_template_kwargs"}, 400),
+                (True, {"choices": [{"message": {"content": "Mavi bir gökyüzü."}}]}, 200),
+            ],
+        ) as send:
+            self.assertTrue(cb.describe_image("data:,test", "Anlat")[0])
+        self.assertEqual(send.call_count, 2)
+        for call in send.call_args_list:
+            payload = call.kwargs["payload"]
+            self.assertEqual(payload["top_k"], 64)
+            self.assertEqual(payload["dry_multiplier"], 0.30)
+            self.assertEqual(payload["temperature"], 0.2)
+        with patch.object(cb, "_http_chat_stream", return_value=(True, {}, 200)) as stream:
+            cb._single_completion("https://example.invalid/v1", "qwen", [], 64,
+                                  0.2, 0.7, 5, None, [], 1, caps={})
+        payload = stream.call_args.kwargs["payload"]
+        self.assertEqual(payload["top_k"], 5)
+        self.assertEqual(payload["top_p"], 0.7)
+        self.assertNotIn("dry_multiplier", payload)
+        self.assertNotIn("repeat_penalty", payload)
 
     def test_rule_migration_adds_reactive_anti_loop_preserves_custom(self):
         br, store = self._make_bridge({
