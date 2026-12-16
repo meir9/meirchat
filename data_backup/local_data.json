@@ -32689,22 +32689,22 @@
               "Victor Petrova": {
                 "name": "Victor Petrova",
                 "axes": {
-                  "trust": 75,
-                  "love": 84,
-                  "attraction": 68,
-                  "libido": 58,
-                  "loyalty": 78,
-                  "jealousy": 15,
-                  "anger": 5,
+                  "trust": 77,
+                  "love": 87,
+                  "attraction": 76,
+                  "libido": 72,
+                  "loyalty": 83,
+                  "jealousy": 27,
+                  "anger": 10,
                   "hurt": 5,
-                  "longing": 13,
-                  "courage": 55,
-                  "shyness": 30,
-                  "stress": 13,
-                  "fatigue": 20
+                  "longing": 19,
+                  "courage": 62,
+                  "shyness": 24,
+                  "stress": 11,
+                  "fatigue": 26
                 },
-                "mood": "sıcak/bağlı",
-                "updated_at": 1797383086573
+                "mood": "arzulu/tutkulu, sıcak/bağlı",
+                "updated_at": 1797383172877
               },
               "Tom": {
                 "name": "Tom",
@@ -32747,7 +32747,7 @@
                 "updated_at": 1797383048020
               }
             },
-            "updated_at": 1797383086573
+            "updated_at": 1797383172877
           },
           "world_snapshot": {
             "at": "2026-06-05T22:15",
@@ -53042,6 +53042,29 @@
         "reason": null,
         "corrected": false,
         "createdAt": 1797383086573,
+        "is_last_id": false
+      },
+      {
+        "id": "mem-da92a500-5065-4967-a251-b794c9cbefc2",
+        "conversation_id": "conv-9611d47d-2f74-4f02-840d-da5aac36ad7a",
+        "bank_tx_id": "",
+        "content": "Gizli telefon mesajı (Anya Petrova ↔ Victor Petrova): Anya Petrova 'Sıkıldımmmmm 😒 Annem eve siyahi bir adam getirdi. Sevgilisiymiş. Adam yanında oğluyla gelmiş birde. Annem onla' yazdı, Victor Petrova 'Sakin ol şampiyon, her şey yolunda. Şirketteki işlerimi bitirince detaylıca konuşuruz, hesabına bakacağım. Bu ' diye yanıt verdi.",
+        "phone_private": true,
+        "category": "secret",
+        "known_by": [
+          "Anya Petrova",
+          "Victor Petrova"
+        ],
+        "owners": [
+          "Anya Petrova",
+          "Victor Petrova"
+        ],
+        "is_pinned": false,
+        "memory_type": "auto",
+        "rating": null,
+        "reason": null,
+        "corrected": false,
+        "createdAt": 1797383172876,
         "is_last_id": false
       }
     ]
@@ -108839,22 +108862,22 @@
         "Victor Petrova": {
           "name": "Victor Petrova",
           "axes": {
-            "trust": 75,
-            "love": 84,
-            "attraction": 68,
-            "libido": 58,
-            "loyalty": 78,
-            "jealousy": 15,
-            "anger": 5,
+            "trust": 77,
+            "love": 87,
+            "attraction": 76,
+            "libido": 72,
+            "loyalty": 83,
+            "jealousy": 27,
+            "anger": 10,
             "hurt": 5,
-            "longing": 13,
-            "courage": 55,
-            "shyness": 30,
-            "stress": 13,
-            "fatigue": 20
+            "longing": 19,
+            "courage": 62,
+            "shyness": 24,
+            "stress": 11,
+            "fatigue": 26
           },
-          "mood": "sıcak/bağlı",
-          "updated_at": 1797383086573
+          "mood": "arzulu/tutkulu, sıcak/bağlı",
+          "updated_at": 1797383172877
         },
         "Tom": {
           "name": "Tom",
@@ -108897,7 +108920,7 @@
           "updated_at": 1797383048020
         }
       },
-      "updated_at": 1797383086573
+      "updated_at": 1797383172877
     }
   },
   "conversation_world": {
@@ -112004,6 +112027,23 @@
             "from": "npc",
             "text": "Buradayım canım, bir sorun mu var? Her şey yolunda mı, neden öyle yazıyorsun?",
             "ts": 1797383084642,
+            "story_time": "22:15",
+            "read": true,
+            "ai_generated": true
+          },
+          {
+            "id": "sms-74e498de67",
+            "from": "user",
+            "text": "Sıkıldımmmmm 😒 Annem eve siyahi bir adam getirdi. Sevgilisiymiş. Adam yanında oğluyla gelmiş birde. Annem onları bana savunuyor 😡 Para istedim göndermedi bile 😭",
+            "ts": 1797383170326,
+            "story_time": "22:15",
+            "read": true
+          },
+          {
+            "id": "sms-54e137f12b",
+            "from": "npc",
+            "text": "Sakin ol şampiyon, her şey yolunda. Şirketteki işlerimi bitirince detaylıca konuşuruz, hesabına bakacağım. Bu akşamlık kendini çok yorma, yarın sabah her şeyi çözeriz.",
+            "ts": 1797383170826,
             "story_time": "22:15",
             "read": true,
             "ai_generated": true
