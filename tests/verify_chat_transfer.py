@@ -351,6 +351,25 @@ class LocalHTTP(unittest.TestCase):
             settings = self.request("/__local_lms/settings", {"temperature":0, "top_k":0, "top_p":0.88})
             self.assertEqual((settings["temperature"], settings["top_k"], settings["top_p"]), (0, 0, .88))
 
+    def test_railway_requires_auth_and_persistent_storage(self):
+        config = {"RAILWAY_PROJECT_ID": "offline", "MEIRCHAT_DATA_DIR": "ignored"}
+        with self.assertRaisesRegex(RuntimeError, "MEIRCHAT_PASSWORD"):
+            self.app._runtime_data_dir(config)
+        config["MEIRCHAT_PASSWORD"] = os.urandom(24).hex()
+        with self.assertRaisesRegex(RuntimeError, "volume"):
+            self.app._runtime_data_dir(config)
+        config["RAILWAY_VOLUME_MOUNT_PATH"] = str(self.base)
+        self.assertEqual(self.app._runtime_data_dir(config), str(self.base))
+        self.assertEqual(self.app._runtime_data_dir({"MEIRCHAT_DATA_DIR": str(self.base)}), str(self.base))
+        self.assertEqual(self.app._runtime_data_dir({}), str(ROOT))
+
+    def test_railway_health_and_login(self):
+        with patch.object(self.app, "AUTH_PASSWORD", os.urandom(24).hex()):
+            self.assertTrue(self.request("/__local_health")["auth_enabled"])
+            for route in ("/tr", "/studio"):
+                self.request(route, code=302)
+            self.request("/__local_lms/status", code=401)
+
     def test_smoke(self):
         self.assertTrue(self.request("/__local_health")["ok"])
         with patch.object(self.app.LMS_BRIDGE, "get_models_and_status", return_value={"settings": {}}):

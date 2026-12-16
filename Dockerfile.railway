@@ -1,0 +1,12 @@
+FROM python:3.11-slim
+WORKDIR /app
+ENV PYTHONDONTWRITEBYTECODE=1 MEIRCHAT_HOST=0.0.0.0
+# Package only the application and its catalogs. Mutable state belongs on the volume.
+COPY *.py Meirchat_Colab_LLM.ipynb airports.csv dating_countries.csv dating_profiles.csv ./
+COPY eats_menus.json hotsecret_products.json store_products.json ./
+COPY rota_data/ ./rota_data/
+COPY meirchat/ ./meirchat/
+COPY spicychat.ai/ ./spicychat.ai/
+COPY _external/ ./_external/
+RUN test -s spicychat.ai/index.html && test -s meirchat/lmstudio-ui.js && python -c "import ssl; assert ssl.create_default_context().get_ca_certs()"
+CMD ["python", "-u", "server.py"]

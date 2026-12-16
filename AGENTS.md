@@ -6,6 +6,15 @@
 ---
 
 ## 1. Project Overview & Live Deployment
+
+**Railway migration** — For Railway, deploy `main` using `railway.toml` and `Dockerfile.railway`.
+Attach a volume at `/data`, set `MEIRCHAT_PASSWORD` as a service variable and verify
+`/__local_health` returns `ok` and `auth_enabled` before publishing the URL.
+The app uses the Railway volume as its data directory and ignores repository seeds there.
+Keep cloud sync credentials unset on a parallel instance to prevent competing writes.
+Set the Colab notebook's `MEIRCHAT_URL` to the verified HTTPS origin without a path.
+Render remains a separate deployment. Do not assume a push reached either host without checking.
+
 **Meirchat** is a Turkish-first, uncensored, self-hosted & cloud-deployed AI roleplay platform wrapping the SpicyChat SPA frontend (`spicychat.ai/`) with a zero-dependency Python stdlib backend (`server.py`), 7 integrated LLM/Vision providers (including Google Colab KoboldCpp + Gemma 4), a 13-axis Dynamic Psychology & Libido engine, an interactive in-story **iPhone 16 Pro OS**, real-time two-way Rulebook HUD sync, interactive Lorebook Relationship/Kinship Map (`lore_links.py`), Multi-Character Studio (`/studio`), and GitHub CloudSync.
 
 - **GitHub Repo:** `meir9/meirchat` (private, `main` branch → **Render auto-deploy**)

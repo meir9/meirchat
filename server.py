@@ -55,14 +55,28 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 SITE_DIR = os.path.join(BASE_DIR, "spicychat.ai")
 EXT_DIR = os.path.join(BASE_DIR, "_external")
 MEIRCHAT_DIR = os.path.join(BASE_DIR, "meirchat")
-DATA_DIR = (os.environ.get("MEIRCHAT_DATA_DIR") or "").strip() or BASE_DIR
+
+
+def _runtime_data_dir(env):
+    if not env.get("RAILWAY_PROJECT_ID"):
+        return (env.get("MEIRCHAT_DATA_DIR") or "").strip() or BASE_DIR
+    # Never expose a private chat server or write chats to a disposable container.
+    if not (env.get("MEIRCHAT_PASSWORD") or "").strip():
+        raise RuntimeError("Set MEIRCHAT_PASSWORD in Railway service variables before deployment.")
+    mount = (env.get("RAILWAY_VOLUME_MOUNT_PATH") or "").strip()
+    if not os.path.isabs(mount) or not os.path.isdir(mount):
+        raise RuntimeError("Attach a persistent Railway volume to this service, e.g. at /data.")
+    return mount
+
+
+DATA_DIR = _runtime_data_dir(os.environ)
 os.makedirs(DATA_DIR, exist_ok=True)
 UPLOADS_DIR = os.path.join(DATA_DIR, "uploads")
 DATA_FILE = os.path.join(DATA_DIR, "local_data.json")
 os.makedirs(UPLOADS_DIR, exist_ok=True)
 
 # If a custom MEIRCHAT_DATA_DIR (e.g. Render Persistent Disk) starts empty, seed it once from BASE_DIR
-if os.path.abspath(DATA_DIR) != os.path.abspath(BASE_DIR):
+if not os.environ.get("RAILWAY_PROJECT_ID") and os.path.abspath(DATA_DIR) != os.path.abspath(BASE_DIR):
     seed_data = os.path.join(BASE_DIR, "local_data.json")
     if not os.path.isfile(DATA_FILE) and os.path.isfile(seed_data):
         try:

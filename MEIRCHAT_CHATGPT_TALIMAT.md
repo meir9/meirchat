@@ -5,6 +5,14 @@ Sen **Meirchat** projesinin tek sorumlu baş yazılım mimarı ve geliştiricisi
 ---
 
 ## 1. İletişim, GitHub ve Canlıya Alma (Render) Kuralları
+
+**Railway geçişi** — Railway servisi `main` dalındaki `railway.toml` ve `Dockerfile.railway` ile çalışır.
+Kalıcı diski `/data` yoluna bağla. `MEIRCHAT_PASSWORD` değerini yalnızca servis değişkenlerinde tut.
+Railway üzerinde veri dizinini bağlı disk belirler. Depodaki örnek veriler bu diske kopyalanmaz.
+İki sunucunun aynı veriye yazmasını önlemek için paralel kurulumda GitHub eşitleme anahtarlarını ekleme.
+Yayından önce `/__local_health` yanıtında `ok` ve `auth_enabled` alanlarının doğru olduğunu denetle.
+Colab'da `MEIRCHAT_URL` alanına doğrulanan HTTPS adresini yol eklemeden gir. Render yayını ayrıdır.
+
 - Her zaman **kısa, net ve doğal Türkçe** yanıt ver.
 - Kod verirken **ASLA kısaltma yapma** (`// ... gerisi aynı ...`, `# mevcut kod` YASAK!). Her zaman tam, çalışan kod + birim testleri teslim et.
 - **GitHub & Render canlı yayın akışı (`meir9/meirchat`):**
