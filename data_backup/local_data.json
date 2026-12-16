@@ -32629,22 +32629,22 @@
               "Valeria Akdova": {
                 "name": "Valeria Akdova",
                 "axes": {
-                  "trust": 74,
-                  "love": 81,
+                  "trust": 78,
+                  "love": 86,
                   "attraction": 69,
                   "libido": 34,
-                  "loyalty": 76,
+                  "loyalty": 79,
                   "jealousy": 15,
-                  "anger": 4,
-                  "hurt": 12,
-                  "longing": 15,
+                  "anger": 0,
+                  "hurt": 7,
+                  "longing": 16,
                   "courage": 81,
                   "shyness": 10,
-                  "stress": 35,
+                  "stress": 32,
                   "fatigue": 25
                 },
                 "mood": "sıcak/bağlı",
-                "updated_at": 1797383048020
+                "updated_at": 1797383348003
               },
               "Anastasia Petrova": {
                 "name": "Anastasia Petrova",
@@ -32747,7 +32747,7 @@
                 "updated_at": 1797383048020
               }
             },
-            "updated_at": 1797383296805
+            "updated_at": 1797383348003
           },
           "world_snapshot": {
             "at": "2026-06-05T22:15",
@@ -53134,6 +53134,29 @@
         "reason": null,
         "corrected": false,
         "createdAt": 1797383296805,
+        "is_last_id": false
+      },
+      {
+        "id": "mem-f1229618-db00-44ef-8750-af79cba01bf6",
+        "conversation_id": "conv-9611d47d-2f74-4f02-840d-da5aac36ad7a",
+        "bank_tx_id": "",
+        "content": "Gizli telefon mesajı (Anya Petrova ↔ Valeria Akdova): Anya Petrova 'Valeriaaaaaaaaa' yazdı, Valeria Akdova 'Canım, bu kadar sinirliyken neye ihtiyacın olduğunu söylemeden önce biraz sakinleşsen iyi olur. Yarın sabah iş' diye yanıt verdi.",
+        "phone_private": true,
+        "category": "secret",
+        "known_by": [
+          "Anya Petrova",
+          "Valeria Akdova"
+        ],
+        "owners": [
+          "Anya Petrova",
+          "Valeria Akdova"
+        ],
+        "is_pinned": false,
+        "memory_type": "auto",
+        "rating": null,
+        "reason": null,
+        "corrected": false,
+        "createdAt": 1797383348003,
         "is_last_id": false
       }
     ]
@@ -108871,22 +108894,22 @@
         "Valeria Akdova": {
           "name": "Valeria Akdova",
           "axes": {
-            "trust": 74,
-            "love": 81,
+            "trust": 78,
+            "love": 86,
             "attraction": 69,
             "libido": 34,
-            "loyalty": 76,
+            "loyalty": 79,
             "jealousy": 15,
-            "anger": 4,
-            "hurt": 12,
-            "longing": 15,
+            "anger": 0,
+            "hurt": 7,
+            "longing": 16,
             "courage": 81,
             "shyness": 10,
-            "stress": 35,
+            "stress": 32,
             "fatigue": 25
           },
           "mood": "sıcak/bağlı",
-          "updated_at": 1797383048020
+          "updated_at": 1797383348003
         },
         "Anastasia Petrova": {
           "name": "Anastasia Petrova",
@@ -108989,7 +109012,7 @@
           "updated_at": 1797383048020
         }
       },
-      "updated_at": 1797383296805
+      "updated_at": 1797383348003
     }
   },
   "conversation_world": {
@@ -112181,6 +112204,25 @@
             "from": "npc",
             "text": "Tamam prensesim, eve gelince görüşeceğiz. Şimdilik işlerime odaklanmam gerekiyor, seni seviyorum.",
             "ts": 1797383294630,
+            "story_time": "22:15",
+            "read": true,
+            "ai_generated": true
+          }
+        ],
+        "Valeria Akdova": [
+          {
+            "id": "sms-adff6e6dff",
+            "from": "user",
+            "text": "Valeriaaaaaaaaa",
+            "ts": 1797383345308,
+            "story_time": "22:15",
+            "read": true
+          },
+          {
+            "id": "sms-982b740c80",
+            "from": "npc",
+            "text": "Canım, bu kadar sinirliyken neye ihtiyacın olduğunu söylemeden önce biraz sakinleşsen iyi olur. Yarın sabah işlerimi bitirince bütçeni konuşuruz, şimdi sadece dinlenmene bak.",
+            "ts": 1797383345808,
             "story_time": "22:15",
             "read": true,
             "ai_generated": true
