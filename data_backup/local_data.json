@@ -15822,7 +15822,7 @@
       "creator_username": "meirchat",
       "status": "approved",
       "moderation_status": "approved",
-      "num_messages": 610,
+      "num_messages": 611,
       "num_messages_24h": 0,
       "rating_score": 1.0,
       "createdAt": 1796862803,
@@ -30737,7 +30737,7 @@
       "mode": "chat",
       "label": "Aile",
       "createdAt": 1797380576138,
-      "updatedAt": 1797380823219,
+      "updatedAt": 1797381031125,
       "messages": [
         {
           "id": "msg-greeting-7ef4a704-80b6-448b-809a-0005f5e962f5",
@@ -31196,8 +31196,8 @@
           "role": "bot",
           "content": "*Anya'nın yere attığı sigara, lüks halının üzerinde sönmeye çalışırken salonda kısa süreli bir sessizlik oldu. Eric kaşlarını hafifçe kaldırıp yerdeki dumanı takip etti; Tom ise babasının aksine, sanki bu tavırları şaşırtıcı bulmuyor gibiydi. Valeria, kızının bu kadar sert ve küfürlü çıkışı karşısında önce bir duraksadı, ardından kontrolünü kaybetmemeye çalışarak derin bir nefin çekti. Bakışları, yerdeki sigaraya ve sonra tekrar kızına odaklandı.*\n\nValeria: \"Anya! O sigarayı hemen oraya bırak ve düzgünce bir yere koy. Bu tavırların... Bir gün seni gerçekten yoracak.\"\n\n*Valeria, elini hafifçe saçlarına götürerek gerginliğini gizlemeye çalıştı. Eric, yerdeki sigarayı gördüğünde bakışlarını yukarı kaldırıp Anya'ya döndü. Sesi otoriter ama sakin kaldı; ortamdaki o keskin havayı dağıtmaya çalışıyordu.*\n\nEric: \"Sorun değil Valeria, gençler her zaman biraz fazla tutkuludur. Şehir hayatı, bu yaşlardaki enerji... Hepsi normal.\"\n\n*Tom, babasının yanından ayrılıp mutfağa doğru ilerleyen Anya'nın arkasından bakarken, sanki bu küçük ama asi kızın tavırlarını çözmeye çalışıyordu. Tom, kendi halinde biri olsa da bu ani çıkış karşısında kendini biraz rahatsız ama meraklı hissetti.*\n\nTom: \"Gerçekten çok hızlı bir giriş yaptın. Ama sanırım sadece su içip gitmek istiyorsun, değil mi?\"\n\n*Valeria, mutfak kapısının önündeki eşiği geçerken durup arkasına baktı. Gözlerinde hem kızına duyduğu bir parça öfke hem de ona karşı beslediği o yoğun şefkat vardı. Kendi kendine fısıldar gibi bir sesle ama net bir şekilde konuştu.*\n\nValeria: \"Mutfağa gidip işlerini hallet öyle gel. Ama o kıyafetlerinle ve o tavırlarınla daha fazla dikkat çekme, rezil olmanı istemiyorum.\"\n\n*Eric, koltuğuna geri yaslanırken Valeria'nın yanına yaklaştı ve onun omzuna hafifçe dokunarak teselli edici bir hareket yaptı.*\n\nEric: \"Hadi ama, çocuk sadece kendi tarzını yansıtıyor. Belki de biraz eğlenmeliyiz, ne dersin?\"",
           "prev_id": "msg-4367c7db-a82d-415d-bf9c-9b875614cf02",
-          "is_alternative": false,
-          "is_last_id": true,
+          "is_alternative": true,
+          "is_last_id": false,
           "createdAt": 1797380823219,
           "created_at": "2026-12-16T00:27:03.000Z",
           "model": "koboldcpp/gemma-4-26B-A4B-it-ultra-uncensored-heretic-Q3_K_M",
@@ -31495,6 +31495,314 @@
             "location": "Miami/Aile Villası",
             "weather": "Açık",
             "updated_at": 1797380823217
+          }
+        },
+        {
+          "id": "msg-63f496cb-bd69-4926-8a95-1eb4c490b56f",
+          "conversation_id": "conv-9611d47d-2f74-4f02-840d-da5aac36ad7a",
+          "character_id": "0a444ee7-6c4f-4de9-927f-4499066826fd",
+          "role": "bot",
+          "content": "*Valeria, kızının sert çıkışı karşısında derin bir iç çekti; kaşlarını çatarak elini kalbinin üzerine koydu. Eric, geniş omuzlarını geriye atarak koltukta doğrulurken, yerdeki sönmüş sigaraya ve mutfağa doğru giden Anya'ya kısa bir anlığına baktı. Tom ise oturduğu yerden hafifçe huzursuzca kıpırdanarak bakışlarını yere odakladı.*\n\nValeria: \"Anya! O sigarayı hemen yerden alacaksın, bu tavırların fazla geliyor!\"\n\n*Valeria, mutfağın eşiğinde durup salona doğru bir adım attı. Eric, sakinliğini koruyarak kollarını göğsünde birleştirdi ve ağır bir ses tonuyla araya girdi.*\n\nEric: \"Sorun değil Valeria, çocukluk işte. Gençlerin enerjisi bazen çok keskin olabiliyor.\"\n\n*Tom, babasının yanında ayağa kalkarken ellerini ceplerine soktu. Salondaki sessizliği bozmak istercesine, sanki ortamı yumuşatacak bir şey varmış gibi etrafına baktı.*\n\nTom: \"Ben de bir bardak su alabilir miyim belki? Bu kadar gerginlikten sonra iyi gelir.\"\n\n*Valeria, mutfak kapısının önünde durup bir yandan masadaki kadehleri toplarken bir yandan da misafirlerine karşı otoritesini korumaya çalışıyordu. Gözleri hâlâ mutfağa doğru giden koridora, yani Anya'nın gittiği yöne çakılı kalmıştı.*\n\nValeria: \"Mutfakta sana bir şeyler hazırlayacağım Tom, sen de otur biraz dinlen.\"",
+          "prev_id": "msg-4367c7db-a82d-415d-bf9c-9b875614cf02",
+          "is_alternative": false,
+          "is_last_id": true,
+          "createdAt": 1797381031125,
+          "created_at": "2026-12-16T00:30:31.000Z",
+          "model": "koboldcpp/gemma-4-26B-A4B-it-ultra-uncensored-heretic-Q3_K_M",
+          "lorebook_report": {
+            "enabled": true,
+            "full": 5,
+            "summary": 0,
+            "names": 1,
+            "omitted": 0,
+            "items": [
+              {
+                "name": "Valeria Akdova",
+                "reason": "scene",
+                "coverage": "full"
+              },
+              {
+                "name": "Eric",
+                "reason": "scene",
+                "coverage": "full"
+              },
+              {
+                "name": "Tom",
+                "reason": "scene",
+                "coverage": "full"
+              },
+              {
+                "name": "Victor Petrova",
+                "reason": "priority_kw",
+                "coverage": "full"
+              },
+              {
+                "name": "Anastasia Petrova",
+                "reason": "concept:career,family",
+                "coverage": "full"
+              },
+              {
+                "name": "Sam Reymond",
+                "coverage": "name"
+              }
+            ]
+          },
+          "rulebook": {
+            "rulebook_id": "5dda1da1-11c4-4d8b-bdaa-c46cc32ccccd",
+            "version": 1,
+            "meters": {
+              "story-clock": {
+                "value": 6,
+                "delta": 3
+              },
+              "bank-usd": {
+                "value": 50.0
+              },
+              "btc-balance": {
+                "value": 0
+              },
+              "investment-usd": {
+                "value": 0.0
+              },
+              "story-journal": {
+                "value": 1,
+                "items": [
+                  {
+                    "id": "journal-year-2026",
+                    "count": 1
+                  }
+                ]
+              },
+              "age": {
+                "value": 15
+              },
+              "libido": {
+                "value": 20
+              },
+              "partner_bilgisi": {
+                "value": 0,
+                "text": "Yalnız / Partner Yok"
+              },
+              "alcohol": {
+                "value": 0
+              },
+              "cigarettes": {
+                "value": 20
+              },
+              "vape": {
+                "value": 60000
+              },
+              "nicotine": {
+                "value": 95,
+                "delta": -5
+              },
+              "drug-effects": {
+                "value": 0
+              },
+              "appearance": {
+                "value": 0,
+                "text": "Crop ve mini şort | düz uçları kestane kahverengi saç"
+              },
+              "phone": {
+                "value": 0,
+                "text": "iPhone 16 Pro Max"
+              },
+              "cars": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "property": {
+                "value": 0,
+                "text": "Miami/Villa "
+              },
+              "accessories": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "piercings": {
+                "value": 0,
+                "text": "Burnunda altın Septum ve Barbell nipples piercings"
+              },
+              "neck-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "chest-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "abdomen-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "back-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "left-arm-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "right-arm-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "location": {
+                "value": 1,
+                "selected": "miami-family-villa"
+              }
+            },
+            "clock": {
+              "at": "2026-06-05T22:06",
+              "day": 1,
+              "minute_of_day": 1326,
+              "label": "2026-06-05 · 22:06"
+            },
+            "_turn_index": 2,
+            "_trigger_last_turn": {
+              "bank-usd.bank-usd-nonnegative": 2,
+              "btc-balance.btc-balance-nonnegative": 2,
+              "investment-usd.investment-usd-nonnegative": 2,
+              "cigarettes.cigarettes-nonnegative": 2,
+              "vape.vape-nonnegative": 2
+            }
+          },
+          "psych_snapshot": {
+            "characters": {
+              "Valeria Akdova": {
+                "name": "Valeria Akdova",
+                "axes": {
+                  "trust": 71,
+                  "love": 79,
+                  "attraction": 69,
+                  "libido": 62,
+                  "loyalty": 76,
+                  "jealousy": 15,
+                  "anger": 8,
+                  "hurt": 8,
+                  "longing": 15,
+                  "courage": 91,
+                  "shyness": 10,
+                  "stress": 17,
+                  "fatigue": 20
+                },
+                "mood": "sıcak/bağlı",
+                "updated_at": 1797381031117
+              },
+              "Anastasia Petrova": {
+                "name": "Anastasia Petrova",
+                "axes": {
+                  "trust": 65,
+                  "love": 75,
+                  "attraction": 58,
+                  "libido": 62,
+                  "loyalty": 75,
+                  "jealousy": 15,
+                  "anger": 10,
+                  "hurt": 10,
+                  "longing": 20,
+                  "courage": 76,
+                  "shyness": 18,
+                  "stress": 20,
+                  "fatigue": 20
+                },
+                "mood": "sıcak/bağlı",
+                "updated_at": 1797380577726
+              },
+              "Sam Reymond": {
+                "name": "Sam Reymond",
+                "axes": {
+                  "trust": 68,
+                  "love": 75,
+                  "attraction": 68,
+                  "libido": 62,
+                  "loyalty": 75,
+                  "jealousy": 15,
+                  "anger": 10,
+                  "hurt": 10,
+                  "longing": 20,
+                  "courage": 76,
+                  "shyness": 18,
+                  "stress": 20,
+                  "fatigue": 20
+                },
+                "mood": "sıcak/bağlı",
+                "updated_at": 1797380577726
+              },
+              "Victor Petrova": {
+                "name": "Victor Petrova",
+                "axes": {
+                  "trust": 68,
+                  "love": 75,
+                  "attraction": 68,
+                  "libido": 58,
+                  "loyalty": 75,
+                  "jealousy": 15,
+                  "anger": 10,
+                  "hurt": 10,
+                  "longing": 20,
+                  "courage": 55,
+                  "shyness": 30,
+                  "stress": 20,
+                  "fatigue": 20
+                },
+                "mood": "sıcak/bağlı",
+                "updated_at": 1797380577726
+              },
+              "Tom": {
+                "name": "Tom",
+                "axes": {
+                  "trust": 68,
+                  "love": 79,
+                  "attraction": 49,
+                  "libido": 36,
+                  "loyalty": 76,
+                  "jealousy": 15,
+                  "anger": 8,
+                  "hurt": 8,
+                  "longing": 15,
+                  "courage": 38,
+                  "shyness": 66,
+                  "stress": 12,
+                  "fatigue": 26
+                },
+                "mood": "çekingen, sıcak/bağlı",
+                "updated_at": 1797381031117
+              },
+              "Eric": {
+                "name": "Eric",
+                "axes": {
+                  "trust": 44,
+                  "love": 81,
+                  "attraction": 69,
+                  "libido": 2,
+                  "loyalty": 76,
+                  "jealousy": 15,
+                  "anger": 44,
+                  "hurt": 60,
+                  "longing": 15,
+                  "courage": 73,
+                  "shyness": 17,
+                  "stress": 23,
+                  "fatigue": 25
+                },
+                "mood": "kırgın",
+                "updated_at": 1797381031117
+              }
+            },
+            "updated_at": 1797381031117
+          },
+          "world_snapshot": {
+            "at": "2026-06-05T22:06",
+            "time": "22:06",
+            "date": "2026-06-05",
+            "weekday": "Cuma",
+            "time_of_day": "Gece",
+            "season": "Yaz",
+            "is_weekend": false,
+            "location": "Miami/Aile Villası",
+            "weather": "Açık",
+            "updated_at": 1797381031123
           }
         }
       ]
@@ -107488,22 +107796,22 @@
         "Valeria Akdova": {
           "name": "Valeria Akdova",
           "axes": {
-            "trust": 67,
-            "love": 80,
-            "attraction": 75,
-            "libido": 70,
-            "loyalty": 74,
+            "trust": 71,
+            "love": 79,
+            "attraction": 69,
+            "libido": 62,
+            "loyalty": 76,
             "jealousy": 15,
-            "anger": 12,
-            "hurt": 15,
-            "longing": 16,
-            "courage": 90,
-            "shyness": 6,
-            "stress": 14,
-            "fatigue": 26
+            "anger": 8,
+            "hurt": 8,
+            "longing": 15,
+            "courage": 91,
+            "shyness": 10,
+            "stress": 17,
+            "fatigue": 20
           },
-          "mood": "istekli, sıcak/bağlı",
-          "updated_at": 1797380823122
+          "mood": "sıcak/bağlı",
+          "updated_at": 1797381031117
         },
         "Anastasia Petrova": {
           "name": "Anastasia Petrova",
@@ -107568,45 +107876,45 @@
         "Tom": {
           "name": "Tom",
           "axes": {
-            "trust": 62,
-            "love": 80,
-            "attraction": 36,
-            "libido": 8,
-            "loyalty": 74,
+            "trust": 68,
+            "love": 79,
+            "attraction": 49,
+            "libido": 36,
+            "loyalty": 76,
             "jealousy": 15,
-            "anger": 15,
-            "hurt": 18,
-            "longing": 16,
+            "anger": 8,
+            "hurt": 8,
+            "longing": 15,
             "courage": 38,
-            "shyness": 68,
-            "stress": 22,
-            "fatigue": 20
+            "shyness": 66,
+            "stress": 12,
+            "fatigue": 26
           },
           "mood": "çekingen, sıcak/bağlı",
-          "updated_at": 1797380823122
+          "updated_at": 1797381031117
         },
         "Eric": {
           "name": "Eric",
           "axes": {
-            "trust": 39,
-            "love": 82,
-            "attraction": 67,
-            "libido": 0,
-            "loyalty": 74,
+            "trust": 44,
+            "love": 81,
+            "attraction": 69,
+            "libido": 2,
+            "loyalty": 76,
             "jealousy": 15,
-            "anger": 50,
-            "hurt": 67,
-            "longing": 16,
-            "courage": 76,
-            "shyness": 14,
-            "stress": 27,
-            "fatigue": 24
+            "anger": 44,
+            "hurt": 60,
+            "longing": 15,
+            "courage": 73,
+            "shyness": 17,
+            "stress": 23,
+            "fatigue": 25
           },
           "mood": "kırgın",
-          "updated_at": 1797380823122
+          "updated_at": 1797381031117
         }
       },
-      "updated_at": 1797380823122
+      "updated_at": 1797381031117
     }
   },
   "conversation_world": {
@@ -107620,7 +107928,7 @@
       "is_weekend": false,
       "location": "Miami/Aile Villası",
       "weather": "Açık",
-      "updated_at": 1797380823217
+      "updated_at": 1797381031123
     }
   },
   "conversation_rb_history": {
@@ -107897,6 +108205,150 @@
           }
         },
         "msg_id": "msg-1da6cdd2-3b9a-43e7-968a-af4864f024c8"
+      },
+      {
+        "id": "tx-21c53b5b",
+        "ts": 1797381031115,
+        "reason": "regenerate",
+        "changes": [
+          {
+            "meter": "clock",
+            "before": "2026-06-05T22:03",
+            "after": "2026-06-05T22:06"
+          },
+          {
+            "meter": "story-clock",
+            "field": "value",
+            "before": 3,
+            "after": 6
+          },
+          {
+            "meter": "nicotine",
+            "field": "value",
+            "before": 100,
+            "after": 95
+          }
+        ],
+        "prev_snapshot": {
+          "rulebook_id": "5dda1da1-11c4-4d8b-bdaa-c46cc32ccccd",
+          "version": 1,
+          "meters": {
+            "story-clock": {
+              "value": 3,
+              "delta": 3
+            },
+            "bank-usd": {
+              "value": 50.0
+            },
+            "btc-balance": {
+              "value": 0
+            },
+            "investment-usd": {
+              "value": 0.0
+            },
+            "story-journal": {
+              "value": 1,
+              "items": [
+                {
+                  "id": "journal-year-2026",
+                  "count": 1
+                }
+              ]
+            },
+            "age": {
+              "value": 15
+            },
+            "libido": {
+              "value": 20
+            },
+            "partner_bilgisi": {
+              "value": 0,
+              "text": "Yalnız / Partner Yok"
+            },
+            "alcohol": {
+              "value": 0
+            },
+            "cigarettes": {
+              "value": 20
+            },
+            "vape": {
+              "value": 60000
+            },
+            "nicotine": {
+              "value": 100
+            },
+            "drug-effects": {
+              "value": 0
+            },
+            "appearance": {
+              "value": 0,
+              "text": "Crop ve mini şort | düz uçları kestane kahverengi saç"
+            },
+            "phone": {
+              "value": 0,
+              "text": "iPhone 16 Pro Max"
+            },
+            "cars": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "property": {
+              "value": 0,
+              "text": "Miami/Villa "
+            },
+            "accessories": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "piercings": {
+              "value": 0,
+              "text": "Burnunda altın Septum ve Barbell nipples piercings"
+            },
+            "neck-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "chest-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "abdomen-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "back-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "left-arm-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "right-arm-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "location": {
+              "value": 1,
+              "selected": "miami-family-villa"
+            }
+          },
+          "clock": {
+            "at": "2026-06-05T22:03",
+            "day": 1,
+            "minute_of_day": 1323,
+            "label": "2026-06-05 · 22:03"
+          },
+          "_turn_index": 1,
+          "_trigger_last_turn": {
+            "bank-usd.bank-usd-nonnegative": 1,
+            "btc-balance.btc-balance-nonnegative": 1,
+            "investment-usd.investment-usd-nonnegative": 1,
+            "cigarettes.cigarettes-nonnegative": 1,
+            "vape.vape-nonnegative": 1
+          }
+        },
+        "msg_id": "msg-63f496cb-bd69-4926-8a95-1eb4c490b56f"
       }
     ]
   },
