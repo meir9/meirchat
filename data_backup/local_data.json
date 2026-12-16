@@ -32689,22 +32689,22 @@
               "Victor Petrova": {
                 "name": "Victor Petrova",
                 "axes": {
-                  "trust": 78,
-                  "love": 87,
+                  "trust": 82,
+                  "love": 92,
                   "attraction": 76,
                   "libido": 72,
-                  "loyalty": 83,
+                  "loyalty": 86,
                   "jealousy": 27,
-                  "anger": 10,
-                  "hurt": 5,
-                  "longing": 22,
+                  "anger": 5,
+                  "hurt": 0,
+                  "longing": 23,
                   "courage": 62,
                   "shyness": 23,
-                  "stress": 11,
+                  "stress": 8,
                   "fatigue": 26
                 },
                 "mood": "arzulu/tutkulu, sıcak/bağlı",
-                "updated_at": 1797383228655
+                "updated_at": 1797383252930
               },
               "Tom": {
                 "name": "Tom",
@@ -32747,7 +32747,7 @@
                 "updated_at": 1797383048020
               }
             },
-            "updated_at": 1797383228655
+            "updated_at": 1797383252930
           },
           "world_snapshot": {
             "at": "2026-06-05T22:15",
@@ -53088,6 +53088,29 @@
         "reason": null,
         "corrected": false,
         "createdAt": 1797383228654,
+        "is_last_id": false
+      },
+      {
+        "id": "mem-69c925a4-56e9-468d-beeb-ab781cc1c070",
+        "conversation_id": "conv-9611d47d-2f74-4f02-840d-da5aac36ad7a",
+        "bank_tx_id": "",
+        "content": "Gizli telefon mesajı (Anya Petrova ↔ Victor Petrova): Anya Petrova 'Ama babaaaaaaaa. Bana şimdi lazım!!!' yazdı, Victor Petrova 'Şu an işlerimin başındayım prensesim, her şeyi telefonda halledemeyiz. Eve gelince detaylıca konuşup ne yapabi' diye yanıt verdi.",
+        "phone_private": true,
+        "category": "secret",
+        "known_by": [
+          "Anya Petrova",
+          "Victor Petrova"
+        ],
+        "owners": [
+          "Anya Petrova",
+          "Victor Petrova"
+        ],
+        "is_pinned": false,
+        "memory_type": "auto",
+        "rating": null,
+        "reason": null,
+        "corrected": false,
+        "createdAt": 1797383252930,
         "is_last_id": false
       }
     ]
@@ -108885,22 +108908,22 @@
         "Victor Petrova": {
           "name": "Victor Petrova",
           "axes": {
-            "trust": 78,
-            "love": 87,
+            "trust": 82,
+            "love": 92,
             "attraction": 76,
             "libido": 72,
-            "loyalty": 83,
+            "loyalty": 86,
             "jealousy": 27,
-            "anger": 10,
-            "hurt": 5,
-            "longing": 22,
+            "anger": 5,
+            "hurt": 0,
+            "longing": 23,
             "courage": 62,
             "shyness": 23,
-            "stress": 11,
+            "stress": 8,
             "fatigue": 26
           },
           "mood": "arzulu/tutkulu, sıcak/bağlı",
-          "updated_at": 1797383228655
+          "updated_at": 1797383252930
         },
         "Tom": {
           "name": "Tom",
@@ -108943,7 +108966,7 @@
           "updated_at": 1797383048020
         }
       },
-      "updated_at": 1797383228655
+      "updated_at": 1797383252930
     }
   },
   "conversation_world": {
@@ -112084,6 +112107,23 @@
             "from": "npc",
             "text": "Bu kadar büyük bir meblağ için önce detayları konuşmamız gerekiyor prensesim. Şirketteki işlerimi bitirip eve döner dönmez detayları değerlendirelim, sana yardımcı olacağım.",
             "ts": 1797383226275,
+            "story_time": "22:15",
+            "read": true,
+            "ai_generated": true
+          },
+          {
+            "id": "sms-5c6c74eb17",
+            "from": "user",
+            "text": "Ama babaaaaaaaa. Bana şimdi lazım!!!",
+            "ts": 1797383250340,
+            "story_time": "22:15",
+            "read": true
+          },
+          {
+            "id": "sms-f46a4efd0f",
+            "from": "npc",
+            "text": "Şu an işlerimin başındayım prensesim, her şeyi telefonda halledemeyiz. Eve gelince detaylıca konuşup ne yapabileceğimizi değerlendireceğiz, merak etme.",
+            "ts": 1797383250840,
             "story_time": "22:15",
             "read": true,
             "ai_generated": true
