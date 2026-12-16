@@ -35083,7 +35083,7 @@
                 "delta": 3
               },
               "bank-usd": {
-                "value": 49683.53,
+                "value": 47075.93,
                 "_prev_state": {
                   "value": 0.0,
                   "delta": -50.0
@@ -54780,7 +54780,7 @@
             "delta": 3
           },
           "bank-usd": {
-            "value": 49683.53,
+            "value": 47075.93,
             "_prev_state": {
               "value": 0.0,
               "delta": -50.0
@@ -55945,6 +55945,27 @@
         "reason": null,
         "corrected": false,
         "createdAt": 1797385933328,
+        "is_last_id": false
+      },
+      {
+        "id": "mem-4cdf1c86-ed65-494f-a108-d30f80afeea4",
+        "conversation_id": "conv-9611d47d-2f74-4f02-840d-da5aac36ad7a",
+        "bank_tx_id": "tx-a36158503b",
+        "content": "Anya Petrova, Victoria's Secret · Tease Jingle Belle A, Victoria's Secret · Saten Fiyonklu Strap, Victoria's Secret · Logolu Pamuklu Overs +14 satın aldı (2607.6 $).",
+        "phone_private": false,
+        "category": "secret",
+        "known_by": [
+          "Anya Petrova"
+        ],
+        "owners": [
+          "Anya Petrova"
+        ],
+        "is_pinned": false,
+        "memory_type": "auto",
+        "rating": null,
+        "reason": null,
+        "corrected": false,
+        "createdAt": 1797386476004,
         "is_last_id": false
       }
     ]
@@ -115473,6 +115494,269 @@
           }
         },
         "msg_id": "msg-05c1fcfa-08e2-4e0b-80e8-21a98f21d62e"
+      },
+      {
+        "ts": 1797386476004,
+        "reason": "iPhone: Alışveriş: Victoria's Secret · Tease Jingle Belle A, Victori",
+        "msg_id": "msg-05c1fcfa-08e2-4e0b-80e8-21a98f21d62e",
+        "bank_tx_id": "tx-a36158503b",
+        "prev_snapshot": {
+          "rulebook_id": "5dda1da1-11c4-4d8b-bdaa-c46cc32ccccd",
+          "version": 1,
+          "meters": {
+            "story-clock": {
+              "value": 39,
+              "delta": 3
+            },
+            "bank-usd": {
+              "value": 49683.53,
+              "_prev_state": {
+                "value": 0.0,
+                "delta": -50.0
+              },
+              "_user_modified": true
+            },
+            "btc-balance": {
+              "value": 0
+            },
+            "investment-usd": {
+              "value": 0.0,
+              "_user_modified": true
+            },
+            "story-journal": {
+              "value": 1,
+              "items": [
+                {
+                  "id": "journal-year-2026",
+                  "count": 1
+                }
+              ]
+            },
+            "age": {
+              "value": 15
+            },
+            "libido": {
+              "value": 20
+            },
+            "partner_bilgisi": {
+              "value": 0,
+              "text": "Yalnız / Partner Yok"
+            },
+            "alcohol": {
+              "value": 0
+            },
+            "cigarettes": {
+              "value": 20
+            },
+            "vape": {
+              "value": 60000
+            },
+            "nicotine": {
+              "value": 70
+            },
+            "drug-effects": {
+              "value": 0
+            },
+            "appearance": {
+              "value": 0,
+              "text": "Crop ve mini şort | düz uçları kesta"
+            },
+            "phone": {
+              "value": 0,
+              "text": "iPhone 16 Pro..."
+            },
+            "cars": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "property": {
+              "value": 0,
+              "text": "Miami/Villa "
+            },
+            "accessories": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "piercings": {
+              "value": 0,
+              "text": "Burnunda altın Septum ve Barbell nipples piercing"
+            },
+            "neck-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "chest-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "abdomen-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "back-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "left-arm-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "right-arm-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "location": {
+              "value": 1,
+              "selected": "miami-family-villa"
+            }
+          },
+          "clock": {
+            "at": "2026-06-05T22:39",
+            "day": 1,
+            "minute_of_day": 1359,
+            "label": "2026-06-05 · 22:39"
+          },
+          "_turn_index": 13,
+          "_trigger_last_turn": {
+            "bank-usd.bank-usd-nonnegative": 13,
+            "btc-balance.btc-balance-nonnegative": 13,
+            "investment-usd.investment-usd-nonnegative": 13,
+            "cigarettes.cigarettes-nonnegative": 13,
+            "vape.vape-nonnegative": 13
+          }
+        },
+        "before_snapshot": {
+          "rulebook_id": "5dda1da1-11c4-4d8b-bdaa-c46cc32ccccd",
+          "version": 1,
+          "meters": {
+            "story-clock": {
+              "value": 39,
+              "delta": 3
+            },
+            "bank-usd": {
+              "value": 49683.53,
+              "_prev_state": {
+                "value": 0.0,
+                "delta": -50.0
+              },
+              "_user_modified": true
+            },
+            "btc-balance": {
+              "value": 0
+            },
+            "investment-usd": {
+              "value": 0.0,
+              "_user_modified": true
+            },
+            "story-journal": {
+              "value": 1,
+              "items": [
+                {
+                  "id": "journal-year-2026",
+                  "count": 1
+                }
+              ]
+            },
+            "age": {
+              "value": 15
+            },
+            "libido": {
+              "value": 20
+            },
+            "partner_bilgisi": {
+              "value": 0,
+              "text": "Yalnız / Partner Yok"
+            },
+            "alcohol": {
+              "value": 0
+            },
+            "cigarettes": {
+              "value": 20
+            },
+            "vape": {
+              "value": 60000
+            },
+            "nicotine": {
+              "value": 70
+            },
+            "drug-effects": {
+              "value": 0
+            },
+            "appearance": {
+              "value": 0,
+              "text": "Crop ve mini şort | düz uçları kesta"
+            },
+            "phone": {
+              "value": 0,
+              "text": "iPhone 16 Pro..."
+            },
+            "cars": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "property": {
+              "value": 0,
+              "text": "Miami/Villa "
+            },
+            "accessories": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "piercings": {
+              "value": 0,
+              "text": "Burnunda altın Septum ve Barbell nipples piercing"
+            },
+            "neck-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "chest-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "abdomen-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "back-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "left-arm-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "right-arm-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "location": {
+              "value": 1,
+              "selected": "miami-family-villa"
+            }
+          },
+          "clock": {
+            "at": "2026-06-05T22:39",
+            "day": 1,
+            "minute_of_day": 1359,
+            "label": "2026-06-05 · 22:39"
+          },
+          "_turn_index": 13,
+          "_trigger_last_turn": {
+            "bank-usd.bank-usd-nonnegative": 13,
+            "btc-balance.btc-balance-nonnegative": 13,
+            "investment-usd.investment-usd-nonnegative": 13,
+            "cigarettes.cigarettes-nonnegative": 13,
+            "vape.vape-nonnegative": 13
+          }
+        },
+        "changes": [
+          {
+            "meter": "Banka Hesabı ($)",
+            "before": 49683.53,
+            "after": 47075.93
+          }
+        ]
       }
     ]
   },
@@ -117193,217 +117477,298 @@
             "balance_after": 49683.53,
             "ts": 1797385876975,
             "story_time": "2026-06-05 22:36"
+          },
+          {
+            "id": "tx-a36158503b",
+            "kind": "shop",
+            "title": "Alışveriş: Victoria's Secret · Tease Jingle Belle A, Victoria's Secret · Saten Fiyonklu St",
+            "party": "Ortak sepet",
+            "account": "Banka Hesabı ($)",
+            "meter_id": "bank-usd",
+            "amount": -2607.6,
+            "currency": "$",
+            "balance_after": 47075.93,
+            "ts": 1797386476004,
+            "story_time": "22:39"
           }
         ]
       },
       "shop": {
-        "cart": [
+        "cart": [],
+        "inventory": [
           {
-            "id": "sku-8142bc7487fb",
+            "desc": "Victoria's Secret · İç çamaşırı · Kadın",
+            "listing_id": null,
+            "purchase_id": "tx-a36158503b",
+            "inv_id": "inv-6f563bc8ae",
             "name": "Victoria's Secret · Tease Jingle Belle Askılı Üst ve Volanlı Şort Takımı",
-            "currency": "$",
-            "store": "veste",
-            "gender": "Kadın",
+            "sku": "sku-8142bc7487fb",
             "category": "İç çamaşırı",
             "price": 141.43,
+            "currency": "$",
             "emoji": "👕",
-            "desc": "Victoria's Secret · İç çamaşırı · Kadın",
-            "is_outfit": true
+            "is_outfit": true,
+            "equipped": false,
+            "bought_at": 1797386476004,
+            "story_time": "22:39"
           },
           {
-            "id": "sku-395126468a4e",
+            "desc": "Victoria's Secret · Büstiyer · Kadın",
+            "listing_id": null,
+            "purchase_id": "tx-a36158503b",
+            "inv_id": "inv-c06013dfaf",
             "name": "Victoria's Secret · Saten Fiyonklu Straplez Büstiyer",
-            "currency": "$",
-            "store": "veste",
-            "gender": "Kadın",
+            "sku": "sku-395126468a4e",
             "category": "Büstiyer",
             "price": 184.29,
+            "currency": "$",
             "emoji": "👕",
-            "desc": "Victoria's Secret · Büstiyer · Kadın",
-            "is_outfit": true
+            "is_outfit": true,
+            "equipped": false,
+            "bought_at": 1797386476004,
+            "story_time": "22:39"
           },
           {
-            "id": "sku-4d10ca7b93e5",
+            "desc": "Victoria's Secret · Tişört & Polo · Kadın",
+            "listing_id": null,
+            "purchase_id": "tx-a36158503b",
+            "inv_id": "inv-737e819251",
             "name": "Victoria's Secret · Logolu Pamuklu Oversize Crop Tişört",
-            "currency": "$",
-            "store": "veste",
-            "gender": "Kadın",
+            "sku": "sku-4d10ca7b93e5",
             "category": "Tişört & Polo",
             "price": 110.0,
+            "currency": "$",
             "emoji": "👕",
-            "desc": "Victoria's Secret · Tişört & Polo · Kadın",
-            "is_outfit": true
+            "is_outfit": true,
+            "equipped": false,
+            "bought_at": 1797386476004,
+            "story_time": "22:39"
           },
           {
-            "id": "sku-bcaf3c54d3f7",
+            "desc": "Victoria's Secret · İç çamaşırı · Kadın",
+            "listing_id": null,
+            "purchase_id": "tx-a36158503b",
+            "inv_id": "inv-9e43c24748",
             "name": "Victoria's Secret · Wicked Işıltılı Fiyonk Detaylı ve Dekolteli Babydoll Takımı",
-            "currency": "$",
-            "store": "veste",
-            "gender": "Kadın",
+            "sku": "sku-bcaf3c54d3f7",
             "category": "İç çamaşırı",
             "price": 207.14,
+            "currency": "$",
             "emoji": "👕",
-            "desc": "Victoria's Secret · İç çamaşırı · Kadın",
-            "is_outfit": true
+            "is_outfit": true,
+            "equipped": false,
+            "bought_at": 1797386476004,
+            "story_time": "22:39"
           },
           {
-            "id": "sku-beefd7f1788b",
+            "desc": "Victoria's Secret · İç çamaşırı · Kadın",
+            "listing_id": null,
+            "purchase_id": "tx-a36158503b",
+            "inv_id": "inv-e641bafd40",
             "name": "Victoria's Secret · Wicked Dantelli Işıltılı Teddy",
-            "currency": "$",
-            "store": "veste",
-            "gender": "Kadın",
+            "sku": "sku-beefd7f1788b",
             "category": "İç çamaşırı",
             "price": 207.14,
+            "currency": "$",
             "emoji": "👕",
-            "desc": "Victoria's Secret · İç çamaşırı · Kadın",
-            "is_outfit": true
+            "is_outfit": true,
+            "equipped": false,
+            "bought_at": 1797386476004,
+            "story_time": "22:39"
           },
           {
-            "id": "sku-e3cce421a815",
+            "desc": "Victoria's Secret · İç çamaşırı · Kadın",
+            "listing_id": null,
+            "purchase_id": "tx-a36158503b",
+            "inv_id": "inv-1f8a95676b",
             "name": "Victoria's Secret · Dantelli Askılı Teddy",
-            "currency": "$",
-            "store": "veste",
-            "gender": "Kadın",
+            "sku": "sku-e3cce421a815",
             "category": "İç çamaşırı",
             "price": 164.29,
+            "currency": "$",
             "emoji": "👕",
-            "desc": "Victoria's Secret · İç çamaşırı · Kadın",
-            "is_outfit": true
+            "is_outfit": true,
+            "equipped": false,
+            "bought_at": 1797386476004,
+            "story_time": "22:39"
           },
           {
-            "id": "sku-7325d8d5f110",
+            "desc": "Victoria's Secret · Külot · Kadın",
+            "listing_id": null,
+            "purchase_id": "tx-a36158503b",
+            "inv_id": "inv-985875503b",
             "name": "Victoria's Secret · Puantiyeli Tül Yandan Bağlamalı Tanga",
-            "currency": "$",
-            "store": "veste",
-            "gender": "Kadın",
+            "sku": "sku-7325d8d5f110",
             "category": "Külot",
             "price": 77.14,
+            "currency": "$",
             "emoji": "👕",
-            "desc": "Victoria's Secret · Külot · Kadın",
-            "is_outfit": true
+            "is_outfit": true,
+            "equipped": false,
+            "bought_at": 1797386476004,
+            "story_time": "22:39"
           },
           {
-            "id": "sku-f05174af7713",
+            "desc": "Victoria's Secret · Sütyen · Kadın",
+            "listing_id": null,
+            "purchase_id": "tx-a36158503b",
+            "inv_id": "inv-2ec015d90f",
             "name": "Victoria's Secret · Tease Fiyonk Detaylı ve Dekolteli Demi Sütyen",
-            "currency": "$",
-            "store": "veste",
-            "gender": "Kadın",
+            "sku": "sku-f05174af7713",
             "category": "Sütyen",
             "price": 97.14,
+            "currency": "$",
             "emoji": "👕",
-            "desc": "Victoria's Secret · Sütyen · Kadın",
-            "is_outfit": true
+            "is_outfit": true,
+            "equipped": false,
+            "bought_at": 1797386476004,
+            "story_time": "22:39"
           },
           {
-            "id": "sku-8d64677c7f4f",
+            "desc": "Nike · Ayakkabı · Kadın",
+            "listing_id": null,
+            "purchase_id": "tx-a36158503b",
+            "inv_id": "inv-8722e5455d",
             "name": "Nike Bella 7 Kadın Beyaz Antrenman Ayakkabısı",
-            "currency": "$",
-            "store": "veste",
-            "gender": "Kadın",
+            "sku": "sku-8d64677c7f4f",
             "category": "Ayakkabı",
             "price": 107.97,
+            "currency": "$",
             "emoji": "👕",
-            "desc": "Nike · Ayakkabı · Kadın",
-            "is_outfit": true
+            "is_outfit": true,
+            "equipped": false,
+            "bought_at": 1797386476004,
+            "story_time": "22:39"
           },
           {
-            "id": "sku-a75ad949253f",
+            "desc": "Calvin Klein · Body · Kadın",
+            "listing_id": null,
+            "purchase_id": "tx-a36158503b",
+            "inv_id": "inv-ac8f1b1ebb",
             "name": "Calvin Klein Logo Waistband Thong — Black",
-            "currency": "$",
-            "store": "veste",
-            "gender": "Kadın",
+            "sku": "sku-a75ad949253f",
             "category": "Body",
             "price": 71.86,
+            "currency": "$",
             "emoji": "👕",
-            "desc": "Calvin Klein · Body · Kadın",
-            "is_outfit": true
+            "is_outfit": true,
+            "equipped": false,
+            "bought_at": 1797386476004,
+            "story_time": "22:39"
           },
           {
-            "id": "sku-714df91634fb",
+            "desc": "Calvin Klein · Body · Kadın",
+            "listing_id": null,
+            "purchase_id": "tx-a36158503b",
+            "inv_id": "inv-2a8d6176cb",
             "name": "Calvin Klein Cotton-Blend Triangle Bra — Black",
-            "currency": "$",
-            "store": "veste",
-            "gender": "Kadın",
+            "sku": "sku-714df91634fb",
             "category": "Body",
             "price": 86.48,
+            "currency": "$",
             "emoji": "👕",
-            "desc": "Calvin Klein · Body · Kadın",
-            "is_outfit": true
+            "is_outfit": true,
+            "equipped": false,
+            "bought_at": 1797386476004,
+            "story_time": "22:39"
           },
           {
-            "id": "sku-1c5be91b653e",
+            "desc": "Calvin Klein · Atlet · Unisex",
+            "listing_id": null,
+            "purchase_id": "tx-a36158503b",
+            "inv_id": "inv-02a1b34f58",
             "name": "Calvin Klein Cotton Stretch Boxer Shorts — Black",
-            "currency": "$",
-            "store": "veste",
-            "gender": "",
+            "sku": "sku-1c5be91b653e",
             "category": "Atlet",
             "price": 87.93,
+            "currency": "$",
             "emoji": "👕",
-            "desc": "Calvin Klein · Atlet · Unisex",
-            "is_outfit": true
+            "is_outfit": true,
+            "equipped": false,
+            "bought_at": 1797386476004,
+            "story_time": "22:39"
           },
           {
-            "id": "sku-450ef0513084",
+            "desc": "Calvin Klein · Atlet · Unisex",
+            "listing_id": null,
+            "purchase_id": "tx-a36158503b",
+            "inv_id": "inv-21bb3143b7",
             "name": "Calvin Klein Logo-Print Cotton Briefs — Gray",
-            "currency": "$",
-            "store": "veste",
-            "gender": "",
+            "sku": "sku-450ef0513084",
             "category": "Atlet",
             "price": 73.32,
+            "currency": "$",
             "emoji": "👕",
-            "desc": "Calvin Klein · Atlet · Unisex",
-            "is_outfit": true
+            "is_outfit": true,
+            "equipped": false,
+            "bought_at": 1797386476004,
+            "story_time": "22:39"
           },
           {
-            "id": "sku-074a9f1bb0f7",
+            "desc": "Derimod · Topuklu ayakkabı · Kadın",
+            "listing_id": null,
+            "purchase_id": "tx-a36158503b",
+            "inv_id": "inv-c039834c18",
             "name": "Derimod Kadın Siyah Taşlı Yüksek İnce Topuklu Deri Stiletto",
-            "currency": "$",
-            "store": "veste",
-            "gender": "Kadın",
+            "sku": "sku-074a9f1bb0f7",
             "category": "Topuklu ayakkabı",
             "price": 228.54,
+            "currency": "$",
             "emoji": "👕",
-            "desc": "Derimod · Topuklu ayakkabı · Kadın",
-            "is_outfit": true
+            "is_outfit": true,
+            "equipped": false,
+            "bought_at": 1797386476004,
+            "story_time": "22:39"
           },
           {
-            "id": "sku-a7c5cc1ca43f",
+            "desc": "Derimod · Topuklu ayakkabı · Kadın",
+            "listing_id": null,
+            "purchase_id": "tx-a36158503b",
+            "inv_id": "inv-237c77323e",
             "name": "Derimod Kadın Kahverengi Bilekten Tokalı Platform Tüy Detaylı Yüksek İnce Topuklu Deri Ayakkabı",
-            "currency": "$",
-            "store": "veste",
-            "gender": "Kadın",
+            "sku": "sku-a7c5cc1ca43f",
             "category": "Topuklu ayakkabı",
             "price": 274.26,
+            "currency": "$",
             "emoji": "👕",
-            "desc": "Derimod · Topuklu ayakkabı · Kadın",
-            "is_outfit": true
+            "is_outfit": true,
+            "equipped": false,
+            "bought_at": 1797386476004,
+            "story_time": "22:39"
           },
           {
-            "id": "sku-479991927c40",
+            "desc": "Versace · Atlet · Unisex",
+            "listing_id": null,
+            "purchase_id": "tx-a36158503b",
+            "inv_id": "inv-39eafde3a7",
             "name": "Versace Logo-Embroidered Ribbed Cotton Tank Top — White",
-            "currency": "$",
-            "store": "veste",
-            "gender": "",
+            "sku": "sku-479991927c40",
             "category": "Atlet",
             "price": 252.32,
+            "currency": "$",
             "emoji": "👕",
-            "desc": "Versace · Atlet · Unisex",
-            "is_outfit": true
+            "is_outfit": true,
+            "equipped": false,
+            "bought_at": 1797386476004,
+            "story_time": "22:39"
           },
           {
-            "id": "sku-e9e6492ad170",
+            "desc": "Versace · Atlet · Unisex",
+            "listing_id": null,
+            "purchase_id": "tx-a36158503b",
+            "inv_id": "inv-1425efee73",
             "name": "Versace Greca and Medusa Logo Sports Bra — Black",
-            "currency": "$",
-            "store": "veste",
-            "gender": "",
+            "sku": "sku-e9e6492ad170",
             "category": "Atlet",
             "price": 236.35,
+            "currency": "$",
             "emoji": "👕",
-            "desc": "Versace · Atlet · Unisex",
-            "is_outfit": true
+            "is_outfit": true,
+            "equipped": false,
+            "bought_at": 1797386476004,
+            "story_time": "22:39"
           }
         ],
-        "inventory": [],
         "custom_catalog": []
       },
       "chrome": {
