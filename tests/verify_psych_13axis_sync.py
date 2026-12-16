@@ -240,6 +240,14 @@ class TestPsych13AxisAndSync(unittest.TestCase):
         self.assertLessEqual(updated["characters"]["Valeria"]["axes"]["anger"], v_anger_0)
         self.assertGreater(updated["characters"]["Valeria"]["axes"]["love"], v_love_0)
 
+    def test_public_lore_names_are_words_not_substrings(self):
+        for value in ("Sevgi", "Nevin", "Kevin"):
+            self.assertEqual(CharacterPsychEngine.public_lore_profile(
+                dict(title=value,text="32 yaşında."),"Deniz")[0],value)
+        for entry in [dict(name="Göl Evi",content=""),dict(name="Mavi Villa",content="Kadın"),
+                      dict(name="Mina",content="Meslek: Doktor",secret_for=["Ali"])]:
+            self.assertIsNone(CharacterPsychEngine.public_lore_profile(entry,"Deniz"))
+
     def test_npc_profile_memory_across_modes_and_phone(self):
         store = {"ai_provider": "colab"}
         bridge = lmstudio_bridge.LMStudioBridge(lambda: store, lambda: None)

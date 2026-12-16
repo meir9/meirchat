@@ -539,25 +539,11 @@ def discover_contacts(phone: dict, ch: dict = None, attached_lbs: list = None, p
             _add(sec_nm, role="Hikâye Karakteri", emoji="👤", bio=sec_bio)
 
     # 2. Lorebook character entries (before short names so full names like "Valeria Akdova" win canonical spelling!)
-    _NON_PERSON_HINTS = (
-        "ev", "villa", "daire", "okul", "hastane", "restoran", "kafe", "kulup", "kulüp",
-        "stadyum", "stad", "park", "araba", "bmw", "mercedes", "otel", "şehir", "sehir",
-        "miami", "istanbul", "kural", "ekonomi", "banka", "şirket", "sirket", "takım", "takim",
-    )
     for lb in (attached_lbs or []):
         for ent in ((lb or {}).get("entries") or []):
-            if not isinstance(ent, dict) or ent.get("enabled") is False or ent.get("secret_for"):
-                continue
-            enm = CharacterPsychEngine.clean_character_name(ent.get("name") or "")
-            econt = str(ent.get("content") or "").strip()
-            if not enm or not CharacterPsychEngine.is_valid_person_name(enm, user_name=user_name):
-                continue
-            enm_low = _tr_lower(enm)
-            if any(np in enm_low for np in _NON_PERSON_HINTS):
-                continue
-            c_low = _tr_lower(econt[:300])
-            if re.search(r"\b(yaş|yas|kadın|kadin|erkek|kız|kiz|anne|baba|kardeş|kardes|sevgili|arkadaş|arkadas|komşu|komsu|patron|doktor|hoca|oyuncu|saç|sac|göz|goz|kişilik|kisilik|karakter)\b", c_low):
-                _add(enm, role="Lorebook Kişisi", emoji="📖", bio=econt[:600])
+            profile = CharacterPsychEngine.public_lore_profile(ent, user_name)
+            if profile:
+                _add(profile[0], role="Lorebook Kişisi", emoji="📖", bio=profile[1])
 
     for contact in phone.get("contacts", []):
         if isinstance(contact, dict) and contact.get("dating_id") in dating.PROFILES:

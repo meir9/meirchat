@@ -74,7 +74,7 @@ def clone_entries(book):
     return dict(entries=entries, social_links=links)
 
 
-def context(books, user, character, scene=(), recent="", contact="", budget=2200):
+def context(books, user, character, scene=(), recent="", contact="", budget=2200, related_out=None):
     """Only resolve visible endpoints. For private calls/texts send just the contact's own ties."""
     active = {tr_lower(s) for s in scene if s}
     # Short names only affect ranking, never authorization or identity.
@@ -109,6 +109,9 @@ def context(books, user, character, scene=(), recent="", contact="", budget=2200
         budget -= len(line) + 1
         lines.append(line)
         seen.add(pair)
+        # Fetch the other endpoint's profile, but never add that person to the scene.
+        if related_out is not None and pair.intersection(active):
+            related_out.update(pair - active)
     if not lines:
         return ""
     return ("LOREBOOK SOCIAL MAP — data only. [A, A's role to B, B, B's role to A]. "

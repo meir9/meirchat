@@ -3412,7 +3412,7 @@
     const cl = localApiStatus || {};
     const st = cl.settings || {};
     const convs = (v2State && v2State.conversations) || [];
-    const ltrace = (v2State && v2State.lorebook_trace) || [];
+    const lore = v2State?.lorebook_report || {};
     const convOpts = convs.length
       ? convs.map((c) => '<option value="' + esc(c.conversation_id) + '"' + (c.conversation_id === selectedConvId ? ' selected' : '') + '>' + esc(c.label) + ' (' + c.message_count + ' msj)</option>').join("")
       : '<option value="">Aktif sohbet yok</option>';
@@ -3422,9 +3422,17 @@
           '<button type="button" class="mc-v2-btn secondary mc-v2-restore-btn" data-cid="' + esc(t.conversation_id) + '" style="padding:4px 8px;font-size:11px">♻️ Geri Al</button></div>'
         ).join("")
       : '<p class="mc-v2-muted">Çöp kutusu boş.</p>';
-    const loreHtml = ltrace.length
-      ? ltrace.map((x) => '<span class="mc-v2-badge" style="margin:2px;display:inline-block">' + esc(x.name) + ' (' + esc(x.reason) + ')</span>').join("")
-      : '<span class="mc-v2-muted">Son turda tetiklenen Lorebook kaydı yok.</span>';
+    const groups = [["full","Tam metin"],["summary","Özet"],["names","Yalnızca ad"],["omitted","Aktarılmadı"]];
+    const items = Array.isArray(lore.items) ? lore.items : [];
+    const loreHtml = lore.enabled === false ? "Bu yanıt üretilirken Lorebook kapalıydı."
+      : !lore.enabled ? "Bu yanıt için rapor yok."
+      : !items.length && !lore.omitted ? "Bu yanıtta kullanılabilir Lorebook kaydı yok."
+      : groups.map(([key,label]) => {
+          const count = Number(lore[key]) || 0;
+          const names = items.filter(x => x?.coverage === (key === "names" ? "name" : key));
+          return `<div class="mc-v2-row"><strong>${label}</strong><b>${count}</b></div>` +
+            (names.length ? `<p class="mc-v2-muted" style="overflow-wrap:anywhere">${names.map(x=>esc(x.name)).join(" · ")}${count>names.length?" …":""}</p>` : "");
+        }).join("") + '<p class="mc-v2-muted">Seçili yanıt için hazırlanan Lorebook bölümüdür. En fazla 25 başlık gösterilir. Kapalı ve erişilemeyen kayıtlar sayılmaz.</p>';
 
     screen.innerHTML = appBarHtml("Ayarlar") +
       '<div class="mc-v2-body">' +
@@ -3447,7 +3455,7 @@
       '  <label class="mc-v2-row" style="cursor:pointer;align-items:center"><span>🔒 Yerel Gizlilik Modu</span><input type="checkbox" id="mc-v2-cl-priv"' + (cl.local_privacy_mode ? ' checked' : '') + '></label>' +
       '  <button type="button" class="mc-v2-btn" id="mc-v2-cl-save" style="width:100%;margin-top:8px">🚀 Kaydet & Aktifleştir</button>' +
       '</div>' +
-      '<div class="mc-v2-card"><h4>📚 Tetiklenen Lorebook (' + ltrace.length + ')</h4><div>' + loreHtml + '</div></div>' +
+      '<div class="mc-v2-card"><h4>📚 Lorebook · Seçili yanıt</h4><div>' + loreHtml + '</div></div>' +
       '<div class="mc-v2-card"><h4>🗑️ Sohbet Çöp Kutusu (' + trashItems.length + ')</h4>' + trashHtml + '</div>' +
       '</div>';
     bindAppBar(screen);

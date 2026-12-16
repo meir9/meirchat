@@ -396,6 +396,31 @@ class CharacterPsychEngine:
         return True
 
     @classmethod
+    def lore_person_name(cls, entry, user_name=""):
+        """Normalize role prefixes. Only whole words are location/object labels (e.g. ev vs Sevgi)."""
+        name = cls.clean_character_name(entry.get("name") or entry.get("title"))
+        if not cls.is_valid_person_name(name, user_name=user_name):
+            return ""
+        if set(re.findall(r"\w+", tr_lower(name))).intersection(_NON_PERSON_LORE_HINTS):
+            return ""
+        return name
+
+    @classmethod
+    def public_lore_profile(cls, entry, user_name):
+        if not isinstance(entry, dict) or entry.get("enabled") is False or entry.get("secret_for"):
+            return None
+        name = cls.lore_person_name(entry, user_name)
+        bio = str(entry.get("content") or entry.get("text") or "").strip()
+        if name and re.search(
+            r"\b(yaş|yaşında|yas|yasinda|meslek|rol|kimlik|kadın|kadin|erkek|kız|kiz|anne|baba|kardeş|kardes|sevgili|arkadaş|arkadas|"
+            r"komşu|komsu|patron|doktor|hoca|oyuncu|saç|sac|göz|goz|kişilik|kisilik|karakter|boyu|kilo|"
+            r"age|occupation|years old|woman|man|girl|mother|father|sister|brother|lover|personality|hair|eyes)\b",
+            tr_lower(bio[:600]),
+        ):
+            return name, bio[:600]
+        return None
+
+    @classmethod
     def is_multi_char_bot(cls, ch: dict) -> bool:
         if not isinstance(ch, dict):
             return False
@@ -716,22 +741,9 @@ class CharacterPsychEngine:
             if not isinstance(lb, dict):
                 continue
             for ent in (lb.get("entries") or []):
-                if not isinstance(ent, dict) or ent.get("enabled") is False:
-                    continue
-                enm = cls.clean_character_name(ent.get("name") or "")
-                econt = str(ent.get("content") or "").strip()
-                if not enm or not cls.is_valid_person_name(enm, user_name=user_name):
-                    continue
-                if any(h in tr_lower(enm) for h in _NON_PERSON_LORE_HINTS):
-                    continue
-                c_low = tr_lower(econt[:350])
-                if re.search(
-                    r"\b(yaş|yas|kadın|kadin|erkek|kız|kiz|anne|baba|kardeş|kardes|sevgili|arkadaş|arkadas|"
-                    r"komşu|komsu|patron|doktor|hoca|oyuncu|saç|sac|göz|goz|kişilik|kisilik|karakter|boyu|kilo|"
-                    r"years old|woman|man|girl|mother|father|sister|brother|lover|personality|hair|eyes)\b",
-                    c_low,
-                ):
-                    candidates.append((enm, econt[:600], 85))
+                profile = cls.public_lore_profile(ent, user_name)
+                if profile:
+                    candidates.append((*profile, 85))
 
         # Speakers & newly introduced NPCs directly from chat history!
         if isinstance(conv, dict):

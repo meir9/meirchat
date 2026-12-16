@@ -232,19 +232,22 @@ class AntiLoopAndEventTests(unittest.TestCase):
                                                      selected_model=model, auto_fallback=False, max_context_length=16384)
                 provider._probe_server_caps = lambda *a, **kw: {"is_kobold": True, "jinja": True}
                 provider._resolve_model_candidates = lambda x: ([model], model, False)
-                sent = []
+                sent, prompts = [], []
                 def request(path, *args, **kw):
                     if "/status/" in path:
                         return True, {"done": True, "generations": [{"text": "Merhaba.", "model": model}]}, 200
                     payload = kw.get("payload") or args[0]
+                    prompts.append(str(payload.get("messages") or payload.get("prompt")))
                     sent.append(copy.deepcopy(payload.get("params", payload)))
                     return True, {"id": "test", "model": model, "choices": [{"message":{"content":"Merhaba."}}]}, 200
                 provider._http_json = provider._http_chat_stream = request
                 br.update_settings({"temperature": .73, "top_p": .92, "top_k": 57, "repeat_penalty": 1.06,
                                     "max_tokens": 320, "auto_memory_extract": False})
-                res = br.generate_chat_reply({"name":"Ece"}, {"name":"Deniz"}, [], "Selam!")
+                res = br.generate_chat_reply({"name":"Ece"}, {"name":"Deniz"}, [], "Selam İpek!",
+                    lorebooks=[{"entries":[dict(name="İpek",content="İpek bir kemancı.",keywords=["İpek"])]}])
                 self.assertTrue(res["ok"], res.get("error"))
                 self.assertEqual(len(sent), 1)
+                self.assertIn("kemancı", prompts[0])
                 report = br._last_telemetry["sampling"]
                 self.assertEqual(report, sampling_report(sent[0]))
                 self.assertEqual(report["top_p"], .92)
@@ -344,6 +347,62 @@ class AntiLoopAndEventTests(unittest.TestCase):
         _, frozen = br._extract_and_apply_rulebook_update(reply, book, snap, user_message="*Dışarı çıkıldı*",
                                                          auto_update=False)
         self.assertEqual(frozen, snap)
+
+    def test_lore_identity_coverage_and_word_boundaries(self):
+        br, _ = self._make_bridge()
+        intro = "Aynı mahallede büyüdüler. " * 8
+        entries = [dict(name="Ece", content=intro+"Pilotluk"), dict(name="Eda", content=intro+"Mühendislik"),
+                   dict(name="Can", keywords=["Can"], content="MimarCan"),
+                   dict(name="Leyla", keywords=["Leyla"], content="Geçmiş. "*2600+"\nMeslek: Kardiyolog"),
+                   dict(name="Ev", keywords=["restoran"], content="Giriş kapısı yeşil."),
+                   dict(name="Gizli",content="Özel",secret_for=["Mete"]),
+                   dict(name="Kapalı",content="Deneme",enabled=False)]
+        trace, report = [], {}
+        text = br._collect_lorebook_context([dict(entries=entries)],"Heyecanla restoranda bekliyorum.",
+            "Aile","Deniz",priority_text="Ece ve Eda, Leyla’yla tanışın.",ctx_limit=4096,trace_out=trace,report=report)
+        for phrase in ("Pilotluk","Mühendislik","Kardiyolog","Giriş kapısı yeşil."):
+            self.assertIn(phrase,text)
+        for phrase in ("MimarCan","Gizli","Kapalı"):
+            self.assertNotIn(phrase,text)
+        self.assertEqual((report["full"],report["summary"],report["names"],report["omitted"]),(3,1,1,0))
+        self.assertNotIn("Can",{r["name"] for r in trace})
+        self.assertIn("MimarCan",br._collect_lorebook_context([dict(entries=entries)],"Can'a sordum.","Aile","Deniz"))
+
+    def test_shared_first_name_does_not_unlock_other_person(self):
+        br,_ = self._make_bridge()
+        entries=[dict(name="Ece Akın",content="32 yaşında. Avukat.",keywords=["Ece"]),
+                 dict(name="Ece Yılmaz",content="43 yaşında. Pilot.",keywords=["Ece"]),
+                 dict(name="Hatıra",content="SIR_YILMAZ",secret_for=["Ece Yılmaz"])]
+        for name in ("Ece Akın","Ece Yılmaz"):
+            br.colab=FakeColabCapture(['*Ece masaya oturdu.* "Buradayım."'])
+            result=br.generate_chat_reply(character=dict(name="Aile",type="META"),persona=dict(name="Deniz"),
+                history_messages=[], user_message=name+" burada.",lorebooks=[dict(entries=entries)],language="tr")
+            text=" ".join(m["content"] for m in br.colab.calls[0]["messages"])
+            self.assertEqual("SIR_YILMAZ" in text,name=="Ece Yılmaz")
+            self.assertEqual([r["name"] for r in result["lorebook_trace"] if r["reason"]=="scene"],[name])
+
+    def test_direct_relative_profile_without_scene_presence(self):
+        br,_ = self._make_bridge()
+        entries=[dict(id="a",title="Valeria",text="Valeria 49 yaşında, başhekim.",keywords=["Valeria"]),
+                 dict(id="b",name="Maria",content="Maria 31 yaşında, avukat.",keywords=["Maria"]),
+                 dict(id="c",name="Derya",content="Gizli meslek",secret_for=["Mete"])]
+        links=[dict(a="@a",b="@"+key,left="Abla",right="Kardeş") for key in ("b","c")]
+        for mode in ("normal","continue","regenerate"):
+            br.colab=FakeColabCapture(['*Valeria konuştu.* "Kardeşim avukat."'])
+            question="Valeria, kardeşinin mesleği ne?"
+            history=[] if mode=="normal" else [dict(role="user",content=question)]
+            if mode=="continue":
+                history.append(dict(role="bot",content="Bir düşüneyim."))
+            result=br.generate_chat_reply(character=dict(name="Aile",type="META"),persona=dict(name="Deniz"),
+                history_messages=history,user_message=question if mode=="normal" else "",mode=mode,
+                lorebooks=[dict(entries=entries,social_links=links)],language="tr")
+            self.assertTrue(result["ok"])
+            message=last_user(br.colab.calls[0])
+            self.assertIn("başhekim",message)
+            self.assertIn("avukat",message)
+            self.assertNotIn("Gizli meslek",message)
+            self.assertEqual(result["lorebook_report"]["full"],2)
+            self.assertIn({"name":"Maria","reason":"direct_tie","coverage":"full"},result["lorebook_trace"])
 
     def test_social_map_visibility_and_large_book(self):
         import lore_links
