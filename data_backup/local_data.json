@@ -117389,6 +117389,18 @@
             "emoji": "👕",
             "desc": "Versace · Atlet · Unisex",
             "is_outfit": true
+          },
+          {
+            "id": "sku-e9e6492ad170",
+            "name": "Versace Greca and Medusa Logo Sports Bra — Black",
+            "currency": "$",
+            "store": "veste",
+            "gender": "",
+            "category": "Atlet",
+            "price": 236.35,
+            "emoji": "👕",
+            "desc": "Versace · Atlet · Unisex",
+            "is_outfit": true
           }
         ],
         "inventory": [],
