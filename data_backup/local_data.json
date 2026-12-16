@@ -117257,6 +117257,18 @@
             "emoji": "👕",
             "desc": "Victoria's Secret · İç çamaşırı · Kadın",
             "is_outfit": true
+          },
+          {
+            "id": "sku-e3cce421a815",
+            "name": "Victoria's Secret · Dantelli Askılı Teddy",
+            "currency": "$",
+            "store": "veste",
+            "gender": "Kadın",
+            "category": "İç çamaşırı",
+            "price": 164.29,
+            "emoji": "👕",
+            "desc": "Victoria's Secret · İç çamaşırı · Kadın",
+            "is_outfit": true
           }
         ],
         "inventory": [],
