@@ -53227,6 +53227,29 @@
         "corrected": false,
         "createdAt": 1797383421080,
         "is_last_id": false
+      },
+      {
+        "id": "mem-ee56e5bf-fae6-4833-9877-25982cb30555",
+        "conversation_id": "conv-9611d47d-2f74-4f02-840d-da5aac36ad7a",
+        "bank_tx_id": "",
+        "content": "Telefon Görüşmesi (Anya Petrova ↔ Valeria Akdova, 22:15): «Anne! Odama gel hemen!» / Yanıt: «\"Anya, saat çok geç oldu tatlım... Şimdi gelip seni uyandırmamı mı istiyorsun? Bak, bu saatte kapına dayanıp seni rahats»",
+        "phone_private": false,
+        "category": "event",
+        "known_by": [
+          "Anya Petrova",
+          "Valeria Akdova"
+        ],
+        "owners": [
+          "Anya Petrova",
+          "Valeria Akdova"
+        ],
+        "is_pinned": false,
+        "memory_type": "auto",
+        "rating": null,
+        "reason": null,
+        "corrected": false,
+        "createdAt": 1797383475196,
+        "is_last_id": false
       }
     ]
   },
@@ -112366,47 +112389,52 @@
         "web_history": []
       },
       "calls": {
-        "active": {
-          "call_id": "call-3d87f075f6",
-          "contact": "Valeria Akdova",
-          "role": "Lorebook Kişisi",
-          "number": "0552 832 54 88",
-          "emoji": "📖",
-          "avatar_url": "",
-          "bio": "Restoranın sahibi 33 yaşındaki Rus kadın Valeria Akdova'dır. Valeria eşinden 2 sene önce boşanmış bir kadındır. Valeria'nın 15 yaşında bir kızı {{user}} vardır. Valeria normalde sarı saçlıdır fakat saçını kızıla boyatıp sürekli perma yaptırmaktadır. Valeria keskin yeşil gözlü, beyaz tenli, pembe dudaklı, kusursuz yüz hatlarına sahip bir kadındır. Valeria 1.78m boyunda, 60 kg ağırlığındadır. Valeria fit vücutlu, sıkı dolgun kalçalı ve dolgun göğüslü bir kadındır. Valeria işe eteği yada kumaş pantolonlarıyla gelir. Valeria baskın, dominant, seksi ve çekici bir kadındır. Aynı zamanda da duygusal ",
-          "is_emergency": false,
-          "is_service": false,
-          "status": "connected",
-          "started_at": 1797383441695,
-          "story_time": "22:15",
-          "transcript": [
-            {
-              "id": "ct-b7d4e6fd",
-              "from": "npc",
-              "speaker": "Valeria Akdova",
-              "text": "Efendim canım, bu saatte neden arıyorsun? Yarın sabah restoran açılmadan önce her şeyi detaylılıca konuşalım, şimdi sadece dinlenmene bak.",
-              "story_time": "22:15",
-              "ts": 1797383441695
-            },
-            {
-              "id": "ct-6a77467c",
-              "from": "user",
-              "speaker": "Anya Petrova",
-              "text": "Anne! Odama gel hemen!",
-              "story_time": "22:15",
-              "ts": 1797383458373
-            },
-            {
-              "id": "ct-7c803367",
-              "from": "npc",
-              "speaker": "Valeria Akdova",
-              "text": "\"Anya, saat çok geç oldu tatlım... Şimdi gelip seni uyandırmamı mı istiyorsun? Bak, bu saatte kapına dayanıp seni rahatsız etmek istemem ama eğer gerçekten önemli bir şey varsa yarın sabah restoran açılmadan önce her şeyi detaylılızca konuşalım. Şimdi sadece dinlenmene ve uyumana bak, tamam mı?\"",
-              "story_time": "22:15",
-              "ts": 1797383461938
-            }
-          ]
-        },
-        "history": []
+        "active": null,
+        "history": [
+          {
+            "call_id": "call-3d87f075f6",
+            "contact": "Valeria Akdova",
+            "role": "Lorebook Kişisi",
+            "number": "0552 832 54 88",
+            "emoji": "📖",
+            "avatar_url": "",
+            "bio": "Restoranın sahibi 33 yaşındaki Rus kadın Valeria Akdova'dır. Valeria eşinden 2 sene önce boşanmış bir kadındır. Valeria'nın 15 yaşında bir kızı {{user}} vardır. Valeria normalde sarı saçlıdır fakat saçını kızıla boyatıp sürekli perma yaptırmaktadır. Valeria keskin yeşil gözlü, beyaz tenli, pembe dudaklı, kusursuz yüz hatlarına sahip bir kadındır. Valeria 1.78m boyunda, 60 kg ağırlığındadır. Valeria fit vücutlu, sıkı dolgun kalçalı ve dolgun göğüslü bir kadındır. Valeria işe eteği yada kumaş pantolonlarıyla gelir. Valeria baskın, dominant, seksi ve çekici bir kadındır. Aynı zamanda da duygusal ",
+            "is_emergency": false,
+            "is_service": false,
+            "status": "ended",
+            "started_at": 1797383441695,
+            "story_time": "22:15",
+            "transcript": [
+              {
+                "id": "ct-b7d4e6fd",
+                "from": "npc",
+                "speaker": "Valeria Akdova",
+                "text": "Efendim canım, bu saatte neden arıyorsun? Yarın sabah restoran açılmadan önce her şeyi detaylılıca konuşalım, şimdi sadece dinlenmene bak.",
+                "story_time": "22:15",
+                "ts": 1797383441695
+              },
+              {
+                "id": "ct-6a77467c",
+                "from": "user",
+                "speaker": "Anya Petrova",
+                "text": "Anne! Odama gel hemen!",
+                "story_time": "22:15",
+                "ts": 1797383458373
+              },
+              {
+                "id": "ct-7c803367",
+                "from": "npc",
+                "speaker": "Valeria Akdova",
+                "text": "\"Anya, saat çok geç oldu tatlım... Şimdi gelip seni uyandırmamı mı istiyorsun? Bak, bu saatte kapına dayanıp seni rahatsız etmek istemem ama eğer gerçekten önemli bir şey varsa yarın sabah restoran açılmadan önce her şeyi detaylılızca konuşalım. Şimdi sadece dinlenmene ve uyumana bak, tamam mı?\"",
+                "story_time": "22:15",
+                "ts": 1797383461938
+              }
+            ],
+            "ended_at": 1797383475196,
+            "duration_sec": 33,
+            "summary": "«Anne! Odama gel hemen!» / Yanıt: «\"Anya, saat çok geç oldu tatlım... Şimdi gelip seni uyandırmamı mı istiyorsun? Bak, bu saatte kapına dayanıp seni rahats»"
+          }
+        ]
       }
     }
   },
