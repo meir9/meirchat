@@ -102433,9 +102433,69 @@
           },
           "mood": "öfkeli, kırgın, temkinli/mesafeli",
           "updated_at": 1797377907728
+        },
+        "Anastasia Petrova": {
+          "name": "Anastasia Petrova",
+          "axes": {
+            "trust": 65,
+            "love": 75,
+            "attraction": 58,
+            "libido": 62,
+            "loyalty": 75,
+            "jealousy": 15,
+            "anger": 10,
+            "hurt": 10,
+            "longing": 20,
+            "courage": 76,
+            "shyness": 18,
+            "stress": 20,
+            "fatigue": 20
+          },
+          "mood": "sıcak/bağlı",
+          "updated_at": 1797380681321
+        },
+        "Sam Reymond": {
+          "name": "Sam Reymond",
+          "axes": {
+            "trust": 68,
+            "love": 75,
+            "attraction": 68,
+            "libido": 62,
+            "loyalty": 75,
+            "jealousy": 15,
+            "anger": 10,
+            "hurt": 10,
+            "longing": 20,
+            "courage": 76,
+            "shyness": 18,
+            "stress": 20,
+            "fatigue": 20
+          },
+          "mood": "sıcak/bağlı",
+          "updated_at": 1797380681321
+        },
+        "Victor Petrova": {
+          "name": "Victor Petrova",
+          "axes": {
+            "trust": 68,
+            "love": 75,
+            "attraction": 68,
+            "libido": 58,
+            "loyalty": 75,
+            "jealousy": 15,
+            "anger": 10,
+            "hurt": 10,
+            "longing": 20,
+            "courage": 55,
+            "shyness": 30,
+            "stress": 20,
+            "fatigue": 20
+          },
+          "mood": "sıcak/bağlı",
+          "updated_at": 1797380681321
         }
       },
-      "updated_at": 1797377907728
+      "updated_at": 1797380681321
     },
     "conv-bd8f08ae-62d9-4b37-a36b-c403ac852959": {
       "characters": {
