@@ -117233,6 +117233,18 @@
             "emoji": "👕",
             "desc": "Victoria's Secret · Tişört & Polo · Kadın",
             "is_outfit": true
+          },
+          {
+            "id": "sku-bcaf3c54d3f7",
+            "name": "Victoria's Secret · Wicked Işıltılı Fiyonk Detaylı ve Dekolteli Babydoll Takımı",
+            "currency": "$",
+            "store": "veste",
+            "gender": "Kadın",
+            "category": "İç çamaşırı",
+            "price": 207.14,
+            "emoji": "👕",
+            "desc": "Victoria's Secret · İç çamaşırı · Kadın",
+            "is_outfit": true
           }
         ],
         "inventory": [],
