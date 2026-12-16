@@ -36295,7 +36295,7 @@
               },
               "appearance": {
                 "value": 0,
-                "text": "Calvin Klein Logo Waistband Thong — Black",
+                "text": "Versace Greca and Medusa Logo Sports Bra — Black",
                 "_user_modified": true
               },
               "phone": {
@@ -56093,7 +56093,7 @@
           },
           "appearance": {
             "value": 0,
-            "text": "Calvin Klein Logo Waistband Thong — Black",
+            "text": "Versace Greca and Medusa Logo Sports Bra — Black",
             "_user_modified": true
           },
           "phone": {
@@ -119176,6 +119176,270 @@
             "after": "Calvin Klein Logo Waistband Thong — Black"
           }
         ]
+      },
+      {
+        "ts": 1797387397553,
+        "reason": "iPhone Kıyafet: Versace Greca and Medusa Logo Sports Bra — Black",
+        "msg_id": "msg-b9401df5-b611-491b-bc44-5c44de10dff6",
+        "prev_snapshot": {
+          "rulebook_id": "5dda1da1-11c4-4d8b-bdaa-c46cc32ccccd",
+          "version": 1,
+          "meters": {
+            "story-clock": {
+              "value": 2922,
+              "delta": 3
+            },
+            "bank-usd": {
+              "value": 12000.53,
+              "_prev_state": {
+                "value": 0.0,
+                "delta": -50.0
+              },
+              "_user_modified": true
+            },
+            "btc-balance": {
+              "value": 0
+            },
+            "investment-usd": {
+              "value": 0.0,
+              "_user_modified": true
+            },
+            "story-journal": {
+              "value": 1,
+              "items": [
+                {
+                  "id": "journal-year-2026",
+                  "count": 1
+                }
+              ]
+            },
+            "age": {
+              "value": 15
+            },
+            "libido": {
+              "value": 20
+            },
+            "partner_bilgisi": {
+              "value": 0,
+              "text": "Yalnız / Partner Yok"
+            },
+            "alcohol": {
+              "value": 0
+            },
+            "cigarettes": {
+              "value": 20
+            },
+            "vape": {
+              "value": 60000
+            },
+            "nicotine": {
+              "value": 65
+            },
+            "drug-effects": {
+              "value": 0
+            },
+            "appearance": {
+              "value": 0,
+              "text": "Calvin Klein Logo Waistband Thong — Black",
+              "_user_modified": true
+            },
+            "phone": {
+              "value": 0,
+              "text": "iPhone 16 Pro..."
+            },
+            "cars": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "property": {
+              "value": 0,
+              "text": "Miami/Villa "
+            },
+            "accessories": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "piercings": {
+              "value": 0,
+              "text": "Burnunda altın Septum ve Barbell nipples piercing"
+            },
+            "neck-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "chest-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "abdomen-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "back-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "left-arm-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "right-arm-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "location": {
+              "value": 1,
+              "selected": "miami-family-villa"
+            }
+          },
+          "clock": {
+            "at": "2026-06-07T22:42",
+            "day": 3,
+            "minute_of_day": 1362,
+            "label": "2026-06-07 · 22:42"
+          },
+          "_turn_index": 15,
+          "_trigger_last_turn": {
+            "bank-usd.bank-usd-nonnegative": 15,
+            "btc-balance.btc-balance-nonnegative": 15,
+            "investment-usd.investment-usd-nonnegative": 15,
+            "cigarettes.cigarettes-nonnegative": 15,
+            "vape.vape-nonnegative": 15
+          }
+        },
+        "before_snapshot": {
+          "rulebook_id": "5dda1da1-11c4-4d8b-bdaa-c46cc32ccccd",
+          "version": 1,
+          "meters": {
+            "story-clock": {
+              "value": 2922,
+              "delta": 3
+            },
+            "bank-usd": {
+              "value": 12000.53,
+              "_prev_state": {
+                "value": 0.0,
+                "delta": -50.0
+              },
+              "_user_modified": true
+            },
+            "btc-balance": {
+              "value": 0
+            },
+            "investment-usd": {
+              "value": 0.0,
+              "_user_modified": true
+            },
+            "story-journal": {
+              "value": 1,
+              "items": [
+                {
+                  "id": "journal-year-2026",
+                  "count": 1
+                }
+              ]
+            },
+            "age": {
+              "value": 15
+            },
+            "libido": {
+              "value": 20
+            },
+            "partner_bilgisi": {
+              "value": 0,
+              "text": "Yalnız / Partner Yok"
+            },
+            "alcohol": {
+              "value": 0
+            },
+            "cigarettes": {
+              "value": 20
+            },
+            "vape": {
+              "value": 60000
+            },
+            "nicotine": {
+              "value": 65
+            },
+            "drug-effects": {
+              "value": 0
+            },
+            "appearance": {
+              "value": 0,
+              "text": "Calvin Klein Logo Waistband Thong — Black",
+              "_user_modified": true
+            },
+            "phone": {
+              "value": 0,
+              "text": "iPhone 16 Pro..."
+            },
+            "cars": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "property": {
+              "value": 0,
+              "text": "Miami/Villa "
+            },
+            "accessories": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "piercings": {
+              "value": 0,
+              "text": "Burnunda altın Septum ve Barbell nipples piercing"
+            },
+            "neck-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "chest-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "abdomen-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "back-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "left-arm-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "right-arm-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "location": {
+              "value": 1,
+              "selected": "miami-family-villa"
+            }
+          },
+          "clock": {
+            "at": "2026-06-07T22:42",
+            "day": 3,
+            "minute_of_day": 1362,
+            "label": "2026-06-07 · 22:42"
+          },
+          "_turn_index": 15,
+          "_trigger_last_turn": {
+            "bank-usd.bank-usd-nonnegative": 15,
+            "btc-balance.btc-balance-nonnegative": 15,
+            "investment-usd.investment-usd-nonnegative": 15,
+            "cigarettes.cigarettes-nonnegative": 15,
+            "vape.vape-nonnegative": 15
+          }
+        },
+        "changes": [
+          {
+            "meter": "Görünüm & Kıyafet",
+            "before": "Calvin Klein Logo Waistband Thong — Black",
+            "after": "Versace Greca and Medusa Logo Sports Bra — Black"
+          }
+        ]
       }
     ]
   },
@@ -121136,7 +121400,7 @@
             "currency": "$",
             "emoji": "👕",
             "is_outfit": true,
-            "equipped": true,
+            "equipped": false,
             "bought_at": 1797386476004,
             "story_time": "22:39"
           },
@@ -121248,7 +121512,7 @@
             "currency": "$",
             "emoji": "👕",
             "is_outfit": true,
-            "equipped": false,
+            "equipped": true,
             "bought_at": 1797386476004,
             "story_time": "22:39"
           },
