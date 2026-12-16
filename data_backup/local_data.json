@@ -32689,22 +32689,22 @@
               "Victor Petrova": {
                 "name": "Victor Petrova",
                 "axes": {
-                  "trust": 88,
-                  "love": 95,
+                  "trust": 92,
+                  "love": 100,
                   "attraction": 76,
                   "libido": 72,
-                  "loyalty": 93,
+                  "loyalty": 96,
                   "jealousy": 27,
-                  "anger": 5,
+                  "anger": 0,
                   "hurt": 0,
-                  "longing": 26,
+                  "longing": 27,
                   "courage": 65,
                   "shyness": 23,
-                  "stress": 5,
+                  "stress": 2,
                   "fatigue": 26
                 },
                 "mood": "arzulu/tutkulu, sıcak/bağlı",
-                "updated_at": 1797383274516
+                "updated_at": 1797383296805
               },
               "Tom": {
                 "name": "Tom",
@@ -32747,7 +32747,7 @@
                 "updated_at": 1797383048020
               }
             },
-            "updated_at": 1797383274516
+            "updated_at": 1797383296805
           },
           "world_snapshot": {
             "at": "2026-06-05T22:15",
@@ -53111,6 +53111,29 @@
         "reason": null,
         "corrected": false,
         "createdAt": 1797383252930,
+        "is_last_id": false
+      },
+      {
+        "id": "mem-80f58f2c-63e0-41b7-ae0f-d6613e79d11f",
+        "conversation_id": "conv-9611d47d-2f74-4f02-840d-da5aac36ad7a",
+        "bank_tx_id": "",
+        "content": "Gizli telefon mesajı (Anya Petrova ↔ Victor Petrova): Anya Petrova 'Tamam. Haber bekliyorum senden' yazdı, Victor Petrova 'Tamam prensesim, eve gelince görüşeceğiz. Şimdilik işlerime odaklanmam gerekiyor, seni seviyorum.' diye yanıt verdi.",
+        "phone_private": true,
+        "category": "secret",
+        "known_by": [
+          "Anya Petrova",
+          "Victor Petrova"
+        ],
+        "owners": [
+          "Anya Petrova",
+          "Victor Petrova"
+        ],
+        "is_pinned": false,
+        "memory_type": "auto",
+        "rating": null,
+        "reason": null,
+        "corrected": false,
+        "createdAt": 1797383296805,
         "is_last_id": false
       }
     ]
@@ -108908,22 +108931,22 @@
         "Victor Petrova": {
           "name": "Victor Petrova",
           "axes": {
-            "trust": 88,
-            "love": 95,
+            "trust": 92,
+            "love": 100,
             "attraction": 76,
             "libido": 72,
-            "loyalty": 93,
+            "loyalty": 96,
             "jealousy": 27,
-            "anger": 5,
+            "anger": 0,
             "hurt": 0,
-            "longing": 26,
+            "longing": 27,
             "courage": 65,
             "shyness": 23,
-            "stress": 5,
+            "stress": 2,
             "fatigue": 26
           },
           "mood": "arzulu/tutkulu, sıcak/bağlı",
-          "updated_at": 1797383274516
+          "updated_at": 1797383296805
         },
         "Tom": {
           "name": "Tom",
@@ -108966,7 +108989,7 @@
           "updated_at": 1797383048020
         }
       },
-      "updated_at": 1797383274516
+      "updated_at": 1797383296805
     }
   },
   "conversation_world": {
@@ -112141,6 +112164,23 @@
             "from": "npc",
             "text": "Tamam prensesim, sakin ol. Eve gelince her şeyi detaylıca konuşup bir yolunu bulacağız, söz veriyorum.",
             "ts": 1797383272625,
+            "story_time": "22:15",
+            "read": true,
+            "ai_generated": true
+          },
+          {
+            "id": "sms-0ac478cf7e",
+            "from": "user",
+            "text": "Tamam. Haber bekliyorum senden",
+            "ts": 1797383294130,
+            "story_time": "22:15",
+            "read": true
+          },
+          {
+            "id": "sms-a5b7e066e2",
+            "from": "npc",
+            "text": "Tamam prensesim, eve gelince görüşeceğiz. Şimdilik işlerime odaklanmam gerekiyor, seni seviyorum.",
+            "ts": 1797383294630,
             "story_time": "22:15",
             "read": true,
             "ai_generated": true
