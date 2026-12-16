@@ -60810,22 +60810,28 @@
               "Victor Petrova": {
                 "name": "Victor Petrova",
                 "axes": {
-                  "trust": 68,
-                  "love": 75,
+                  "trust": 100,
+                  "love": 100,
                   "attraction": 68,
                   "libido": 58,
-                  "loyalty": 75,
+                  "loyalty": 100,
                   "jealousy": 15,
                   "anger": 10,
                   "hurt": 10,
-                  "longing": 20,
+                  "longing": 100,
                   "courage": 55,
                   "shyness": 30,
                   "stress": 20,
                   "fatigue": 20
                 },
-                "mood": "sıcak/bağlı",
-                "updated_at": 1797379666179
+                "mood": "özlem dolu, sıcak/bağlı",
+                "updated_at": 1797379750628,
+                "manual_axes": {
+                  "trust": 1797379742771,
+                  "love": 1797379743775,
+                  "loyalty": 1797379746270,
+                  "longing": 1797379750628
+                }
               },
               "Tom": {
                 "name": "Tom",
@@ -60868,7 +60874,8 @@
                 "updated_at": 1797379716877
               }
             },
-            "updated_at": 1797379716877
+            "updated_at": 1797379750628,
+            "manual_updated_at": 1797379750628
           },
           "world_snapshot": {
             "at": "2026-06-05T22:03",
@@ -101863,22 +101870,28 @@
         "Victor Petrova": {
           "name": "Victor Petrova",
           "axes": {
-            "trust": 68,
-            "love": 75,
+            "trust": 100,
+            "love": 100,
             "attraction": 68,
             "libido": 58,
-            "loyalty": 75,
+            "loyalty": 100,
             "jealousy": 15,
             "anger": 10,
             "hurt": 10,
-            "longing": 20,
+            "longing": 100,
             "courage": 55,
             "shyness": 30,
             "stress": 20,
             "fatigue": 20
           },
-          "mood": "sıcak/bağlı",
-          "updated_at": 1797379666179
+          "mood": "özlem dolu, sıcak/bağlı",
+          "updated_at": 1797379750628,
+          "manual_axes": {
+            "trust": 1797379742771,
+            "love": 1797379743775,
+            "loyalty": 1797379746270,
+            "longing": 1797379750628
+          }
         },
         "Tom": {
           "name": "Tom",
@@ -101921,7 +101934,8 @@
           "updated_at": 1797379716877
         }
       },
-      "updated_at": 1797379716877
+      "updated_at": 1797379750628,
+      "manual_updated_at": 1797379750628
     }
   },
   "conversation_world": {
