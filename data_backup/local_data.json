@@ -118452,6 +118452,18 @@
             "emoji": "📱",
             "desc": "APPLE · Klavye",
             "is_outfit": false
+          },
+          {
+            "id": "sku-92ee27719bda",
+            "name": "MacBook Air MDHH4TU/A M5 16Gb-512Gb Ssd-Liquid Retina-13.6inc-Gök Mavisi",
+            "currency": "$",
+            "store": "volt",
+            "gender": "",
+            "category": "Bilgisayar",
+            "price": 2228.54,
+            "emoji": "📱",
+            "desc": "APPLE · Bilgisayar",
+            "is_outfit": false
           }
         ],
         "inventory": [
