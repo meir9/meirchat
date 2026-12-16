@@ -117269,6 +117269,30 @@
             "emoji": "👕",
             "desc": "Victoria's Secret · İç çamaşırı · Kadın",
             "is_outfit": true
+          },
+          {
+            "id": "sku-7325d8d5f110",
+            "name": "Victoria's Secret · Puantiyeli Tül Yandan Bağlamalı Tanga",
+            "currency": "$",
+            "store": "veste",
+            "gender": "Kadın",
+            "category": "Külot",
+            "price": 77.14,
+            "emoji": "👕",
+            "desc": "Victoria's Secret · Külot · Kadın",
+            "is_outfit": true
+          },
+          {
+            "id": "sku-f05174af7713",
+            "name": "Victoria's Secret · Tease Fiyonk Detaylı ve Dekolteli Demi Sütyen",
+            "currency": "$",
+            "store": "veste",
+            "gender": "Kadın",
+            "category": "Sütyen",
+            "price": 97.14,
+            "emoji": "👕",
+            "desc": "Victoria's Secret · Sütyen · Kadın",
+            "is_outfit": true
           }
         ],
         "inventory": [],
