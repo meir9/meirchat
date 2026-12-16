@@ -32631,20 +32631,20 @@
                 "axes": {
                   "trust": 90,
                   "love": 100,
-                  "attraction": 69,
-                  "libido": 34,
-                  "loyalty": 88,
+                  "attraction": 63,
+                  "libido": 20,
+                  "loyalty": 91,
                   "jealousy": 15,
                   "anger": 0,
-                  "hurt": 0,
-                  "longing": 19,
-                  "courage": 81,
+                  "hurt": 1,
+                  "longing": 20,
+                  "courage": 83,
                   "shyness": 10,
-                  "stress": 23,
-                  "fatigue": 25
+                  "stress": 20,
+                  "fatigue": 15
                 },
                 "mood": "sıcak/bağlı",
-                "updated_at": 1797383421080
+                "updated_at": 1797383461938
               },
               "Anastasia Petrova": {
                 "name": "Anastasia Petrova",
@@ -32747,7 +32747,7 @@
                 "updated_at": 1797383048020
               }
             },
-            "updated_at": 1797383421080
+            "updated_at": 1797383461938
           },
           "world_snapshot": {
             "at": "2026-06-05T22:15",
@@ -108965,20 +108965,20 @@
           "axes": {
             "trust": 90,
             "love": 100,
-            "attraction": 69,
-            "libido": 34,
-            "loyalty": 88,
+            "attraction": 63,
+            "libido": 20,
+            "loyalty": 91,
             "jealousy": 15,
             "anger": 0,
-            "hurt": 0,
-            "longing": 19,
-            "courage": 81,
+            "hurt": 1,
+            "longing": 20,
+            "courage": 83,
             "shyness": 10,
-            "stress": 23,
-            "fatigue": 25
+            "stress": 20,
+            "fatigue": 15
           },
           "mood": "sıcak/bağlı",
-          "updated_at": 1797383421080
+          "updated_at": 1797383461938
         },
         "Anastasia Petrova": {
           "name": "Anastasia Petrova",
@@ -109081,7 +109081,7 @@
           "updated_at": 1797383048020
         }
       },
-      "updated_at": 1797383421080
+      "updated_at": 1797383461938
     }
   },
   "conversation_world": {
@@ -112387,6 +112387,22 @@
               "text": "Efendim canım, bu saatte neden arıyorsun? Yarın sabah restoran açılmadan önce her şeyi detaylılıca konuşalım, şimdi sadece dinlenmene bak.",
               "story_time": "22:15",
               "ts": 1797383441695
+            },
+            {
+              "id": "ct-6a77467c",
+              "from": "user",
+              "speaker": "Anya Petrova",
+              "text": "Anne! Odama gel hemen!",
+              "story_time": "22:15",
+              "ts": 1797383458373
+            },
+            {
+              "id": "ct-7c803367",
+              "from": "npc",
+              "speaker": "Valeria Akdova",
+              "text": "\"Anya, saat çok geç oldu tatlım... Şimdi gelip seni uyandırmamı mı istiyorsun? Bak, bu saatte kapına dayanıp seni rahatsız etmek istemem ama eğer gerçekten önemli bir şey varsa yarın sabah restoran açılmadan önce her şeyi detaylılızca konuşalım. Şimdi sadece dinlenmene ve uyumana bak, tamam mı?\"",
+              "story_time": "22:15",
+              "ts": 1797383461938
             }
           ]
         },
