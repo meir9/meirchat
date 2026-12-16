@@ -3379,7 +3379,7 @@ RUNTIME_SHIM = rb"""<meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="/meirchat/lmstudio-ui.css?v=43">
 <link rel="stylesheet" href="/meirchat/meirchat-v2-phone.css?v=27">
 <script defer src="/meirchat/lmstudio-ui.js?v=43"></script>
-<script defer src="/meirchat/meirchat-v2-phone.js?v=33"></script>"""
+<script defer src="/meirchat/meirchat-v2-phone.js?v=34"></script>"""
 
 
 def run_typesense_search(search_req):
@@ -5295,6 +5295,7 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                         persona=per_v2,
                         phone=ph_v2,
                         memories=mems_v2,
+                        extra_npcs=[p["name"] for p in (target_conv.get("studio") or {}).get("live",{}).get("people",[])],
                     )
                     if p_v2_changed:
                         LOCAL_STORE.setdefault("conversation_psych", {})[cid_v2] = psych_v2
@@ -5307,6 +5308,8 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                     "character_name": (ch_v2 or {}).get("name") or "",
                     "user_name": (per_v2 or {}).get("name") or "Deniz",
                     "psych": psych_v2,
+                    "daily_choices": {k: CharacterPsychEngine.daily_choices(v, everyday=True) for k,v in
+                                      (psych_v2.get("characters") or {}).items() if isinstance(v,dict)},
                     "world": _phone_world(target_conv, norm_rb_v2, rb_snap_v2, req_active_mid_v2),
                     "rulebook_clock": (rb_snap_v2 or {}).get("clock") if isinstance(rb_snap_v2, dict) else None,
                     "rulebook_meters": rb_meters_out,
@@ -5335,12 +5338,17 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 if not cid_p or not npc_nm_raw:
                     self._send_json({"ok": False, "error": "conv_id ve karakter adi gerekli."}, 400)
                     return True
+                conv_p = get_conversation_by_id(cid_p)
+                selected_mid = str(body.get("active_msg_id") or "")
+                if not conv_p or (selected_mid and not _has_bot(conv_p, selected_mid)):
+                    self._send_json({"ok": False, "error": "Sohbet veya seçilen yanıt değişti."}, 409)
+                    return True
                 ps_map = LOCAL_STORE.setdefault("conversation_psych", {})
                 cur_ps = ps_map.get(cid_p) if isinstance(ps_map.get(cid_p), dict) else {"characters": {}}
                 chars_p = cur_ps.setdefault("characters", {})
                 # Canonicalize name so editing "Valeria" updates "Valeria Akdova" without creating a duplicate!
                 npc_nm = CharacterPsychEngine.resolve_canonical_name(npc_nm_raw, chars_p.keys()) or npc_nm_raw
-                now_p_ms = int(time.time() * 1000)
+                now_p_ms = max(int(time.time() * 1000), int(cur_ps.get("manual_updated_at") or 0) + 1)
                 if body.get("reset"):
                     chars_p[npc_nm] = CharacterPsychEngine.seed_from_profile(npc_nm, "")
                     chars_p[npc_nm]["manual_axes"] = {}
@@ -5364,13 +5372,12 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 cur_ps["manual_updated_at"] = now_p_ms
                 ps_map[cid_p] = cur_ps
                 # Also mirror into latest active bot message so Regenerate keeps user's manual slider adjustments!
-                conv_p = get_conversation_by_id(cid_p)
-                if isinstance(conv_p, dict):
-                    act_b = phone_os.get_active_bot_message(conv_p)
-                    if isinstance(act_b, dict):
-                        act_b["psych_snapshot"] = copy.deepcopy(cur_ps)
+                act_b = phone_os.get_active_bot_message(conv_p, active_msg_id=selected_mid)
+                if isinstance(act_b, dict):
+                    act_b["psych_snapshot"] = copy.deepcopy(cur_ps)
                 save_local_store()
-                self._send_json({"ok": True, "name": npc_nm, "psych": cur_ps})
+                self._send_json({"ok": True, "name": npc_nm, "psych": cur_ps,
+                                 "choices": CharacterPsychEngine.daily_choices(chars_p[npc_nm], everyday=True)})
                 return True
             if lms_path.startswith("/v2/world/") and method in ("POST", "PUT", "PATCH"):
                 cid_w = urllib.parse.unquote(lms_path[len("/v2/world/"):].strip("/"))
@@ -6760,6 +6767,7 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 attached_lbs.append({"name": "Sahne defteri", "entries": studio.visible_lore(sw)})
             rb_is_frozen = bool(isinstance(conv_rb_settings, dict) and conv_rb_settings.get("frozen") is True)
             cur_psych_state = copy.deepcopy((LOCAL_STORE.get("conversation_psych") or {}).get(conv["conversation_id"]) or {})
+            psych_edit_before = cur_psych_state.get("manual_updated_at")
             cur_world_state = copy.deepcopy((LOCAL_STORE.get("conversation_world") or {}).get(conv["conversation_id"]) or {})
             cur_rb_history = copy.deepcopy((LOCAL_STORE.get("conversation_rb_history") or {}).get(conv["conversation_id"]) or [])
 
@@ -6866,6 +6874,7 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
             latest_world = (LOCAL_STORE.get("conversation_world") or {}).get(conv["conversation_id"])
             live_phone = (LOCAL_STORE.get("conversation_phone") or {}).get(conv["conversation_id"])
             if (latest_settings != (settings_before or {}) or latest_world != world_before
+                    or (LOCAL_STORE.get("conversation_psych", {}).get(conv["conversation_id"]) or {}).get("manual_updated_at") != psych_edit_before
                     or ((live_phone or {}).get("onlyfans") or {}).get("rev") != creator_before
                     or dating.context(live_phone, user_text, history_msgs) != dating_before
                     or (live_phone or {}).get("bank", {}).get("transactions", []) != transactions_before):
@@ -8045,7 +8054,7 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
         # Serialize short ledger operations, including validation and persistence.
         # Model generation, network searches and phone calls never hold this lock.
         path = urllib.parse.urlsplit(self.path).path
-        if path.startswith(("/__local_phone/bank/", "/__local_lms/v2/rulebook/undo/", "/__local_lms/v2/world/")) or path in (
+        if path.startswith(("/__local_phone/bank/", "/__local_lms/v2/rulebook/undo/", "/__local_lms/v2/world/", "/__local_lms/v2/psych/")) or path in (
                 "/__local_phone/dating/choose", "/__local_phone/dating/remember",
                 "/__local_phone/air/book", "/__local_phone/air/seen",
                 "/__local_phone/hotsecret/order", "/__local_phone/uber/eats/order",

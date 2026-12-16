@@ -6891,6 +6891,8 @@ class LMStudioBridge:
         rb_history: list = None,
         scene_context: str = "",
         phone_context: str = "",
+        studio_speaker: str = "",
+        studio_age_limited: bool = False,
     ) -> dict:
         if mode == "continue" and (str(user_message or "").strip() or image_key):
             mode = "normal"
@@ -6970,6 +6972,7 @@ class LMStudioBridge:
             or (character or {}).get("personality")
             or ""
         )
+        everyday = studio_age_limited or CharacterPsychEngine.age_limited(persona, character, active_char, *((character or {}).get("sub_characters") or []))
         sample_txt = f"{user_message} {(character or {}).get('greeting', '')} {raw_persona_txt}"
         is_tr = (str(language or "").lower().startswith("tr")) or bool(re.search(r"[ğşıöçüĞŞİÖÇÜ]", sample_txt))
 
@@ -7038,24 +7041,6 @@ class LMStudioBridge:
                 f"You are a roleplay assistant. Write ONLY the next short, natural, expressive in-character reply from {user_name}'s perspective "
                 f"using *action* and \"dialogue\" in {lang_ap}. Do not add meta commentary or labels."
             )
-        else:
-            sys_parts.extend(
-                self._build_rp_system_block(
-                    settings=settings,
-                    active_prov=active_prov,
-                    model_id=model_id,
-                    char_name=char_name,
-                    user_name=user_name,
-                    is_simulator=is_simulator,
-                    is_tr=is_tr,
-                    story_mode=story_mode,
-                    target_tokens=eff_target_toks,
-                    has_rb_tag=(use_rb_early and rb_auto_upd_early),
-                    is_continuation=(mode == "continue"),
-                    silent=silent,
-                    has_image=bool(image_key),
-                )
-            )
 
         # Pre-scan ENTIRE history for persistent /cmd Director Mode truths so NPC facts, relationships & world rules set via /cmd NEVER vanish on later turns!
         persistent_director_cmds = []
@@ -7089,6 +7074,12 @@ class LMStudioBridge:
         c_scenario = self._replace_vars((character or {}).get("scenario") or "", char_name, user_name).strip()
         c_dialogue = self._replace_vars((character or {}).get("dialogue") or (character or {}).get("example_dialogue") or "", char_name, user_name).strip()
 
+        if c_persona or c_scenario:
+            sys_parts.append(
+                "Use the card and scenario for setting details, routines, motives, speech and boundaries. "
+                "Details about the player are background only. The active user persona takes precedence. "
+                "A home, workplace or opening scene is not a move. Keep the live location and established events."
+            )
         if c_title:
             lbl_sum = "### WORLD / SCENARIO SUMMARY" if is_simulator else "### CHARACTER SUMMARY"
             sys_parts.append(f"{lbl_sum}\n{char_name}: {c_title}")
@@ -7234,7 +7225,9 @@ class LMStudioBridge:
             if prof_txt and len(prof_txt) > len(_v2_npc_profiles.get(canon) or ""):
                 _v2_npc_profiles[canon] = str(prof_txt)[:600]
 
-        if not is_simulator and char_name:
+        if studio_speaker:
+            _add_scene_npc(studio_speaker, c_persona[:600])
+        elif not is_simulator or sub_character:
             _add_scene_npc(char_name, c_persona[:600])
         for _sc_i in ((character or {}).get("sub_characters") or []):
             if isinstance(_sc_i, dict) and _sc_i.get("name"):
@@ -7263,6 +7256,10 @@ class LMStudioBridge:
             if _kn not in _v2_scene_npcs and present(_kn):
                 _add_scene_npc(_kn)
 
+        if studio_speaker:
+            # Studio keeps separate viewpoints for speakers, even when others occur in the history.
+            speaker_key = CharacterPsychEngine.resolve_canonical_name(studio_speaker, _known_psych_keys)
+            _v2_scene_npcs = [n for n in _v2_scene_npcs if n == speaker_key]
         has_multi_speakers = bool(is_simulator or len(_v2_scene_npcs) >= 2)
         _recency_spk_ex = (
             _v2_scene_npcs[0].split()[0]
@@ -7284,6 +7281,26 @@ class LMStudioBridge:
             user_name=user_name,
             char_name=char_name,
         )
+
+        everyday = everyday or CharacterPsychEngine.age_limited(*(_v2_npc_profiles.get(n, "") for n in _v2_scene_npcs))
+        if everyday:
+            settings = dict(settings, rp_content_mode="sfw")
+        if mode != "autopilot":
+            sys_parts[:0] = self._build_rp_system_block(
+                settings=settings,
+                active_prov=active_prov,
+                model_id=model_id,
+                char_name=char_name,
+                user_name=user_name,
+                is_simulator=is_simulator,
+                is_tr=is_tr,
+                story_mode=story_mode,
+                target_tokens=eff_target_toks,
+                has_rb_tag=(use_rb_early and rb_auto_upd_early),
+                is_continuation=(mode == "continue"),
+                silent=silent,
+                has_image=bool(image_key),
+            )
 
         # A global summary can contain hidden facts. Retain visible source memories instead.
         if _v2_withheld_secrets:
@@ -7447,6 +7464,10 @@ class LMStudioBridge:
 
         if scene_context:
             sys_parts.append(scene_context)
+        if everyday:
+            sys_parts.append(CharacterPsychEngine.AGE_GUIDANCE)
+        if _v2_scene_npcs:
+            sys_parts.append(CharacterPsychEngine.CHOICE_GUIDANCE)
         system_prompt = "\n\n".join(p for p in sys_parts if p.strip())
 
         def _prefix_user_msg(txt: str) -> str:
@@ -7766,16 +7787,20 @@ class LMStudioBridge:
             content_v = settings.get("rp_content_mode") or "uncensored_nsfw"
             strict_tr = is_tr and settings["rp_turkish_strict"] and d0_rflags.get("rule-pure-turkish", True)
 
-            _v2_psych_blk = (
-                CharacterPsychEngine.format_prompt_block(
-                    psych_state,
-                    active_npcs=_v2_scene_npcs,
-                    max_chars=(720 if is_cont_mode else 950),
-                    is_tr=is_tr,
-                )
-                if isinstance(psych_state, dict)
-                else ""
+            focus_text = director_input or prev_assistant_text
+
+            def focus_order(npc):
+                _, entry = CharacterPsychEngine.get_character_entry(psych_state, npc)
+                changed = (entry or {}).get("manual_axes") or {}
+                recent = max((v for v in changed.values() if isinstance(v, (int,float))), default=0)
+                return (CharacterPsychEngine._name_in_text(npc, focus_text), recent)
+
+            actors = sorted(_v2_scene_npcs, key=focus_order, reverse=True)
+            _v2_psych_blk = CharacterPsychEngine.format_prompt_block(
+                psych_state, active_npcs=actors, only_active=True, is_tr=is_tr, everyday=everyday,
+                max_chars=min(2000, max(440, 330 * len(actors))),
             )
+            psych_note = "- LIVE NPC CHOICES (private; use in decisions, actions and speech):\n" + _v2_psych_blk
 
             if depth0_lock:
                 lock_lines = []
@@ -7784,13 +7809,7 @@ class LMStudioBridge:
                 if phone_context:
                     lock_lines.append(f"- LIVE PHONE STATE (respect privacy):\n{phone_context}")
                 if _v2_psych_blk:
-                    lock_lines.append(
-                        f"- ACTIVE NPC PSYCHOLOGY & LIBIDO (INTERNAL — SHAPE TONE & REACTIONS ACCORDINGLY, NEVER ECHO NUMBERS):\n{_v2_psych_blk}"
-                    )
-                if is_cont_mode and char_anchor:
-                    lock_lines.append("- NPC identity: " + char_anchor[:440])
-                if is_cont_mode and user_anchor:
-                    lock_lines.append("- Active persona: " + user_anchor[:260])
+                    lock_lines.append(psych_note)
                 if mem_d0_block:
                     lock_lines.append(mem_d0_block[:750])
                 if persistent_director_cmds:
@@ -7814,9 +7833,7 @@ class LMStudioBridge:
                 if phone_context:
                     mini_lines.append(f"- LIVE PHONE STATE:\n{phone_context}")
                 if _v2_psych_blk:
-                    mini_lines.append(
-                        f"- NPC PSYCHOLOGY & LIBIDO (INTERNAL — OBEY IN TONE/BEHAVIOR):\n{_v2_psych_blk[:620]}"
-                    )
+                    mini_lines.append(psych_note)
                 if mem_d0_block:
                     mini_lines.append(mem_d0_block[:650])
                 if active_has_image:
@@ -7824,6 +7841,12 @@ class LMStudioBridge:
                 if mini_lines:
                     ooc_note = "[ACTIVE SCENE CANON:\n" + "\n".join(mini_lines) + "\n]"
 
+            if not everyday and char_anchor and not (is_simulator and not _v2_scene_npcs):
+                ooc_note += "\n[NPC card reference, not proof of presence]\n" + char_anchor[:440]
+            if not everyday and user_anchor:
+                ooc_note += "\n[Player profile, never act for them]\n" + user_anchor[:260]
+            if everyday:
+                ooc_note += "\n" + CharacterPsychEngine.AGE_GUIDANCE
             if lore_identities:
                 ooc_note += ("\n[LOREBOOK IDENTITIES — reference only, not presence or shared knowledge. "
                              "Apply explicit /cmd corrections.]\n" + "\n".join(lore_identities))
@@ -7902,7 +7925,9 @@ class LMStudioBridge:
                             f'- *narration* & "speech" (start EVERY spoken line with `Name: "..."`, e.g. `{_recency_spk_ex}: "Come here."`; no name on *narration*)'
                         )
                 if _v2_psych_blk:
-                    if is_tr:
+                    if everyday:
+                        recency_lines.append("- Keep all interactions age-appropriate. Show the NPC's decision without naming scores.")
+                    elif is_tr:
                         recency_lines.append("- PSİKOLOJİ & LİBİDO UYUMU: Karakterlerin psikoloji ve libido durumlarını tavır, tepki ve sınırlarına doğalca yansıt; sayısal değerleri metne yazma.")
                     else:
                         recency_lines.append("- PSİKOLOJİ & LİBİDO UYUMU: Reflect cues in choices and boundaries. Never print axis values.")

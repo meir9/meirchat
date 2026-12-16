@@ -284,6 +284,8 @@ class Studio(unittest.TestCase):
         self.do("books",ids=["rb","rb2"],lbs=["lb"])
         self.do("memory",content="Kod = safir",pinned=True)
         self.do("lore",content="Sahilde bir çay bahçesi var.")
+        self.request(f"/__local_lms/v2/psych/{fixtures.CID}",
+                     dict(name="Ada",axes={"fatigue":93,"trust":12},active_msg_id="msg-2"))
         bridge=self.app.LMS_BRIDGE
         with patch.object(bridge,"get_active_provider",return_value="colab"), \
              patch.object(bridge.colab,"fetch_models",return_value=[]), \
@@ -292,6 +294,9 @@ class Studio(unittest.TestCase):
             self.do("send",message="Sahilde 30 dakika yürüdüm.")
             messages=provider.call_args_list[0].kwargs["messages"]
             self.assertIn("SAHNE KAYDI",str(messages))
+            for cue in ("Yorgunluk:93","Güven:12","mola ister","önce doğrulama ister"):
+                self.assertIn(cue,str(messages))
+            self.assertIn("trust",self.store["conversation_psych"][fixtures.CID]["characters"]["Ada"]["manual_axes"])
             self.assertIn("Kod = safir",str(messages))
             self.assertIn("çay bahçesi",str(messages))
             self.assertIn("Şehir",str(messages))

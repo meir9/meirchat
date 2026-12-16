@@ -1257,9 +1257,10 @@ def send_sms_message(
     visible_mems = _contact_memory(conv, all_mems, canonical_name, user_name)
     mem_lines = [f"- {m.get('content', '')}" for m in visible_mems[-10:] if isinstance(m, dict) and m.get("content")]
 
-    # Inject ALL 13 psychology & libido axes + vivid Turkish behavioral cues via canonical lookup!
+    # Only the correspondent's own behavioral context belongs in this private conversation.
+    everyday = CharacterPsychEngine.age_limited(persona, ch, npc_bio)
     psych_str = CharacterPsychEngine.format_prompt_block(
-        psych_state, active_npcs=[canonical_name], max_chars=480, is_tr=True, only_active=True
+        psych_state, active_npcs=[canonical_name], max_chars=480, is_tr=True, only_active=True, everyday=everyday
     )
 
     recent_chat = []
@@ -1287,13 +1288,17 @@ def send_sms_message(
         f"Character Profile ({canonical_name}): {npc_bio or 'Story character'}\n"
         f"User Profile ({user_name}): {str((persona or {}).get('description') or '')[:350]}\n"
         f"Current Story Time/Place: {story_time or 'Now'} | {w_loc} {w_weather}\n"
-        + (f"Character 13-Axis Psychology & Libido (OBEY IN TONE, DO NOT PRINT NUMBERS):\n{psych_str}\n" if psych_str else "")
+        + (f"Character behavior (never print numbers):\n{psych_str}\n" if psych_str else "")
         + ("Known Memories:\n" + "\n".join(mem_lines) + "\n" if mem_lines else "")
         + ("Recent Story Scene:\n" + "\n".join(recent_chat) + "\n" if recent_chat else "")
         + "SMS Thread:\n" + "\n".join(recent_sms) + "\n\n"
         f"Write ONLY {canonical_name}'s immediate Turkish SMS reply:"
     )
 
+    if everyday:
+        sys_p = (f"Reply as {canonical_name} in 1–3 natural Turkish SMS sentences. "
+                 "No stage directions or speaker label. Use only information this person knows. "
+                 + CharacterPsychEngine.AGE_GUIDANCE + "\n")
     if match:
         # Strangers on the app cannot see the player's private persona, location, or unrelated scenes,
         # ONLY what the player chose to publish on their own Tinder profile.
@@ -1310,6 +1315,8 @@ def send_sms_message(
                  f"Your psychology: {psych_str}\nShared history: " + private +
                  "\nConversation:\n" + "\n".join(recent_sms))
 
+    if psych_str:
+        sys_p += "\n" + CharacterPsychEngine.CHOICE_GUIDANCE
     if not match:
         ties = lore_links.context(attached_lbs, user_name, (ch or {}).get("name"), [canonical_name],
                                   contact=canonical_name, budget=700)
@@ -1840,9 +1847,10 @@ def _build_call_llm_context(
         mem_lines = "\n".join(f"- {m.get('content')}" for m in iso_mems if isinstance(m, dict) and m.get("content"))
 
     npc_psych_blk = ""
+    everyday = CharacterPsychEngine.age_limited(persona, ch, target)
     if not target.get("is_service") and isinstance(psych_state, dict):
         npc_psych_blk = CharacterPsychEngine.format_prompt_block(
-            psych_state, active_npcs=[target["name"]], max_chars=480, is_tr=True, only_active=True
+            psych_state, active_npcs=[target["name"]], max_chars=480, is_tr=True, only_active=True, everyday=everyday
         )
 
     # Recent story snippet for ambient realism (only when calling a story character, or location context for service lines)
@@ -1876,8 +1884,11 @@ def _build_call_llm_context(
             parts.append(ties)
     if target.get("bio"):
         parts.append(f"Callee Bio/Role: {target['bio'][:500]}")
+    if everyday:
+        parts.append(CharacterPsychEngine.AGE_GUIDANCE)
     if npc_psych_blk:
-        parts.append(f"Callee 13-Axis Psychology & Libido (OBEY IN VOICE TONE & REACTION, NEVER PRINT NUMBERS):\n{npc_psych_blk}")
+        parts.append(CharacterPsychEngine.CHOICE_GUIDANCE)
+        parts.append(f"Callee behavior (never print numbers):\n{npc_psych_blk}")
     if mem_lines:
         parts.append(f"What {target['name']} actually knows:\n{mem_lines}")
     if recent_lines:
@@ -1920,6 +1931,9 @@ def start_phone_call(
         "- Stay 100% true to callee's personality, 13-axis psychology & libido state (tone, warmth, anger, hurt, jealousy, shyness, courage, desire — never print numbers), time of day, and epistemic limits (never know secrets you weren't told).\n"
         "- NEVER write or speak for the caller."
     )
+    if CharacterPsychEngine.age_limited(persona, ch, target):
+        sys_p = (f"Answer the phone as {target['name']} in one or two natural spoken Turkish sentences. "
+                 "Never speak for the caller. " + CharacterPsychEngine.AGE_GUIDANCE)
     usr_p = (
         ctx
         + f"\n\n{user_name}'s phone is ringing on your line ({target['number']}) right now. Answer the call in Turkish:"
@@ -2039,6 +2053,9 @@ def send_phone_call_turn(
         + extra_emerg
         + f"- NEVER speak, act, or narrate for {user_name}."
     )
+    if CharacterPsychEngine.age_limited(persona, ch, target):
+        sys_p = (f"Respond as {target['name']} during this call in natural spoken Turkish. "
+                 "Never speak for the caller. " + CharacterPsychEngine.AGE_GUIDANCE + extra_emerg)
     usr_p = (
         ctx
         + "\n\nLive Phone Call Transcript so far:\n"

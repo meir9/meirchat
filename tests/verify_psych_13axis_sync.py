@@ -248,6 +248,42 @@ class TestPsych13AxisAndSync(unittest.TestCase):
                       dict(name="Mina",content="Meslek: Doktor",secret_for=["Ali"])]:
             self.assertIsNone(CharacterPsychEngine.public_lore_profile(entry,"Deniz"))
 
+    def test_card_setting_and_per_speaker_decisions(self):
+        store = {"ai_provider":"colab","lmstudio_settings":{"rp_depth0_lock":False}}
+        bridge = lmstudio_bridge.LMStudioBridge(lambda:store, lambda:None)
+        bridge.colab = fake = _FakeColabCapture('Aylin: "Beş dakika dinlenelim."')
+        present = ["Aylin","Cem","Mert","Selin","Pınar","Ekin"]
+        scene = ", ".join(present) + " masada oturuyor."
+        card = {"name":"Aile","type":"META","scenario":"Eski evde başlar.",
+                "persona":"##{{user}} HAKKINDA TEMEL BİLGİLER\n{{user}} 15 yaşında.\n## Aylin\nKütüphanede fısıltıyla konuşur."}
+        for mode in ("normal","continue","regenerate"):
+            chars = {}
+            for name in present+["Tarık"]:
+                entry = CharacterPsychEngine.seed_from_profile(name,"")
+                entry["axes"].update(trust=95 if name=="Cem" else 12,love=84,fatigue=93)
+                entry["manual_axes"] = {"trust":3,"love":2,"fatigue":1}
+                chars[name] = entry
+            history = [dict(role="bot",content=scene)]
+            if mode=="regenerate":
+                history.append(dict(role="user",content=scene))
+            reply = bridge.generate_chat_reply(character=card,persona={"name":"Deniz"},mode=mode,
+                history_messages=history,language="tr",user_message=scene if mode=="normal" else "",
+                psych_state={"characters":chars},world_state={"location":"Kütüphane"})
+            self.assertTrue(reply["ok"])
+            prompt = "\n".join(m["content"] for m in fake.last_messages)
+            for phrase in ("Deniz 15 yaşında", "fısıltıyla konuşur", "CURRENT PLAYER LOCATION = Kütüphane",
+                           "LIVE NPC CHOICES", CharacterPsychEngine.AGE_GUIDANCE):
+                self.assertIn(phrase,prompt)
+            for name in present:
+                value = 95 if name=="Cem" else 12
+                record = prompt.split(f"- {name} [Güven:{value}",1)
+                self.assertEqual(len(record),2,name)
+                cue = record[1].splitlines()[1]
+                self.assertIn("fikrini açıkça paylaşır" if name=="Cem" else "önce doğrulama ister",cue)
+            self.assertNotIn("- Tarık [",prompt)
+            self.assertNotIn("Libido:",prompt)
+            self.assertNotIn("Çekim:",prompt)
+
     def test_npc_profile_memory_across_modes_and_phone(self):
         store = {"ai_provider": "colab"}
         bridge = lmstudio_bridge.LMStudioBridge(lambda: store, lambda: None)

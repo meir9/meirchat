@@ -1135,13 +1135,79 @@ class CharacterPsychEngine:
         state["updated_at"] = now_ms
         return state
 
+    AGE_GUIDANCE = ("A minor is present. Keep all interactions strictly nonsexual and age-appropriate. "
+                    "Care means support, protection and ordinary affection. Respect personal boundaries.")
+    CHOICE_GUIDANCE = (
+        "Use each speaker's live relationship state toward the player to decide what they actually do next, "
+        "including initiative, disclosure, keeping promises, disagreeing, postponing or declining. "
+        "Blend conflicting signals: someone can care but still ask for proof, or help briefly while tired. "
+        "Keep the card's voice, duties and boundaries. Do not transfer feelings to other people, invent "
+        "knowledge or consent, recite scores or repeat the same gesture."
+    )
+
+    @staticmethod
+    def age_limited(*profiles):
+        """Use everyday, nonsexual guidance when a card explicitly describes a child."""
+        for profile in profiles:
+            if isinstance(profile, dict):
+                age = str(profile.get("age", "")).strip()
+                if age.isdecimal() and len(age) <= 2 and int(age) < 18:
+                    return True
+                profile = "\n".join(str(profile.get(k) or "") for k in
+                                    ("persona","description","personality","scenario","bio","content","text","age"))
+            text = tr_lower(str(profile or ""))
+            if re.search(r"\b(?:[0-9]|1[0-7])\s*(?:yaş(?:ında(?:ki|dır)?|ındayım|ındasın)?|years? old|[- ]year[- ]old|y/o)\b"
+                         r"|\b(?:yaş[ıi]?|age)\s*[:=–-]?\s*(?:[0-9]|1[0-7])\b"
+                         r"|\b(?:kız çocuğu|erkek çocuğu|reşit değil|underage)\b", text):
+                return True
+        return False
+
+    @staticmethod
+    def daily_choices(entry, limit=3, everyday=False):
+        """Observable everyday choices. Keep the player's latest changes ahead of baseline traits."""
+        axes = entry.get("axes") or {}
+        edits = entry.get("manual_axes") or {}
+        choices = {
+            "trust": ("önce doğrulama ister", "fikrini açıkça paylaşır"),
+            "love": ("mesafesini korur", "ihtiyaçları fark edip yardım önerir"),
+            "loyalty": ("önce kendi planını gözetir", "verdiği sözü tutmaya çalışır"),
+            "jealousy": ("başkalarıyla görüşülmesini doğal karşılar", "dışlandığını hissederse açıklama ister"),
+            "anger": ("itirazını sakin anlatır", "itirazını kısa ve net söyler"),
+            "hurt": ("uzlaşmaya açıktır", "konu çözülmeden eski samimiyete dönmez"),
+            "longing": ("kendi rutinine döner", "birlikte vakit geçirmek için plan önerir"),
+            "courage": ("risk almadan önce destek arar", "zor bir konuyu kendisi açabilir"),
+            "shyness": ("söze kendisi girer", "kalabalıkta bekler, özelde daha rahat konuşur"),
+            "stress": ("beklenmedik işleri sakin karşılar", "önce acil işi çözer, diğerlerini erteler"),
+            "fatigue": ("işe koyulacak enerjisi vardır", "mola ister veya planı kısaltır"),
+        }
+        if not everyday:
+            choices.update(attraction=("kişisel mesafesini korur", "karşılıklı ilgi varsa sohbeti sürdürebilir"),
+                           libido=("yakınlık için baskı istemez", "yetişkinler arasında dahi karşılıklı isteği gözetir"))
+        ranked = []
+        for key, pair in choices.items():
+            value = _clamp(axes.get(key, DEFAULT_PSYCH_BASELINE[key]))
+            if key not in edits and 28 < value < 62:
+                continue
+            if key not in edits and value <= 28 and key in ("anger", "hurt", "longing", "stress", "fatigue", "jealousy"):
+                continue
+            if 41 <= value < 59:
+                cue = PSYCH_AXIS_TR[key].lower() + " dengede, tepkisini duruma göre seçer"
+            else:
+                cue = pair[value >= 59]
+            ts = edits.get(key, 0)
+            ranked.append((ts if isinstance(ts, (int,float)) else 0, abs(value-50), cue))
+        ranked.sort(key=lambda x: x[:2], reverse=True)
+        return [row[2] for row in ranked[:limit]]
+
     @classmethod
-    def _behavioral_cues_for_axes(cls, axes: dict, manual_axes: dict = None, is_tr: bool = True, max_cues: int = 6) -> str:
+    def _behavioral_cues_for_axes(cls, axes: dict, manual_axes: dict = None, is_tr: bool = True, max_cues: int = 6, everyday=False) -> str:
         """Translate standout high/low AND user-edited axes into vivid behavioral guidance for the LLM."""
         table = _AXIS_BEHAVIOR_TR if is_tr else _AXIS_BEHAVIOR_EN
         man = manual_axes if isinstance(manual_axes, dict) else {}
         scored = []
         for ax in PSYCH_AXES:
+            if everyday and ax in ("attraction", "libido"):
+                continue
             v = _clamp(axes.get(ax, DEFAULT_PSYCH_BASELINE[ax]))
             is_manual = ax in man
             cue = ""
@@ -1184,8 +1250,9 @@ class CharacterPsychEngine:
         max_chars: int = 950,
         is_tr: bool = True,
         only_active: bool = False,
+        everyday: bool = False,
     ) -> str:
-        """Render ALL 13 axes + vivid behavioral cues (high/low/manual) for active NPCs with canonical name matching."""
+        """Give each active speaker a bounded set of values and age-appropriate decisions."""
         if not isinstance(psych_state, dict):
             return ""
         chars = psych_state.get("characters") or {}
@@ -1206,31 +1273,32 @@ class CharacterPsychEngine:
                     seen.add(nm)
 
         labels = PSYCH_AXIS_TR if is_tr else PSYCH_AXIS_EN
+        keys = [k for k in PSYCH_AXES if not everyday or k not in ("attraction","libido")]
         lines = []
-        used = 0
-        for nm in ordered[:5]:
-            entry = chars.get(nm)
-            if not isinstance(entry, dict):
-                continue
-            ax = entry.get("axes") or {}
-            mood = entry.get("mood") or cls.summarize_mood(ax)
-            all_vals = " ".join(
-                f"{labels[k]}:{_clamp(ax.get(k, DEFAULT_PSYCH_BASELINE[k]))}"
-                for k in PSYCH_AXES
-            )
-            cues = cls._behavioral_cues_for_axes(ax, manual_axes=entry.get("manual_axes"), is_tr=is_tr, max_cues=6)
-            if is_tr:
-                ln = f"- {nm} [Ruh hâli: {mood} | {all_vals}]"
-                if cues:
-                    ln += f"\n  -> Davranış: {cues}."
-            else:
-                ln = f"- {nm} [Mood: {mood} | {all_vals}]"
-                if cues:
-                    ln += f"\n  -> Behavior: {cues}."
-            if used + len(ln) + 1 > max_chars and lines:
-                break
-            lines.append(ln)
-            used += len(ln) + 1
+        remaining = max_chars
+        # Reserve a fair share for every speaker, instead of spending the entire window on the first.
+        people = [n for n in ordered if isinstance(chars.get(n), dict)][:6]
+        for i, nm in enumerate(people):
+            entry = chars[nm]
+            axes = {k:_clamp((entry.get("axes") or {}).get(k, DEFAULT_PSYCH_BASELINE[k])) for k in keys}
+            vals = " ".join(f"{labels[k]}:{v}" for k,v in axes.items())
+            header = f"- {nm} [{vals}]"
+            room = remaining // (len(people)-i)
+            if len(header) > room:
+                header = f"- {nm}"
+            prefix = "\n  -> Davranış: " if is_tr else "\n  -> Behavior: "
+            options = cls.daily_choices(entry, everyday=everyday) if is_tr else []
+            if not options:
+                cues = cls._behavioral_cues_for_axes(axes, entry.get("manual_axes"), is_tr, everyday=everyday)
+                options = cues.split("; ") if cues else []
+            line = header
+            for cue in options:
+                candidate = line + (prefix if line == header else "; ") + cue
+                if len(candidate) < room:
+                    line = candidate
+            if len(line) <= remaining:
+                lines.append(line)
+                remaining -= len(line) + 1
         return "\n".join(lines)
 
 
