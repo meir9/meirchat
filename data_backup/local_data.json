@@ -35407,7 +35407,7 @@
                 "delta": 2880
               },
               "bank-usd": {
-                "value": 12020.11,
+                "value": 12000.53,
                 "_prev_state": {
                   "value": 0.0,
                   "delta": -50.0
@@ -55205,7 +55205,7 @@
             "delta": 2880
           },
           "bank-usd": {
-            "value": 12020.11,
+            "value": 12000.53,
             "_prev_state": {
               "value": 0.0,
               "delta": -50.0
@@ -56499,6 +56499,27 @@
         "reason": null,
         "corrected": false,
         "createdAt": 1797386975032,
+        "is_last_id": false
+      },
+      {
+        "id": "mem-48643347-dd82-4ffd-80f1-ff6a86b5e4f7",
+        "conversation_id": "conv-9611d47d-2f74-4f02-840d-da5aac36ad7a",
+        "bank_tx_id": "",
+        "content": "2026-06-07 22:39 · Anya Petrova, Uber Eats üzerinden Limon Otu restoranından 1x Karidesli Pad Thai, 1x Tom Yum sipariş etti (Miami/Aile Villası adresine, 19.58 $).",
+        "phone_private": false,
+        "category": "event",
+        "known_by": [
+          "Anya Petrova"
+        ],
+        "owners": [
+          "Anya Petrova"
+        ],
+        "is_pinned": false,
+        "memory_type": "auto",
+        "rating": null,
+        "reason": null,
+        "corrected": false,
+        "createdAt": 1797387078793,
         "is_last_id": false
       }
     ]
@@ -117500,6 +117521,271 @@
             "after": 12020.11
           }
         ]
+      },
+      {
+        "ts": 1797387078793,
+        "reason": "iPhone: Uber Eats: Limon Otu",
+        "msg_id": "msg-906c511a-5c15-4575-b52f-0b766684767a",
+        "bank_tx_id": "tx-4743bc809c",
+        "prev_snapshot": {
+          "rulebook_id": "5dda1da1-11c4-4d8b-bdaa-c46cc32ccccd",
+          "version": 1,
+          "meters": {
+            "story-clock": {
+              "value": 2919,
+              "delta": 2880
+            },
+            "bank-usd": {
+              "value": 12020.11,
+              "_prev_state": {
+                "value": 0.0,
+                "delta": -50.0
+              },
+              "_user_modified": true
+            },
+            "btc-balance": {
+              "value": 0
+            },
+            "investment-usd": {
+              "value": 0.0,
+              "_user_modified": true
+            },
+            "story-journal": {
+              "value": 1,
+              "items": [
+                {
+                  "id": "journal-year-2026",
+                  "count": 1
+                }
+              ]
+            },
+            "age": {
+              "value": 15
+            },
+            "libido": {
+              "value": 20
+            },
+            "partner_bilgisi": {
+              "value": 0,
+              "text": "Yalnız / Partner Yok"
+            },
+            "alcohol": {
+              "value": 0
+            },
+            "cigarettes": {
+              "value": 20
+            },
+            "vape": {
+              "value": 60000
+            },
+            "nicotine": {
+              "value": 65,
+              "delta": -5
+            },
+            "drug-effects": {
+              "value": 0
+            },
+            "appearance": {
+              "value": 0,
+              "text": "Crop ve mini şort | düz uçları kesta"
+            },
+            "phone": {
+              "value": 0,
+              "text": "iPhone 16 Pro..."
+            },
+            "cars": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "property": {
+              "value": 0,
+              "text": "Miami/Villa "
+            },
+            "accessories": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "piercings": {
+              "value": 0,
+              "text": "Burnunda altın Septum ve Barbell nipples piercing"
+            },
+            "neck-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "chest-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "abdomen-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "back-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "left-arm-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "right-arm-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "location": {
+              "value": 1,
+              "selected": "miami-family-villa"
+            }
+          },
+          "clock": {
+            "at": "2026-06-07T22:39",
+            "day": 3,
+            "minute_of_day": 1359,
+            "label": "2026-06-07 · 22:39"
+          },
+          "_turn_index": 14,
+          "_trigger_last_turn": {
+            "bank-usd.bank-usd-nonnegative": 14,
+            "btc-balance.btc-balance-nonnegative": 14,
+            "investment-usd.investment-usd-nonnegative": 14,
+            "cigarettes.cigarettes-nonnegative": 14,
+            "vape.vape-nonnegative": 14
+          }
+        },
+        "before_snapshot": {
+          "rulebook_id": "5dda1da1-11c4-4d8b-bdaa-c46cc32ccccd",
+          "version": 1,
+          "meters": {
+            "story-clock": {
+              "value": 2919,
+              "delta": 2880
+            },
+            "bank-usd": {
+              "value": 12020.11,
+              "_prev_state": {
+                "value": 0.0,
+                "delta": -50.0
+              },
+              "_user_modified": true
+            },
+            "btc-balance": {
+              "value": 0
+            },
+            "investment-usd": {
+              "value": 0.0,
+              "_user_modified": true
+            },
+            "story-journal": {
+              "value": 1,
+              "items": [
+                {
+                  "id": "journal-year-2026",
+                  "count": 1
+                }
+              ]
+            },
+            "age": {
+              "value": 15
+            },
+            "libido": {
+              "value": 20
+            },
+            "partner_bilgisi": {
+              "value": 0,
+              "text": "Yalnız / Partner Yok"
+            },
+            "alcohol": {
+              "value": 0
+            },
+            "cigarettes": {
+              "value": 20
+            },
+            "vape": {
+              "value": 60000
+            },
+            "nicotine": {
+              "value": 65,
+              "delta": -5
+            },
+            "drug-effects": {
+              "value": 0
+            },
+            "appearance": {
+              "value": 0,
+              "text": "Crop ve mini şort | düz uçları kesta"
+            },
+            "phone": {
+              "value": 0,
+              "text": "iPhone 16 Pro..."
+            },
+            "cars": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "property": {
+              "value": 0,
+              "text": "Miami/Villa "
+            },
+            "accessories": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "piercings": {
+              "value": 0,
+              "text": "Burnunda altın Septum ve Barbell nipples piercing"
+            },
+            "neck-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "chest-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "abdomen-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "back-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "left-arm-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "right-arm-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "location": {
+              "value": 1,
+              "selected": "miami-family-villa"
+            }
+          },
+          "clock": {
+            "at": "2026-06-07T22:39",
+            "day": 3,
+            "minute_of_day": 1359,
+            "label": "2026-06-07 · 22:39"
+          },
+          "_turn_index": 14,
+          "_trigger_last_turn": {
+            "bank-usd.bank-usd-nonnegative": 14,
+            "btc-balance.btc-balance-nonnegative": 14,
+            "investment-usd.investment-usd-nonnegative": 14,
+            "cigarettes.cigarettes-nonnegative": 14,
+            "vape.vape-nonnegative": 14
+          }
+        },
+        "changes": [
+          {
+            "meter": "Banka Hesabı ($)",
+            "before": 12020.11,
+            "after": 12000.53
+          }
+        ]
       }
     ]
   },
@@ -119285,6 +119571,19 @@
             "balance_after": 12020.11,
             "ts": 1797386975031,
             "story_time": "22:39"
+          },
+          {
+            "id": "tx-4743bc809c",
+            "kind": "debit",
+            "title": "Uber Eats: Limon Otu",
+            "party": "Uber Eats · Limon Otu",
+            "account": "Banka Hesabı ($)",
+            "meter_id": "bank-usd",
+            "amount": -19.58,
+            "currency": "$",
+            "balance_after": 12000.53,
+            "ts": 1797387078793,
+            "story_time": "2026-06-07 22:39"
           }
         ]
       },
@@ -120295,6 +120594,48 @@
             "bought_at": "2026-06-05 22:36"
           }
         ]
+      },
+      "uber": {
+        "eats_orders": [
+          {
+            "payment": "cash",
+            "account": "Banka Hesabı ($)",
+            "purchase_id": "tx-4743bc809c",
+            "id": "ue-8c5fcf5a",
+            "restaurant_id": "thai",
+            "restaurant": "Limon Otu",
+            "emoji": "🍤",
+            "items": [
+              {
+                "id": "thai-1",
+                "name": "Karidesli Pad Thai",
+                "emoji": "🍤",
+                "qty": 1,
+                "price": 10.29,
+                "line_total": 10.29
+              },
+              {
+                "id": "thai-2",
+                "name": "Tom Yum",
+                "emoji": "🍤",
+                "qty": 1,
+                "price": 8.29,
+                "line_total": 8.29
+              }
+            ],
+            "subtotal": 18.58,
+            "delivery_fee": 1.0,
+            "total": 19.58,
+            "currency": "$",
+            "address": "Miami/Aile Villası",
+            "note": "",
+            "eta": "30–40 dk",
+            "status": "Yolda",
+            "at": "2026-06-07 22:39"
+          }
+        ],
+        "rides": [],
+        "active_ride": null
       }
     }
   },
