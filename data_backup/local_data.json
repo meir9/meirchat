@@ -117221,6 +117221,18 @@
             "emoji": "👕",
             "desc": "Victoria's Secret · Büstiyer · Kadın",
             "is_outfit": true
+          },
+          {
+            "id": "sku-4d10ca7b93e5",
+            "name": "Victoria's Secret · Logolu Pamuklu Oversize Crop Tişört",
+            "currency": "$",
+            "store": "veste",
+            "gender": "Kadın",
+            "category": "Tişört & Polo",
+            "price": 110.0,
+            "emoji": "👕",
+            "desc": "Victoria's Secret · Tişört & Polo · Kadın",
+            "is_outfit": true
           }
         ],
         "inventory": [],
