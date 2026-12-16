@@ -60372,7 +60372,7 @@
                   "attraction": 68,
                   "libido": 62,
                   "loyalty": 75,
-                  "jealousy": 15,
+                  "jealousy": 100,
                   "anger": 10,
                   "hurt": 10,
                   "longing": 20,
@@ -60381,8 +60381,11 @@
                   "stress": 20,
                   "fatigue": 20
                 },
-                "mood": "sıcak/bağlı",
-                "updated_at": 1797379638412
+                "mood": "kıskanç, sıcak/bağlı",
+                "updated_at": 1797379721971,
+                "manual_axes": {
+                  "jealousy": 1797379721971
+                }
               },
               "Victor Petrova": {
                 "name": "Victor Petrova",
@@ -60413,8 +60416,8 @@
                 }
               }
             },
-            "updated_at": 1797379712973,
-            "manual_updated_at": 1797379712973
+            "updated_at": 1797379721971,
+            "manual_updated_at": 1797379721971
           },
           "world_snapshot": {
             "at": "2026-06-05T22:03",
@@ -60449,7 +60452,117 @@
           "prev_id": "",
           "is_last_id": false,
           "createdAt": 1797379664634,
-          "created_at": "2026-12-16T00:07:44.000Z"
+          "created_at": "2026-12-16T00:07:44.000Z",
+          "rulebook": {
+            "rulebook_id": "5dda1da1-11c4-4d8b-bdaa-c46cc32ccccd",
+            "version": 1,
+            "meters": {
+              "story-clock": {
+                "value": 0
+              },
+              "bank-usd": {
+                "value": 50
+              },
+              "btc-balance": {
+                "value": 0
+              },
+              "investment-usd": {
+                "value": 0
+              },
+              "story-journal": {
+                "value": 1,
+                "items": [
+                  {
+                    "id": "journal-year-2026",
+                    "count": 1
+                  }
+                ]
+              },
+              "age": {
+                "value": 15
+              },
+              "libido": {
+                "value": 20
+              },
+              "partner_bilgisi": {
+                "value": 0,
+                "text": "Yalnız / Partner Yok"
+              },
+              "alcohol": {
+                "value": 0
+              },
+              "cigarettes": {
+                "value": 20
+              },
+              "vape": {
+                "value": 60000
+              },
+              "nicotine": {
+                "value": 100
+              },
+              "drug-effects": {
+                "value": 0
+              },
+              "appearance": {
+                "value": 0,
+                "text": "Crop ve mini şort | düz uçları kestane kahverengi saç"
+              },
+              "phone": {
+                "value": 0,
+                "text": "iPhone 16 Pro Max"
+              },
+              "cars": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "property": {
+                "value": 0,
+                "text": "Miami/Villa "
+              },
+              "accessories": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "piercings": {
+                "value": 0,
+                "text": "Burnunda altın Septum ve Barbell nipples piercings"
+              },
+              "neck-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "chest-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "abdomen-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "back-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "left-arm-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "right-arm-tattoo": {
+                "value": 0,
+                "text": "Yok"
+              },
+              "location": {
+                "value": 1,
+                "selected": "miami-family-villa"
+              }
+            },
+            "clock": {
+              "at": "2026-06-05T22:00",
+              "day": 1,
+              "minute_of_day": 1320,
+              "label": "2026-06-05 · 22:00"
+            }
+          }
         },
         {
           "id": "msg-aef95db1-8ad2-4aae-b1c2-ce89c45c9e8f",
@@ -85522,7 +85635,8 @@
       "last_utility_llm_ts": 1797377909.5283656,
       "last_auto_memory_count": 9
     },
-    "conv-c97631f3-b302-439e-9852-1a08b7374b31": {}
+    "conv-c97631f3-b302-439e-9852-1a08b7374b31": {},
+    "conv-cd083887-c58b-479a-828a-402ca80e7fc8": {}
   },
   "favorites": {
     "characters": [],
@@ -101637,7 +101751,7 @@
             "attraction": 68,
             "libido": 62,
             "loyalty": 75,
-            "jealousy": 15,
+            "jealousy": 100,
             "anger": 10,
             "hurt": 10,
             "longing": 20,
@@ -101646,8 +101760,11 @@
             "stress": 20,
             "fatigue": 20
           },
-          "mood": "sıcak/bağlı",
-          "updated_at": 1797379638412
+          "mood": "kıskanç, sıcak/bağlı",
+          "updated_at": 1797379721971,
+          "manual_axes": {
+            "jealousy": 1797379721971
+          }
         },
         "Victor Petrova": {
           "name": "Victor Petrova",
@@ -101678,8 +101795,8 @@
           }
         }
       },
-      "updated_at": 1797379712973,
-      "manual_updated_at": 1797379712973
+      "updated_at": 1797379721971,
+      "manual_updated_at": 1797379721971
     },
     "conv-cd083887-c58b-479a-828a-402ca80e7fc8": {
       "characters": {
@@ -121090,6 +121207,30 @@
         "currency": "$",
         "card_last4": "5850",
         "iban": "TR75 0006 2000 0014 5850 0048 10",
+        "transactions": []
+      },
+      "shop": {
+        "cart": [],
+        "inventory": [],
+        "custom_catalog": []
+      },
+      "chrome": {
+        "story_history": [],
+        "web_history": []
+      },
+      "calls": {
+        "active": null,
+        "history": []
+      }
+    },
+    "conv-cd083887-c58b-479a-828a-402ca80e7fc8": {
+      "contacts": [],
+      "threads": {},
+      "bank": {
+        "balance": 145.0,
+        "currency": "$",
+        "card_last4": "6994",
+        "iban": "TR62 0006 2000 0014 6994 0048 74",
         "transactions": []
       },
       "shop": {
