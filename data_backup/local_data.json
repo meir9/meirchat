@@ -35407,7 +35407,7 @@
                 "delta": 2880
               },
               "bank-usd": {
-                "value": 45976.13,
+                "value": 34208.37,
                 "_prev_state": {
                   "value": 0.0,
                   "delta": -50.0
@@ -55205,7 +55205,7 @@
             "delta": 2880
           },
           "bank-usd": {
-            "value": 45976.13,
+            "value": 34208.37,
             "_prev_state": {
               "value": 0.0,
               "delta": -50.0
@@ -56436,6 +56436,27 @@
         "reason": null,
         "corrected": false,
         "createdAt": 1797386684255,
+        "is_last_id": false
+      },
+      {
+        "id": "mem-01db0462-1797-4c01-8985-c33b9fdfe918",
+        "conversation_id": "conv-9611d47d-2f74-4f02-840d-da5aac36ad7a",
+        "bank_tx_id": "tx-42478f218b",
+        "content": "Anya Petrova, iPhone 18 Pro 512 GB Akıllı Telefon Burg, Apple Watch Series 12 GPS 46mm Black Alu, Apple AirPods Pro 3 Bluetooth Kulak İçi  +5 satın aldı (11767.8 $).",
+        "phone_private": false,
+        "category": "event",
+        "known_by": [
+          "Anya Petrova"
+        ],
+        "owners": [
+          "Anya Petrova"
+        ],
+        "is_pinned": false,
+        "memory_type": "auto",
+        "rating": null,
+        "reason": null,
+        "corrected": false,
+        "createdAt": 1797386884727,
         "is_last_id": false
       }
     ]
@@ -116642,6 +116663,271 @@
             "after": 45976.13
           }
         ]
+      },
+      {
+        "ts": 1797386884716,
+        "reason": "iPhone: Alışveriş: iPhone 18 Pro 512 GB Akıllı Telefon Burg, Apple W",
+        "msg_id": "msg-906c511a-5c15-4575-b52f-0b766684767a",
+        "bank_tx_id": "tx-42478f218b",
+        "prev_snapshot": {
+          "rulebook_id": "5dda1da1-11c4-4d8b-bdaa-c46cc32ccccd",
+          "version": 1,
+          "meters": {
+            "story-clock": {
+              "value": 2919,
+              "delta": 2880
+            },
+            "bank-usd": {
+              "value": 45976.13,
+              "_prev_state": {
+                "value": 0.0,
+                "delta": -50.0
+              },
+              "_user_modified": true
+            },
+            "btc-balance": {
+              "value": 0
+            },
+            "investment-usd": {
+              "value": 0.0,
+              "_user_modified": true
+            },
+            "story-journal": {
+              "value": 1,
+              "items": [
+                {
+                  "id": "journal-year-2026",
+                  "count": 1
+                }
+              ]
+            },
+            "age": {
+              "value": 15
+            },
+            "libido": {
+              "value": 20
+            },
+            "partner_bilgisi": {
+              "value": 0,
+              "text": "Yalnız / Partner Yok"
+            },
+            "alcohol": {
+              "value": 0
+            },
+            "cigarettes": {
+              "value": 20
+            },
+            "vape": {
+              "value": 60000
+            },
+            "nicotine": {
+              "value": 65,
+              "delta": -5
+            },
+            "drug-effects": {
+              "value": 0
+            },
+            "appearance": {
+              "value": 0,
+              "text": "Crop ve mini şort | düz uçları kesta"
+            },
+            "phone": {
+              "value": 0,
+              "text": "iPhone 16 Pro..."
+            },
+            "cars": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "property": {
+              "value": 0,
+              "text": "Miami/Villa "
+            },
+            "accessories": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "piercings": {
+              "value": 0,
+              "text": "Burnunda altın Septum ve Barbell nipples piercing"
+            },
+            "neck-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "chest-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "abdomen-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "back-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "left-arm-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "right-arm-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "location": {
+              "value": 1,
+              "selected": "miami-family-villa"
+            }
+          },
+          "clock": {
+            "at": "2026-06-07T22:39",
+            "day": 3,
+            "minute_of_day": 1359,
+            "label": "2026-06-07 · 22:39"
+          },
+          "_turn_index": 14,
+          "_trigger_last_turn": {
+            "bank-usd.bank-usd-nonnegative": 14,
+            "btc-balance.btc-balance-nonnegative": 14,
+            "investment-usd.investment-usd-nonnegative": 14,
+            "cigarettes.cigarettes-nonnegative": 14,
+            "vape.vape-nonnegative": 14
+          }
+        },
+        "before_snapshot": {
+          "rulebook_id": "5dda1da1-11c4-4d8b-bdaa-c46cc32ccccd",
+          "version": 1,
+          "meters": {
+            "story-clock": {
+              "value": 2919,
+              "delta": 2880
+            },
+            "bank-usd": {
+              "value": 45976.13,
+              "_prev_state": {
+                "value": 0.0,
+                "delta": -50.0
+              },
+              "_user_modified": true
+            },
+            "btc-balance": {
+              "value": 0
+            },
+            "investment-usd": {
+              "value": 0.0,
+              "_user_modified": true
+            },
+            "story-journal": {
+              "value": 1,
+              "items": [
+                {
+                  "id": "journal-year-2026",
+                  "count": 1
+                }
+              ]
+            },
+            "age": {
+              "value": 15
+            },
+            "libido": {
+              "value": 20
+            },
+            "partner_bilgisi": {
+              "value": 0,
+              "text": "Yalnız / Partner Yok"
+            },
+            "alcohol": {
+              "value": 0
+            },
+            "cigarettes": {
+              "value": 20
+            },
+            "vape": {
+              "value": 60000
+            },
+            "nicotine": {
+              "value": 65,
+              "delta": -5
+            },
+            "drug-effects": {
+              "value": 0
+            },
+            "appearance": {
+              "value": 0,
+              "text": "Crop ve mini şort | düz uçları kesta"
+            },
+            "phone": {
+              "value": 0,
+              "text": "iPhone 16 Pro..."
+            },
+            "cars": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "property": {
+              "value": 0,
+              "text": "Miami/Villa "
+            },
+            "accessories": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "piercings": {
+              "value": 0,
+              "text": "Burnunda altın Septum ve Barbell nipples piercing"
+            },
+            "neck-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "chest-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "abdomen-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "back-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "left-arm-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "right-arm-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "location": {
+              "value": 1,
+              "selected": "miami-family-villa"
+            }
+          },
+          "clock": {
+            "at": "2026-06-07T22:39",
+            "day": 3,
+            "minute_of_day": 1359,
+            "label": "2026-06-07 · 22:39"
+          },
+          "_turn_index": 14,
+          "_trigger_last_turn": {
+            "bank-usd.bank-usd-nonnegative": 14,
+            "btc-balance.btc-balance-nonnegative": 14,
+            "investment-usd.investment-usd-nonnegative": 14,
+            "cigarettes.cigarettes-nonnegative": 14,
+            "vape.vape-nonnegative": 14
+          }
+        },
+        "changes": [
+          {
+            "meter": "Banka Hesabı ($)",
+            "before": 45976.13,
+            "after": 34208.37
+          }
+        ]
       }
     ]
   },
@@ -118388,108 +118674,24 @@
             "balance_after": 45976.13,
             "ts": 1797386684254,
             "story_time": "22:39"
+          },
+          {
+            "id": "tx-42478f218b",
+            "kind": "shop",
+            "title": "Alışveriş: iPhone 18 Pro 512 GB Akıllı Telefon Burg, Apple Watch Series 12 GPS 46mm Black ",
+            "party": "Ortak sepet",
+            "account": "Banka Hesabı ($)",
+            "meter_id": "bank-usd",
+            "amount": -11767.76,
+            "currency": "$",
+            "balance_after": 34208.37,
+            "ts": 1797386884716,
+            "story_time": "22:39"
           }
         ]
       },
       "shop": {
-        "cart": [
-          {
-            "id": "sku-8ef555919cdc",
-            "name": "iPhone 18 Pro 512 GB Akıllı Telefon Burgonya",
-            "currency": "$",
-            "store": "volt",
-            "gender": "",
-            "category": "Telefon",
-            "price": 4207.11,
-            "emoji": "📱",
-            "desc": "APPLE · Telefon",
-            "is_outfit": false
-          },
-          {
-            "id": "sku-2bbc33ab6f05",
-            "name": "Apple Watch Series 12 GPS 46mm Black Aluminium Case with Black Band - M/L",
-            "currency": "$",
-            "store": "volt",
-            "gender": "",
-            "category": "Akıllı saat",
-            "price": 828.54,
-            "emoji": "📱",
-            "desc": "APPLE · Akıllı saat",
-            "is_outfit": false
-          },
-          {
-            "id": "sku-96302f1cb77f",
-            "name": "Apple AirPods Pro 3 Bluetooth Kulak İçi Kulaklık",
-            "currency": "$",
-            "store": "volt",
-            "gender": "",
-            "category": "Kulaklık",
-            "price": 411.4,
-            "emoji": "📱",
-            "desc": "APPLE · Kulaklık",
-            "is_outfit": false
-          },
-          {
-            "id": "sku-b212bb9fe73d",
-            "name": "Apple 11\" iPad Air M4 Magic Keyboard TR Q Klavye",
-            "currency": "$",
-            "store": "volt",
-            "gender": "",
-            "category": "Klavye",
-            "price": 371.4,
-            "emoji": "📱",
-            "desc": "APPLE · Klavye",
-            "is_outfit": false
-          },
-          {
-            "id": "sku-7111316604ad",
-            "name": "Apple 11'' inç iPad Air (M4) için Magic Keyboard - Türkçe Q Klavye - Siyah",
-            "currency": "$",
-            "store": "volt",
-            "gender": "",
-            "category": "Klavye",
-            "price": 377.97,
-            "emoji": "📱",
-            "desc": "APPLE · Klavye",
-            "is_outfit": false
-          },
-          {
-            "id": "sku-92ee27719bda",
-            "name": "MacBook Air MDHH4TU/A M5 16Gb-512Gb Ssd-Liquid Retina-13.6inc-Gök Mavisi",
-            "currency": "$",
-            "store": "volt",
-            "gender": "",
-            "category": "Bilgisayar",
-            "price": 2228.54,
-            "emoji": "📱",
-            "desc": "APPLE · Bilgisayar",
-            "is_outfit": false
-          },
-          {
-            "id": "sku-bb7a3096cd0e",
-            "name": "MacBook Neo MHFC4TU/A A18 Pro 8Gb-512Gb Ssd-Liquid Retina ekran-13inc-Gümüş",
-            "currency": "$",
-            "store": "volt",
-            "gender": "",
-            "category": "Bilgisayar",
-            "price": 1428.54,
-            "emoji": "📱",
-            "desc": "APPLE · Bilgisayar",
-            "is_outfit": false
-          },
-          {
-            "id": "sku-f5a0bdb29209",
-            "name": "Sony Playstation 5 Slim Oyun Konsolu Dualsense Bundle",
-            "currency": "$",
-            "store": "volt",
-            "gender": "",
-            "category": "Konsol",
-            "price": 1914.26,
-            "emoji": "📱",
-            "desc": "SONY · Konsol",
-            "is_outfit": false
-          }
-        ],
+        "cart": [],
         "inventory": [
           {
             "desc": "Victoria's Secret · İç çamaşırı · Kadın",
@@ -118841,6 +119043,134 @@
             "is_outfit": true,
             "equipped": false,
             "bought_at": 1797386684254,
+            "story_time": "22:39"
+          },
+          {
+            "desc": "APPLE · Telefon",
+            "listing_id": null,
+            "purchase_id": "tx-42478f218b",
+            "inv_id": "inv-befefd457b",
+            "name": "iPhone 18 Pro 512 GB Akıllı Telefon Burgonya",
+            "sku": "sku-8ef555919cdc",
+            "category": "Telefon",
+            "price": 4207.11,
+            "currency": "$",
+            "emoji": "📱",
+            "is_outfit": false,
+            "equipped": false,
+            "bought_at": 1797386884716,
+            "story_time": "22:39"
+          },
+          {
+            "desc": "APPLE · Akıllı saat",
+            "listing_id": null,
+            "purchase_id": "tx-42478f218b",
+            "inv_id": "inv-fa38725029",
+            "name": "Apple Watch Series 12 GPS 46mm Black Aluminium Case with Black Band - M/L",
+            "sku": "sku-2bbc33ab6f05",
+            "category": "Akıllı saat",
+            "price": 828.54,
+            "currency": "$",
+            "emoji": "📱",
+            "is_outfit": false,
+            "equipped": false,
+            "bought_at": 1797386884716,
+            "story_time": "22:39"
+          },
+          {
+            "desc": "APPLE · Kulaklık",
+            "listing_id": null,
+            "purchase_id": "tx-42478f218b",
+            "inv_id": "inv-99e96a7e32",
+            "name": "Apple AirPods Pro 3 Bluetooth Kulak İçi Kulaklık",
+            "sku": "sku-96302f1cb77f",
+            "category": "Kulaklık",
+            "price": 411.4,
+            "currency": "$",
+            "emoji": "📱",
+            "is_outfit": false,
+            "equipped": false,
+            "bought_at": 1797386884716,
+            "story_time": "22:39"
+          },
+          {
+            "desc": "APPLE · Klavye",
+            "listing_id": null,
+            "purchase_id": "tx-42478f218b",
+            "inv_id": "inv-897c1b3db5",
+            "name": "Apple 11\" iPad Air M4 Magic Keyboard TR Q Klavye",
+            "sku": "sku-b212bb9fe73d",
+            "category": "Klavye",
+            "price": 371.4,
+            "currency": "$",
+            "emoji": "📱",
+            "is_outfit": false,
+            "equipped": false,
+            "bought_at": 1797386884716,
+            "story_time": "22:39"
+          },
+          {
+            "desc": "APPLE · Klavye",
+            "listing_id": null,
+            "purchase_id": "tx-42478f218b",
+            "inv_id": "inv-8ce0f19daa",
+            "name": "Apple 11'' inç iPad Air (M4) için Magic Keyboard - Türkçe Q Klavye - Siyah",
+            "sku": "sku-7111316604ad",
+            "category": "Klavye",
+            "price": 377.97,
+            "currency": "$",
+            "emoji": "📱",
+            "is_outfit": false,
+            "equipped": false,
+            "bought_at": 1797386884716,
+            "story_time": "22:39"
+          },
+          {
+            "desc": "APPLE · Bilgisayar",
+            "listing_id": null,
+            "purchase_id": "tx-42478f218b",
+            "inv_id": "inv-c180e463d3",
+            "name": "MacBook Air MDHH4TU/A M5 16Gb-512Gb Ssd-Liquid Retina-13.6inc-Gök Mavisi",
+            "sku": "sku-92ee27719bda",
+            "category": "Bilgisayar",
+            "price": 2228.54,
+            "currency": "$",
+            "emoji": "📱",
+            "is_outfit": false,
+            "equipped": false,
+            "bought_at": 1797386884716,
+            "story_time": "22:39"
+          },
+          {
+            "desc": "APPLE · Bilgisayar",
+            "listing_id": null,
+            "purchase_id": "tx-42478f218b",
+            "inv_id": "inv-4de7fc3b09",
+            "name": "MacBook Neo MHFC4TU/A A18 Pro 8Gb-512Gb Ssd-Liquid Retina ekran-13inc-Gümüş",
+            "sku": "sku-bb7a3096cd0e",
+            "category": "Bilgisayar",
+            "price": 1428.54,
+            "currency": "$",
+            "emoji": "📱",
+            "is_outfit": false,
+            "equipped": false,
+            "bought_at": 1797386884716,
+            "story_time": "22:39"
+          },
+          {
+            "desc": "SONY · Konsol",
+            "listing_id": null,
+            "purchase_id": "tx-42478f218b",
+            "inv_id": "inv-77e8a7804d",
+            "name": "Sony Playstation 5 Slim Oyun Konsolu Dualsense Bundle",
+            "sku": "sku-f5a0bdb29209",
+            "category": "Konsol",
+            "price": 1914.26,
+            "currency": "$",
+            "emoji": "📱",
+            "is_outfit": false,
+            "equipped": false,
+            "bought_at": 1797386884716,
             "story_time": "22:39"
           }
         ],
