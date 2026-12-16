@@ -3379,7 +3379,7 @@ RUNTIME_SHIM = rb"""<meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="/meirchat/lmstudio-ui.css?v=43">
 <link rel="stylesheet" href="/meirchat/meirchat-v2-phone.css?v=27">
 <script defer src="/meirchat/lmstudio-ui.js?v=43"></script>
-<script defer src="/meirchat/meirchat-v2-phone.js?v=32"></script>"""
+<script defer src="/meirchat/meirchat-v2-phone.js?v=33"></script>"""
 
 
 def run_typesense_search(search_req):
@@ -5229,6 +5229,11 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 if not target_conv and conv_list and not (req_cid or req_char_id):
                     target_conv = conv_list[0]
                 req_active_mid_v2 = (qs_v2.get("active_msg_id") or [""])[0].strip()
+                displayed = phone_os.get_active_bot_message(target_conv, active_msg_id=req_active_mid_v2) or {}
+                report = displayed.get("lorebook_report")
+                if (not isinstance(report, dict) or not isinstance(report.get("items", []), list)
+                        or (req_active_mid_v2 and displayed.get("id") != req_active_mid_v2)):
+                    report = {}
                 cid_v2 = target_conv.get("conversation_id") if isinstance(target_conv, dict) else ""
                 ch_v2 = enrich_character(find_char(target_conv.get("character_id"))) if isinstance(target_conv, dict) else None
                 per_v2 = find_persona(target_conv.get("user_persona_id")) if isinstance(target_conv, dict) else None
@@ -5309,7 +5314,8 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                     "memories": mems_v2,
                     "summary": (LOCAL_STORE.get("conversation_summaries") or {}).get(cid_v2) or "",
                     "telemetry": dict(LMS_BRIDGE._last_telemetry),
-                    "lorebook_trace": list(LMS_BRIDGE._last_lorebook_trace),
+                    "lorebook_report": report,
+                    "lorebook_trace": [x for x in (report.get("items") or []) if isinstance(x, dict) and x.get("coverage") != "name"],
                     "trash_count": len(LOCAL_STORE.get("trashed_conversations") or []),
                     "conversations": [
                         {
@@ -6925,6 +6931,8 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 "created_at": now_iso,
                 "model": gen.get("model") or "",
             }
+            if gen.get("lorebook_report"):
+                bot_msg["lorebook_report"] = gen["lorebook_report"]
             if chat_mode in ("normal", "continue") and not conv.get("studio") and not rb_is_frozen:
                 market_world = gen.get("world_state") or cur_world_state
                 if phone_os.market_open(market_world) and (live_phone or phone_os.find_all_money_meters(norm_rb)):

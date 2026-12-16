@@ -553,6 +553,8 @@ def turn(db,c,b):
     update_books(db,s,raw,answer,gen.get("rulebook_snapshot"),mode!="continue",raw[:130] or "Devam")
     sim.run_rules(s)
     reply=record(c,"bot",answer,t+1,speaker=p["name"],model=gen.get("model",""))
+    if gen.get("lorebook_report"):
+        reply["lorebook_report"]=gen["lorebook_report"]
     if not w["frozen"]:
         market_world = dict(date=w["at"][:10], time=w["at"][11:16])
         phone_credit.collect(db, c, phone, norm, w["books"].get(primary), market_world["date"], reply["id"])

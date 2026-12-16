@@ -1752,43 +1752,50 @@ class LMStudioBridge:
         current_hhmm: str = "",
         scene_npcs: list = None,
         trace_out: list = None,
+        related_names=None,
+        identities=None,
+        scene_text="",
+        ambiguous=frozenset(),
+        report=None,
     ) -> str:
         if not lorebooks:
             return ""
+        if trace_out is None:
+            trace_out = []
         haystack = self._tr_lower(recent_text or "")
         haystack_ascii = self._tr_ascii_fold(recent_text or "")
         prio_low = self._tr_lower(priority_text or "")
         prio_ascii = self._tr_ascii_fold(priority_text or "")
         recent_concepts = SemanticLorebookEngine.extract_concepts(f"{priority_text or ''}\n{(recent_text or '')[-1800:]}")
 
-        def _term_hits(term: str, h_low: str, h_asc: str) -> bool:
-            if not term or not h_low:
-                return False
-            if term in h_low:
-                return True
-            if len(term) >= 3 and term[-1] in ("k", "p", "ç", "t"):
-                soft = term[:-1] + {"k": "ğ", "p": "b", "ç": "c", "t": "d"}[term[-1]]
-                if soft in h_low:
-                    return True
-            if len(term) >= 4:
-                t_asc = self._tr_ascii_fold(term)
-                if t_asc and t_asc in h_asc:
-                    return True
-            return False
+        live_text = self._tr_lower(scene_text or priority_text)
+        live_ascii = self._tr_ascii_fold(live_text)
+        active_names = {self._tr_lower(n) for n in scene_npcs or []}
+        active_names.add(self._tr_lower(char_name))
 
-        # Budget scales gracefully with context window so multi-entry / multi-lorebook worlds never drop active entries
+        def _term_hits(term, low, folded, exact=False):
+            if not term or not low:
+                return False
+            # Proper names are whole words, including before Turkish apostrophes.
+            # Non-name keywords keep stem matching for forms such as "restoranda".
+            def hits(token, text):
+                return token in text and re.search(r"(?<!\w)" + re.escape(token) + (r"(?!\w)" if exact else ""), text)
+            if hits(term, low):
+                return True
+            if not exact and len(term) >= 3 and term[-1] in ("k", "p", "ç", "t"):
+                soft = term[:-1] + {"k": "ğ", "p": "b", "ç": "c", "t": "d"}[term[-1]]
+                if hits(soft, low):
+                    return True
+            return bool(len(term) >= 3 and hits(self._tr_ascii_fold(term), folded))
+
+        # Keep a bounded part of the context window for the book, including its directory.
         try:
             c_lim = int(ctx_limit or 32768)
         except Exception:
             c_lim = 32768
-        budget = 8500 if c_lim <= 8192 else (13000 if c_lim <= 16384 else 18000)
-
-        tier_const = []
-        tier_prio = []
-        tier_bg = []
-        tier_hop2 = []
-        unmatched_entries = []
-        unmatched_names = []
+        budget = min(max(1400, c_lim), 13000 if c_lim <= 16384 else 18000)
+        direct, linked, priority, constant, background, indirect = [], [], [], [], [], []
+        pending = []
         seen = set()
 
         for lb in lorebooks:
@@ -1807,26 +1814,29 @@ class LMStudioBridge:
                 kws = ent.get("keywords") or ent.get("keys") or []
                 if isinstance(kws, str):
                     kws = [k.strip() for k in kws.split(",") if k.strip()]
-                match_terms = []
-                for kw in list(kws):
-                    k_c = self._tr_lower(self._replace_vars(str(kw), char_name, user_name).strip())
-                    if k_c and k_c not in match_terms:
-                        match_terms.append(k_c)
-                if title:
-                    t_c = self._tr_lower(title)
-                    if t_c and t_c not in match_terms:
-                        match_terms.append(t_c)
-                    for w in re.split(r"[\s,./()\-]+", t_c):
-                        if len(w) >= 3 and w not in ("bir", "ile", "veya", "the", "and", "for", "her", "his", "mrs", "bay") and w not in match_terms:
-                            match_terms.append(w)
-
-                dedup_key = content[:140].lower()
-                if dedup_key in seen:
+                if not isinstance(kws, (list, tuple)):
+                    kws = []
+                key = (self._tr_lower(title), content)
+                if key in seen:
                     continue
+                name = key[0]
+                person_name = self._tr_lower(CharacterPsychEngine.lore_person_name({"name":title}, user_name))
+                is_person = bool(person_name)
+                name_terms = {name} if name else set()
+                if is_person:
+                    name_terms.add(person_name)
+                    first = person_name.partition(" ")[0]
+                    if len(first) >= 3 and self._tr_ascii_fold(first) not in ambiguous:
+                        name_terms.add(first)
+                    elif kws and self._tr_ascii_fold(first) in ambiguous:
+                        kws = [kw for kw in kws if self._tr_ascii_fold(str(kw).strip()) != self._tr_ascii_fold(first)] or [person_name]
+                terms = [self._tr_lower(self._replace_vars(kw, char_name, user_name).strip()) for kw in kws]
+                if not is_person:
+                    terms.extend(w for w in re.split(r"[\s,./()\-]+", name) if len(w) >= 3)
+                terms = list(dict.fromkeys([*sorted(name_terms), *terms]))
+                def hit(low, folded):
+                    return any(_term_hits(tm, low, folded, exact=is_person and tm in name_terms) for tm in terms)
 
-                is_const = bool(not kws or ent.get("always_active") or ent.get("constant"))
-                hit_prio = bool(prio_low and any(_term_hits(tm, prio_low, prio_ascii) for tm in match_terms))
-                hit_bg = bool(not is_const and not hit_prio and any(_term_hits(tm, haystack, haystack_ascii) for tm in match_terms))
                 sem_score, sem_reason, sem_blocked = SemanticLorebookEngine.score_semantic_entry(
                     ent,
                     recent_concepts=recent_concepts,
@@ -1836,66 +1846,97 @@ class LMStudioBridge:
                 )
                 if sem_blocked:
                     continue
-                hit_sem = bool(not is_const and not hit_prio and not hit_bg and sem_score >= 4)
-
-                if not (is_const or hit_prio or hit_bg or hit_sem):
-                    unmatched_entries.append((title, content, match_terms, dedup_key))
-                    continue
-
-                seen.add(dedup_key)
-                line = f"- {title}: {content}" if title else f"- {content}"
-                reason_lbl = "always" if is_const else ("priority_kw" if hit_prio else ("recent_kw" if hit_bg else sem_reason))
-                if isinstance(trace_out, list):
-                    trace_out.append({"name": title or content[:32], "reason": reason_lbl})
-                if is_const:
-                    tier_const.append((title, line))
-                elif hit_prio or (hit_sem and sem_score >= 6):
-                    tier_prio.append((title, line))
+                seen.add(key)
+                explicit = bool(name and (name in active_names or person_name in active_names or
+                                any(_term_hits(tm, live_text, live_ascii, exact=True) for tm in name_terms)))
+                if explicit:
+                    bucket, reason = direct, "scene"
+                elif name and name in (related_names or ()):
+                    bucket, reason = linked, "direct_tie"
+                elif hit(prio_low, prio_ascii):
+                    bucket, reason = priority, "priority_kw"
+                elif not kws or ent.get("always_active") or ent.get("constant"):
+                    bucket, reason = constant, "always"
+                elif sem_score >= 6:
+                    bucket, reason = priority, sem_reason
+                elif hit(haystack, haystack_ascii):
+                    bucket, reason = background, "recent_kw"
+                elif sem_score >= 4:
+                    bucket, reason = background, sem_reason
                 else:
-                    tier_bg.append((title, line))
-
-        # 2-hop relationship closure: if an active Lorebook entry references another Lorebook character/entity
-        # (e.g. Anita's card mentions her mother Valeria or partner Eric), unlock that linked entry automatically!
-        if unmatched_entries and (tier_const or tier_prio or tier_bg):
-            hop1_blob = "\n".join(ln for _, ln in (tier_const + tier_prio + tier_bg))
-            hop1_low = self._tr_lower(hop1_blob)
-            hop1_asc = self._tr_ascii_fold(hop1_blob)
-            for title, content, match_terms, dedup_key in unmatched_entries:
-                if dedup_key in seen:
+                    pending.append((title, content, terms, name_terms if is_person else set()))
                     continue
-                if match_terms and any(_term_hits(tm, hop1_low, hop1_asc) for tm in match_terms):
-                    seen.add(dedup_key)
-                    line = f"- {title}: {content}" if title else f"- {content}"
-                    tier_hop2.append((title, line))
-                    if isinstance(trace_out, list):
-                        trace_out.append({"name": title or content[:32], "reason": "2-hop_relation"})
-                elif title and title not in unmatched_names:
-                    unmatched_names.append(title)
-        else:
-            for title, _, _, _ in unmatched_entries:
-                if title and title not in unmatched_names:
-                    unmatched_names.append(title)
+                bucket.append((title, content, reason, is_person))
+
+        # Prefer the exact full name in the live message over earlier mentions or a shared first name.
+        direct.sort(key=lambda row: not _term_hits(self._tr_lower(row[0]), live_text, live_ascii, exact=True))
+        matched = direct + linked + priority + constant + background
+        directory = []
+        if pending:
+            source = self._tr_lower("\n".join(f"{t}: {c}" for t,c,_,_ in matched))
+            folded = self._tr_ascii_fold(source)
+            for title, content, terms, names in pending:
+                if any(_term_hits(term, source, folded, exact=term in names) for term in terms):
+                    indirect.append((title, content, "2-hop_relation", bool(names)))
+                else:
+                    directory.append(title)
+
+        def compact(content, cap):
+            if len(content) <= cap:
+                return content
+            # Keep named fields even when the introduction is long.
+            fields = re.findall(r"(?im)^[ \t*#-]*(?:yaş|meslek|kimlik|rol|ilişki|cinsiyet|age|occupation|role)\s*[:\-][^\n]{1,100}", content)
+            if fields:
+                facts = " · ".join(dict.fromkeys(f.strip() for f in fields))
+                if len(facts) >= cap - 40:
+                    return facts[:cap-1] + "…"
+                return facts + " · " + content[:cap-len(facts)-4] + "…"
+            return self._compact_character_profile(content[:12000], max_len=cap, is_tr=False)[:cap]
 
         blocks = []
-        total_chars = 0
-        for title, line in (tier_prio + tier_const + tier_bg + tier_hop2):
-            if total_chars + len(line) > budget:
-                # Never silently break over smaller remaining entries; keep packing & list skipped titles in directory
-                if title and title not in unmatched_names:
-                    unmatched_names.append(title)
+        skipped = []
+        left = budget
+        # Leave room for siblings instead of letting one oversized card evict everyone else.
+        rows = matched + indirect
+        required = sum(len(t) + len(c) + 5 for t,c,_,_ in rows)
+        for idx, (title, content, reason, person) in enumerate(rows):
+            prefix = f"- {title}: " if title else "- "
+            cap = left - len(prefix) - 1
+            if required > left:
+                peers = min(12, len(rows) - idx)
+                cap = min(cap, max(320, left // peers - len(prefix) - 1))
+            required -= len(prefix) + len(content) + 1
+            if cap < min(120, len(content)):
+                skipped.append(title)
                 continue
+            text = compact(content, cap)
+            line = prefix + text
             blocks.append(line)
-            total_chars += len(line)
+            left -= len(line) + 1
+            trace_out.append({"name": title or "Adsız kayıt", "reason": reason,
+                              "coverage": "full" if text == content else "summary"})
+            if identities is not None and person and reason in ("scene","direct_tie") and len(identities) < 6:
+                identities.append(f"{title}: {compact(content, 166)}")
 
-        if not blocks and not unmatched_names:
+        names = []
+        for title in dict.fromkeys(skipped + directory):
+            if title and len(title) + 2 <= left:
+                left -= len(title) + 2
+                names.append(title)
+        if report is not None:
+            rows_sent = trace_out
+            report.update(full=sum(r["coverage"] == "full" for r in rows_sent),
+                          summary=sum(r["coverage"] == "summary" for r in rows_sent),
+                          names=len(names), omitted=len(skipped) + len(directory) - len(names))
+            # Persist at most 25 labels per reply, never the private profile text.
+            report["items"] = [dict(r, name=r["name"][:80]) for r in rows_sent[:25]]
+            report["items"].extend(dict(name=n[:80], coverage="name") for n in names[:max(0, 25-len(rows_sent))])
+        if not blocks and not names:
             return ""
         out_lines = ["### WORLD LOREBOOK (CANON CHARACTERS, RELATIONSHIPS & LORE — OBEY 100%)"]
         out_lines.extend(blocks)
-        if unmatched_names:
-            out_lines.append(
-                "Other Lorebook entries in this world (auto-unlocked whenever referenced): "
-                + ", ".join(unmatched_names[:40])
-            )
+        if names:
+            out_lines.append("Names only (no profiles here; never guess missing facts): " + ", ".join(names))
         return "\n".join(out_lines)
 
     def _extract_persona_character_sections(self, persona_text: str, user_name: str = "") -> list:
@@ -2324,6 +2365,7 @@ class LMStudioBridge:
         compact: bool = False,
         is_tr: bool = True,
         director_cmds: list = None,
+        ambiguous=frozenset(),
     ) -> str:
         """Build a rich 3-pillar Depth-0 identity/appearance/personality+emotion reminder of active scene NPCs so LLMs never forget age, race, looks, personality, or feelings."""
         per_char_cap = 300 if compact else 440
@@ -2360,6 +2402,9 @@ class LMStudioBridge:
                 return False
             terms = []
             nl = self._tr_lower(nm or "")
+            full = self._tr_ascii_fold(CharacterPsychEngine.clean_character_name(nm))
+            if full.partition(" ")[0] in ambiguous:
+                return bool(full and re.search(r"(?<!\w)" + re.escape(full) + r"(?!\w)", hay_asc))
             if nl:
                 terms.append(nl)
                 for seg in re.split(r"[\s,./()\-–—]+", nl):
@@ -2370,9 +2415,9 @@ class LMStudioBridge:
                 if el and len(el) >= 3:
                     terms.append(el)
             for tm in terms:
-                if tm in hay:
+                if tm in hay and re.search(r"(?<!\w)" + re.escape(tm) + r"(?!\w)", hay):
                     return True
-                if len(tm) >= 4 and self._tr_ascii_fold(tm) in hay_asc:
+                if len(tm) >= 4 and re.search(r"(?<!\w)" + re.escape(self._tr_ascii_fold(tm)) + r"(?!\w)", hay_asc):
                     return True
             return False
 
@@ -7157,6 +7202,25 @@ class LMStudioBridge:
             )
 
         _known_psych_keys = list((psych_state.get("characters") or {}).keys())
+        # A shared first name cannot establish attendance or unlock the other person's private lore.
+        possible_names = list(_known_psych_keys)
+        possible_names.extend(sc.get("name") for sc in (character or {}).get("sub_characters") or [] if isinstance(sc, dict))
+        possible_names.extend(CharacterPsychEngine.lore_person_name(e, user_name)
+                              for lb in lorebooks for e in lb["entries"] if not e.get("secret_for"))
+        by_first = {}
+        for raw in possible_names:
+            full = self._tr_ascii_fold(CharacterPsychEngine.clean_character_name(raw))
+            if " " in full:
+                by_first.setdefault(full.partition(" ")[0], set()).add(full)
+        ambiguous = {first for first, names in by_first.items() if len(names) > 1}
+        scene_folded = self._tr_ascii_fold(_v2_scene_low)
+
+        def present(name):
+            full = self._tr_ascii_fold(CharacterPsychEngine.clean_character_name(name))
+            if full.partition(" ")[0] in ambiguous:
+                return bool(" " in full and re.search(r"(?<!\w)" + re.escape(full) + r"(?!\w)", scene_folded))
+            return CharacterPsychEngine._name_in_text(name, _v2_scene_low)
+
         _v2_scene_npcs = []
         _v2_npc_profiles = dict(_v2_synced_profiles)
 
@@ -7175,29 +7239,28 @@ class LMStudioBridge:
         for _sc_i in ((character or {}).get("sub_characters") or []):
             if isinstance(_sc_i, dict) and _sc_i.get("name"):
                 _sn_i = str(_sc_i["name"]).strip()
-                if CharacterPsychEngine._name_in_text(_sn_i, _v2_scene_low):
+                if present(_sn_i):
                     _add_scene_npc(_sn_i, str(_sc_i.get("persona") or _sc_i.get("description") or "")[:600])
         for _lb_item in (lorebooks or []):
             if not isinstance(_lb_item, dict):
                 continue
             for _ent_i in (_lb_item.get("entries") or []):
-                if not isinstance(_ent_i, dict):
+                if not isinstance(_ent_i, dict) or _ent_i.get("secret_for"):
                     continue
-                _en = str(_ent_i.get("name") or "").strip()
-                if not _en or not CharacterPsychEngine.is_valid_person_name(_en, user_name=user_name):
-                    continue
-                if CharacterPsychEngine._name_in_text(_en, _v2_scene_low):
-                    _add_scene_npc(_en, str(_ent_i.get("content") or "")[:500])
+                _en = CharacterPsychEngine.lore_person_name(_ent_i, user_name)
+                if _en and present(_en):
+                    _add_scene_npc(_en, str(_ent_i.get("content") or _ent_i.get("text") or "")[:500])
         for _sec_n, _sec_b in self._extract_persona_character_sections(c_persona, user_name=user_name):
             _sn = CharacterPsychEngine.clean_character_name(_sec_n)
             if _sn and CharacterPsychEngine.is_valid_person_name(_sn, user_name=user_name):
-                if CharacterPsychEngine._name_in_text(_sn, _v2_scene_low):
+                if present(_sn):
                     _add_scene_npc(_sn, str(_sec_b or "")[:500])
         # Also catch any tracked or newly introduced speaker in recent turns & /cmd!
         for _spk_n in CharacterPsychEngine.extract_speakers_from_text(_v2_scene_blob, user_name=user_name):
-            _add_scene_npc(_spk_n)
+            if self._tr_ascii_fold(_spk_n) not in ambiguous:
+                _add_scene_npc(_spk_n)
         for _kn in _known_psych_keys:
-            if _kn not in _v2_scene_npcs and CharacterPsychEngine._name_in_text(_kn, _v2_scene_low):
+            if _kn not in _v2_scene_npcs and present(_kn):
                 _add_scene_npc(_kn)
 
         has_multi_speakers = bool(is_simulator or len(_v2_scene_npcs) >= 2)
@@ -7256,6 +7319,10 @@ class LMStudioBridge:
             if "T" in _at_s:
                 _v2_cur_hhmm = _at_s.split("T", 1)[1][:5]
         _v2_lore_trace = []
+        lore_report = {"enabled": bool(settings.get("enable_lorebook", True))}
+        related_names, lore_identities = set(), []
+        social_map = lore_links.context(map_books, user_name, char_name, _v2_scene_npcs, _v2_scene_blob,
+                                        related_out=related_names)
         location_lock = ""
         if _v2_cur_loc:
             location_lock = (
@@ -7307,13 +7374,13 @@ class LMStudioBridge:
                 active_location=_v2_cur_loc,
                 current_hhmm=_v2_cur_hhmm,
                 scene_npcs=_v2_scene_npcs,
-                trace_out=_v2_lore_trace,
+                trace_out=_v2_lore_trace, related_names=related_names, identities=lore_identities,
+                scene_text=director_input or _v2_scene_blob, report=lore_report, ambiguous=ambiguous,
             )
             if lb_block:
                 sys_parts.append(lb_block)
         self._last_lorebook_trace = list(_v2_lore_trace[:25])
 
-        social_map = lore_links.context(map_books, user_name, char_name, _v2_scene_npcs, _v2_scene_blob)
         if social_map:
             sys_parts.append(social_map)
 
@@ -7664,7 +7731,7 @@ class LMStudioBridge:
                 memories=_v2_active_memories,
                 compact=is_cont_mode,
                 is_tr=False,
-                director_cmds=(persistent_director_cmds + active_director_cmds),
+                director_cmds=(persistent_director_cmds + active_director_cmds), ambiguous=ambiguous,
             )
             user_anchor = self._build_user_appearance_anchor(
                 persona=persona,
@@ -7757,6 +7824,9 @@ class LMStudioBridge:
                 if mini_lines:
                     ooc_note = "[ACTIVE SCENE CANON:\n" + "\n".join(mini_lines) + "\n]"
 
+            if lore_identities:
+                ooc_note += ("\n[LOREBOOK IDENTITIES — reference only, not presence or shared knowledge. "
+                             "Apply explicit /cmd corrections.]\n" + "\n".join(lore_identities))
             if social_map:
                 # Repeat a few complete, scene-prioritized edges inside the short recency window.
                 nearest = social_map.splitlines()[1:5]
@@ -8417,6 +8487,7 @@ class LMStudioBridge:
             "world_state": new_world_state,
             "quality_audit": quality_audit,
             "lorebook_trace": list(_v2_lore_trace[:25]),
+            "lorebook_report": lore_report,
             "withheld_secrets_count": len(_v2_withheld_secrets),
             "new_memories": inline_memories,
             "trimmed_messages": trimmed_history,

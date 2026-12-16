@@ -251,6 +251,20 @@ class PhoneOSHTTP(unittest.TestCase):
     def setUp(self):
         fixtures.LocalHTTP.setUp(self)
 
+    def test_lorebook_report_is_per_reply(self):
+        cid = fixtures.CID
+        def state(mid=""):
+            return self.request(f"/__local_lms/v2/state?conv_id={cid}&active_msg_id={mid}")["lorebook_report"]
+        self.assertEqual(state(),{})
+        report=dict(enabled=True,full=1,names=2,items=[dict(name="Sevgi",coverage="full")])
+        with patch.object(self.app.LMS_BRIDGE,"generate_chat_reply",return_value=dict(
+                ok=True,content="Merhaba.",lorebook_report=report)), patch.object(
+                self.app.LMS_BRIDGE,"schedule_auto_memory_and_summary"):
+            self.request("/__local_api/v2/chat",dict(character_id=fixtures.CHAR, conversation_id=cid,message="Selam"))
+        self.assertEqual(state(),report)
+        self.assertEqual(state("msg-2"),{})
+        self.assertEqual(state("absent"),{})
+
     def test_social_map_private_sms_and_call(self):
         self.app.LOCAL_STORE["lorebooks"][0].update(entries=[dict(id="v",name="Valeria",content="Kadın, 45 yaş")],
             social_links=[dict(a="@v",b="{{user}}",left="Anne",right="Çocuk"),
