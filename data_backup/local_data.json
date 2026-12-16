@@ -34759,7 +34759,7 @@
                 "value": 36
               },
               "bank-usd": {
-                "value": 50100.0,
+                "value": 49683.53,
                 "_prev_state": {
                   "value": 0.0,
                   "delta": -50.0
@@ -54455,7 +54455,7 @@
             "value": 36
           },
           "bank-usd": {
-            "value": 50100.0,
+            "value": 49683.53,
             "_prev_state": {
               "value": 0.0,
               "delta": -50.0
@@ -55547,6 +55547,27 @@
         "reason": null,
         "corrected": false,
         "createdAt": 1797384569840,
+        "is_last_id": false
+      },
+      {
+        "id": "mem-b863439e-2a97-411d-b6eb-c83072b39282",
+        "conversation_id": "conv-9611d47d-2f74-4f02-840d-da5aac36ad7a",
+        "bank_tx_id": "",
+        "content": "2026-06-05 22:36 · Anya Petrova, HotSecret üzerinden gizli kargo ile 1x HotSecret Care Klasik Pompa 150 ml (Yumuşak silikon uç · Siyah), 1x HotSecret Care Anal Su Bazlı 250 ml (250 ml · Pompalı şişe), 1x HotSecret Noir Vidalı Kıskaç + Zincir (Silikon uçlu ayarlanabilir baskı), 1x HotSecret Parfüm Kadın · Roll-On 15 ml (Çanta boy konsantre) (+7 ürün) sipariş etti (416.47 $).",
+        "phone_private": true,
+        "category": "secret",
+        "known_by": [
+          "Anya Petrova"
+        ],
+        "owners": [
+          "Anya Petrova"
+        ],
+        "is_pinned": false,
+        "memory_type": "auto",
+        "rating": null,
+        "reason": null,
+        "corrected": false,
+        "createdAt": 1797385876976,
         "is_last_id": false
       }
     ]
@@ -114571,6 +114592,267 @@
           }
         },
         "msg_id": "msg-cba605cf-573f-4a1e-8c7c-0fe505eac7e5"
+      },
+      {
+        "ts": 1797385876975,
+        "reason": "iPhone: HotSecret Gizli Kargo",
+        "msg_id": "msg-6f1b3ba2-15a2-4558-9cc3-fb574704f6d7",
+        "bank_tx_id": "tx-438b9adba4",
+        "prev_snapshot": {
+          "rulebook_id": "5dda1da1-11c4-4d8b-bdaa-c46cc32ccccd",
+          "version": 1,
+          "meters": {
+            "story-clock": {
+              "value": 36
+            },
+            "bank-usd": {
+              "value": 50100.0,
+              "_prev_state": {
+                "value": 0.0,
+                "delta": -50.0
+              },
+              "_user_modified": true
+            },
+            "btc-balance": {
+              "value": 0
+            },
+            "investment-usd": {
+              "value": 0.0,
+              "_user_modified": true
+            },
+            "story-journal": {
+              "value": 1,
+              "items": [
+                {
+                  "id": "journal-year-2026",
+                  "count": 1
+                }
+              ]
+            },
+            "age": {
+              "value": 15
+            },
+            "libido": {
+              "value": 20
+            },
+            "partner_bilgisi": {
+              "value": 0,
+              "text": "Yalnız / Partner Yok"
+            },
+            "alcohol": {
+              "value": 0
+            },
+            "cigarettes": {
+              "value": 20
+            },
+            "vape": {
+              "value": 60000
+            },
+            "nicotine": {
+              "value": 70
+            },
+            "drug-effects": {
+              "value": 0
+            },
+            "appearance": {
+              "value": 0,
+              "text": "Crop ve mini şort | düz uçları kesta"
+            },
+            "phone": {
+              "value": 0,
+              "text": "iPhone 16 Pro..."
+            },
+            "cars": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "property": {
+              "value": 0,
+              "text": "Miami/Villa "
+            },
+            "accessories": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "piercings": {
+              "value": 0,
+              "text": "Burnunda altın Septum ve Barbell nipples piercing"
+            },
+            "neck-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "chest-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "abdomen-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "back-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "left-arm-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "right-arm-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "location": {
+              "value": 1,
+              "selected": "miami-family-villa"
+            }
+          },
+          "clock": {
+            "at": "2026-06-05T22:36",
+            "day": 1,
+            "minute_of_day": 1356,
+            "label": "2026-06-05 · 22:36"
+          },
+          "_turn_index": 12,
+          "_trigger_last_turn": {
+            "bank-usd.bank-usd-nonnegative": 12,
+            "btc-balance.btc-balance-nonnegative": 12,
+            "investment-usd.investment-usd-nonnegative": 12,
+            "cigarettes.cigarettes-nonnegative": 12,
+            "vape.vape-nonnegative": 12
+          }
+        },
+        "before_snapshot": {
+          "rulebook_id": "5dda1da1-11c4-4d8b-bdaa-c46cc32ccccd",
+          "version": 1,
+          "meters": {
+            "story-clock": {
+              "value": 36
+            },
+            "bank-usd": {
+              "value": 50100.0,
+              "_prev_state": {
+                "value": 0.0,
+                "delta": -50.0
+              },
+              "_user_modified": true
+            },
+            "btc-balance": {
+              "value": 0
+            },
+            "investment-usd": {
+              "value": 0.0,
+              "_user_modified": true
+            },
+            "story-journal": {
+              "value": 1,
+              "items": [
+                {
+                  "id": "journal-year-2026",
+                  "count": 1
+                }
+              ]
+            },
+            "age": {
+              "value": 15
+            },
+            "libido": {
+              "value": 20
+            },
+            "partner_bilgisi": {
+              "value": 0,
+              "text": "Yalnız / Partner Yok"
+            },
+            "alcohol": {
+              "value": 0
+            },
+            "cigarettes": {
+              "value": 20
+            },
+            "vape": {
+              "value": 60000
+            },
+            "nicotine": {
+              "value": 70
+            },
+            "drug-effects": {
+              "value": 0
+            },
+            "appearance": {
+              "value": 0,
+              "text": "Crop ve mini şort | düz uçları kesta"
+            },
+            "phone": {
+              "value": 0,
+              "text": "iPhone 16 Pro..."
+            },
+            "cars": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "property": {
+              "value": 0,
+              "text": "Miami/Villa "
+            },
+            "accessories": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "piercings": {
+              "value": 0,
+              "text": "Burnunda altın Septum ve Barbell nipples piercing"
+            },
+            "neck-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "chest-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "abdomen-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "back-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "left-arm-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "right-arm-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "location": {
+              "value": 1,
+              "selected": "miami-family-villa"
+            }
+          },
+          "clock": {
+            "at": "2026-06-05T22:36",
+            "day": 1,
+            "minute_of_day": 1356,
+            "label": "2026-06-05 · 22:36"
+          },
+          "_turn_index": 12,
+          "_trigger_last_turn": {
+            "bank-usd.bank-usd-nonnegative": 12,
+            "btc-balance.btc-balance-nonnegative": 12,
+            "investment-usd.investment-usd-nonnegative": 12,
+            "cigarettes.cigarettes-nonnegative": 12,
+            "vape.vape-nonnegative": 12
+          }
+        },
+        "changes": [
+          {
+            "meter": "Banka Hesabı ($)",
+            "before": 50100.0,
+            "after": 49683.53
+          }
+        ]
       }
     ]
   },
@@ -116278,6 +116560,19 @@
             "balance_after": 0.0,
             "ts": 1797384569839,
             "story_time": "22:33"
+          },
+          {
+            "id": "tx-438b9adba4",
+            "kind": "debit",
+            "title": "HotSecret Gizli Kargo",
+            "party": "HotSecret",
+            "account": "Banka Hesabı ($)",
+            "meter_id": "bank-usd",
+            "amount": -416.47,
+            "currency": "$",
+            "balance_after": 49683.53,
+            "ts": 1797385876975,
+            "story_time": "2026-06-05 22:36"
           }
         ]
       },
@@ -116446,6 +116741,304 @@
           "location": "Miami"
         },
         "turn": "msg-6f1b3ba2-15a2-4558-9cc3-fb574704f6d7"
+      },
+      "hotsecret": {
+        "orders": [
+          {
+            "payment": "cash",
+            "account": "Banka Hesabı ($)",
+            "purchase_id": "tx-438b9adba4",
+            "id": "hso-e2313038",
+            "items": [
+              {
+                "id": "hs-051001",
+                "name": "HotSecret Care Klasik Pompa 150 ml",
+                "full_name": "HotSecret Care Klasik Pompa 150 ml — Anal Hijyen & Duş Sistemleri",
+                "category": "Anal Oyuncaklar",
+                "spec": "Yumuşak silikon uç · Siyah",
+                "emoji": "💎",
+                "is_outfit": false,
+                "qty": 1,
+                "price": 10.0,
+                "line_total": 10.0
+              },
+              {
+                "id": "hs-080402",
+                "name": "HotSecret Care Anal Su Bazlı 250 ml",
+                "full_name": "HotSecret Care Anal Su Bazlı 250 ml — Anal Özel Yoğun & Rahatlatıcı",
+                "category": "Yağlayıcı",
+                "spec": "250 ml · Pompalı şişe",
+                "emoji": "💧",
+                "is_outfit": false,
+                "qty": 1,
+                "price": 29.14,
+                "line_total": 29.14
+              },
+              {
+                "id": "hs-060701",
+                "name": "HotSecret Noir Vidalı Kıskaç + Zincir",
+                "full_name": "HotSecret Noir Vidalı Kıskaç + Zincir — Meme Ucu Kıskacı & Duyusal Oyunlar",
+                "category": "Bağlama",
+                "spec": "Silikon uçlu ayarlanabilir baskı",
+                "emoji": "⛓️",
+                "is_outfit": false,
+                "qty": 1,
+                "price": 15.43,
+                "line_total": 15.43
+              },
+              {
+                "id": "hs-090604",
+                "name": "HotSecret Parfüm Kadın · Roll-On 15 ml",
+                "full_name": "HotSecret Parfüm Kadın · Roll-On 15 ml — Feromon Parfüm & Afrodizyak",
+                "category": "Cinsel Sağlık",
+                "spec": "Çanta boy konsantre",
+                "emoji": "🛡️",
+                "is_outfit": false,
+                "qty": 1,
+                "price": 17.43,
+                "line_total": 17.43
+              },
+              {
+                "id": "hs-060403",
+                "name": "HotSecret Noir Binici Kamçısı (Crop) 60 cm",
+                "full_name": "HotSecret Noir Binici Kamçısı (Crop) 60 cm — Kırbaç, Flogger & Paddle (Spanking)",
+                "category": "Bağlama",
+                "spec": "Kalp uçlu siyah deri",
+                "emoji": "⛓️",
+                "is_outfit": false,
+                "qty": 1,
+                "price": 24.29,
+                "line_total": 24.29
+              },
+              {
+                "id": "hs-011002",
+                "name": "HotSecret Privé Pozisyon Rampası L",
+                "full_name": "HotSecret Privé Pozisyon Rampası L — Fantezi Mobilya & Pozisyon Yastıkları",
+                "category": "Seks Oyuncakları",
+                "spec": "65×45×26 cm · Çıkarılabilir kılıf",
+                "emoji": "🔥",
+                "is_outfit": false,
+                "qty": 1,
+                "price": 89.14,
+                "line_total": 89.14
+              },
+              {
+                "id": "hs-070310",
+                "name": "HotSecret Privé 2'li Sürpriz File Paketi",
+                "full_name": "HotSecret Privé 2'li Sürpriz File Paketi — Vücut Çorabı (Bodystocking)",
+                "category": "İç Çamaşırı",
+                "spec": "Siyah + kırmızı 2 model",
+                "emoji": "🖤",
+                "is_outfit": true,
+                "qty": 1,
+                "price": 30.29,
+                "line_total": 30.29
+              },
+              {
+                "id": "hs-040107",
+                "name": "HotSecret Studio 25 cm × 5.1 cm (XXL)",
+                "full_name": "HotSecret Studio 25 cm × 5.1 cm (XXL) — Vantuzlu Gerçekçi Silikon Dildo",
+                "category": "Dildolar",
+                "spec": "Ekstra uzun ve kalın",
+                "emoji": "🩷",
+                "is_outfit": false,
+                "qty": 1,
+                "price": 53.14,
+                "line_total": 53.14
+              },
+              {
+                "id": "hs-040602",
+                "name": "HotSecret Privé Dalgalı Spiral 19 cm",
+                "full_name": "HotSecret Privé Dalgalı Spiral 19 cm — Fantezi & Renkli Silikon Dildolar",
+                "category": "Dildolar",
+                "spec": "19×3.8 cm · Neon mor",
+                "emoji": "🩷",
+                "is_outfit": false,
+                "qty": 1,
+                "price": 46.29,
+                "line_total": 46.29
+              },
+              {
+                "id": "hs-040601",
+                "name": "HotSecret Privé Ejderha Dokulu 18 cm",
+                "full_name": "HotSecret Privé Ejderha Dokulu 18 cm — Fantezi & Renkli Silikon Dildolar",
+                "category": "Dildolar",
+                "spec": "18×4.0 cm · Kabartmalı",
+                "emoji": "🩷",
+                "is_outfit": false,
+                "qty": 1,
+                "price": 50.29,
+                "line_total": 50.29
+              },
+              {
+                "id": "hs-real-7306901880867",
+                "name": "CalExotics · Rumbling Mega Beaded Probe - Large, Powerful Vibrating Bu",
+                "full_name": "CalExotics · Rumbling Mega Beaded Probe - Large, Powerful Vibrating Butt Plug",
+                "category": "Anal Oyuncaklar",
+                "spec": "Anal Plug",
+                "emoji": "💎",
+                "is_outfit": false,
+                "qty": 1,
+                "price": 51.03,
+                "line_total": 51.03
+              }
+            ],
+            "subtotal": 416.47,
+            "shipping": 0.0,
+            "total": 416.47,
+            "currency": "$",
+            "address": "Miami/Aile Villası",
+            "note": "Gizli paket, içerik belirtilmesin",
+            "discreet": true,
+            "status": "Gizli Kargoda",
+            "at": "2026-06-05 22:36"
+          }
+        ],
+        "inventory": [
+          {
+            "inv_id": "hsi-4e697e92",
+            "product_id": "hs-051001",
+            "name": "HotSecret Care Klasik Pompa 150 ml",
+            "full_name": "HotSecret Care Klasik Pompa 150 ml — Anal Hijyen & Duş Sistemleri",
+            "category": "Anal Oyuncaklar",
+            "spec": "Yumuşak silikon uç · Siyah",
+            "emoji": "💎",
+            "is_outfit": false,
+            "qty": 1,
+            "equipped": false,
+            "bought_at": "2026-06-05 22:36"
+          },
+          {
+            "inv_id": "hsi-f9d721b3",
+            "product_id": "hs-080402",
+            "name": "HotSecret Care Anal Su Bazlı 250 ml",
+            "full_name": "HotSecret Care Anal Su Bazlı 250 ml — Anal Özel Yoğun & Rahatlatıcı",
+            "category": "Yağlayıcı",
+            "spec": "250 ml · Pompalı şişe",
+            "emoji": "💧",
+            "is_outfit": false,
+            "qty": 1,
+            "equipped": false,
+            "bought_at": "2026-06-05 22:36"
+          },
+          {
+            "inv_id": "hsi-49d9fea9",
+            "product_id": "hs-060701",
+            "name": "HotSecret Noir Vidalı Kıskaç + Zincir",
+            "full_name": "HotSecret Noir Vidalı Kıskaç + Zincir — Meme Ucu Kıskacı & Duyusal Oyunlar",
+            "category": "Bağlama",
+            "spec": "Silikon uçlu ayarlanabilir baskı",
+            "emoji": "⛓️",
+            "is_outfit": false,
+            "qty": 1,
+            "equipped": false,
+            "bought_at": "2026-06-05 22:36"
+          },
+          {
+            "inv_id": "hsi-f2a672ee",
+            "product_id": "hs-090604",
+            "name": "HotSecret Parfüm Kadın · Roll-On 15 ml",
+            "full_name": "HotSecret Parfüm Kadın · Roll-On 15 ml — Feromon Parfüm & Afrodizyak",
+            "category": "Cinsel Sağlık",
+            "spec": "Çanta boy konsantre",
+            "emoji": "🛡️",
+            "is_outfit": false,
+            "qty": 1,
+            "equipped": false,
+            "bought_at": "2026-06-05 22:36"
+          },
+          {
+            "inv_id": "hsi-daddcd6a",
+            "product_id": "hs-060403",
+            "name": "HotSecret Noir Binici Kamçısı (Crop) 60 cm",
+            "full_name": "HotSecret Noir Binici Kamçısı (Crop) 60 cm — Kırbaç, Flogger & Paddle (Spanking)",
+            "category": "Bağlama",
+            "spec": "Kalp uçlu siyah deri",
+            "emoji": "⛓️",
+            "is_outfit": false,
+            "qty": 1,
+            "equipped": false,
+            "bought_at": "2026-06-05 22:36"
+          },
+          {
+            "inv_id": "hsi-f1d6d92b",
+            "product_id": "hs-011002",
+            "name": "HotSecret Privé Pozisyon Rampası L",
+            "full_name": "HotSecret Privé Pozisyon Rampası L — Fantezi Mobilya & Pozisyon Yastıkları",
+            "category": "Seks Oyuncakları",
+            "spec": "65×45×26 cm · Çıkarılabilir kılıf",
+            "emoji": "🔥",
+            "is_outfit": false,
+            "qty": 1,
+            "equipped": false,
+            "bought_at": "2026-06-05 22:36"
+          },
+          {
+            "inv_id": "hsi-652cf01d",
+            "product_id": "hs-070310",
+            "name": "HotSecret Privé 2'li Sürpriz File Paketi",
+            "full_name": "HotSecret Privé 2'li Sürpriz File Paketi — Vücut Çorabı (Bodystocking)",
+            "category": "İç Çamaşırı",
+            "spec": "Siyah + kırmızı 2 model",
+            "emoji": "🖤",
+            "is_outfit": true,
+            "qty": 1,
+            "equipped": false,
+            "bought_at": "2026-06-05 22:36"
+          },
+          {
+            "inv_id": "hsi-66255bd2",
+            "product_id": "hs-040107",
+            "name": "HotSecret Studio 25 cm × 5.1 cm (XXL)",
+            "full_name": "HotSecret Studio 25 cm × 5.1 cm (XXL) — Vantuzlu Gerçekçi Silikon Dildo",
+            "category": "Dildolar",
+            "spec": "Ekstra uzun ve kalın",
+            "emoji": "🩷",
+            "is_outfit": false,
+            "qty": 1,
+            "equipped": false,
+            "bought_at": "2026-06-05 22:36"
+          },
+          {
+            "inv_id": "hsi-92f992f4",
+            "product_id": "hs-040602",
+            "name": "HotSecret Privé Dalgalı Spiral 19 cm",
+            "full_name": "HotSecret Privé Dalgalı Spiral 19 cm — Fantezi & Renkli Silikon Dildolar",
+            "category": "Dildolar",
+            "spec": "19×3.8 cm · Neon mor",
+            "emoji": "🩷",
+            "is_outfit": false,
+            "qty": 1,
+            "equipped": false,
+            "bought_at": "2026-06-05 22:36"
+          },
+          {
+            "inv_id": "hsi-b8fb75f3",
+            "product_id": "hs-040601",
+            "name": "HotSecret Privé Ejderha Dokulu 18 cm",
+            "full_name": "HotSecret Privé Ejderha Dokulu 18 cm — Fantezi & Renkli Silikon Dildolar",
+            "category": "Dildolar",
+            "spec": "18×4.0 cm · Kabartmalı",
+            "emoji": "🩷",
+            "is_outfit": false,
+            "qty": 1,
+            "equipped": false,
+            "bought_at": "2026-06-05 22:36"
+          },
+          {
+            "inv_id": "hsi-60201728",
+            "product_id": "hs-real-7306901880867",
+            "name": "CalExotics · Rumbling Mega Beaded Probe - Large, Powerful Vibrating Bu",
+            "full_name": "CalExotics · Rumbling Mega Beaded Probe - Large, Powerful Vibrating Butt Plug",
+            "category": "Anal Oyuncaklar",
+            "spec": "Anal Plug",
+            "emoji": "💎",
+            "is_outfit": false,
+            "qty": 1,
+            "equipped": false,
+            "bought_at": "2026-06-05 22:36"
+          }
+        ]
       }
     }
   },
