@@ -32629,22 +32629,22 @@
               "Valeria Akdova": {
                 "name": "Valeria Akdova",
                 "axes": {
-                  "trust": 86,
-                  "love": 96,
+                  "trust": 90,
+                  "love": 100,
                   "attraction": 69,
                   "libido": 34,
-                  "loyalty": 85,
+                  "loyalty": 88,
                   "jealousy": 15,
                   "anger": 0,
                   "hurt": 0,
-                  "longing": 18,
+                  "longing": 19,
                   "courage": 81,
                   "shyness": 10,
-                  "stress": 26,
+                  "stress": 23,
                   "fatigue": 25
                 },
                 "mood": "sıcak/bağlı",
-                "updated_at": 1797383406957
+                "updated_at": 1797383421080
               },
               "Anastasia Petrova": {
                 "name": "Anastasia Petrova",
@@ -32747,7 +32747,7 @@
                 "updated_at": 1797383048020
               }
             },
-            "updated_at": 1797383406957
+            "updated_at": 1797383421080
           },
           "world_snapshot": {
             "at": "2026-06-05T22:15",
@@ -53203,6 +53203,29 @@
         "reason": null,
         "corrected": false,
         "createdAt": 1797383406957,
+        "is_last_id": false
+      },
+      {
+        "id": "mem-a615deb9-8184-4208-a507-cb0f649892b3",
+        "conversation_id": "conv-9611d47d-2f74-4f02-840d-da5aac36ad7a",
+        "bank_tx_id": "",
+        "content": "Gizli telefon mesajı (Anya Petrova ↔ Valeria Akdova): Anya Petrova 'ODAMA GEL!' yazdı, Valeria Akdova 'Şu an saat çok geç, bu kadar ısrar etmen hiç hoş değil. Yarın sabah restoran açılmadan önce her şeyi detaylıca' diye yanıt verdi.",
+        "phone_private": true,
+        "category": "secret",
+        "known_by": [
+          "Anya Petrova",
+          "Valeria Akdova"
+        ],
+        "owners": [
+          "Anya Petrova",
+          "Valeria Akdova"
+        ],
+        "is_pinned": false,
+        "memory_type": "auto",
+        "rating": null,
+        "reason": null,
+        "corrected": false,
+        "createdAt": 1797383421080,
         "is_last_id": false
       }
     ]
@@ -108940,22 +108963,22 @@
         "Valeria Akdova": {
           "name": "Valeria Akdova",
           "axes": {
-            "trust": 86,
-            "love": 96,
+            "trust": 90,
+            "love": 100,
             "attraction": 69,
             "libido": 34,
-            "loyalty": 85,
+            "loyalty": 88,
             "jealousy": 15,
             "anger": 0,
             "hurt": 0,
-            "longing": 18,
+            "longing": 19,
             "courage": 81,
             "shyness": 10,
-            "stress": 26,
+            "stress": 23,
             "fatigue": 25
           },
           "mood": "sıcak/bağlı",
-          "updated_at": 1797383406957
+          "updated_at": 1797383421080
         },
         "Anastasia Petrova": {
           "name": "Anastasia Petrova",
@@ -109058,7 +109081,7 @@
           "updated_at": 1797383048020
         }
       },
-      "updated_at": 1797383406957
+      "updated_at": 1797383421080
     }
   },
   "conversation_world": {
@@ -112303,6 +112326,23 @@
             "from": "npc",
             "text": "Şu an saat çok geç, bu kadar ısrar etmen hiç hoş değil. Yarın sabah restoran açılmadan önce her şeyi detaylıca konuşacağız, şimdi sadece dinlenmene bak tatlım.",
             "ts": 1797383404672,
+            "story_time": "22:15",
+            "read": true,
+            "ai_generated": true
+          },
+          {
+            "id": "sms-d606577fa1",
+            "from": "user",
+            "text": "ODAMA GEL!",
+            "ts": 1797383418562,
+            "story_time": "22:15",
+            "read": true
+          },
+          {
+            "id": "sms-b4504c90be",
+            "from": "npc",
+            "text": "Şu an saat çok geç, bu kadar ısrar etmen hiç hoş değil. Yarın sabah restoran açılmadan önce her şeyi detaylıca tekrar konuşacağız, şimdi sadece dinlenmene bak tatlım.",
+            "ts": 1797383419062,
             "story_time": "22:15",
             "read": true,
             "ai_generated": true
