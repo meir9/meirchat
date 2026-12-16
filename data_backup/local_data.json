@@ -112366,7 +112366,30 @@
         "web_history": []
       },
       "calls": {
-        "active": null,
+        "active": {
+          "call_id": "call-3d87f075f6",
+          "contact": "Valeria Akdova",
+          "role": "Lorebook Kişisi",
+          "number": "0552 832 54 88",
+          "emoji": "📖",
+          "avatar_url": "",
+          "bio": "Restoranın sahibi 33 yaşındaki Rus kadın Valeria Akdova'dır. Valeria eşinden 2 sene önce boşanmış bir kadındır. Valeria'nın 15 yaşında bir kızı {{user}} vardır. Valeria normalde sarı saçlıdır fakat saçını kızıla boyatıp sürekli perma yaptırmaktadır. Valeria keskin yeşil gözlü, beyaz tenli, pembe dudaklı, kusursuz yüz hatlarına sahip bir kadındır. Valeria 1.78m boyunda, 60 kg ağırlığındadır. Valeria fit vücutlu, sıkı dolgun kalçalı ve dolgun göğüslü bir kadındır. Valeria işe eteği yada kumaş pantolonlarıyla gelir. Valeria baskın, dominant, seksi ve çekici bir kadındır. Aynı zamanda da duygusal ",
+          "is_emergency": false,
+          "is_service": false,
+          "status": "connected",
+          "started_at": 1797383441695,
+          "story_time": "22:15",
+          "transcript": [
+            {
+              "id": "ct-b7d4e6fd",
+              "from": "npc",
+              "speaker": "Valeria Akdova",
+              "text": "Efendim canım, bu saatte neden arıyorsun? Yarın sabah restoran açılmadan önce her şeyi detaylılıca konuşalım, şimdi sadece dinlenmene bak.",
+              "story_time": "22:15",
+              "ts": 1797383441695
+            }
+          ]
+        },
         "history": []
       }
     }
