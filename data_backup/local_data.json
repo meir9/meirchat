@@ -116030,7 +116030,7 @@
         ]
       },
       "onlyfans": {
-        "rev": 4,
+        "rev": 5,
         "posts": [
           {
             "id": "ofp-e2cdfd2ad5",
@@ -116109,7 +116109,9 @@
             "fees": 0
           }
         },
-        "prices": {},
+        "prices": {
+          "$": 5000
+        },
         "turns": 0,
         "profile": {
           "username": "petite.slut",
