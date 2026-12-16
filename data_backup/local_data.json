@@ -118488,6 +118488,18 @@
             "emoji": "📱",
             "desc": "SONY · Konsol",
             "is_outfit": false
+          },
+          {
+            "id": "sku-f5a0bdb29209",
+            "name": "Sony Playstation 5 Slim Oyun Konsolu Dualsense Bundle",
+            "currency": "$",
+            "store": "volt",
+            "gender": "",
+            "category": "Konsol",
+            "price": 1914.26,
+            "emoji": "📱",
+            "desc": "SONY · Konsol",
+            "is_outfit": false
           }
         ],
         "inventory": [
