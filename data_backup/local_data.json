@@ -117293,6 +117293,18 @@
             "emoji": "👕",
             "desc": "Victoria's Secret · Sütyen · Kadın",
             "is_outfit": true
+          },
+          {
+            "id": "sku-8d64677c7f4f",
+            "name": "Nike Bella 7 Kadın Beyaz Antrenman Ayakkabısı",
+            "currency": "$",
+            "store": "veste",
+            "gender": "Kadın",
+            "category": "Ayakkabı",
+            "price": 107.97,
+            "emoji": "👕",
+            "desc": "Nike · Ayakkabı · Kadın",
+            "is_outfit": true
           }
         ],
         "inventory": [],
