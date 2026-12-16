@@ -117353,6 +117353,18 @@
             "emoji": "👕",
             "desc": "Calvin Klein · Atlet · Unisex",
             "is_outfit": true
+          },
+          {
+            "id": "sku-074a9f1bb0f7",
+            "name": "Derimod Kadın Siyah Taşlı Yüksek İnce Topuklu Deri Stiletto",
+            "currency": "$",
+            "store": "veste",
+            "gender": "Kadın",
+            "category": "Topuklu ayakkabı",
+            "price": 228.54,
+            "emoji": "👕",
+            "desc": "Derimod · Topuklu ayakkabı · Kadın",
+            "is_outfit": true
           }
         ],
         "inventory": [],
