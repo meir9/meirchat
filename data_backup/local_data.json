@@ -31820,11 +31820,12 @@
           "conversation_id": "conv-9611d47d-2f74-4f02-840d-da5aac36ad7a",
           "character_id": "0a444ee7-6c4f-4de9-927f-4499066826fd",
           "role": "user",
-          "content": "*{{user}}, duvara bakarak sessizce ama sinirle konuşur.*\n\nBıdı bıdı bıdı... Ne çene varmış sizde amk... \n\n*Tezgahtan yere atlar. Bira şişesini tezgaha bırakır. Valeria'ya bakmadan konuşur.*\n\nToplarsın buraları. Ben odama gidiyorum. Birde hesabıma 10-20 bin dolar gönder. Almam gereken şeyler var internetten.\n\n*Mutfaktan çıkıp merdivenlere doğru çıkmaya başlar.*",
+          "content": "*{{user}}, duvara bakarak sessizce ama sinirle konuşur.*\n\nBıdı bıdı bıdı... Ne çene varmış sizde amk... \n\n*Tezgahtan yere atlar. Bira şişesini tezgaha bırakır. Valeria'ya bakmadan konuşur.*\n\nToplarsın buraları. Ben odama gidiyorum. Birde hesabıma 10 yada 20 bin dolar gönder. Almam gereken şeyler var internetten.\n\n*Mutfaktan çıkıp merdivenlere doğru çıkmaya başlar.*",
           "prev_id": "msg-664026f6-1ee2-42a6-9a00-28f70fff0fb7",
           "is_last_id": false,
           "createdAt": 1797382247336,
-          "created_at": "2026-12-16T00:50:47.000Z"
+          "created_at": "2026-12-16T00:50:47.000Z",
+          "updatedAt": 1797382700818
         },
         {
           "id": "msg-b31dc1f8-ee6b-4d13-a06c-2c08f17decaf",
