@@ -36631,12 +36631,12 @@
           "conversation_id": "conv-9611d47d-2f74-4f02-840d-da5aac36ad7a",
           "character_id": "0a444ee7-6c4f-4de9-927f-4499066826fd",
           "role": "user",
-          "content": "*Özel çekmecesinden HotSecret'tan aldığı CalExotics · Rumbling Mega Beaded Probe - Large, Powerful Vibrating Bu (Anal Plug) ürününü çıkardı.*\n\nMmm…\n\n*Anal Plug’ı yavaşça göt deliğine sokar.*\n\n/cmd Villada {{user}} dışında kimse yoktur.",
+          "content": "*Özel çekmecesinden HotSecret'tan aldığı CalExotics · Rumbling Mega Beaded Probe - Large, Powerful Vibrating Bu (Anal Plug) ürününü çıkardı.*\n\nMmm…\n\n*Anal Plug’ı yavaşça göt deliğine sokar.*\n\n*Anal Plug’ı yerleştirir. Kısa süre sonra sipariş gelir. Kahvaltısını yapar. Güzelce giyinir. Süslenir. Yeni aldığı eski BMW ile Valeria’nın restoranına gider.*",
           "prev_id": "msg-e9b0bceb-cb9d-4fd4-b098-d4dd2246af07",
           "is_last_id": false,
           "createdAt": 1797387650923,
           "created_at": "2026-12-16T02:20:50.000Z",
-          "updatedAt": 1797387796582
+          "updatedAt": 1797387984714
         },
         {
           "id": "msg-9d7c02d3-ec23-468d-8eee-fd3fb218d712",
@@ -115035,9 +115035,89 @@
           },
           "mood": "doğal/dengeli",
           "updated_at": 1797387480314
+        },
+        "Özel": {
+          "name": "Özel",
+          "axes": {
+            "trust": 50,
+            "love": 35,
+            "attraction": 40,
+            "libido": 35,
+            "loyalty": 50,
+            "jealousy": 15,
+            "anger": 10,
+            "hurt": 10,
+            "longing": 20,
+            "courage": 55,
+            "shyness": 30,
+            "stress": 20,
+            "fatigue": 20
+          },
+          "mood": "doğal/dengeli",
+          "updated_at": 1797387989015
+        },
+        "Rumbling": {
+          "name": "Rumbling",
+          "axes": {
+            "trust": 50,
+            "love": 35,
+            "attraction": 40,
+            "libido": 35,
+            "loyalty": 50,
+            "jealousy": 15,
+            "anger": 10,
+            "hurt": 10,
+            "longing": 20,
+            "courage": 55,
+            "shyness": 30,
+            "stress": 20,
+            "fatigue": 20
+          },
+          "mood": "doğal/dengeli",
+          "updated_at": 1797387989015
+        },
+        "Mega": {
+          "name": "Mega",
+          "axes": {
+            "trust": 50,
+            "love": 35,
+            "attraction": 40,
+            "libido": 35,
+            "loyalty": 50,
+            "jealousy": 15,
+            "anger": 10,
+            "hurt": 10,
+            "longing": 20,
+            "courage": 55,
+            "shyness": 30,
+            "stress": 20,
+            "fatigue": 20
+          },
+          "mood": "doğal/dengeli",
+          "updated_at": 1797387989015
+        },
+        "Beaded": {
+          "name": "Beaded",
+          "axes": {
+            "trust": 50,
+            "love": 35,
+            "attraction": 40,
+            "libido": 35,
+            "loyalty": 50,
+            "jealousy": 15,
+            "anger": 10,
+            "hurt": 10,
+            "longing": 20,
+            "courage": 55,
+            "shyness": 30,
+            "stress": 20,
+            "fatigue": 20
+          },
+          "mood": "doğal/dengeli",
+          "updated_at": 1797387989015
         }
       },
-      "updated_at": 1797387898518
+      "updated_at": 1797387989015
     }
   },
   "conversation_world": {
