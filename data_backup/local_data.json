@@ -118464,6 +118464,18 @@
             "emoji": "📱",
             "desc": "APPLE · Bilgisayar",
             "is_outfit": false
+          },
+          {
+            "id": "sku-bb7a3096cd0e",
+            "name": "MacBook Neo MHFC4TU/A A18 Pro 8Gb-512Gb Ssd-Liquid Retina ekran-13inc-Gümüş",
+            "currency": "$",
+            "store": "volt",
+            "gender": "",
+            "category": "Bilgisayar",
+            "price": 1428.54,
+            "emoji": "📱",
+            "desc": "APPLE · Bilgisayar",
+            "is_outfit": false
           }
         ],
         "inventory": [
