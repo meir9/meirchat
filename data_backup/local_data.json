@@ -101076,9 +101076,69 @@
           },
           "mood": "kırgın",
           "updated_at": 1797379521114
+        },
+        "Anastasia Petrova": {
+          "name": "Anastasia Petrova",
+          "axes": {
+            "trust": 65,
+            "love": 75,
+            "attraction": 58,
+            "libido": 62,
+            "loyalty": 75,
+            "jealousy": 15,
+            "anger": 10,
+            "hurt": 10,
+            "longing": 20,
+            "courage": 76,
+            "shyness": 18,
+            "stress": 20,
+            "fatigue": 20
+          },
+          "mood": "sıcak/bağlı",
+          "updated_at": 1797379638411
+        },
+        "Sam Reymond": {
+          "name": "Sam Reymond",
+          "axes": {
+            "trust": 68,
+            "love": 75,
+            "attraction": 68,
+            "libido": 62,
+            "loyalty": 75,
+            "jealousy": 15,
+            "anger": 10,
+            "hurt": 10,
+            "longing": 20,
+            "courage": 76,
+            "shyness": 18,
+            "stress": 20,
+            "fatigue": 20
+          },
+          "mood": "sıcak/bağlı",
+          "updated_at": 1797379638412
+        },
+        "Victor Petrova": {
+          "name": "Victor Petrova",
+          "axes": {
+            "trust": 68,
+            "love": 75,
+            "attraction": 68,
+            "libido": 58,
+            "loyalty": 75,
+            "jealousy": 15,
+            "anger": 10,
+            "hurt": 10,
+            "longing": 20,
+            "courage": 55,
+            "shyness": 30,
+            "stress": 20,
+            "fatigue": 20
+          },
+          "mood": "sıcak/bağlı",
+          "updated_at": 1797379638412
         }
       },
-      "updated_at": 1797379521114
+      "updated_at": 1797379638412
     }
   },
   "conversation_world": {
@@ -120213,8 +120273,8 @@
       "bank": {
         "balance": 145.0,
         "currency": "$",
-        "card_last4": "4145",
-        "iban": "TR61 0006 2000 0014 4145 0048 15",
+        "card_last4": "5850",
+        "iban": "TR75 0006 2000 0014 5850 0048 10",
         "transactions": []
       },
       "shop": {
