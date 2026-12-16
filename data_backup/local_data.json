@@ -118428,6 +118428,30 @@
             "emoji": "📱",
             "desc": "APPLE · Kulaklık",
             "is_outfit": false
+          },
+          {
+            "id": "sku-b212bb9fe73d",
+            "name": "Apple 11\" iPad Air M4 Magic Keyboard TR Q Klavye",
+            "currency": "$",
+            "store": "volt",
+            "gender": "",
+            "category": "Klavye",
+            "price": 371.4,
+            "emoji": "📱",
+            "desc": "APPLE · Klavye",
+            "is_outfit": false
+          },
+          {
+            "id": "sku-7111316604ad",
+            "name": "Apple 11'' inç iPad Air (M4) için Magic Keyboard - Türkçe Q Klavye - Siyah",
+            "currency": "$",
+            "store": "volt",
+            "gender": "",
+            "category": "Klavye",
+            "price": 377.97,
+            "emoji": "📱",
+            "desc": "APPLE · Klavye",
+            "is_outfit": false
           }
         ],
         "inventory": [
