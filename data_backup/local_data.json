@@ -117341,6 +117341,18 @@
             "emoji": "👕",
             "desc": "Calvin Klein · Atlet · Unisex",
             "is_outfit": true
+          },
+          {
+            "id": "sku-450ef0513084",
+            "name": "Calvin Klein Logo-Print Cotton Briefs — Gray",
+            "currency": "$",
+            "store": "veste",
+            "gender": "",
+            "category": "Atlet",
+            "price": 73.32,
+            "emoji": "👕",
+            "desc": "Calvin Klein · Atlet · Unisex",
+            "is_outfit": true
           }
         ],
         "inventory": [],
