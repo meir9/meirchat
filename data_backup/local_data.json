@@ -117494,7 +117494,20 @@
         ]
       },
       "shop": {
-        "cart": [],
+        "cart": [
+          {
+            "id": "sku-f131abb35883",
+            "name": "Michael Kors Kadın Saat · MK4339",
+            "currency": "$",
+            "store": "mira",
+            "gender": "Kadın",
+            "category": "Saat",
+            "price": 302.8,
+            "emoji": "⌚",
+            "desc": "MICHAEL KORS · Saat · Kadın",
+            "is_outfit": true
+          }
+        ],
         "inventory": [
           {
             "desc": "Victoria's Secret · İç çamaşırı · Kadın",
