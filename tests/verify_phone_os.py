@@ -265,6 +265,31 @@ class PhoneOSHTTP(unittest.TestCase):
         self.assertEqual(state("msg-2"),{})
         self.assertEqual(state("absent"),{})
 
+    def test_daily_behavior_phone_edit_snapshot_and_reset(self):
+        cid = fixtures.CID
+        url = f"/__local_lms/v2/psych/{cid}"
+        self.app.LOCAL_STORE["personas"][0]["description"]="15 yaşında öğrenci."
+        self.phone_post("contacts/add",name="Derya")
+        edit = dict(name="Derya",axes={"trust":12,"fatigue":93})
+        self.request(url,dict(edit,active_msg_id="missing"),code=409)
+        res = self.request(url,dict(edit,active_msg_id="msg-2"))
+        snap = self.app.LOCAL_STORE["conversations"][fixtures.CHAR]["messages"][1]["psych_snapshot"]
+        self.assertEqual(snap["characters"]["Derya"]["axes"]["trust"],12)
+        state = self.request(f"/__local_lms/v2/state?conv_id={cid}")
+        self.assertEqual(state["daily_choices"]["Derya"],res["choices"])
+        self.assertIn("önce doğrulama ister",res["choices"])
+        with patch.object(self.app.LMS_BRIDGE, "_complete_utility_llm",return_value=(True,"Merhaba!")) as llm:
+            for path, args in [("sms/send",dict(contact="Derya",text="Merhaba")),
+                               ("call/start",dict(contact="Derya")),("call/speak",dict(text="Nasılsın?"))]:
+                self.phone_post(path,**args)
+                prompt = " ".join(llm.call_args.args[:2])
+                for cue in ("Güven:12","önce doğrulama ister","mola ister","age-appropriate"):
+                    self.assertIn(cue,prompt)
+                self.assertNotIn("Libido:",prompt)
+        reset = self.request(url,dict(name="Derya",reset=True))
+        self.assertNotIn("önce doğrulama ister",reset["choices"])
+        self.assertFalse(reset["psych"]["characters"]["Derya"]["manual_axes"])
+
     def test_social_map_private_sms_and_call(self):
         self.app.LOCAL_STORE["lorebooks"][0].update(entries=[dict(id="v",name="Valeria",content="Kadın, 45 yaş")],
             social_links=[dict(a="@v",b="{{user}}",left="Anne",right="Çocuk"),

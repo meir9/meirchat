@@ -350,7 +350,7 @@
 
   async function postJson(url, payload) {
     const scoped = /^\/__local_phone\/(bank|shop|sms|call|chrome|dating|onlyfans|uber|hotsecret|air|contacts|photos)\//.test(url)
-      || /^\/__local_lms\/v2\/(world|rulebook\/undo)\//.test(url);
+      || /^\/__local_lms\/v2\/(world|psych|rulebook\/undo)\//.test(url);
     const cid = selectedConvId;
     const route = window.location.pathname + window.location.search;
     const visible = () => (getActiveBotMessageFromReact() || {}).id || "";
@@ -3178,6 +3178,9 @@
   function renderPsychApp(screen) {
     const chars = (v2State && v2State.psych && v2State.psych.characters) || {};
     const names = Object.keys(chars);
+    const describe = choices => choices?.length
+      ? "Günlük davranış · " + choices.join(", ") + "."
+      : "Günlük kararlarında kişiliği ve sahnenin koşulları öne çıkar.";
     const cardsHtml = names.length
       ? names.map((nm, cIdx) => {
           const c = chars[nm] || {};
@@ -3196,6 +3199,8 @@
           }).join("");
           return '<div class="mc-v2-card" data-psych-card="' + cIdx + '">' +
             '<h4>👤 ' + esc(nm) + ' <span class="mc-v2-badge mc-psych-mood-badge" data-mood-for="' + cIdx + '">' + esc(c.mood || "dengeli") + '</span></h4>' +
+            '<p class="mc-v2-muted" aria-live="polite" data-choices-for="' + cIdx + '" style="font-size:13px;line-height:1.45;margin:6px 0 12px">' +
+              esc(describe(v2State?.daily_choices?.[nm])) + '</p>' +
             bars +
             '<div class="mc-v2-btn-row" style="margin-top:10px">' +
             '  <button type="button" class="mc-v2-btn secondary mc-v2-psych-reset" data-npc="' + esc(nm) + '">↺ Sıfırla</button>' +
@@ -3244,8 +3249,14 @@
         try {
           const res = await postJson("/__local_lms/v2/psych/" + encodeURIComponent(selectedConvId), payload);
           if (res && res.ok && res.psych) {
-            if (v2State) v2State.psych = res.psych;
+            if (Number(v2State?.psych?.manual_updated_at || 0) > Number(res.psych.manual_updated_at || 0)) return;
             const canonNm = res.name || npc;
+            if (v2State) {
+              v2State.psych = res.psych;
+              v2State.daily_choices = {...v2State.daily_choices, [canonNm]:res.choices};
+            }
+            const preview = screen.querySelector('[data-choices-for="' + cIdx + '"]');
+            if (preview) preview.textContent = describe(res.choices);
             const ent = (res.psych.characters || {})[canonNm] || (res.psych.characters || {})[npc];
             const mb = screen.querySelector('[data-mood-for="' + cIdx + '"]');
             if (mb && ent && ent.mood) mb.textContent = ent.mood;
@@ -3253,9 +3264,11 @@
             toast(canonNm + " · " + axLbl + ": " + v + "/100");
           } else {
             toast((res && res.error) || "Kaydedilemedi.");
+            await loadAllData(false);
           }
         } catch (e) {
           toast("Kaydetme hatası: " + e.message);
+          await loadAllData(false);
         }
       });
     });
@@ -3263,9 +3276,13 @@
     screen.querySelectorAll(".mc-v2-psych-reset").forEach((btn) => {
       btn.addEventListener("click", async () => {
         const npc = btn.getAttribute("data-npc");
-        await postJson("/__local_lms/v2/psych/" + encodeURIComponent(selectedConvId), { name: npc, reset: true });
-        toast(npc + " psikolojisi sıfırlandı.");
-        loadAllData(false);
+        try {
+          const res = await postJson("/__local_lms/v2/psych/" + encodeURIComponent(selectedConvId), { name: npc, reset: true });
+          toast(res?.ok ? npc + " psikolojisi sıfırlandı." : res?.error || "Sıfırlanamadı.");
+        } catch (e) {
+          toast("Sıfırlama hatası: " + e.message);
+        }
+        await loadAllData(false);
       });
     });
 

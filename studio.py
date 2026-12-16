@@ -9,6 +9,7 @@ from datetime import datetime
 
 import world as sim
 import phone_os
+from meirchat_v2_engine import CharacterPsychEngine
 import story_location
 import phone_credit
 import dating
@@ -286,6 +287,10 @@ def branch(db,c,mid,label,rewind=False):
         other["studio"]["live"]["auto"]=False
         sync(db,other)
         out=other
+    # Each fork inherits the psychology at its own cut, never the other timeline's later edits.
+    for item in (other, c) if rewind else (other,):
+        snapshot=next((m["psych_snapshot"] for m in reversed(item["messages"]) if m.get("psych_snapshot")),None)
+        db.setdefault("conversation_psych",{})[item["conversation_id"]]=copy.deepcopy(snapshot or {"characters":{}})
     db.setdefault("latest_conv_by_char",{})[c["character_id"]]=out["conversation_id"]
     return out
 
@@ -522,6 +527,19 @@ def turn(db,c,b):
         if w["primary"]: row["rulebook"]=copy.deepcopy(w["books"][w["primary"]])
         capture(c)
         return
+    # Keep the Studio speaker's own viewpoint. For shared traits, a phone edit takes priority.
+    phone_psych=db.setdefault("conversation_psych",{}).setdefault(c["conversation_id"],{"characters":{}})
+    key,entry=CharacterPsychEngine.get_character_entry(phone_psych,p["name"])
+    key=key or p["name"]
+    entry=copy.deepcopy(entry or CharacterPsychEngine.seed_from_profile(key,p["role"]))
+    previous_traits=p["traits"].copy()
+    for axis in ("trust","love","anger","jealousy"):
+        if axis in (entry.get("manual_axes") or {}):
+            p["traits"][axis]=entry["axes"][axis]
+        else:
+            entry["axes"][axis]=p["traits"][axis]
+    if p["traits"]!=previous_traits:
+        sim.personality(p)
     prompt,memories=context(w,s)
     lorebooks=[app.normalize_lorebook(x) for x in db["lorebooks"] if x["id"] in w["lbs"]]
     lorebooks.append({"name":"Sahne defteri","entries":visible_lore(w)})
@@ -547,12 +565,20 @@ def turn(db,c,b):
         mode="continue" if mode=="continue" else "normal",story_mode=c.get("mode")=="story",
         lorebooks=lorebooks,rulebook_norm=norm,rulebook_snapshot=preview,rulebook_frozen=w["frozen"],
         image_key=image,language="tr",scene_context=prompt,phone_context=phone_context,
+        studio_speaker=p["name"],studio_age_limited=CharacterPsychEngine.age_limited(char),
+        psych_state={"characters":{key:entry}},
         world_state={"location":w["location"],"weather":sim.weather(w),"date":w["at"][:10],"time":w["at"][11:16]})
     check(gen.get("ok"),str(gen.get("error") or "Model yanıt vermedi.")[:500])
     answer=check_reply(s,gen["content"])
     update_books(db,s,raw,answer,gen.get("rulebook_snapshot"),mode!="continue",raw[:130] or "Devam")
     sim.run_rules(s)
     reply=record(c,"bot",answer,t+1,speaker=p["name"],model=gen.get("model",""))
+    name,updated=CharacterPsychEngine.get_character_entry(gen.get("psych_state"),p["name"])
+    if updated:
+        phone_psych.setdefault("characters",{}).pop(key,None)
+        phone_psych["characters"][name]=updated
+        phone_psych["updated_at"]=updated.get("updated_at",now())
+        reply["psych_snapshot"]=copy.deepcopy(phone_psych)
     if gen.get("lorebook_report"):
         reply["lorebook_report"]=gen["lorebook_report"]
     if not w["frozen"]:
@@ -889,6 +915,10 @@ def dispatch(b):
             key="conversation:"+cid
             if key in db.get("lorebook_attachments",{}):
                 proposed.setdefault("lorebook_attachments",{})[key]=db["lorebook_attachments"][key]
+        if op in ("send","fork","rewind"):
+            for cid in ids:
+                if cid in db.get("conversation_psych",{}):
+                    proposed.setdefault("conversation_psych",{})[cid]=db["conversation_psych"][cid]
         if op in ("send","fork","rewind","new"):
             proposed.setdefault("latest_conv_by_char",{})[c["character_id"]]=c["conversation_id"]
         if op=="publish_lore": proposed["lorebooks"].append(db["lorebooks"][-1])
@@ -908,7 +938,7 @@ def dispatch(b):
         if op=="send" and cid in proposed.get("conversation_phone",{}):
             live.setdefault("conversation_phone",{})[cid]=proposed["conversation_phone"][cid]
         for k in ("conversations","conversation_memories","conversation_summaries","conversation_memory_meta",
-                  "conversation_rulebooks","lorebook_attachments","latest_conv_by_char"):
+                  "conversation_rulebooks","conversation_psych","lorebook_attachments","latest_conv_by_char"):
             if k in proposed:
                 values=proposed[k]
                 if k=="conversations": values={key:r for key,r in values.items() if r.get("conversation_id") in ids}
