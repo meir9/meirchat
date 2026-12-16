@@ -35407,7 +35407,7 @@
                 "delta": 2880
               },
               "bank-usd": {
-                "value": 34208.37,
+                "value": 31494.11,
                 "_prev_state": {
                   "value": 0.0,
                   "delta": -50.0
@@ -55205,7 +55205,7 @@
             "delta": 2880
           },
           "bank-usd": {
-            "value": 34208.37,
+            "value": 31494.11,
             "_prev_state": {
               "value": 0.0,
               "delta": -50.0
@@ -56457,6 +56457,27 @@
         "reason": null,
         "corrected": false,
         "createdAt": 1797386884727,
+        "is_last_id": false
+      },
+      {
+        "id": "mem-c2fd4afa-6df9-46fe-bf0b-4885840d36b7",
+        "conversation_id": "conv-9611d47d-2f74-4f02-840d-da5aac36ad7a",
+        "bank_tx_id": "tx-51412e4574",
+        "content": "Anya Petrova, LG 85QNED8MB6A 85 inç 216 cm 4K MiniLED  satın aldı (2714.26 $).",
+        "phone_private": false,
+        "category": "event",
+        "known_by": [
+          "Anya Petrova"
+        ],
+        "owners": [
+          "Anya Petrova"
+        ],
+        "is_pinned": false,
+        "memory_type": "auto",
+        "rating": null,
+        "reason": null,
+        "corrected": false,
+        "createdAt": 1797386897909,
         "is_last_id": false
       }
     ]
@@ -116928,6 +116949,271 @@
             "after": 34208.37
           }
         ]
+      },
+      {
+        "ts": 1797386897908,
+        "reason": "iPhone: Alışveriş: LG 85QNED8MB6A 85 inç 216 cm 4K MiniLED ",
+        "msg_id": "msg-906c511a-5c15-4575-b52f-0b766684767a",
+        "bank_tx_id": "tx-51412e4574",
+        "prev_snapshot": {
+          "rulebook_id": "5dda1da1-11c4-4d8b-bdaa-c46cc32ccccd",
+          "version": 1,
+          "meters": {
+            "story-clock": {
+              "value": 2919,
+              "delta": 2880
+            },
+            "bank-usd": {
+              "value": 34208.37,
+              "_prev_state": {
+                "value": 0.0,
+                "delta": -50.0
+              },
+              "_user_modified": true
+            },
+            "btc-balance": {
+              "value": 0
+            },
+            "investment-usd": {
+              "value": 0.0,
+              "_user_modified": true
+            },
+            "story-journal": {
+              "value": 1,
+              "items": [
+                {
+                  "id": "journal-year-2026",
+                  "count": 1
+                }
+              ]
+            },
+            "age": {
+              "value": 15
+            },
+            "libido": {
+              "value": 20
+            },
+            "partner_bilgisi": {
+              "value": 0,
+              "text": "Yalnız / Partner Yok"
+            },
+            "alcohol": {
+              "value": 0
+            },
+            "cigarettes": {
+              "value": 20
+            },
+            "vape": {
+              "value": 60000
+            },
+            "nicotine": {
+              "value": 65,
+              "delta": -5
+            },
+            "drug-effects": {
+              "value": 0
+            },
+            "appearance": {
+              "value": 0,
+              "text": "Crop ve mini şort | düz uçları kesta"
+            },
+            "phone": {
+              "value": 0,
+              "text": "iPhone 16 Pro..."
+            },
+            "cars": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "property": {
+              "value": 0,
+              "text": "Miami/Villa "
+            },
+            "accessories": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "piercings": {
+              "value": 0,
+              "text": "Burnunda altın Septum ve Barbell nipples piercing"
+            },
+            "neck-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "chest-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "abdomen-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "back-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "left-arm-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "right-arm-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "location": {
+              "value": 1,
+              "selected": "miami-family-villa"
+            }
+          },
+          "clock": {
+            "at": "2026-06-07T22:39",
+            "day": 3,
+            "minute_of_day": 1359,
+            "label": "2026-06-07 · 22:39"
+          },
+          "_turn_index": 14,
+          "_trigger_last_turn": {
+            "bank-usd.bank-usd-nonnegative": 14,
+            "btc-balance.btc-balance-nonnegative": 14,
+            "investment-usd.investment-usd-nonnegative": 14,
+            "cigarettes.cigarettes-nonnegative": 14,
+            "vape.vape-nonnegative": 14
+          }
+        },
+        "before_snapshot": {
+          "rulebook_id": "5dda1da1-11c4-4d8b-bdaa-c46cc32ccccd",
+          "version": 1,
+          "meters": {
+            "story-clock": {
+              "value": 2919,
+              "delta": 2880
+            },
+            "bank-usd": {
+              "value": 34208.37,
+              "_prev_state": {
+                "value": 0.0,
+                "delta": -50.0
+              },
+              "_user_modified": true
+            },
+            "btc-balance": {
+              "value": 0
+            },
+            "investment-usd": {
+              "value": 0.0,
+              "_user_modified": true
+            },
+            "story-journal": {
+              "value": 1,
+              "items": [
+                {
+                  "id": "journal-year-2026",
+                  "count": 1
+                }
+              ]
+            },
+            "age": {
+              "value": 15
+            },
+            "libido": {
+              "value": 20
+            },
+            "partner_bilgisi": {
+              "value": 0,
+              "text": "Yalnız / Partner Yok"
+            },
+            "alcohol": {
+              "value": 0
+            },
+            "cigarettes": {
+              "value": 20
+            },
+            "vape": {
+              "value": 60000
+            },
+            "nicotine": {
+              "value": 65,
+              "delta": -5
+            },
+            "drug-effects": {
+              "value": 0
+            },
+            "appearance": {
+              "value": 0,
+              "text": "Crop ve mini şort | düz uçları kesta"
+            },
+            "phone": {
+              "value": 0,
+              "text": "iPhone 16 Pro..."
+            },
+            "cars": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "property": {
+              "value": 0,
+              "text": "Miami/Villa "
+            },
+            "accessories": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "piercings": {
+              "value": 0,
+              "text": "Burnunda altın Septum ve Barbell nipples piercing"
+            },
+            "neck-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "chest-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "abdomen-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "back-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "left-arm-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "right-arm-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "location": {
+              "value": 1,
+              "selected": "miami-family-villa"
+            }
+          },
+          "clock": {
+            "at": "2026-06-07T22:39",
+            "day": 3,
+            "minute_of_day": 1359,
+            "label": "2026-06-07 · 22:39"
+          },
+          "_turn_index": 14,
+          "_trigger_last_turn": {
+            "bank-usd.bank-usd-nonnegative": 14,
+            "btc-balance.btc-balance-nonnegative": 14,
+            "investment-usd.investment-usd-nonnegative": 14,
+            "cigarettes.cigarettes-nonnegative": 14,
+            "vape.vape-nonnegative": 14
+          }
+        },
+        "changes": [
+          {
+            "meter": "Banka Hesabı ($)",
+            "before": 34208.37,
+            "after": 31494.11
+          }
+        ]
       }
     ]
   },
@@ -118687,6 +118973,19 @@
             "balance_after": 34208.37,
             "ts": 1797386884716,
             "story_time": "22:39"
+          },
+          {
+            "id": "tx-51412e4574",
+            "kind": "shop",
+            "title": "Alışveriş: LG 85QNED8MB6A 85 inç 216 cm 4K MiniLED ",
+            "party": "Volt",
+            "account": "Banka Hesabı ($)",
+            "meter_id": "bank-usd",
+            "amount": -2714.26,
+            "currency": "$",
+            "balance_after": 31494.11,
+            "ts": 1797386897908,
+            "story_time": "22:39"
           }
         ]
       },
@@ -119171,6 +119470,22 @@
             "is_outfit": false,
             "equipped": false,
             "bought_at": 1797386884716,
+            "story_time": "22:39"
+          },
+          {
+            "desc": "LG · TV",
+            "listing_id": null,
+            "purchase_id": "tx-51412e4574",
+            "inv_id": "inv-02242515c8",
+            "name": "LG 85QNED8MB6A 85 inç 216 cm 4K MiniLED Smart TV AI Sihirli Kumanda HDR10 webOS2",
+            "sku": "sku-8c916e9d40fc",
+            "category": "TV",
+            "price": 2714.26,
+            "currency": "$",
+            "emoji": "📱",
+            "is_outfit": false,
+            "equipped": false,
+            "bought_at": 1797386897909,
             "story_time": "22:39"
           }
         ],
