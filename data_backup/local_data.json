@@ -32629,22 +32629,22 @@
               "Valeria Akdova": {
                 "name": "Valeria Akdova",
                 "axes": {
-                  "trust": 82,
-                  "love": 91,
+                  "trust": 86,
+                  "love": 96,
                   "attraction": 69,
                   "libido": 34,
-                  "loyalty": 82,
+                  "loyalty": 85,
                   "jealousy": 15,
                   "anger": 0,
-                  "hurt": 2,
-                  "longing": 17,
+                  "hurt": 0,
+                  "longing": 18,
                   "courage": 81,
                   "shyness": 10,
-                  "stress": 29,
+                  "stress": 26,
                   "fatigue": 25
                 },
                 "mood": "sıcak/bağlı",
-                "updated_at": 1797383387022
+                "updated_at": 1797383406957
               },
               "Anastasia Petrova": {
                 "name": "Anastasia Petrova",
@@ -32747,7 +32747,7 @@
                 "updated_at": 1797383048020
               }
             },
-            "updated_at": 1797383387022
+            "updated_at": 1797383406957
           },
           "world_snapshot": {
             "at": "2026-06-05T22:15",
@@ -53180,6 +53180,29 @@
         "reason": null,
         "corrected": false,
         "createdAt": 1797383387022,
+        "is_last_id": false
+      },
+      {
+        "id": "mem-f573c46f-d3b0-4d91-a1ba-c0a00b9a67c8",
+        "conversation_id": "conv-9611d47d-2f74-4f02-840d-da5aac36ad7a",
+        "bank_tx_id": "",
+        "content": "Gizli telefon mesajı (Anya Petrova ↔ Valeria Akdova): Anya Petrova 'Hayır! Şimdi istiyorum!' yazdı, Valeria Akdova 'Şu an saat çok geç, bu kadar ısrar etmen hiç hoş değil. Yarın sabah restoran açılmadan önce her şeyi detaylıca' diye yanıt verdi.",
+        "phone_private": true,
+        "category": "secret",
+        "known_by": [
+          "Anya Petrova",
+          "Valeria Akdova"
+        ],
+        "owners": [
+          "Anya Petrova",
+          "Valeria Akdova"
+        ],
+        "is_pinned": false,
+        "memory_type": "auto",
+        "rating": null,
+        "reason": null,
+        "corrected": false,
+        "createdAt": 1797383406957,
         "is_last_id": false
       }
     ]
@@ -108917,22 +108940,22 @@
         "Valeria Akdova": {
           "name": "Valeria Akdova",
           "axes": {
-            "trust": 82,
-            "love": 91,
+            "trust": 86,
+            "love": 96,
             "attraction": 69,
             "libido": 34,
-            "loyalty": 82,
+            "loyalty": 85,
             "jealousy": 15,
             "anger": 0,
-            "hurt": 2,
-            "longing": 17,
+            "hurt": 0,
+            "longing": 18,
             "courage": 81,
             "shyness": 10,
-            "stress": 29,
+            "stress": 26,
             "fatigue": 25
           },
           "mood": "sıcak/bağlı",
-          "updated_at": 1797383387022
+          "updated_at": 1797383406957
         },
         "Anastasia Petrova": {
           "name": "Anastasia Petrova",
@@ -109035,7 +109058,7 @@
           "updated_at": 1797383048020
         }
       },
-      "updated_at": 1797383387022
+      "updated_at": 1797383406957
     }
   },
   "conversation_world": {
@@ -112263,6 +112286,23 @@
             "from": "npc",
             "text": "Tamam, sakin ol tatlım. Yarın sabah restoran açılmadan önce detayları konuşalım, şimdi sadece dinlenmene bak.",
             "ts": 1797383385463,
+            "story_time": "22:15",
+            "read": true,
+            "ai_generated": true
+          },
+          {
+            "id": "sms-b2ece64684",
+            "from": "user",
+            "text": "Hayır! Şimdi istiyorum!",
+            "ts": 1797383404172,
+            "story_time": "22:15",
+            "read": true
+          },
+          {
+            "id": "sms-0bc7a694bb",
+            "from": "npc",
+            "text": "Şu an saat çok geç, bu kadar ısrar etmen hiç hoş değil. Yarın sabah restoran açılmadan önce her şeyi detaylıca konuşacağız, şimdi sadece dinlenmene bak tatlım.",
+            "ts": 1797383404672,
             "story_time": "22:15",
             "read": true,
             "ai_generated": true
