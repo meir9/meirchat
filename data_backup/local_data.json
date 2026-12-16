@@ -32689,22 +32689,22 @@
               "Victor Petrova": {
                 "name": "Victor Petrova",
                 "axes": {
-                  "trust": 68,
-                  "love": 75,
+                  "trust": 75,
+                  "love": 84,
                   "attraction": 68,
                   "libido": 58,
-                  "loyalty": 75,
+                  "loyalty": 78,
                   "jealousy": 15,
-                  "anger": 10,
-                  "hurt": 10,
-                  "longing": 20,
+                  "anger": 5,
+                  "hurt": 5,
+                  "longing": 13,
                   "courage": 55,
                   "shyness": 30,
-                  "stress": 20,
+                  "stress": 13,
                   "fatigue": 20
                 },
                 "mood": "sıcak/bağlı",
-                "updated_at": 1797380577726
+                "updated_at": 1797383086573
               },
               "Tom": {
                 "name": "Tom",
@@ -32747,7 +32747,7 @@
                 "updated_at": 1797383048020
               }
             },
-            "updated_at": 1797383048020
+            "updated_at": 1797383086573
           },
           "world_snapshot": {
             "at": "2026-06-05T22:15",
@@ -53020,7 +53020,31 @@
         "category": "event"
       }
     ],
-    "conv-9611d47d-2f74-4f02-840d-da5aac36ad7a": []
+    "conv-9611d47d-2f74-4f02-840d-da5aac36ad7a": [
+      {
+        "id": "mem-9f6ef1ca-21ed-4713-b82d-31f6cbf400e8",
+        "conversation_id": "conv-9611d47d-2f74-4f02-840d-da5aac36ad7a",
+        "bank_tx_id": "",
+        "content": "Gizli telefon mesajı (Anya Petrova ↔ Victor Petrova): Anya Petrova 'Babaaaaaa' yazdı, Victor Petrova 'Buradayım canım, bir sorun mu var? Her şey yolunda mı, neden öyle yazıyorsun?' diye yanıt verdi.",
+        "phone_private": true,
+        "category": "secret",
+        "known_by": [
+          "Anya Petrova",
+          "Victor Petrova"
+        ],
+        "owners": [
+          "Anya Petrova",
+          "Victor Petrova"
+        ],
+        "is_pinned": false,
+        "memory_type": "auto",
+        "rating": null,
+        "reason": null,
+        "corrected": false,
+        "createdAt": 1797383086573,
+        "is_last_id": false
+      }
+    ]
   },
   "conversation_summaries": {
     "conv-512c09e0-dd8f-4ba2-8a27-53a8a9d8f436": "Miami'deki evlerinde 5 Haziran 2026 sabahı gergin bir hava vardı. Deniz, Maria Irina'yı gizlice izliyordu. Mutfakta, Deniz'in sert sözleri üzerine Maria Irina hiddetle masaya vurdu, kısa eteğini sıkıca buruşturdu.\n\nVilla bahçesine çıkarken Deniz, arabayı hazırladı. Maria Irina, hırs dolu bir ifadeyle camdaki yansımasına odaklanmıştı. Deniz, \"Özür dilerim,\" dedi ancak Maria Irina'nın omuzları düşmüştü. \"Katlanılmaz olan ben değilim, senin hakaretlerin!\" diye karşılık verdi.\n\nDeniz, arabayı kenara çekip Maria Irina'nın koluna dokundu. \"Kardeş kavgası gibi geliyor bana,\" dedi. Maria Irina, \"Biz kardeş değiliz,\" diye yanıtladı. Deniz şaşkınlıkla, \"Gece kendini parçalamayı düşünüyorum,\" itirafını duyduktan sonra Maria'nın yanağını öptü.\n\nDerin bir nefes alan Deniz, \"Bak tamam. Özür dilerim Maria,\" dedi. Maria Irina, \"Üzerime oynamıyor musun?\" diye sordu. Deniz, \"Ne yapsam affedersin peki?\" diye sordu. Maria Irina, \"Biz kardeş değiliz,\" diye tekrar etti. Deniz, \"16 yaşındasın, ergenlik düşünceleri bunlar,\" diyerek onu sakinleştirmeye çalıştı.\n\nDeniz, Maria'nın yanağını öptü ve \"Şşşş... Ağl | Deniz: /cmd Maria, kızgın olmayı bırakıp aldığı vaat ardından daha şehvetli ve arsız davranmaya başlar. O sırada Tarih öğretmeni genç Jane White sınıfa girer | Üvey: Jane White, elindeki ders materyallerini masaya sertçe bırakarak sınıfa girdiğinde, Maria'nın az önceki o hırçın, isyankar duruşunun yerini çok daha k | Üvey: Maria Irina, Jane White'ın bu iğneleyici yorumu üzerine omuzlarını silkerek saçlarını geriye doğru attı; boynunun açıkta bıraktığı o bembeyaz teni, sı | Deniz: /cmd Okuldaki ve çevredeki herkes Maria ve Deniz’in üvey kardeş olduklarını bilmektedir. Deniz, Tyler’a döner. Eğer sesini kesmezsen okul çıkışı ben k | Üvey: Tyler, üzerine dikilen o sert ve tehditkar bakış karşısında oturduğu yerden hafifçe geriye doğru sarsıldı; ağzındaki o küstah gülümseme, yüzündeki kas | Üvey: Jane White, sınıfın bu gergin ve asayişi bozan atmosferine karşılık kaşlarını çatarak elindeki dosyaları masaya bıraktı; Deniz'in Tyler üzerindeki o b | Deniz: /cmd Maria Irina, eve yaklaşmalarıyla heyecanlanmakta ve biraz da korkmaktadır. 1 Saat Sonra Deniz ve Maria okuldan çıkmış arabada eve",
@@ -108815,22 +108839,22 @@
         "Victor Petrova": {
           "name": "Victor Petrova",
           "axes": {
-            "trust": 68,
-            "love": 75,
+            "trust": 75,
+            "love": 84,
             "attraction": 68,
             "libido": 58,
-            "loyalty": 75,
+            "loyalty": 78,
             "jealousy": 15,
-            "anger": 10,
-            "hurt": 10,
-            "longing": 20,
+            "anger": 5,
+            "hurt": 5,
+            "longing": 13,
             "courage": 55,
             "shyness": 30,
-            "stress": 20,
+            "stress": 13,
             "fatigue": 20
           },
           "mood": "sıcak/bağlı",
-          "updated_at": 1797380577726
+          "updated_at": 1797383086573
         },
         "Tom": {
           "name": "Tom",
@@ -108873,7 +108897,7 @@
           "updated_at": 1797383048020
         }
       },
-      "updated_at": 1797383048020
+      "updated_at": 1797383086573
     }
   },
   "conversation_world": {
@@ -111965,7 +111989,27 @@
     },
     "conv-9611d47d-2f74-4f02-840d-da5aac36ad7a": {
       "contacts": [],
-      "threads": {},
+      "threads": {
+        "Victor Petrova": [
+          {
+            "id": "sms-73a3bd9135",
+            "from": "user",
+            "text": "Babaaaaaa",
+            "ts": 1797383084142,
+            "story_time": "22:15",
+            "read": true
+          },
+          {
+            "id": "sms-2e87bad346",
+            "from": "npc",
+            "text": "Buradayım canım, bir sorun mu var? Her şey yolunda mı, neden öyle yazıyorsun?",
+            "ts": 1797383084642,
+            "story_time": "22:15",
+            "read": true,
+            "ai_generated": true
+          }
+        ]
+      },
       "bank": {
         "balance": 145.0,
         "currency": "$",
