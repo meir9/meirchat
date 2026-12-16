@@ -118476,6 +118476,18 @@
             "emoji": "📱",
             "desc": "APPLE · Bilgisayar",
             "is_outfit": false
+          },
+          {
+            "id": "sku-e4a38b6e74b6",
+            "name": "Sony Playstation 5 Slim Digital Sürüm Oyun Konsolu",
+            "currency": "$",
+            "store": "volt",
+            "gender": "",
+            "category": "Konsol",
+            "price": 1657.11,
+            "emoji": "📱",
+            "desc": "SONY · Konsol",
+            "is_outfit": false
           }
         ],
         "inventory": [
