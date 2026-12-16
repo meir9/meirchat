@@ -116030,11 +116030,61 @@
         ]
       },
       "onlyfans": {
-        "rev": 1,
-        "posts": [],
-        "members": {},
-        "events": [],
-        "wallets": {},
+        "rev": 2,
+        "posts": [
+          {
+            "id": "ofp-e2cdfd2ad5",
+            "text": "*Kırmızı ojeli ayaklarının fotoğrafını paylaşır.*\n\nKim ayaklarıma boşalmak ister?",
+            "at": "2026-06-05 22:36",
+            "currency": "$",
+            "tips": 300,
+            "caption": "Kim ayaklarıma boşalmak ister?",
+            "media": {
+              "kind": "photo",
+              "summary": "Kırmızı ojeli ayaklarının fotoğrafını paylaşır."
+            }
+          }
+        ],
+        "members": {
+          "@leo_01": {
+            "messages": [
+              {
+                "sender": "fan",
+                "text": "Selam, yeni abone oldum! “Kim ayaklarıma boşalmak ister?” — Son paylaştığın fotoğraf çok iyi olmuş, gözümü alamadım. Devamı gelecek mi?",
+                "at": "2026-06-05 22:36",
+                "seq": 1
+              }
+            ],
+            "unread": 1,
+            "since": 739772,
+            "currency": "$"
+          }
+        },
+        "events": [
+          {
+            "kind": "sub",
+            "amount": 0,
+            "currency": "$",
+            "source": "@leo_01",
+            "at": "2026-06-05 22:36",
+            "tx_id": ""
+          },
+          {
+            "kind": "tip",
+            "amount": 300,
+            "currency": "$",
+            "source": "@leo_01",
+            "at": "2026-06-05 22:36",
+            "tx_id": ""
+          }
+        ],
+        "wallets": {
+          "$": {
+            "available": 300,
+            "tips": 300,
+            "fees": 0
+          }
+        },
         "prices": {},
         "turns": 0,
         "profile": {
