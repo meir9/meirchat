@@ -118392,7 +118392,20 @@
         ]
       },
       "shop": {
-        "cart": [],
+        "cart": [
+          {
+            "id": "sku-8ef555919cdc",
+            "name": "iPhone 18 Pro 512 GB Akıllı Telefon Burgonya",
+            "currency": "$",
+            "store": "volt",
+            "gender": "",
+            "category": "Telefon",
+            "price": 4207.11,
+            "emoji": "📱",
+            "desc": "APPLE · Telefon",
+            "is_outfit": false
+          }
+        ],
         "inventory": [
           {
             "desc": "Victoria's Secret · İç çamaşırı · Kadın",
