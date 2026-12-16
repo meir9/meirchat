@@ -117317,6 +117317,18 @@
             "emoji": "👕",
             "desc": "Calvin Klein · Body · Kadın",
             "is_outfit": true
+          },
+          {
+            "id": "sku-714df91634fb",
+            "name": "Calvin Klein Cotton-Blend Triangle Bra — Black",
+            "currency": "$",
+            "store": "veste",
+            "gender": "Kadın",
+            "category": "Body",
+            "price": 86.48,
+            "emoji": "👕",
+            "desc": "Calvin Klein · Body · Kadın",
+            "is_outfit": true
           }
         ],
         "inventory": [],
