@@ -60343,9 +60343,74 @@
                 },
                 "mood": "kırgın",
                 "updated_at": 1797379521114
+              },
+              "Anastasia Petrova": {
+                "name": "Anastasia Petrova",
+                "axes": {
+                  "trust": 65,
+                  "love": 75,
+                  "attraction": 58,
+                  "libido": 62,
+                  "loyalty": 75,
+                  "jealousy": 15,
+                  "anger": 10,
+                  "hurt": 10,
+                  "longing": 20,
+                  "courage": 76,
+                  "shyness": 18,
+                  "stress": 20,
+                  "fatigue": 20
+                },
+                "mood": "sıcak/bağlı",
+                "updated_at": 1797379638411
+              },
+              "Sam Reymond": {
+                "name": "Sam Reymond",
+                "axes": {
+                  "trust": 68,
+                  "love": 75,
+                  "attraction": 68,
+                  "libido": 62,
+                  "loyalty": 75,
+                  "jealousy": 15,
+                  "anger": 10,
+                  "hurt": 10,
+                  "longing": 20,
+                  "courage": 76,
+                  "shyness": 18,
+                  "stress": 20,
+                  "fatigue": 20
+                },
+                "mood": "sıcak/bağlı",
+                "updated_at": 1797379638412
+              },
+              "Victor Petrova": {
+                "name": "Victor Petrova",
+                "axes": {
+                  "trust": 100,
+                  "love": 100,
+                  "attraction": 68,
+                  "libido": 58,
+                  "loyalty": 75,
+                  "jealousy": 15,
+                  "anger": 10,
+                  "hurt": 10,
+                  "longing": 20,
+                  "courage": 55,
+                  "shyness": 30,
+                  "stress": 20,
+                  "fatigue": 20
+                },
+                "mood": "sıcak/bağlı",
+                "updated_at": 1797379689171,
+                "manual_axes": {
+                  "love": 1797379686964,
+                  "trust": 1797379689171
+                }
               }
             },
-            "updated_at": 1797379521114
+            "updated_at": 1797379689171,
+            "manual_updated_at": 1797379689171
           },
           "world_snapshot": {
             "at": "2026-06-05T22:03",
@@ -101142,8 +101207,8 @@
         "Victor Petrova": {
           "name": "Victor Petrova",
           "axes": {
-            "trust": 68,
-            "love": 75,
+            "trust": 100,
+            "love": 100,
             "attraction": 68,
             "libido": 58,
             "loyalty": 75,
@@ -101157,10 +101222,15 @@
             "fatigue": 20
           },
           "mood": "sıcak/bağlı",
-          "updated_at": 1797379638412
+          "updated_at": 1797379689171,
+          "manual_axes": {
+            "love": 1797379686964,
+            "trust": 1797379689171
+          }
         }
       },
-      "updated_at": 1797379638412
+      "updated_at": 1797379689171,
+      "manual_updated_at": 1797379689171
     }
   },
   "conversation_world": {
