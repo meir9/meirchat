@@ -117365,6 +117365,18 @@
             "emoji": "👕",
             "desc": "Derimod · Topuklu ayakkabı · Kadın",
             "is_outfit": true
+          },
+          {
+            "id": "sku-a7c5cc1ca43f",
+            "name": "Derimod Kadın Kahverengi Bilekten Tokalı Platform Tüy Detaylı Yüksek İnce Topuklu Deri Ayakkabı",
+            "currency": "$",
+            "store": "veste",
+            "gender": "Kadın",
+            "category": "Topuklu ayakkabı",
+            "price": 274.26,
+            "emoji": "👕",
+            "desc": "Derimod · Topuklu ayakkabı · Kadın",
+            "is_outfit": true
           }
         ],
         "inventory": [],
