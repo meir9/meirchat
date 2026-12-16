@@ -120206,6 +120206,30 @@
         "active": null,
         "history": []
       }
+    },
+    "conv-c97631f3-b302-439e-9852-1a08b7374b31": {
+      "contacts": [],
+      "threads": {},
+      "bank": {
+        "balance": 145.0,
+        "currency": "$",
+        "card_last4": "4145",
+        "iban": "TR61 0006 2000 0014 4145 0048 15",
+        "transactions": []
+      },
+      "shop": {
+        "cart": [],
+        "inventory": [],
+        "custom_catalog": []
+      },
+      "chrome": {
+        "story_history": [],
+        "web_history": []
+      },
+      "calls": {
+        "active": null,
+        "history": []
+      }
     }
   },
   "_reactive_anti_loop_v1_migrated": true
