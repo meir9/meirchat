@@ -2,6 +2,7 @@ import base64
 import copy
 import datetime
 import json
+import lore_links
 import math
 import os
 import random
@@ -7132,6 +7133,7 @@ class LMStudioBridge:
             lorebooks = []
         if not settings.get("enable_long_term_memory", True):
             memories, rolling_summary = [], ""
+        map_books = lorebooks
         lorebooks = [dict(lb, entries=[e for e in lb.get("entries", []) or []
                                       if isinstance(e, dict) and e.get("enabled") is not False])
                      for lb in (lorebooks or []) if isinstance(lb, dict)]
@@ -7310,6 +7312,10 @@ class LMStudioBridge:
             if lb_block:
                 sys_parts.append(lb_block)
         self._last_lorebook_trace = list(_v2_lore_trace[:25])
+
+        social_map = lore_links.context(map_books, user_name, char_name, _v2_scene_npcs, _v2_scene_blob)
+        if social_map:
+            sys_parts.append(social_map)
 
         rel_graph_sys = self._build_relationship_graph_anchor(
             character=character,
@@ -7751,6 +7757,10 @@ class LMStudioBridge:
                 if mini_lines:
                     ooc_note = "[ACTIVE SCENE CANON:\n" + "\n".join(mini_lines) + "\n]"
 
+            if social_map:
+                # Repeat a few complete, scene-prioritized edges inside the short recency window.
+                nearest = social_map.splitlines()[1:5]
+                ooc_note += "\n[DIRECT TIES: A, A's role to B, B, B's role to A]\n" + "\n".join(nearest)
             if profile_context:
                 ooc_note += "\n[ACTIVE NPC FACTS — PRIVATE]\n" + profile_context[:620]
             if world_state:

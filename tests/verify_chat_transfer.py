@@ -251,6 +251,33 @@ class LocalHTTP(unittest.TestCase):
             self.assertIn("no-store", resp.getheader("Cache-Control"))
         return json.loads(body) if "application/json" in resp.getheader("Content-Type", "") else body
 
+    def test_social_links_save_validate_clone_transfer_and_delete(self):
+        base = "/__local_api/v2/lorebooks"
+        book = self.request(base, dict(name="Aile",entries=[dict(name="Ece")]),code=201)
+        path = base+"/"+book["id"]
+        ref = "@"+book["entries"][0]["id"]
+        pair = dict(a=ref,b="{{user}}",left="Anne",right="Çocuk")
+        def save(before,links,code=200):
+            return self.request(path+"/social-links",dict(before=before,links=links),code=code)
+        save([], [dict(pair,b=ref)], 400)
+        save([], [dict(pair,b="@invalid")], 400)
+        save([], [pair,dict(pair,a="{{user}}",b=ref)], 400)
+        save([], [pair])
+        save([], [], 409)
+        self.assertEqual(self.request(path)["social_links"], [pair])
+        clone = self.request(path+"/clone",{},code=201)
+        other = "@"+clone["entries"][0]["id"]
+        self.assertNotEqual(other, ref)
+        self.assertEqual(clone["social_links"], [dict(pair,a=other)])
+        self.request(path+"/attach",dict(conversationId=CID))
+        pack = self.request(BASE + "chat?id=" + CID)
+        linked = next(lb for lb in pack["data"]["lorebooks"] if lb["id"]==book["id"])
+        self.assertEqual(linked["social_links"], [pair])
+        updated = dict(pair,left="Teyze",right="Yeğen")
+        save([pair],[updated])
+        save([updated],[])
+        self.assertEqual(self.request(path)["social_links"], [])
+
     def test_http_chat_flow(self):
         chats = self.request(BASE + "chats")["chats"]
         self.assertEqual(len(chats), 2)
@@ -330,10 +357,10 @@ class LocalHTTP(unittest.TestCase):
             self.assertIn("cloud_sync", self.request("/__local_lms/status"))
         for route in ("/", "/tr"):
             page = self.request(route)
-            self.assertIn(b"lmstudio-ui.js?v=42", page)
-            self.assertIn(b"lmstudio-ui.css?v=42", page)
-        self.assertIn(b"mc-chat-select", self.request("/meirchat/lmstudio-ui.js?v=42"))
-        self.assertIn(b".mc-transfer-actions", self.request("/meirchat/lmstudio-ui.css?v=42"))
+            self.assertIn(b"lmstudio-ui.js?v=43", page)
+            self.assertIn(b"lmstudio-ui.css?v=43", page)
+        self.assertIn(b"mc-chat-select", self.request("/meirchat/lmstudio-ui.js?v=43"))
+        self.assertIn(b".mc-transfer-actions", self.request("/meirchat/lmstudio-ui.css?v=43"))
 
 
 if __name__ == "__main__":

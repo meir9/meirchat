@@ -99,8 +99,8 @@ class Studio(unittest.TestCase):
         self.assertEqual(self.before,self.store)
         self.assertEqual(json.loads((self.base/"local_data.json").read_text()),self.before)
         self.assertIn(b'mx-app',self.request("/studio"))
-        self.assertIn(b'function startStudio()',self.request("/meirchat/lmstudio-ui.js?v=42"))
-        self.assertIn(b'#mx-print',self.request("/meirchat/lmstudio-ui.css?v=42"))
+        self.assertIn(b'function startStudio()',self.request("/meirchat/lmstudio-ui.js?v=43"))
+        self.assertIn(b'#mx-print',self.request("/meirchat/lmstudio-ui.css?v=43"))
         self.post({"op":"list"},403,Origin="https://other.invalid")
         with patch.object(self.app,"AUTH_PASSWORD","local-fixture"):
             self.post({"op":"list"},401)
@@ -222,6 +222,7 @@ class Studio(unittest.TestCase):
         self.do("person",name="Ela",begin=8,end=16,active=True,inbox=True,home="Yurt")
         other=self.w["people"][-1]["id"]
         self.do("link",a=first,b=other,label="Kardeş",share=True)
+        self.assertIn("↔ Ela · Kardeş",studio.context(self.w,self.scene)[0])
         self.do("relate",key=first,signal="hurt")
         self.assertEqual(self.w["people"][0]["traits"]["trust"],42)
         self.do("advance",minutes=195)

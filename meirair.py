@@ -6,6 +6,7 @@ from pathlib import Path
 import uuid
 
 import phone_os
+import phone_credit
 from meirchat_v2_engine import tr_ascii_fold
 
 
@@ -98,12 +99,13 @@ def action(path, store, conv, phone, norm, snap, ctx, mid, user, body):
         return dict(ok=True, ticket=ticket)
     if body.get("price") != ticket["price"] or body.get("currency") != currency:
         raise ValueError("Fiyat değişti. Uçuşu yeniden sorgula.")
-    ok, tx, bank = phone_os.apply_money_change(
-        store, conv, phone, norm, snap, -ticket["price"], "Uçak bileti · " + ticket["route"],
-        party="MeirAir", story_time=ctx["story_time"], active_msg_id=mid)
+    ok, tx, bank = phone_credit.purchase(
+        store, conv, phone, norm, snap, body, ticket["price"], "Uçak bileti · " + ticket["route"],
+        party="MeirAir", date=ctx["story_date"], story_time=ctx["story_time"], mid=mid, undoable=True)
     if not ok:
         raise ValueError(tx)
-    ticket.update(id=uuid.uuid4().hex[:8].upper(), passenger=user, purchase_id=tx["id"])
+    ticket.update(id=uuid.uuid4().hex[:8].upper(), passenger=user, purchase_id=tx["id"],
+                  payment=body.get("payment", "cash"), account=tx["account"])
     phone.setdefault("flights", []).append(ticket)
     phone_os.append_story_memory(
         store, conv["conversation_id"],

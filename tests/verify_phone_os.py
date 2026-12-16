@@ -251,6 +251,21 @@ class PhoneOSHTTP(unittest.TestCase):
     def setUp(self):
         fixtures.LocalHTTP.setUp(self)
 
+    def test_social_map_private_sms_and_call(self):
+        self.app.LOCAL_STORE["lorebooks"][0].update(entries=[dict(id="v",name="Valeria",content="Kadın, 45 yaş")],
+            social_links=[dict(a="@v",b="{{user}}",left="Anne",right="Çocuk"),
+                          dict(a="=Elif",b="=Can",left="Patron",right="Çalışan")])
+        with patch.object(self.app.LMS_BRIDGE, "_complete_utility_llm",return_value=(True,"Merhaba!")) as llm:
+            for path, args in [("sms/send",dict(contact="Valeria",text="Merhaba")),
+                               ("call/start",dict(contact="Valeria")),("call/speak",dict(text="Nasılsın?"))]:
+                self.phone_post(path,**args)
+                prompt = " ".join(llm.call_args.args[:2])
+                self.assertIn('["Valeria", "Anne", "Deniz", "Çocuk"]',prompt)
+                self.assertNotIn("Patron",prompt)
+            self.app.LOCAL_STORE.setdefault("lmstudio_settings",{})["enable_lorebook"]=False
+            self.phone_post("call/speak",text="Görüşürüz.")
+            self.assertNotIn("LOREBOOK SOCIAL MAP",llm.call_args.args[1])
+
     def test_creator_post_private_dm_and_wallet(self):
         cid = fixtures.CID
         url = "/__local_phone/onlyfans/action"
@@ -527,6 +542,67 @@ class PhoneOSHTTP(unittest.TestCase):
 
     def phone_state(self):
         return self.request(f"/__local_phone/state?conv_id={fixtures.CID}")
+
+    def test_meirair_card_payment_without_cash_and_no_fallback(self):
+        post = self.phone_post
+        self.request(f"/__local_lms/v2/world/{fixtures.CID}", dict(date="2026-12-31", time="20:00"))
+        balance = self.phone_state()["bank"]["balance"]
+        ticket = post("air/quote", origin="IST", destination="SYD", departure="2027-01-01T02:30")["ticket"]
+        post("air/book", 400, **ticket)
+        post("air/book", 400, payment="credit", **ticket)
+        post("bank/issue", day=10, limit=ticket["price"]-1)
+        post("air/book", 400, payment="credit", **ticket)
+        self.assertEqual(self.phone_state()["bank"]["debt"], 0)
+        post("bank/cancel")
+        post("bank/issue", day=10, limit=ticket["price"])
+        last4 = self.phone_state()["bank"]["credit"]["last4"]
+        post("air/book", 400, payment="invalid", **ticket)
+        post("air/book", 400, payment="credit", card_last4="0000", **ticket)
+        self.assertFalse(self.phone_state()["flights"])
+        booked = post("air/book", payment="credit", card_last4=last4, **ticket)
+        self.assertIn(last4, booked["ticket"]["account"])
+        post("air/book", 400, payment="credit", **ticket)
+        state = self.phone_state()
+        self.assertEqual(len(state["flights"]), 1)
+        self.assertEqual(state["bank"]["balance"], balance)
+        self.assertEqual(state["bank"]["credit"]["due"], "2027-01-10")
+        self.assertEqual(state["bank"]["debt"], ticket["price"])
+        self.assertEqual(state["bank"]["transactions"][-1]["kind"], "credit_purchase")
+
+    def test_phone_card_orders_rota_and_refund(self):
+        post = self.phone_post
+        self.request(f"/__local_lms/v2/world/{fixtures.CID}", dict(date="2026-12-15", time="12:00"))
+        balance = self.phone_state()["bank"]["balance"]
+        post("bank/issue", day=10, limit=100000000)
+        ride = dict(pickup="Ev", destination="Kadıköy Sahil", class_id="comfort", payment="credit")
+        fare = post("uber/ride/request", **ride)["ride"]["fare"]
+        self.assertEqual(self.phone_state()["bank"]["debt"], fare)
+        cancel = post("uber/ride/cancel")
+        self.assertEqual(cancel["transaction"]["kind"], "credit_refund")
+        self.assertEqual(cancel["bank"]["credit"]["due"], "")
+        post("uber/ride/cancel", 400)
+        food = post("uber/eats/order", restaurant_id="ocakbasi-34", payment="credit",
+                    items=[dict(id="o34-adana", qty=1)])["order"]
+        hs = self.request(f"/__local_phone/hotsecret/catalog?conv_id={fixtures.CID}")["items"][0]
+        order = post("hotsecret/order", items=[dict(id=hs["id"], qty=1)], payment="credit")["order"]
+        car = self.request(f"/__local_phone/rota?conv_id={fixtures.CID}&tab=car&code=TR&q=T10X&condition=new")["items"][0]
+        post("shop/checkout", listing_id=car["id"], price=car["price"], currency=car["currency"],
+             color="Kırmızı", payment="credit")
+        bank = self.phone_state()["bank"]
+        self.assertEqual(bank["balance"], balance)
+        self.assertAlmostEqual(bank["debt"], food["total"] + order["total"] + car["price"])
+
+    def test_refund_settled_card_ride_preserves_new_debt(self):
+        post = self.phone_post
+        self.request(f"/__local_lms/v2/world/{fixtures.CID}", dict(date="2026-12-15", time="12:00"))
+        post("bank/issue", day=10, limit=50000)
+        initial = self.phone_state()["bank"]["balance"]
+        post("uber/ride/request", pickup="Ev", destination="Kadıköy", class_id="comfort", payment="credit")
+        post("bank/pay")
+        post("shop/checkout", payment="credit", item=dict(id="dummy", name="Ürün", price=500))
+        bank = post("uber/ride/cancel")["bank"]
+        self.assertEqual(bank["debt"], 500)
+        self.assertAlmostEqual(bank["balance"], initial)
 
     def test_credit_calendar_debt_and_closing_accounts(self):
         post = self.phone_post
@@ -1299,6 +1375,28 @@ class PhoneOSHTTP(unittest.TestCase):
                 self.app.LMS_BRIDGE, "generate_chat_reply",return_value={"ok":True,"content":"Peki."}) as gen:
             self.request("/__local_api/v2/chat",dict(conversation_id=cid,alt_message_id="left",message="Selam!"))
             self.assertEqual(gen.call_args.kwargs["world_state"]["location"], "Park")
+
+    def test_meirair_card_limit_and_undo_with_rulebook(self):
+        self.attach_two_swipes()
+        post = self.phone_post
+        flight = dict(origin="IST", destination="JFK", departure="2026-06-06T06:00", active_msg_id="bot-s2")
+        quote = post("air/quote", **flight)["ticket"]
+        post("bank/issue", day=10, limit=quote["price"], active_msg_id="bot-s2")
+        book = dict(quote, payment="credit", active_msg_id="bot-s2")
+        post("air/book", **book)
+        later = dict(flight, departure="2026-06-09T06:00")
+        second = post("air/quote", **later)["ticket"]
+        post("air/book", 400, payment="credit", active_msg_id="bot-s2", **second)
+        url = f"/__local_phone/state?conv_id={fixtures.CID}&active_msg_id=bot-s2"
+        state = self.request(url)
+        self.assertEqual(state["bank"]["balance"], 47570)
+        self.assertEqual(state["bank"]["credit"]["debt"], quote["price"])
+        self.assertEqual(len(state["flights"]), 1)
+        self.request(f"/__local_lms/v2/rulebook/undo/{fixtures.CID}", {"active_msg_id":"bot-s2"})
+        state = self.request(url)
+        self.assertFalse(state["flights"])
+        self.assertEqual(state["bank"]["balance"], 47570)
+        self.assertEqual(state["bank"]["credit"]["debt"], 0)
 
     def test_credit_due_and_undo_on_active_swipe(self):
         conv = self.attach_two_swipes()

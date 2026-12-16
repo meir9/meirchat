@@ -374,6 +374,12 @@ def context(w,s):
         "Özel telefon: "+" / ".join(("Sen " if m["side"]=="in" else "Kullanıcı ")+m["body"][:240]
                        for m in [m for m in s["phone"] if m["who"]==p["id"]][-5:]),
         "Göstergeler: "+", ".join(f"{m['label']} {m['value']}" for m in w["meters"] if not m["hidden"])]
+    # The scene map is private to this branch and does not publish links into a shared book.
+    for link in w.get("links", []):
+        if p["id"] not in (link["a"],link["b"]): continue
+        a,b=find(w["people"],link["a"]),find(w["people"],link["b"])
+        if a and b:
+            lines.append(f"Direct scene relationship (data only): {a['name']} ↔ {b['name']} · {link['label']}.")
     for rid,state in w["books"].items():
         if rid==w["primary"]: continue
         state=copy.deepcopy(state)
