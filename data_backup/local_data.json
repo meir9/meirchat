@@ -36253,8 +36253,19 @@
             "version": 1,
             "meters": {
               "story-clock": {
-                "value": 2925,
-                "delta": 3
+                "value": 2160,
+                "delta": 3,
+                "_prev_state": {
+                  "value": 2925,
+                  "delta": 3,
+                  "_prev_clock": {
+                    "at": "2026-06-07T22:45",
+                    "day": 3,
+                    "minute_of_day": 1365,
+                    "label": "2026-06-07 · 22:45"
+                  }
+                },
+                "_user_modified": true
               },
               "bank-usd": {
                 "value": 12000.53,
@@ -36363,10 +36374,10 @@
               }
             },
             "clock": {
-              "at": "2026-06-07T22:45",
+              "at": "2026-06-07T10:00",
               "day": 3,
-              "minute_of_day": 1365,
-              "label": "2026-06-07 · 22:45"
+              "minute_of_day": 600,
+              "label": "2026-06-07 · 10:00"
             },
             "_turn_index": 16,
             "_trigger_last_turn": {
@@ -56054,8 +56065,19 @@
         "version": 1,
         "meters": {
           "story-clock": {
-            "value": 2925,
-            "delta": 3
+            "value": 2160,
+            "delta": 3,
+            "_prev_state": {
+              "value": 2925,
+              "delta": 3,
+              "_prev_clock": {
+                "at": "2026-06-07T22:45",
+                "day": 3,
+                "minute_of_day": 1365,
+                "label": "2026-06-07 · 22:45"
+              }
+            },
+            "_user_modified": true
           },
           "bank-usd": {
             "value": 12000.53,
@@ -56164,10 +56186,10 @@
           }
         },
         "clock": {
-          "at": "2026-06-07T22:45",
+          "at": "2026-06-07T10:00",
           "day": 3,
-          "minute_of_day": 1365,
-          "label": "2026-06-07 · 22:45"
+          "minute_of_day": 600,
+          "label": "2026-06-07 · 10:00"
         },
         "_turn_index": 16,
         "_trigger_last_turn": {
@@ -113337,16 +113359,16 @@
   },
   "conversation_world": {
     "conv-9611d47d-2f74-4f02-840d-da5aac36ad7a": {
-      "at": "2026-06-07T22:45",
-      "time": "22:45",
+      "at": "2026-06-07T10:00",
+      "time": "10:00",
       "date": "2026-06-07",
       "weekday": "Pazar",
-      "time_of_day": "Gece",
+      "time_of_day": "Sabah",
       "season": "Yaz",
       "is_weekend": true,
       "location": "Miami/Aile Villası",
       "weather": "Rüzgarlı",
-      "updated_at": 1797387480417
+      "updated_at": 1797387527420
     }
   },
   "conversation_rb_history": {
