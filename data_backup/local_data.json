@@ -118404,6 +118404,18 @@
             "emoji": "📱",
             "desc": "APPLE · Telefon",
             "is_outfit": false
+          },
+          {
+            "id": "sku-2bbc33ab6f05",
+            "name": "Apple Watch Series 12 GPS 46mm Black Aluminium Case with Black Band - M/L",
+            "currency": "$",
+            "store": "volt",
+            "gender": "",
+            "category": "Akıllı saat",
+            "price": 828.54,
+            "emoji": "📱",
+            "desc": "APPLE · Akıllı saat",
+            "is_outfit": false
           }
         ],
         "inventory": [
