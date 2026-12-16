@@ -37058,11 +37058,12 @@
           "conversation_id": "conv-9611d47d-2f74-4f02-840d-da5aac36ad7a",
           "character_id": "0a444ee7-6c4f-4de9-927f-4499066826fd",
           "role": "user",
-          "content": "*{{user}} depoya gider. Depoda malzemelere bakarken kapı açılır. İçeri Sam girer. Sam, kızı orada görünce şaşırır ve ne yapacağını bilemez.*",
+          "content": "*{{user}} depoya gider. Depoda malzemelere bakarken kapı açılır. İçeri Sam girer. Sam, kızı orada görünce şaşırır ve ne yapacağını bilemez.*\n\n/cmd {{user}}ve Sam depoda baş başalardır.",
           "prev_id": "msg-f2fc6113-d606-44d2-9c93-88c957172471",
           "is_last_id": false,
           "createdAt": 1797388191515,
-          "created_at": "2026-12-16T02:29:51.000Z"
+          "created_at": "2026-12-16T02:29:51.000Z",
+          "updatedAt": 1797388254445
         },
         {
           "id": "msg-a6ce3655-a436-4539-a54f-d70f39f46c5c",
