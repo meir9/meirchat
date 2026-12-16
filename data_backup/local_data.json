@@ -117329,6 +117329,18 @@
             "emoji": "👕",
             "desc": "Calvin Klein · Body · Kadın",
             "is_outfit": true
+          },
+          {
+            "id": "sku-1c5be91b653e",
+            "name": "Calvin Klein Cotton Stretch Boxer Shorts — Black",
+            "currency": "$",
+            "store": "veste",
+            "gender": "",
+            "category": "Atlet",
+            "price": 87.93,
+            "emoji": "👕",
+            "desc": "Calvin Klein · Atlet · Unisex",
+            "is_outfit": true
           }
         ],
         "inventory": [],
