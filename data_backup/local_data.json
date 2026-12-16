@@ -60791,7 +60791,7 @@
                 "name": "Sam Reymond",
                 "axes": {
                   "trust": 68,
-                  "love": 75,
+                  "love": 100,
                   "attraction": 68,
                   "libido": 62,
                   "loyalty": 75,
@@ -60805,7 +60805,10 @@
                   "fatigue": 20
                 },
                 "mood": "sıcak/bağlı",
-                "updated_at": 1797379666179
+                "updated_at": 1797379767153,
+                "manual_axes": {
+                  "love": 1797379767153
+                }
               },
               "Victor Petrova": {
                 "name": "Victor Petrova",
@@ -60874,8 +60877,8 @@
                 "updated_at": 1797379716877
               }
             },
-            "updated_at": 1797379750628,
-            "manual_updated_at": 1797379750628
+            "updated_at": 1797379767153,
+            "manual_updated_at": 1797379767153
           },
           "world_snapshot": {
             "at": "2026-06-05T22:03",
@@ -101851,7 +101854,7 @@
           "name": "Sam Reymond",
           "axes": {
             "trust": 68,
-            "love": 75,
+            "love": 100,
             "attraction": 68,
             "libido": 62,
             "loyalty": 75,
@@ -101865,7 +101868,10 @@
             "fatigue": 20
           },
           "mood": "sıcak/bağlı",
-          "updated_at": 1797379666179
+          "updated_at": 1797379767153,
+          "manual_axes": {
+            "love": 1797379767153
+          }
         },
         "Victor Petrova": {
           "name": "Victor Petrova",
@@ -101934,8 +101940,8 @@
           "updated_at": 1797379716877
         }
       },
-      "updated_at": 1797379750628,
-      "manual_updated_at": 1797379750628
+      "updated_at": 1797379767153,
+      "manual_updated_at": 1797379767153
     }
   },
   "conversation_world": {
