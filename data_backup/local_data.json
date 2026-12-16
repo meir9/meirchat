@@ -32689,7 +32689,7 @@
               "Victor Petrova": {
                 "name": "Victor Petrova",
                 "axes": {
-                  "trust": 77,
+                  "trust": 78,
                   "love": 87,
                   "attraction": 76,
                   "libido": 72,
@@ -32697,14 +32697,14 @@
                   "jealousy": 27,
                   "anger": 10,
                   "hurt": 5,
-                  "longing": 19,
+                  "longing": 22,
                   "courage": 62,
-                  "shyness": 24,
+                  "shyness": 23,
                   "stress": 11,
                   "fatigue": 26
                 },
                 "mood": "arzulu/tutkulu, sıcak/bağlı",
-                "updated_at": 1797383172877
+                "updated_at": 1797383228655
               },
               "Tom": {
                 "name": "Tom",
@@ -32747,7 +32747,7 @@
                 "updated_at": 1797383048020
               }
             },
-            "updated_at": 1797383172877
+            "updated_at": 1797383228655
           },
           "world_snapshot": {
             "at": "2026-06-05T22:15",
@@ -53065,6 +53065,29 @@
         "reason": null,
         "corrected": false,
         "createdAt": 1797383172876,
+        "is_last_id": false
+      },
+      {
+        "id": "mem-c92aeadd-a641-4319-a3f2-eaae20174492",
+        "conversation_id": "conv-9611d47d-2f74-4f02-840d-da5aac36ad7a",
+        "bank_tx_id": "",
+        "content": "Gizli telefon mesajı (Anya Petrova ↔ Victor Petrova): Anya Petrova 'Şeyyyy bana $20000 gönderir misin babacığım 😽' yazdı, Victor Petrova 'Bu kadar büyük bir meblağ için önce detayları konuşmamız gerekiyor prensesim. Şirketteki işlerimi bitirip eve ' diye yanıt verdi.",
+        "phone_private": true,
+        "category": "secret",
+        "known_by": [
+          "Anya Petrova",
+          "Victor Petrova"
+        ],
+        "owners": [
+          "Anya Petrova",
+          "Victor Petrova"
+        ],
+        "is_pinned": false,
+        "memory_type": "auto",
+        "rating": null,
+        "reason": null,
+        "corrected": false,
+        "createdAt": 1797383228654,
         "is_last_id": false
       }
     ]
@@ -108862,7 +108885,7 @@
         "Victor Petrova": {
           "name": "Victor Petrova",
           "axes": {
-            "trust": 77,
+            "trust": 78,
             "love": 87,
             "attraction": 76,
             "libido": 72,
@@ -108870,14 +108893,14 @@
             "jealousy": 27,
             "anger": 10,
             "hurt": 5,
-            "longing": 19,
+            "longing": 22,
             "courage": 62,
-            "shyness": 24,
+            "shyness": 23,
             "stress": 11,
             "fatigue": 26
           },
           "mood": "arzulu/tutkulu, sıcak/bağlı",
-          "updated_at": 1797383172877
+          "updated_at": 1797383228655
         },
         "Tom": {
           "name": "Tom",
@@ -108920,7 +108943,7 @@
           "updated_at": 1797383048020
         }
       },
-      "updated_at": 1797383172877
+      "updated_at": 1797383228655
     }
   },
   "conversation_world": {
@@ -112044,6 +112067,23 @@
             "from": "npc",
             "text": "Sakin ol şampiyon, her şey yolunda. Şirketteki işlerimi bitirince detaylıca konuşuruz, hesabına bakacağım. Bu akşamlık kendini çok yorma, yarın sabah her şeyi çözeriz.",
             "ts": 1797383170826,
+            "story_time": "22:15",
+            "read": true,
+            "ai_generated": true
+          },
+          {
+            "id": "sms-3ce32ef892",
+            "from": "user",
+            "text": "Şeyyyy bana $20000 gönderir misin babacığım 😽",
+            "ts": 1797383225775,
+            "story_time": "22:15",
+            "read": true
+          },
+          {
+            "id": "sms-09f507edef",
+            "from": "npc",
+            "text": "Bu kadar büyük bir meblağ için önce detayları konuşmamız gerekiyor prensesim. Şirketteki işlerimi bitirip eve döner dönmez detayları değerlendirelim, sana yardımcı olacağım.",
+            "ts": 1797383226275,
             "story_time": "22:15",
             "read": true,
             "ai_generated": true
