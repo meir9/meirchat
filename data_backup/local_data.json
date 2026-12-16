@@ -117245,6 +117245,18 @@
             "emoji": "👕",
             "desc": "Victoria's Secret · İç çamaşırı · Kadın",
             "is_outfit": true
+          },
+          {
+            "id": "sku-beefd7f1788b",
+            "name": "Victoria's Secret · Wicked Dantelli Işıltılı Teddy",
+            "currency": "$",
+            "store": "veste",
+            "gender": "Kadın",
+            "category": "İç çamaşırı",
+            "price": 207.14,
+            "emoji": "👕",
+            "desc": "Victoria's Secret · İç çamaşırı · Kadın",
+            "is_outfit": true
           }
         ],
         "inventory": [],
