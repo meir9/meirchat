@@ -117197,7 +117197,20 @@
         ]
       },
       "shop": {
-        "cart": [],
+        "cart": [
+          {
+            "id": "sku-8142bc7487fb",
+            "name": "Victoria's Secret · Tease Jingle Belle Askılı Üst ve Volanlı Şort Takımı",
+            "currency": "$",
+            "store": "veste",
+            "gender": "Kadın",
+            "category": "İç çamaşırı",
+            "price": 141.43,
+            "emoji": "👕",
+            "desc": "Victoria's Secret · İç çamaşırı · Kadın",
+            "is_outfit": true
+          }
+        ],
         "inventory": [],
         "custom_catalog": []
       },
