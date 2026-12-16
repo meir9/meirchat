@@ -117377,6 +117377,18 @@
             "emoji": "👕",
             "desc": "Derimod · Topuklu ayakkabı · Kadın",
             "is_outfit": true
+          },
+          {
+            "id": "sku-479991927c40",
+            "name": "Versace Logo-Embroidered Ribbed Cotton Tank Top — White",
+            "currency": "$",
+            "store": "veste",
+            "gender": "",
+            "category": "Atlet",
+            "price": 252.32,
+            "emoji": "👕",
+            "desc": "Versace · Atlet · Unisex",
+            "is_outfit": true
           }
         ],
         "inventory": [],
