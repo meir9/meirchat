@@ -35407,7 +35407,7 @@
                 "delta": 2880
               },
               "bank-usd": {
-                "value": 31494.11,
+                "value": 12020.11,
                 "_prev_state": {
                   "value": 0.0,
                   "delta": -50.0
@@ -55205,7 +55205,7 @@
             "delta": 2880
           },
           "bank-usd": {
-            "value": 31494.11,
+            "value": 12020.11,
             "_prev_state": {
               "value": 0.0,
               "delta": -50.0
@@ -56478,6 +56478,27 @@
         "reason": null,
         "corrected": false,
         "createdAt": 1797386897909,
+        "is_last_id": false
+      },
+      {
+        "id": "mem-dfda423f-6f95-4178-aad2-2cdfe75db966",
+        "conversation_id": "conv-9611d47d-2f74-4f02-840d-da5aac36ad7a",
+        "bank_tx_id": "tx-adaac745f4",
+        "content": "Anya Petrova, BMW M3 (Amerika Birleşik Devletleri, İkinci el · 2018 · 46.808 km · İnci beyazı) satın aldı (19474 $).",
+        "phone_private": false,
+        "category": "event",
+        "known_by": [
+          "Anya Petrova"
+        ],
+        "owners": [
+          "Anya Petrova"
+        ],
+        "is_pinned": false,
+        "memory_type": "auto",
+        "rating": null,
+        "reason": null,
+        "corrected": false,
+        "createdAt": 1797386975032,
         "is_last_id": false
       }
     ]
@@ -117214,6 +117235,271 @@
             "after": 31494.11
           }
         ]
+      },
+      {
+        "ts": 1797386975031,
+        "reason": "iPhone: Alışveriş: BMW M3 (Amerika Birleşik Devletleri, İkinci el · ",
+        "msg_id": "msg-906c511a-5c15-4575-b52f-0b766684767a",
+        "bank_tx_id": "tx-adaac745f4",
+        "prev_snapshot": {
+          "rulebook_id": "5dda1da1-11c4-4d8b-bdaa-c46cc32ccccd",
+          "version": 1,
+          "meters": {
+            "story-clock": {
+              "value": 2919,
+              "delta": 2880
+            },
+            "bank-usd": {
+              "value": 31494.11,
+              "_prev_state": {
+                "value": 0.0,
+                "delta": -50.0
+              },
+              "_user_modified": true
+            },
+            "btc-balance": {
+              "value": 0
+            },
+            "investment-usd": {
+              "value": 0.0,
+              "_user_modified": true
+            },
+            "story-journal": {
+              "value": 1,
+              "items": [
+                {
+                  "id": "journal-year-2026",
+                  "count": 1
+                }
+              ]
+            },
+            "age": {
+              "value": 15
+            },
+            "libido": {
+              "value": 20
+            },
+            "partner_bilgisi": {
+              "value": 0,
+              "text": "Yalnız / Partner Yok"
+            },
+            "alcohol": {
+              "value": 0
+            },
+            "cigarettes": {
+              "value": 20
+            },
+            "vape": {
+              "value": 60000
+            },
+            "nicotine": {
+              "value": 65,
+              "delta": -5
+            },
+            "drug-effects": {
+              "value": 0
+            },
+            "appearance": {
+              "value": 0,
+              "text": "Crop ve mini şort | düz uçları kesta"
+            },
+            "phone": {
+              "value": 0,
+              "text": "iPhone 16 Pro..."
+            },
+            "cars": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "property": {
+              "value": 0,
+              "text": "Miami/Villa "
+            },
+            "accessories": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "piercings": {
+              "value": 0,
+              "text": "Burnunda altın Septum ve Barbell nipples piercing"
+            },
+            "neck-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "chest-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "abdomen-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "back-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "left-arm-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "right-arm-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "location": {
+              "value": 1,
+              "selected": "miami-family-villa"
+            }
+          },
+          "clock": {
+            "at": "2026-06-07T22:39",
+            "day": 3,
+            "minute_of_day": 1359,
+            "label": "2026-06-07 · 22:39"
+          },
+          "_turn_index": 14,
+          "_trigger_last_turn": {
+            "bank-usd.bank-usd-nonnegative": 14,
+            "btc-balance.btc-balance-nonnegative": 14,
+            "investment-usd.investment-usd-nonnegative": 14,
+            "cigarettes.cigarettes-nonnegative": 14,
+            "vape.vape-nonnegative": 14
+          }
+        },
+        "before_snapshot": {
+          "rulebook_id": "5dda1da1-11c4-4d8b-bdaa-c46cc32ccccd",
+          "version": 1,
+          "meters": {
+            "story-clock": {
+              "value": 2919,
+              "delta": 2880
+            },
+            "bank-usd": {
+              "value": 31494.11,
+              "_prev_state": {
+                "value": 0.0,
+                "delta": -50.0
+              },
+              "_user_modified": true
+            },
+            "btc-balance": {
+              "value": 0
+            },
+            "investment-usd": {
+              "value": 0.0,
+              "_user_modified": true
+            },
+            "story-journal": {
+              "value": 1,
+              "items": [
+                {
+                  "id": "journal-year-2026",
+                  "count": 1
+                }
+              ]
+            },
+            "age": {
+              "value": 15
+            },
+            "libido": {
+              "value": 20
+            },
+            "partner_bilgisi": {
+              "value": 0,
+              "text": "Yalnız / Partner Yok"
+            },
+            "alcohol": {
+              "value": 0
+            },
+            "cigarettes": {
+              "value": 20
+            },
+            "vape": {
+              "value": 60000
+            },
+            "nicotine": {
+              "value": 65,
+              "delta": -5
+            },
+            "drug-effects": {
+              "value": 0
+            },
+            "appearance": {
+              "value": 0,
+              "text": "Crop ve mini şort | düz uçları kesta"
+            },
+            "phone": {
+              "value": 0,
+              "text": "iPhone 16 Pro..."
+            },
+            "cars": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "property": {
+              "value": 0,
+              "text": "Miami/Villa "
+            },
+            "accessories": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "piercings": {
+              "value": 0,
+              "text": "Burnunda altın Septum ve Barbell nipples piercing"
+            },
+            "neck-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "chest-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "abdomen-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "back-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "left-arm-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "right-arm-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "location": {
+              "value": 1,
+              "selected": "miami-family-villa"
+            }
+          },
+          "clock": {
+            "at": "2026-06-07T22:39",
+            "day": 3,
+            "minute_of_day": 1359,
+            "label": "2026-06-07 · 22:39"
+          },
+          "_turn_index": 14,
+          "_trigger_last_turn": {
+            "bank-usd.bank-usd-nonnegative": 14,
+            "btc-balance.btc-balance-nonnegative": 14,
+            "investment-usd.investment-usd-nonnegative": 14,
+            "cigarettes.cigarettes-nonnegative": 14,
+            "vape.vape-nonnegative": 14
+          }
+        },
+        "changes": [
+          {
+            "meter": "Banka Hesabı ($)",
+            "before": 31494.11,
+            "after": 12020.11
+          }
+        ]
       }
     ]
   },
@@ -118986,6 +119272,19 @@
             "balance_after": 31494.11,
             "ts": 1797386897908,
             "story_time": "22:39"
+          },
+          {
+            "id": "tx-adaac745f4",
+            "kind": "shop",
+            "title": "Alışveriş: BMW M3 (Amerika Birleşik Devletleri, İkinci el · 2018 · 46.808 km · İnci beyazı",
+            "party": "MeirShop",
+            "account": "Banka Hesabı ($)",
+            "meter_id": "bank-usd",
+            "amount": -19474.0,
+            "currency": "$",
+            "balance_after": 12020.11,
+            "ts": 1797386975031,
+            "story_time": "22:39"
           }
         ]
       },
@@ -119486,6 +119785,33 @@
             "is_outfit": false,
             "equipped": false,
             "bought_at": 1797386897909,
+            "story_time": "22:39"
+          },
+          {
+            "desc": "İkinci el · 2018 · 46.808 km · İnci beyazı",
+            "country": "Amerika Birleşik Devletleri",
+            "brand": "BMW",
+            "model": "M3",
+            "condition": "used",
+            "year": 2018,
+            "km": 46808,
+            "color": "İnci beyazı",
+            "image": "https://www.auto-data.net/images/f95/BMW-M3-Touring-G81-LCI-facelift-2024_thumb.jpg",
+            "representative": false,
+            "local_price": 19474,
+            "local_currency": "USD",
+            "listing_id": "car|US|bmw-m3|used",
+            "purchase_id": "tx-adaac745f4",
+            "inv_id": "inv-1c0ad5bf88",
+            "name": "BMW M3",
+            "sku": "car|US|bmw-m3|used",
+            "category": "Araç",
+            "price": 19474.0,
+            "currency": "$",
+            "emoji": "🚙",
+            "is_outfit": false,
+            "equipped": false,
+            "bought_at": 1797386975032,
             "story_time": "22:39"
           }
         ],
