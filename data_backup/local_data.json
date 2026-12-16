@@ -35407,7 +35407,7 @@
                 "delta": 2880
               },
               "bank-usd": {
-                "value": 47075.93,
+                "value": 45976.13,
                 "_prev_state": {
                   "value": 0.0,
                   "delta": -50.0
@@ -55205,7 +55205,7 @@
             "delta": 2880
           },
           "bank-usd": {
-            "value": 47075.93,
+            "value": 45976.13,
             "_prev_state": {
               "value": 0.0,
               "delta": -50.0
@@ -56415,6 +56415,27 @@
         "reason": null,
         "corrected": false,
         "createdAt": 1797386608630,
+        "is_last_id": false
+      },
+      {
+        "id": "mem-f93d57a1-0951-4122-bc89-52a417f1c189",
+        "conversation_id": "conv-9611d47d-2f74-4f02-840d-da5aac36ad7a",
+        "bank_tx_id": "tx-f9a0f816db",
+        "content": "Anya Petrova, Michael Kors Kadın Saat · MK4339, Michael Kors Kadın Bileklik · MKJ8701710, Michael Kors Kadın Küpe · MKJ8700710 +2 satın aldı (1099.8 $).",
+        "phone_private": false,
+        "category": "event",
+        "known_by": [
+          "Anya Petrova"
+        ],
+        "owners": [
+          "Anya Petrova"
+        ],
+        "is_pinned": false,
+        "memory_type": "auto",
+        "rating": null,
+        "reason": null,
+        "corrected": false,
+        "createdAt": 1797386684255,
         "is_last_id": false
       }
     ]
@@ -116356,6 +116377,271 @@
           }
         },
         "msg_id": "msg-906c511a-5c15-4575-b52f-0b766684767a"
+      },
+      {
+        "ts": 1797386684254,
+        "reason": "iPhone: Alışveriş: Michael Kors Kadın Saat · MK4339, Michael Kors Ka",
+        "msg_id": "msg-906c511a-5c15-4575-b52f-0b766684767a",
+        "bank_tx_id": "tx-f9a0f816db",
+        "prev_snapshot": {
+          "rulebook_id": "5dda1da1-11c4-4d8b-bdaa-c46cc32ccccd",
+          "version": 1,
+          "meters": {
+            "story-clock": {
+              "value": 2919,
+              "delta": 2880
+            },
+            "bank-usd": {
+              "value": 47075.93,
+              "_prev_state": {
+                "value": 0.0,
+                "delta": -50.0
+              },
+              "_user_modified": true
+            },
+            "btc-balance": {
+              "value": 0
+            },
+            "investment-usd": {
+              "value": 0.0,
+              "_user_modified": true
+            },
+            "story-journal": {
+              "value": 1,
+              "items": [
+                {
+                  "id": "journal-year-2026",
+                  "count": 1
+                }
+              ]
+            },
+            "age": {
+              "value": 15
+            },
+            "libido": {
+              "value": 20
+            },
+            "partner_bilgisi": {
+              "value": 0,
+              "text": "Yalnız / Partner Yok"
+            },
+            "alcohol": {
+              "value": 0
+            },
+            "cigarettes": {
+              "value": 20
+            },
+            "vape": {
+              "value": 60000
+            },
+            "nicotine": {
+              "value": 65,
+              "delta": -5
+            },
+            "drug-effects": {
+              "value": 0
+            },
+            "appearance": {
+              "value": 0,
+              "text": "Crop ve mini şort | düz uçları kesta"
+            },
+            "phone": {
+              "value": 0,
+              "text": "iPhone 16 Pro..."
+            },
+            "cars": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "property": {
+              "value": 0,
+              "text": "Miami/Villa "
+            },
+            "accessories": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "piercings": {
+              "value": 0,
+              "text": "Burnunda altın Septum ve Barbell nipples piercing"
+            },
+            "neck-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "chest-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "abdomen-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "back-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "left-arm-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "right-arm-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "location": {
+              "value": 1,
+              "selected": "miami-family-villa"
+            }
+          },
+          "clock": {
+            "at": "2026-06-07T22:39",
+            "day": 3,
+            "minute_of_day": 1359,
+            "label": "2026-06-07 · 22:39"
+          },
+          "_turn_index": 14,
+          "_trigger_last_turn": {
+            "bank-usd.bank-usd-nonnegative": 14,
+            "btc-balance.btc-balance-nonnegative": 14,
+            "investment-usd.investment-usd-nonnegative": 14,
+            "cigarettes.cigarettes-nonnegative": 14,
+            "vape.vape-nonnegative": 14
+          }
+        },
+        "before_snapshot": {
+          "rulebook_id": "5dda1da1-11c4-4d8b-bdaa-c46cc32ccccd",
+          "version": 1,
+          "meters": {
+            "story-clock": {
+              "value": 2919,
+              "delta": 2880
+            },
+            "bank-usd": {
+              "value": 47075.93,
+              "_prev_state": {
+                "value": 0.0,
+                "delta": -50.0
+              },
+              "_user_modified": true
+            },
+            "btc-balance": {
+              "value": 0
+            },
+            "investment-usd": {
+              "value": 0.0,
+              "_user_modified": true
+            },
+            "story-journal": {
+              "value": 1,
+              "items": [
+                {
+                  "id": "journal-year-2026",
+                  "count": 1
+                }
+              ]
+            },
+            "age": {
+              "value": 15
+            },
+            "libido": {
+              "value": 20
+            },
+            "partner_bilgisi": {
+              "value": 0,
+              "text": "Yalnız / Partner Yok"
+            },
+            "alcohol": {
+              "value": 0
+            },
+            "cigarettes": {
+              "value": 20
+            },
+            "vape": {
+              "value": 60000
+            },
+            "nicotine": {
+              "value": 65,
+              "delta": -5
+            },
+            "drug-effects": {
+              "value": 0
+            },
+            "appearance": {
+              "value": 0,
+              "text": "Crop ve mini şort | düz uçları kesta"
+            },
+            "phone": {
+              "value": 0,
+              "text": "iPhone 16 Pro..."
+            },
+            "cars": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "property": {
+              "value": 0,
+              "text": "Miami/Villa "
+            },
+            "accessories": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "piercings": {
+              "value": 0,
+              "text": "Burnunda altın Septum ve Barbell nipples piercing"
+            },
+            "neck-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "chest-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "abdomen-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "back-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "left-arm-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "right-arm-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "location": {
+              "value": 1,
+              "selected": "miami-family-villa"
+            }
+          },
+          "clock": {
+            "at": "2026-06-07T22:39",
+            "day": 3,
+            "minute_of_day": 1359,
+            "label": "2026-06-07 · 22:39"
+          },
+          "_turn_index": 14,
+          "_trigger_last_turn": {
+            "bank-usd.bank-usd-nonnegative": 14,
+            "btc-balance.btc-balance-nonnegative": 14,
+            "investment-usd.investment-usd-nonnegative": 14,
+            "cigarettes.cigarettes-nonnegative": 14,
+            "vape.vape-nonnegative": 14
+          }
+        },
+        "changes": [
+          {
+            "meter": "Banka Hesabı ($)",
+            "before": 47075.93,
+            "after": 45976.13
+          }
+        ]
       }
     ]
   },
@@ -118089,72 +118375,24 @@
             "balance_after": 47075.93,
             "ts": 1797386476004,
             "story_time": "22:39"
+          },
+          {
+            "id": "tx-f9a0f816db",
+            "kind": "shop",
+            "title": "Alışveriş: Michael Kors Kadın Saat · MK4339, Michael Kors Kadın Bileklik · MKJ8701710, Mic",
+            "party": "Ortak sepet",
+            "account": "Banka Hesabı ($)",
+            "meter_id": "bank-usd",
+            "amount": -1099.8,
+            "currency": "$",
+            "balance_after": 45976.13,
+            "ts": 1797386684254,
+            "story_time": "22:39"
           }
         ]
       },
       "shop": {
-        "cart": [
-          {
-            "id": "sku-f131abb35883",
-            "name": "Michael Kors Kadın Saat · MK4339",
-            "currency": "$",
-            "store": "mira",
-            "gender": "Kadın",
-            "category": "Saat",
-            "price": 302.8,
-            "emoji": "⌚",
-            "desc": "MICHAEL KORS · Saat · Kadın",
-            "is_outfit": true
-          },
-          {
-            "id": "sku-728d58d508bd",
-            "name": "Michael Kors Kadın Bileklik · MKJ8701710",
-            "currency": "$",
-            "store": "mira",
-            "gender": "Kadın",
-            "category": "Bileklik",
-            "price": 91.37,
-            "emoji": "⌚",
-            "desc": "MICHAEL KORS · Bileklik · Kadın",
-            "is_outfit": true
-          },
-          {
-            "id": "sku-26ee23a531b0",
-            "name": "Michael Kors Kadın Küpe · MKJ8700710",
-            "currency": "$",
-            "store": "mira",
-            "gender": "Kadın",
-            "category": "Küpe",
-            "price": 74.23,
-            "emoji": "⌚",
-            "desc": "MICHAEL KORS · Küpe · Kadın",
-            "is_outfit": true
-          },
-          {
-            "id": "sku-61bd5096a1a5",
-            "name": "Ahlem Royale Grey Gold Brushed Güneş Gözlüğü",
-            "currency": "$",
-            "store": "mira",
-            "gender": "",
-            "category": "Güneş gözlüğü",
-            "price": 502.86,
-            "emoji": "⌚",
-            "desc": "Ahlem · Güneş gözlüğü · Unisex",
-            "is_outfit": true
-          },
-          {
-            "id": "sku-31178ebb0533",
-            "name": "UNITED4 x Herschel Unisex Pembe Sırt Çantası",
-            "currency": "$",
-            "store": "mira",
-            "gender": "",
-            "category": "Çanta",
-            "price": 128.54,
-            "emoji": "⌚",
-            "desc": "United4 · Çanta · Unisex",
-            "is_outfit": true
-          }
-        ],
+        "cart": [],
         "inventory": [
           {
             "desc": "Victoria's Secret · İç çamaşırı · Kadın",
@@ -118426,6 +118664,86 @@
             "is_outfit": true,
             "equipped": false,
             "bought_at": 1797386476004,
+            "story_time": "22:39"
+          },
+          {
+            "desc": "MICHAEL KORS · Saat · Kadın",
+            "listing_id": null,
+            "purchase_id": "tx-f9a0f816db",
+            "inv_id": "inv-282671add2",
+            "name": "Michael Kors Kadın Saat · MK4339",
+            "sku": "sku-f131abb35883",
+            "category": "Saat",
+            "price": 302.8,
+            "currency": "$",
+            "emoji": "⌚",
+            "is_outfit": true,
+            "equipped": false,
+            "bought_at": 1797386684254,
+            "story_time": "22:39"
+          },
+          {
+            "desc": "MICHAEL KORS · Bileklik · Kadın",
+            "listing_id": null,
+            "purchase_id": "tx-f9a0f816db",
+            "inv_id": "inv-54078febaf",
+            "name": "Michael Kors Kadın Bileklik · MKJ8701710",
+            "sku": "sku-728d58d508bd",
+            "category": "Bileklik",
+            "price": 91.37,
+            "currency": "$",
+            "emoji": "⌚",
+            "is_outfit": true,
+            "equipped": false,
+            "bought_at": 1797386684254,
+            "story_time": "22:39"
+          },
+          {
+            "desc": "MICHAEL KORS · Küpe · Kadın",
+            "listing_id": null,
+            "purchase_id": "tx-f9a0f816db",
+            "inv_id": "inv-4e8101066b",
+            "name": "Michael Kors Kadın Küpe · MKJ8700710",
+            "sku": "sku-26ee23a531b0",
+            "category": "Küpe",
+            "price": 74.23,
+            "currency": "$",
+            "emoji": "⌚",
+            "is_outfit": true,
+            "equipped": false,
+            "bought_at": 1797386684254,
+            "story_time": "22:39"
+          },
+          {
+            "desc": "Ahlem · Güneş gözlüğü · Unisex",
+            "listing_id": null,
+            "purchase_id": "tx-f9a0f816db",
+            "inv_id": "inv-b2265a3ee4",
+            "name": "Ahlem Royale Grey Gold Brushed Güneş Gözlüğü",
+            "sku": "sku-61bd5096a1a5",
+            "category": "Güneş gözlüğü",
+            "price": 502.86,
+            "currency": "$",
+            "emoji": "⌚",
+            "is_outfit": true,
+            "equipped": false,
+            "bought_at": 1797386684254,
+            "story_time": "22:39"
+          },
+          {
+            "desc": "United4 · Çanta · Unisex",
+            "listing_id": null,
+            "purchase_id": "tx-f9a0f816db",
+            "inv_id": "inv-1a59226fbb",
+            "name": "UNITED4 x Herschel Unisex Pembe Sırt Çantası",
+            "sku": "sku-31178ebb0533",
+            "category": "Çanta",
+            "price": 128.54,
+            "currency": "$",
+            "emoji": "⌚",
+            "is_outfit": true,
+            "equipped": false,
+            "bought_at": 1797386684254,
             "story_time": "22:39"
           }
         ],
