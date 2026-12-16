@@ -32629,22 +32629,22 @@
               "Valeria Akdova": {
                 "name": "Valeria Akdova",
                 "axes": {
-                  "trust": 78,
-                  "love": 86,
+                  "trust": 82,
+                  "love": 91,
                   "attraction": 69,
                   "libido": 34,
-                  "loyalty": 79,
+                  "loyalty": 82,
                   "jealousy": 15,
                   "anger": 0,
-                  "hurt": 7,
-                  "longing": 16,
+                  "hurt": 2,
+                  "longing": 17,
                   "courage": 81,
                   "shyness": 10,
-                  "stress": 32,
+                  "stress": 29,
                   "fatigue": 25
                 },
                 "mood": "sıcak/bağlı",
-                "updated_at": 1797383348003
+                "updated_at": 1797383387022
               },
               "Anastasia Petrova": {
                 "name": "Anastasia Petrova",
@@ -32747,7 +32747,7 @@
                 "updated_at": 1797383048020
               }
             },
-            "updated_at": 1797383348003
+            "updated_at": 1797383387022
           },
           "world_snapshot": {
             "at": "2026-06-05T22:15",
@@ -53157,6 +53157,29 @@
         "reason": null,
         "corrected": false,
         "createdAt": 1797383348003,
+        "is_last_id": false
+      },
+      {
+        "id": "mem-8e6d2222-1277-43f2-8f2a-c71176039b6a",
+        "conversation_id": "conv-9611d47d-2f74-4f02-840d-da5aac36ad7a",
+        "bank_tx_id": "",
+        "content": "Gizli telefon mesajı (Anya Petrova ↔ Valeria Akdova): Anya Petrova 'Hadi ama anne! Telefon falan alıcam! Kötü bir şeye harcamayacağımmmm' yazdı, Valeria Akdova 'Tamam, sakin ol tatlım. Yarın sabah restoran açılmadan önce detayları konuşalım, şimdi sadece dinlenmene bak.' diye yanıt verdi.",
+        "phone_private": true,
+        "category": "secret",
+        "known_by": [
+          "Anya Petrova",
+          "Valeria Akdova"
+        ],
+        "owners": [
+          "Anya Petrova",
+          "Valeria Akdova"
+        ],
+        "is_pinned": false,
+        "memory_type": "auto",
+        "rating": null,
+        "reason": null,
+        "corrected": false,
+        "createdAt": 1797383387022,
         "is_last_id": false
       }
     ]
@@ -108894,22 +108917,22 @@
         "Valeria Akdova": {
           "name": "Valeria Akdova",
           "axes": {
-            "trust": 78,
-            "love": 86,
+            "trust": 82,
+            "love": 91,
             "attraction": 69,
             "libido": 34,
-            "loyalty": 79,
+            "loyalty": 82,
             "jealousy": 15,
             "anger": 0,
-            "hurt": 7,
-            "longing": 16,
+            "hurt": 2,
+            "longing": 17,
             "courage": 81,
             "shyness": 10,
-            "stress": 32,
+            "stress": 29,
             "fatigue": 25
           },
           "mood": "sıcak/bağlı",
-          "updated_at": 1797383348003
+          "updated_at": 1797383387022
         },
         "Anastasia Petrova": {
           "name": "Anastasia Petrova",
@@ -109012,7 +109035,7 @@
           "updated_at": 1797383048020
         }
       },
-      "updated_at": 1797383348003
+      "updated_at": 1797383387022
     }
   },
   "conversation_world": {
@@ -112223,6 +112246,23 @@
             "from": "npc",
             "text": "Canım, bu kadar sinirliyken neye ihtiyacın olduğunu söylemeden önce biraz sakinleşsen iyi olur. Yarın sabah işlerimi bitirince bütçeni konuşuruz, şimdi sadece dinlenmene bak.",
             "ts": 1797383345808,
+            "story_time": "22:15",
+            "read": true,
+            "ai_generated": true
+          },
+          {
+            "id": "sms-37030bd640",
+            "from": "user",
+            "text": "Hadi ama anne! Telefon falan alıcam! Kötü bir şeye harcamayacağımmmm",
+            "ts": 1797383384963,
+            "story_time": "22:15",
+            "read": true
+          },
+          {
+            "id": "sms-e9bbd11501",
+            "from": "npc",
+            "text": "Tamam, sakin ol tatlım. Yarın sabah restoran açılmadan önce detayları konuşalım, şimdi sadece dinlenmene bak.",
+            "ts": 1797383385463,
             "story_time": "22:15",
             "read": true,
             "ai_generated": true
