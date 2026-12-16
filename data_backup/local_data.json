@@ -34119,8 +34119,13 @@
                 "delta": 3
               },
               "bank-usd": {
-                "value": 0.0,
-                "delta": -50.0
+                "value": 50,
+                "delta": -50.0,
+                "_prev_state": {
+                  "value": 0.0,
+                  "delta": -50.0
+                },
+                "_user_modified": true
               },
               "btc-balance": {
                 "value": 0
@@ -53812,8 +53817,13 @@
             "delta": 3
           },
           "bank-usd": {
-            "value": 0.0,
-            "delta": -50.0
+            "value": 50,
+            "delta": -50.0,
+            "_prev_state": {
+              "value": 0.0,
+              "delta": -50.0
+            },
+            "_user_modified": true
           },
           "btc-balance": {
             "value": 0
@@ -53923,7 +53933,8 @@
           "cigarettes.cigarettes-nonnegative": 11,
           "vape.vape-nonnegative": 11
         }
-      }
+      },
+      "rulebook_id": "5dda1da1-11c4-4d8b-bdaa-c46cc32ccccd"
     }
   },
   "conversation_memories": {
@@ -110748,7 +110759,7 @@
       "is_weekend": false,
       "location": "Miami/Aile Villası",
       "weather": "Açık",
-      "updated_at": 1797384511828
+      "updated_at": 1797384536046
     }
   },
   "conversation_rb_history": {
