@@ -34119,7 +34119,7 @@
                 "delta": 3
               },
               "bank-usd": {
-                "value": 50,
+                "value": 25050.0,
                 "delta": -50.0,
                 "_prev_state": {
                   "value": 0.0,
@@ -34131,8 +34131,9 @@
                 "value": 0
               },
               "investment-usd": {
-                "value": 25000.0,
-                "delta": 25000.0
+                "value": 0.0,
+                "delta": 25000.0,
+                "_user_modified": true
               },
               "story-journal": {
                 "value": 1,
@@ -53817,7 +53818,7 @@
             "delta": 3
           },
           "bank-usd": {
-            "value": 50,
+            "value": 25050.0,
             "delta": -50.0,
             "_prev_state": {
               "value": 0.0,
@@ -53829,8 +53830,9 @@
             "value": 0
           },
           "investment-usd": {
-            "value": 25000.0,
-            "delta": 25000.0
+            "value": 0.0,
+            "delta": 25000.0,
+            "_user_modified": true
           },
           "story-journal": {
             "value": 1,
@@ -54889,6 +54891,27 @@
         "reason": null,
         "corrected": false,
         "createdAt": 1797384398535,
+        "is_last_id": false
+      },
+      {
+        "id": "mem-b51bc2e8-779c-4a72-bf04-5edb2312d08f",
+        "conversation_id": "conv-9611d47d-2f74-4f02-840d-da5aac36ad7a",
+        "bank_tx_id": "tx-6d416bc6a1",
+        "content": "Anya Petrova, banka uygulamasında Virman: Yatırım Hesabı ($) → Banka Hesabı ($) yaptı (25000 $).",
+        "phone_private": false,
+        "category": "event",
+        "known_by": [
+          "Anya Petrova"
+        ],
+        "owners": [
+          "Anya Petrova"
+        ],
+        "is_pinned": false,
+        "memory_type": "auto",
+        "rating": null,
+        "reason": null,
+        "corrected": false,
+        "createdAt": 1797384569840,
         "is_last_id": false
       }
     ]
@@ -113484,6 +113507,277 @@
           }
         },
         "msg_id": "msg-4caf0f30-cb12-406b-9330-269db35a409f"
+      },
+      {
+        "local_before": [],
+        "ts": 1797384569839,
+        "reason": "iPhone Virman: Yatırım Hesabı ($) -> Banka Hesabı ($)",
+        "msg_id": "msg-4caf0f30-cb12-406b-9330-269db35a409f",
+        "bank_tx_id": "tx-6d416bc6a1",
+        "prev_snapshot": {
+          "rulebook_id": "5dda1da1-11c4-4d8b-bdaa-c46cc32ccccd",
+          "version": 1,
+          "meters": {
+            "story-clock": {
+              "value": 33,
+              "delta": 3
+            },
+            "bank-usd": {
+              "value": 50,
+              "delta": -50.0,
+              "_prev_state": {
+                "value": 0.0,
+                "delta": -50.0
+              },
+              "_user_modified": true
+            },
+            "btc-balance": {
+              "value": 0
+            },
+            "investment-usd": {
+              "value": 25000.0,
+              "delta": 25000.0
+            },
+            "story-journal": {
+              "value": 1,
+              "items": [
+                {
+                  "id": "journal-year-2026",
+                  "count": 1
+                }
+              ]
+            },
+            "age": {
+              "value": 15
+            },
+            "libido": {
+              "value": 20
+            },
+            "partner_bilgisi": {
+              "value": 0,
+              "text": "Yalnız / Partner Yok"
+            },
+            "alcohol": {
+              "value": 0
+            },
+            "cigarettes": {
+              "value": 20
+            },
+            "vape": {
+              "value": 60000
+            },
+            "nicotine": {
+              "value": 75
+            },
+            "drug-effects": {
+              "value": 0
+            },
+            "appearance": {
+              "value": 0,
+              "text": "Crop ve mini şort | düz uçları kesta"
+            },
+            "phone": {
+              "value": 0,
+              "text": "iPhone 16 Pro..."
+            },
+            "cars": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "property": {
+              "value": 0,
+              "text": "Miami/Villa "
+            },
+            "accessories": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "piercings": {
+              "value": 0,
+              "text": "Burnunda altın Septum ve Barbell nipples piercing"
+            },
+            "neck-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "chest-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "abdomen-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "back-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "left-arm-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "right-arm-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "location": {
+              "value": 1,
+              "selected": "miami-family-villa"
+            }
+          },
+          "clock": {
+            "at": "2026-06-05T22:33",
+            "day": 1,
+            "minute_of_day": 1353,
+            "label": "2026-06-05 · 22:33"
+          },
+          "_turn_index": 11,
+          "_trigger_last_turn": {
+            "bank-usd.bank-usd-nonnegative": 11,
+            "btc-balance.btc-balance-nonnegative": 11,
+            "investment-usd.investment-usd-nonnegative": 11,
+            "cigarettes.cigarettes-nonnegative": 11,
+            "vape.vape-nonnegative": 11
+          }
+        },
+        "before_snapshot": {
+          "rulebook_id": "5dda1da1-11c4-4d8b-bdaa-c46cc32ccccd",
+          "version": 1,
+          "meters": {
+            "story-clock": {
+              "value": 33,
+              "delta": 3
+            },
+            "bank-usd": {
+              "value": 50,
+              "delta": -50.0,
+              "_prev_state": {
+                "value": 0.0,
+                "delta": -50.0
+              },
+              "_user_modified": true
+            },
+            "btc-balance": {
+              "value": 0
+            },
+            "investment-usd": {
+              "value": 25000.0,
+              "delta": 25000.0
+            },
+            "story-journal": {
+              "value": 1,
+              "items": [
+                {
+                  "id": "journal-year-2026",
+                  "count": 1
+                }
+              ]
+            },
+            "age": {
+              "value": 15
+            },
+            "libido": {
+              "value": 20
+            },
+            "partner_bilgisi": {
+              "value": 0,
+              "text": "Yalnız / Partner Yok"
+            },
+            "alcohol": {
+              "value": 0
+            },
+            "cigarettes": {
+              "value": 20
+            },
+            "vape": {
+              "value": 60000
+            },
+            "nicotine": {
+              "value": 75
+            },
+            "drug-effects": {
+              "value": 0
+            },
+            "appearance": {
+              "value": 0,
+              "text": "Crop ve mini şort | düz uçları kesta"
+            },
+            "phone": {
+              "value": 0,
+              "text": "iPhone 16 Pro..."
+            },
+            "cars": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "property": {
+              "value": 0,
+              "text": "Miami/Villa "
+            },
+            "accessories": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "piercings": {
+              "value": 0,
+              "text": "Burnunda altın Septum ve Barbell nipples piercing"
+            },
+            "neck-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "chest-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "abdomen-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "back-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "left-arm-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "right-arm-tattoo": {
+              "value": 0,
+              "text": "Yok"
+            },
+            "location": {
+              "value": 1,
+              "selected": "miami-family-villa"
+            }
+          },
+          "clock": {
+            "at": "2026-06-05T22:33",
+            "day": 1,
+            "minute_of_day": 1353,
+            "label": "2026-06-05 · 22:33"
+          },
+          "_turn_index": 11,
+          "_trigger_last_turn": {
+            "bank-usd.bank-usd-nonnegative": 11,
+            "btc-balance.btc-balance-nonnegative": 11,
+            "investment-usd.investment-usd-nonnegative": 11,
+            "cigarettes.cigarettes-nonnegative": 11,
+            "vape.vape-nonnegative": 11
+          }
+        },
+        "changes": [
+          {
+            "meter": "Yatırım Hesabı ($)",
+            "before": 25000.0,
+            "after": 0.0
+          },
+          {
+            "meter": "Banka Hesabı ($)",
+            "before": 50.0,
+            "after": 25050.0
+          }
+        ]
       }
     ]
   },
@@ -115178,7 +115472,21 @@
         "currency": "$",
         "card_last4": "2986",
         "iban": "TR59 0006 2000 0014 2986 0048 26",
-        "transactions": []
+        "transactions": [
+          {
+            "id": "tx-6d416bc6a1",
+            "kind": "internal",
+            "title": "Virman: Yatırım Hesabı ($) → Banka Hesabı ($)",
+            "party": "Banka Hesabı ($)",
+            "account": "Yatırım Hesabı ($)",
+            "meter_id": "investment-usd",
+            "amount": -25000.0,
+            "currency": "$",
+            "balance_after": 0.0,
+            "ts": 1797384569839,
+            "story_time": "22:33"
+          }
+        ]
       },
       "shop": {
         "cart": [],
