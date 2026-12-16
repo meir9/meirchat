@@ -117305,6 +117305,18 @@
             "emoji": "👕",
             "desc": "Nike · Ayakkabı · Kadın",
             "is_outfit": true
+          },
+          {
+            "id": "sku-a75ad949253f",
+            "name": "Calvin Klein Logo Waistband Thong — Black",
+            "currency": "$",
+            "store": "veste",
+            "gender": "Kadın",
+            "category": "Body",
+            "price": 71.86,
+            "emoji": "👕",
+            "desc": "Calvin Klein · Body · Kadın",
+            "is_outfit": true
           }
         ],
         "inventory": [],
