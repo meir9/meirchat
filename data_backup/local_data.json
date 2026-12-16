@@ -117209,6 +117209,18 @@
             "emoji": "👕",
             "desc": "Victoria's Secret · İç çamaşırı · Kadın",
             "is_outfit": true
+          },
+          {
+            "id": "sku-395126468a4e",
+            "name": "Victoria's Secret · Saten Fiyonklu Straplez Büstiyer",
+            "currency": "$",
+            "store": "veste",
+            "gender": "Kadın",
+            "category": "Büstiyer",
+            "price": 184.29,
+            "emoji": "👕",
+            "desc": "Victoria's Secret · Büstiyer · Kadın",
+            "is_outfit": true
           }
         ],
         "inventory": [],
