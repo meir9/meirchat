@@ -11,5 +11,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: 4e2e1c8f722497a5d53c958d90310c560b84a975
           persist-credentials: false
       - run: python3 verify_all.py
