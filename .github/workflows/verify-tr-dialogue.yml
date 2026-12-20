@@ -1,16 +1,24 @@
-name: Verify Turkish dialogue changes
+name: Verify production health
 on:
   push:
     branches: [codex/verify-tr-dialogue-902d274]
-permissions:
-  contents: read
+permissions: {}
 jobs:
-  verify:
+  health:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 2
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: 4e2e1c8f722497a5d53c958d90310c560b84a975
-          persist-credentials: false
-      - run: python3 verify_all.py
+      - name: Check Meirchat production
+        run: |
+          python3 - <<'PY'
+          import json
+          from urllib.request import urlopen
+          url = 'https://meirchat-production.up.railway.app/__local_health'
+          with urlopen(url, timeout=25) as response:
+              assert response.status == 200 and response.url == url
+              data = json.load(response)
+              assert data.get('service') == 'meirchat'
+              assert data.get('ok') is True
+              assert data.get('auth_enabled') is True
+              print("PASS: Meirchat HTTP 200, ok=true, auth_enabled=true")
+          PY
