@@ -766,6 +766,8 @@ class AntiLoopAndEventTests(unittest.TestCase):
         mixed = 'Ece: “Kim geldi?” *Mert içeri baktı.* “Henüz bilmiyorum.”'
         self.assertIn("konuşmacı adı", check(mixed))
         self.assertIn("konuşmacı adı", check('Ece: "Dur." "Beni dinle."'))
+        for name in ("Aile", "İsim"):
+            self.assertIn("konuşmacı adı", check(f'{name}: "Merhaba."'))
         self.assertFalse(check('Ece: "Kim geldi?" Mert: *Döndü.* "Henüz bilmiyorum."'))
         for bad in ('Ece: "Sen ne hakkın var bunu söylemeye?"',
                     'Ece: "Ben kimin iznine mi ihtiyacım var?"',
@@ -773,6 +775,9 @@ class AntiLoopAndEventTests(unittest.TestCase):
             self.assertIn("Türkçe anlatım", check(bad))
             self.assertNotIn("Türkçe anlatım", check(bad, tr=False))
             self.assertNotIn("Türkçe anlatım", check(bad, strict=False))
+        self.assertIn("Türkçe anlatım", check('Ece: "What would you do?"'))
+        self.assertFalse(check('Ece: "The Beatles dinler misin?"'))
+        self.assertIn("Türkçe anlatım", check('*Zaman durmuş gibiydi. Sözleri havada asılı kaldı.*'))
         good = 'Ece: "Bunu söylemeye ne hakkın var? Kimin iznine ihtiyacım var?"'
         self.assertFalse(check(good + '<memory_add>Sen ne hakkın var</memory_add>'))
         self.assertEqual(br._layout_dialogue('*Ece döndü.* "Gel." *Bekledi.*', "Ece"),
@@ -792,8 +797,8 @@ class AntiLoopAndEventTests(unittest.TestCase):
         def run(revision):
             br.colab = FakeColabCapture([draft, revision])
             res = br.generate_chat_reply(
-                {"name": "Aile", "type": "META", "persona": "## Ece\n42 yaşında.\n## Mert\n40 yaşında."},
-                {"name": "Deniz"}, [], user_message="Ece, neden haber vermedin? Mert de mi geldi?",
+                {"name": "Aile", "persona": "Aynı evi paylaşan iki yetişkin."},
+                {"name": "Deniz"}, [], user_message="Neden haber vermedin? Misafirler kim?",
                 language="tr", inference_model="colab::Qwen3.5-text-9B-NSFW-RP-RolePlay.Q4_K_M.gguf")
             self.assertTrue(res["ok"], res.get("error"))
             self.assertEqual(len(br.colab.calls), 2)
@@ -807,6 +812,19 @@ class AntiLoopAndEventTests(unittest.TestCase):
         self.assertTrue(br._last_telemetry["director"]["repaired"])
         self.assertNotIn("Deniz:", run(good.replace("Mert:", "Deniz:")))
         self.assertFalse(br._last_telemetry["director"]["repaired"])
+        self.assertIn("konuşmacı adı", br._last_telemetry["director"]["violations"])
+
+    def test_turkish_repair_timeout_keeps_ambiguous_scene_unassigned(self):
+        br, _ = self._make_bridge()
+        br.colab = FakeColabCapture([])
+        draft = '*Kapı açıldı.* "Kim geldi?"'
+        with patch.object(br.colab, "complete_messages", side_effect=[
+                {"ok": True, "content": draft}, TimeoutError()]) as provider:
+            result = br.generate_chat_reply({"name": "Aile"}, {"name": "Deniz"}, [],
+                                            user_message="Kapı çaldı.", language="tr")
+        self.assertTrue(result["ok"])
+        self.assertEqual(provider.call_count, 2)
+        self.assertEqual(result["content"], '*Kapı açıldı.*\n"Kim geldi?"')
         self.assertIn("konuşmacı adı", br._last_telemetry["director"]["violations"])
 
     def test_speaker_name_prefixes_prompt_director_and_normalizer(self):
