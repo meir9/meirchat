@@ -5873,8 +5873,14 @@ class LMStudioBridge:
             return faults, stats
         if strict_tr is None:
             strict_tr = settings.get("rp_turkish_strict", True)
-        if is_tr and strict_tr and self._TR_USAGE_ERROR.search(self._tr_lower(prose)):
-            faults.append("Türkçe anlatım")
+        if is_tr and strict_tr:
+            # One foreign word may be a name. Reuse the existing audit for stronger signals.
+            issues = ReplyQualityAuditor.audit(prose, is_tr=True, is_nsfw=False)["issues"]
+            english = any(i.startswith("english_leak:") and "," in i for i in issues)
+            stock_phrases = settings.get("rp_anti_cliche", True) and any(
+                i.startswith("cliche:") and i != "cliche:1" for i in issues)
+            if english or stock_phrases or self._TR_USAGE_ERROR.search(self._tr_lower(prose)):
+                faults.append("Türkçe anlatım")
         if silent and stats["spoken_words"]:
             faults.append("sessizlik")
         if fmt_strict:
@@ -5896,7 +5902,9 @@ class LMStudioBridge:
                 if re.search(r'[\w*"]', residue):
                     faults.append("biçim")
             if not silent and is_simulator and stats["spoken_words"] > 0:
-                if any(m["quote"] and not m["name"] for m in self._TURN_PART.finditer(prose)):
+                if any(m["quote"] and (not m["name"] or
+                                       self._tr_lower(m["name"].strip("*:")) in {"isim", "name", "aile", "family"})
+                       for m in self._TURN_PART.finditer(prose)):
                     faults.append("konuşmacı adı")
             if not silent and self._check_dialogue_ratio_violation(settings["rp_dialogue_ratio"], stats, level)[0]:
                 faults.append("konuşma oranı")
@@ -6273,9 +6281,12 @@ class LMStudioBridge:
         if strict_tr:
             rb_ex = " (ONLY the hidden trailing `<rulebook_update>{...}</rulebook_update>` / `<memory_add>[...]</memory_add>` JSON tags use English JSON keys.)" if has_rb_tag else " (ONLY hidden trailing `<memory_add>[...]</memory_add>` JSON keys are exempt.)"
             laws.append(
-                f"{idx_n}. STRICT OUTPUT LANGUAGE — NATIVE, IDIOMATIC ISTANBUL TURKISH ONLY (CRITICAL!): "
-                f"THINK AND WRITE DIRECTLY IN NATURAL, FLUENT, LITERARY TURKISH — NEVER translate English idioms word-for-word! "
-                f"ZERO English words, ZERO mangled Turkish suffixes ('bahsetten'), ZERO misspelled character names ('Valeriye' instead of 'Valeria'), ZERO stiff translationese ('eteği hareket ederek bacaklarına dolandı', 'tanıma aşamasını geçtiler'), ZERO OOC/meta text, ZERO `<think>` tags.{rb_ex}"
+                f"{idx_n}. STRICT OUTPUT LANGUAGE — NATIVE, IDIOMATIC ISTANBUL TURKISH ONLY. "
+                "Write directly in Turkish. Use the speaker's everyday register and omit redundant subjects. "
+                "Keep names exact. Match case and possessive endings to the speaker. "
+                "Natural constructions for style only, never copy into the scene: "
+                "‘Sana haber vermeliydim.’ ‘Bunu söylemeye ne hakkın var?’ "
+                f"No English, literal translations, OOC commentary or `<think>` tags.{rb_ex}"
             )
             idx_n += 1
         if target_tokens:
@@ -7024,7 +7035,8 @@ class LMStudioBridge:
             is_simulator = False
         else:
             is_simulator = (
-                has_subs
+                CharacterPsychEngine.is_multi_char_bot(character)
+                or has_subs
                 or str((character or {}).get("type") or "").upper() == "META"
                 or any(k in char_tags for k in ("simülatör", "simulator", "multiple characters", "rpg", "game"))
                 or any(k in char_name_low for k in ("life", "simül", "simul", "rpg", "world"))
@@ -8359,8 +8371,8 @@ class LMStudioBridge:
                         guidance += f' *Narration* and `{_recency_spk_ex}: "..."` speaker name before every spoken line.'
                 if is_tr:
                     if strict_tr:
-                        guidance += (" Replikleri günlük konuşma dilinde yeniden kur. Kimin neyi yaptığını, "
-                                     "iyelik ve hâl eklerini kontrol et. Gereksiz tekrarları çıkar.")
+                        guidance += (" Replikleri günlük Türkçeyle yeniden kur. İngilizce sözcükleri, çeviri kokan "
+                                     "kalıpları ve tekrarları çıkar. Kişi, iyelik ve hâl eklerini kontrol et.")
                     prompt = (
                         f"[YÖNETMEN DÜZELTMESİ] Düzeltilecek alanlar: {', '.join(faults)}. "
                         f"Önceki konuşma payı %{pct}. Olayları, kararları ve konuşan kişileri koru. "
