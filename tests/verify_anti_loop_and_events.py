@@ -714,8 +714,11 @@ class AntiLoopAndEventTests(unittest.TestCase):
         pos_lock = first_user_prompt.find("[IMMEDIATE REACTION LOCK")
         self.assertTrue(0 <= pos_ctx < pos_action < pos_verbatim < pos_lock, "User action MUST sit below heavy context and immediately above compact reaction lock!")
         self.assertIn("RECENT CALL ENDED", first_user_prompt)
-        self.assertIn("POLICE / 155 / 112", first_user_prompt)
-        self.assertIn("BANNED OVERUSED PHRASES", first_user_prompt)
+        lock = first_user_prompt[pos_lock:]
+        self.assertIn("acil yardım çağrısına", lock)
+        self.assertIn("Tekrarlama:", lock)
+        self.assertNotIn("CRITICAL EMERGENCY", lock)
+        self.assertNotIn("BANNED OVERUSED", lock)
         # Check retry boosted DRY and contained the explicit police-ignored correction
         self.assertEqual(fake_colab.calls[1]["dry_boost"], 0.20)
         retry_user_prompt = [m for m in fake_colab.calls[1]["messages"] if m.get("role") == "user"][-1]["content"]
@@ -752,6 +755,77 @@ class AntiLoopAndEventTests(unittest.TestCase):
         retry_rep_prompt = [m for m in fake_colab.calls[1]["messages"] if m.get("role") == "user"][-1]["content"]
         self.assertIn("REPETITION FIX", retry_rep_prompt)
         self.assertIn("anahtarlarını çantasından", res["content"])
+
+    def test_turkish_director_checks_each_quote_and_visible_prose_only(self):
+        br, _ = self._make_bridge()
+        settings = br.get_settings()
+
+        def check(body, tr=True, strict=True):
+            return br._director_check(body, settings, True, False, tr, True, strict_tr=strict)[0]
+
+        mixed = 'Ece: “Kim geldi?” *Mert içeri baktı.* “Henüz bilmiyorum.”'
+        self.assertIn("konuşmacı adı", check(mixed))
+        self.assertIn("konuşmacı adı", check('Ece: "Dur." "Beni dinle."'))
+        for name in ("Aile", "İsim"):
+            self.assertIn("konuşmacı adı", check(f'{name}: "Merhaba."'))
+        self.assertFalse(check('Ece: "Kim geldi?" Mert: *Döndü.* "Henüz bilmiyorum."'))
+        for bad in ('Ece: "Sen ne hakkın var bunu söylemeye?"',
+                    'Ece: "Ben kimin iznine mi ihtiyacım var?"',
+                    '*Yumruğuyla masaya yumruk attı.*'):
+            self.assertIn("Türkçe anlatım", check(bad))
+            self.assertNotIn("Türkçe anlatım", check(bad, tr=False))
+            self.assertNotIn("Türkçe anlatım", check(bad, strict=False))
+        self.assertIn("Türkçe anlatım", check('Ece: "What would you do?"'))
+        self.assertFalse(check('Ece: "The Beatles dinler misin?"'))
+        self.assertIn("Türkçe anlatım", check('*Zaman durmuş gibiydi. Sözleri havada asılı kaldı.*'))
+        good = 'Ece: "Bunu söylemeye ne hakkın var? Kimin iznine ihtiyacım var?"'
+        self.assertFalse(check(good + '<memory_add>Sen ne hakkın var</memory_add>'))
+        self.assertEqual(br._layout_dialogue('*Ece döndü.* "Gel." *Bekledi.*', "Ece"),
+                         '*Ece döndü.*\nEce: "Gel."\n*Bekledi.*')
+        self.assertEqual(br._layout_dialogue('Ece: "Dur." *Mert döndü.* "Ne?"'),
+                         'Ece: "Dur."\n*Mert döndü.*\n"Ne?"')
+        self.assertEqual(br._layout_dialogue('*Tabelada "Giriş" yazıyordu.*', "Ece"),
+                         '*Tabelada "Giriş" yazıyordu.*')
+
+    def test_qwen_turkish_family_turn_rewrites_once_and_preserves_player(self):
+        br, _ = self._make_bridge()
+        draft = ('*Ece fincanı masaya bıraktı.* “Ben kimin iznine mi ihtiyacım var ki evime gireyim?” '
+                 '*Mert araya girdi.* “Peki sen ne hakkın var bunu sormaya?”')
+        good = ('*Ece fincanı masaya bıraktı.* Ece: “Kendi evime gelmek için izin mi alacağım?” '
+                'Mert: “Bunu sormaya ne hakkın var?”')
+
+        def run(revision):
+            br.colab = FakeColabCapture([draft, revision])
+            res = br.generate_chat_reply(
+                {"name": "Aile", "persona": "Aynı evi paylaşan iki yetişkin."},
+                {"name": "Deniz"}, [], user_message="Neden haber vermedin? Misafirler kim?",
+                language="tr", inference_model="colab::Qwen3.5-text-9B-NSFW-RP-RolePlay.Q4_K_M.gguf")
+            self.assertTrue(res["ok"], res.get("error"))
+            self.assertEqual(len(br.colab.calls), 2)
+            self.assertIn("Qwen3.5", br.colab.calls[0]["requested_model"])
+            self.assertIn("Sözlü bir tartışmada", last_user(br.colab.calls[0]))
+            self.assertIn("Türkçe anlatım", last_user(br.colab.calls[1]))
+            self.assertIn("konuşmacı adı", last_user(br.colab.calls[1]))
+            return res["content"]
+
+        self.assertIn('\nEce: "Kendi evime gelmek için izin mi alacağım?"\nMert:', run(good))
+        self.assertTrue(br._last_telemetry["director"]["repaired"])
+        self.assertNotIn("Deniz:", run(good.replace("Mert:", "Deniz:")))
+        self.assertFalse(br._last_telemetry["director"]["repaired"])
+        self.assertIn("konuşmacı adı", br._last_telemetry["director"]["violations"])
+
+    def test_turkish_repair_timeout_keeps_ambiguous_scene_unassigned(self):
+        br, _ = self._make_bridge()
+        br.colab = FakeColabCapture([])
+        draft = '*Kapı açıldı.* "Kim geldi?"'
+        with patch.object(br.colab, "complete_messages", side_effect=[
+                {"ok": True, "content": draft}, TimeoutError()]) as provider:
+            result = br.generate_chat_reply({"name": "Aile"}, {"name": "Deniz"}, [],
+                                            user_message="Kapı çaldı.", language="tr")
+        self.assertTrue(result["ok"])
+        self.assertEqual(provider.call_count, 2)
+        self.assertEqual(result["content"], '*Kapı açıldı.*\n"Kim geldi?"')
+        self.assertIn("konuşmacı adı", br._last_telemetry["director"]["violations"])
 
     def test_speaker_name_prefixes_prompt_director_and_normalizer(self):
         br, _ = self._make_bridge()
