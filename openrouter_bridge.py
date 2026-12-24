@@ -152,9 +152,14 @@ class OpenRouterBridge:
 
     def _headers(self, api_key: str = None) -> dict:
         key = api_key if api_key is not None else self.get_settings()["api_key"]
+        railway_domain = (os.environ.get("RAILWAY_PUBLIC_DOMAIN") or "").strip()
+        referer = (
+            (os.environ.get("RENDER_EXTERNAL_URL") or "").strip()
+            or (f"https://{railway_domain}" if railway_domain else "http://127.0.0.1:8090")
+        )
         return {
             "Authorization": f"Bearer {key}",
-            "HTTP-Referer": os.environ.get("RENDER_EXTERNAL_URL") or "http://127.0.0.1:8090",
+            "HTTP-Referer": referer,
             "X-Title": "Meirchat",
             "Accept": "application/json",
             "Content-Type": "application/json",

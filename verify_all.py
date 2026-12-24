@@ -4,7 +4,7 @@ Runs:
 1. Python syntax compilation (`py_compile`) across all core modules
 2. JavaScript syntax check (`node --check`) if Node.js is installed
 3. Strict 0-secret security scan across tracked/source files
-4. All 7 automated unit, HTTP & UI test suites in `tests/`
+4. All 8 automated unit, HTTP & UI test suites in `tests/`
 """
 import os
 import py_compile
@@ -54,6 +54,7 @@ PY_TESTS = [
     "verify_phone_os.py",
     "verify_chat_transfer.py",
     "verify_studio.py",
+    "verify_deepseek_colab.py",
 ]
 
 NODE_TESTS = [
@@ -92,7 +93,7 @@ def check_secrets() -> None:
         for fn in filenames:
             if (is_personal_local_root and fn.startswith("local_data")) or fn.endswith((".zip", ".png", ".jpg", ".jpeg", ".webp", ".mp4", ".gguf")):
                 continue
-            if not fn.endswith((".py", ".js", ".cjs", ".css", ".html", ".md", ".txt", ".yml", ".yaml", ".json", ".ipynb")):
+            if not (fn.endswith((".py", ".js", ".cjs", ".css", ".html", ".md", ".txt", ".yml", ".yaml", ".toml", ".json", ".ipynb")) or fn.startswith("Dockerfile")):
                 continue
             full = os.path.join(dirpath, fn)
             rel = os.path.relpath(full, ROOT)

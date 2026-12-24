@@ -3392,7 +3392,7 @@ RUNTIME_SHIM = rb"""<meta name="apple-mobile-web-app-capable" content="yes">
 </script>
 <link rel="stylesheet" href="/meirchat/lmstudio-ui.css?v=43">
 <link rel="stylesheet" href="/meirchat/meirchat-v2-phone.css?v=27">
-<script defer src="/meirchat/lmstudio-ui.js?v=43"></script>
+<script defer src="/meirchat/lmstudio-ui.js?v=44"></script>
 <script defer src="/meirchat/meirchat-v2-phone.js?v=34"></script>"""
 
 
@@ -3788,7 +3788,12 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
             return True
         if xfp == "http":
             return False
-        return bool(os.environ.get("RENDER") or os.environ.get("RENDER_EXTERNAL_URL"))
+        return bool(
+            os.environ.get("RENDER")
+            or os.environ.get("RENDER_EXTERNAL_URL")
+            or os.environ.get("RAILWAY_PROJECT_ID")
+            or os.environ.get("RAILWAY_PUBLIC_DOMAIN")
+        )
 
     def _public_origin(self) -> str:
         host = self.headers.get("Host") or "127.0.0.1:8090"
@@ -4040,7 +4045,7 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Meirchat | St&#252;dyo</title><link rel="icon" href="/meirchat/meirchat-icon.svg">
 <link rel="stylesheet" href="/meirchat/lmstudio-ui.css?v=43">
-<script defer src="/meirchat/lmstudio-ui.js?v=43"></script></head>
+<script defer src="/meirchat/lmstudio-ui.js?v=44"></script></head>
 <body class="mx-app"><main id="mx"><p>Meirchat a&#231;&#305;l&#305;yor...</p></main>
 <dialog id="mx-dialog"></dialog><div id="mx-note" role="status"></div><article id="mx-print"></article></body></html>""")
             return True
@@ -8318,7 +8323,7 @@ def main(on_ready=None):
     port = int(sys.argv[1]) if len(sys.argv) > 1 else int(os.environ.get("PORT", "8090"))
     default_host = "0.0.0.0" if (os.environ.get("RENDER") or os.environ.get("PORT")) else "127.0.0.1"
     host = (os.environ.get("MEIRCHAT_HOST") or default_host).strip()
-    if os.environ.get("MEIRCHAT_WARMUP") == "1" or os.environ.get("RENDER"):
+    if os.environ.get("MEIRCHAT_WARMUP") == "1" or os.environ.get("RENDER") or os.environ.get("RAILWAY_PROJECT_ID"):
         LMS_BRIDGE.warmup_async()
     server = ThreadingHTTPServer((host, port), SpicyChatHandler)
     atexit.register(CLOUD_SYNC.flush_sync)

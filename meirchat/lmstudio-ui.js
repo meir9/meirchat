@@ -852,7 +852,7 @@
         "<input type=\"url\" class=\"mc-lms-input\" id=\"conn-local-url\" value=\"" + esc(ps.base_url || "") + "\" placeholder=\"http://127.0.0.1:1234/v1\">" +
         "<label class=\"mc-lms-check\"><input type=\"checkbox\" id=\"conn-privacy\"" + (ps.local_privacy_mode ? " checked" : "") +
         ">Sohbeti yalnızca Yerel / Özel API üzerinden gönder</label>" +
-        "<small>127.0.0.1, Meirchat sunucusunun çalıştığı cihazı gösterir. Render üzerinden evdeki PC’ye bağlanmaz.</small></div>" : "") +
+        "<small>127.0.0.1, Meirchat sunucusunun çalıştığı cihazı gösterir. Bulut sunucu (Railway/Render) üzerinden evdeki PC’ye bağlanmaz.</small></div>" : "") +
       (st.custom_local && st.custom_local.local_privacy_mode && !cfg.isLocal ?
         "<div class=\"mc-lms-toast show err\">Yerel gizlilik açık. Bulut sohbeti engellendi.</div>" : "") +
       "  <div class=\"mc-conn-gen-link\">" +

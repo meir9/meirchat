@@ -17,8 +17,9 @@ Render remains a separate deployment. Do not assume a push reached either host w
 
 **Meirchat** is a Turkish-first, uncensored, self-hosted & cloud-deployed AI roleplay platform wrapping the SpicyChat SPA frontend (`spicychat.ai/`) with a zero-dependency Python stdlib backend (`server.py`), 7 integrated LLM/Vision providers (including Google Colab KoboldCpp + Gemma 4), a 13-axis Dynamic Psychology & Libido engine, an interactive in-story **iPhone 16 Pro OS**, real-time two-way Rulebook HUD sync, interactive Lorebook Relationship/Kinship Map (`lore_links.py`), Multi-Character Studio (`/studio`), and GitHub CloudSync.
 
-- **GitHub Repo:** `meir9/meirchat` (private, `main` branch → **Render auto-deploy**)
-- **Live Render URL:** `https://meirchat-hsbp.onrender.com/tr` and `/studio` (`render.yaml`, start: `python -u server.py`, health: `/__local_health`)
+- **GitHub Repo:** `meir9/meirchat` (private, `main` branch → **Railway primary deploy** & separate Render service)
+- **Live Railway URL:** `https://meirchat-production.up.railway.app/tr` and `/studio` (`railway.toml` + `Dockerfile.railway`, health: `/__local_health`)
+- **Live Render URL (separate):** `https://meirchat-hsbp.onrender.com/tr` and `/studio` (`render.yaml`, start: `python -u server.py`, health: `/__local_health`)
 - **Local URL:** `http://127.0.0.1:8090/tr` (`py -u server.py 8090` on Windows / `python3 -u server.py 8090` on Linux)
 - **Persistent Cloud Data Branch:** `meirchat-data` (managed automatically by `cloud_sync.py` — **NEVER delete, overwrite, merge, or force-push**)
 - **Google Colab Notebook:** `Meirchat_Colab_LLM.ipynb` (KoboldCpp + Cloudflare quick tunnel + Google Drive model cache)
@@ -34,7 +35,7 @@ Render remains a separate deployment. Do not assume a push reached either host w
    - On Render, secrets live strictly in Environment Variables (`MEIRCHAT_PASSWORD`, `AIHORDE_API_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY`, `NVIDIA_API_KEY`, `ONEAI_API_KEY`, `MEIRCHAT_SYNC_GITHUB_TOKEN`, `MEIRCHAT_SYNC_GITHUB_REPO`).
    - NEVER commit personal `local_data.json` changes containing real user chats or API keys.
 5. **ALWAYS bump `?v=` cache-bust query params in `server.py`** (and keep this doc & `MEIRCHAT_CHATGPT_TALIMAT.md` synced) whenever editing any `meirchat/*.js` or `meirchat/*.css` file so desktop & iPhone Safari load fresh assets immediately:
-   - Current versions: `lmstudio-ui.css?v=43`, `lmstudio-ui.js?v=43`, `meirchat-v2-phone.css?v=27`, `meirchat-v2-phone.js?v=34`.
+   - Current versions: `lmstudio-ui.css?v=43`, `lmstudio-ui.js?v=44`, `meirchat-v2-phone.css?v=27`, `meirchat-v2-phone.js?v=34`.
 6. **Zero external pip dependencies & no frontend bundler:** Keep Python stdlib-only and frontend vanilla JS/CSS.
 7. **Full End-to-End Delivery & Live Deployment Workflow (ChatGPT / Codex):**
    - You own the full lifecycle: design, implement, add/update tests, run `python3 verify_all.py` (must pass 100% with 0 secrets), and deploy live.
@@ -105,11 +106,12 @@ py verify_all.py        # Windows PowerShell
 1. `py_compile` across all **25 Python modules**
 2. `node --check` on `meirchat/lmstudio-ui.js` and `meirchat/meirchat-v2-phone.js`
 3. Strict **0-secret scan** across all tracked source & config files
-4. All **7 test suites** in `tests/`:
+4. All **8 test suites** in `tests/`:
    - `tests/verify_psych_13axis_sync.py`
    - `tests/verify_anti_loop_and_events.py`
    - `tests/verify_phone_os.py`
    - `tests/verify_chat_transfer.py`
    - `tests/verify_studio.py`
+   - `tests/verify_deepseek_colab.py`
    - `tests/verify_studio_ui.cjs`
    - `tests/verify_transfer_ui.cjs`

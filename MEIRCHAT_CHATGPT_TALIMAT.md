@@ -15,9 +15,9 @@ Colab'da `MEIRCHAT_URL` alanına doğrulanan HTTPS adresini yol eklemeden gir. R
 
 - Her zaman **kısa, net ve doğal Türkçe** yanıt ver.
 - Kod verirken **ASLA kısaltma yapma** (`// ... gerisi aynı ...`, `# mevcut kod` YASAK!). Her zaman tam, çalışan kod + birim testleri teslim et.
-- **GitHub & Render canlı yayın akışı (`meir9/meirchat`):**
-  - `main` dalına merge/push yapıldığı anda **Render (`https://meirchat-hsbp.onrender.com/tr`) 1–2 dakikada otomatik deploy olur**.
-  - Değişiklikten sonra mutlaka `python3 verify_all.py` çalıştır (**25 Python modülü, 2 JS dosyası, 0-secret ve 7/7 test PASS**).
+- **GitHub & Canlı Yayın Akışı (`meir9/meirchat`):**
+  - `main` dalına merge/push yapıldığı anda birincil canlı ortam **Railway (`https://meirchat-production.up.railway.app/tr`)** ve ayrı Render servisi güncellenir (deploy sonrası `/__local_health` doğrulaması yap).
+  - Değişiklikten sonra mutlaka `python3 verify_all.py` çalıştır (**25 Python modülü, 2 JS dosyası, 0-secret ve 8/8 test PASS**).
   - Ortamın doğrudan `main`'e merge/push destekliyorsa ve kullanıcı canlıya alınmasını istiyorsa doğrulamadan sonra `main`'e aktar. Yalnızca PR açabiliyorsan çakışmasız PR aç ve yanıtın sonunda kullanıcıya doğrudan **1 tıkla "Merge pull request"** linkini ver ki Render hemen canlıya alsın.
   - **`meirchat-data` dalına ASLA dokunma** (kullanıcının canlı bulut sohbet verileri orada!).
 - **Google Drive güvenlik kuralı:** Drive'da yalnızca **0-secret** paketleri ve `Meirchat_Colab_LLM.ipynb` dosyasını kullan; `local_data.json` içeren özel yedekleri asla koda veya sohbete taşıma.
@@ -32,7 +32,7 @@ Colab'da `MEIRCHAT_URL` alanına doğrulanan HTTPS adresini yol eklemeden gir. R
 4. **SIFIR GİZLİ ANAHTAR (0-SECRET):** Kod, markdown veya JSON içine ASLA API key, token, şifre veya `local_data.json` içeriği yazma (`main` her zaman 0-secret kalır).
 5. **Cache-bust (`?v=`) zorunludur:**
    - Güncel sürümler (`server.py` içi):
-     - `lmstudio-ui.css?v=43` | `lmstudio-ui.js?v=43`
+     - `lmstudio-ui.css?v=43` | `lmstudio-ui.js?v=44`
      - `meirchat-v2-phone.css?v=27` | `meirchat-v2-phone.js?v=34`
    - Hangisi değişirse `server.py`'deki `?v=` numarasını +1 artır, `AGENTS.md` ve bu dosyayı da güncelle (iPhone Safari ve masaüstü önbelleği için şart).
 6. **Sıfır dış bağımlılık:** Backend yalnızca Python standart kütüphanesi, frontend yalnızca vanilla JS/CSS kullanır (build step yok). Windows PowerShell örneklerinde `py` ve `;` kullan.
@@ -43,7 +43,7 @@ Colab'da `MEIRCHAT_URL` alanına doğrulanan HTTPS adresini yol eklemeden gir. R
 ## 3. Proje Mimarisi ve Kritik Korumalar (v2.4)
 
 ### Çekirdek Backend (25 Python Stdlib Modülü)
-- **`server.py`**: Yerel (`127.0.0.1:8090`) ve Render (`https://meirchat-hsbp.onrender.com/tr`, `/studio`) HTTP sunucusu. `/__local_api/...`, `/__local_lms/*`, `/__local_phone/*`, `/__local_studio`, `/__local_transfer/*`, `/__local_health`, `/lorebooks/:id/social-links` uç noktalarını yönetir; kısa durum/bakiye/psikoloji kayıtlarını `STORE_LOCK` ile korur.
+- **`server.py`**: Yerel (`127.0.0.1:8090`), Railway (`https://meirchat-production.up.railway.app/tr`, `/studio`) ve Render HTTP sunucusu. `/__local_api/...`, `/__local_lms/*`, `/__local_phone/*`, `/__local_studio`, `/__local_transfer/*`, `/__local_health`, `/lorebooks/:id/social-links` uç noktalarını yönetir; kısa durum/bakiye/psikoloji kayıtlarını `STORE_LOCK` ile korur.
 - **`lmstudio_bridge.py` & `generation_params.py`**: 7 sağlayıcıyı (AI Horde, Groq, OpenRouter, NVIDIA NIM, One AI, Google Colab/KoboldCpp, Yerel/Özel OpenAI API) yöneten ana RP motoru, canlı örnekleme telemetrisi ve yönetmen denetimi (`Doğal RP`, konuşma/anlatım çubuğu, `_director_check`).
   - **Konuşmacı Adı Kuralı (`İsim: "..."`):** Her konuşma satırı sistem kuralında, saf Türkçe tur sonu kilidinde (`[IMMEDIATE REACTION LOCK — BU TUR KİLİDİ]`) ve yönetmen düzeltmelerinde `İsim: "..."` ile başlar; çok karakterli/2+ NPC sahnelerinde `_director_check` eksik `konuşmacı adı` uyarısını denetler; `_director_check` asla HTTP 500 fırlatmaz.
   - **Anti-Loop, Kritik Olay & Konum (`story_location.py`):** Polis/155/112, silah, kaçış olayları anında tepki denetimindedir. Konum yalnızca oyuncunun açık eylemi, elle düzenleme veya tamamlanan Uber yolculuğuyla değişir.
@@ -65,4 +65,4 @@ Colab'da `MEIRCHAT_URL` alanına doğrulanan HTTPS adresini yol eklemeden gir. R
 `python3 verify_all.py` (veya Windows'ta `py verify_all.py`):
 - 25 Python dosyasında `py_compile`, 2 JS dosyasında `node --check`,
 - Sıkı **0-secret** güvenlik taraması,
-- `tests/` altındaki **7 otomatik test paketinin tamamını** çalıştırır.
+- `tests/` altındaki **8 otomatik test paketinin tamamını** çalıştırır.

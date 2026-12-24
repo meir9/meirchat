@@ -364,11 +364,29 @@ class LocalHTTP(unittest.TestCase):
         self.assertEqual(self.app._runtime_data_dir({}), str(ROOT))
 
     def test_railway_health_and_login(self):
-        with patch.object(self.app, "AUTH_PASSWORD", os.urandom(24).hex()):
+        pw = os.urandom(24).hex()
+        with patch.object(self.app, "AUTH_PASSWORD", pw):
             self.assertTrue(self.request("/__local_health")["auth_enabled"])
             for route in ("/tr", "/studio"):
                 self.request(route, code=302)
             self.request("/__local_lms/status", code=401)
+            with patch.dict(os.environ, {"RAILWAY_PROJECT_ID": "proj", "RAILWAY_PUBLIC_DOMAIN": "meirchat-production.up.railway.app"}, clear=False):
+                conn = http.client.HTTPConnection(*self.httpd.server_address, timeout=6)
+                self.addCleanup(conn.close)
+                conn.request(
+                    "POST",
+                    "/__local_login",
+                    json.dumps({"password": pw}).encode("utf-8"),
+                    {"Content-Type": "application/json"},
+                )
+                resp = conn.getresponse()
+                resp.read()
+                self.assertEqual(resp.status, 302)
+                set_cookie = resp.getheader("Set-Cookie") or ""
+                self.assertIn("HttpOnly", set_cookie)
+                self.assertIn("Secure", set_cookie)
+                headers = self.app.OPENROUTER_BRIDGE._headers("k-test")
+                self.assertEqual(headers["HTTP-Referer"], "https://meirchat-production.up.railway.app")
 
     def test_smoke(self):
         self.assertTrue(self.request("/__local_health")["ok"])
@@ -376,9 +394,9 @@ class LocalHTTP(unittest.TestCase):
             self.assertIn("cloud_sync", self.request("/__local_lms/status"))
         for route in ("/", "/tr"):
             page = self.request(route)
-            self.assertIn(b"lmstudio-ui.js?v=43", page)
+            self.assertIn(b"lmstudio-ui.js?v=44", page)
             self.assertIn(b"lmstudio-ui.css?v=43", page)
-        self.assertIn(b"mc-chat-select", self.request("/meirchat/lmstudio-ui.js?v=43"))
+        self.assertIn(b"mc-chat-select", self.request("/meirchat/lmstudio-ui.js?v=44"))
         self.assertIn(b".mc-transfer-actions", self.request("/meirchat/lmstudio-ui.css?v=43"))
 
 
