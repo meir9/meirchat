@@ -7190,9 +7190,10 @@ class LMStudioBridge:
                 + p_desc
             )
 
+        dynamic_parts = []
         if persistent_director_cmds:
             pc_lines = "\n".join(f"- {c}" for c in persistent_director_cmds[-14:])
-            sys_parts.append(
+            dynamic_parts.append(
                 "### PRIOR /cmd DIRECTIONS (silent history: keep established facts until corrected; NEVER replay completed actions)\n"
                 + pc_lines
             )
@@ -7353,7 +7354,7 @@ class LMStudioBridge:
             _v2_scene_npcs, _v2_active_memories, all_known_cmds)
         if profile_context:
             profile_context = self._replace_vars(profile_context, char_name, user_name)
-            sys_parts.append("### ACTIVE NPC FACTS (private canon, newest corrections last)\n" + profile_context)
+            dynamic_parts.append("### ACTIVE NPC FACTS (private canon, newest corrections last)\n" + profile_context)
 
         # Resolve the player's move before lore matching, active effects and the final prompt.
         use_rb, rb_auto_upd = use_rb_early, rb_auto_upd_early
@@ -7392,7 +7393,7 @@ class LMStudioBridge:
                 "Older locations, plans, calls and NPC movements cannot relocate the player. "
                 "Do not bring absent characters here or move the player on your own."
             )
-            sys_parts.append(location_lock)
+            dynamic_parts.append(location_lock)
 
         if settings.get("enable_lorebook", True) and lorebooks:
             sub_lore_text = "\n".join(
@@ -7439,11 +7440,11 @@ class LMStudioBridge:
                 scene_text=director_input or _v2_scene_blob, report=lore_report, ambiguous=ambiguous,
             )
             if lb_block:
-                sys_parts.append(lb_block)
+                dynamic_parts.append(lb_block)
         self._last_lorebook_trace = list(_v2_lore_trace[:25])
 
         if social_map:
-            sys_parts.append(social_map)
+            dynamic_parts.append(social_map)
 
         rel_graph_sys = self._build_relationship_graph_anchor(
             character=character,
@@ -7461,7 +7462,7 @@ class LMStudioBridge:
         )
         if rel_graph_sys and (rel_graph_sys.count("\n") >= 1 or lorebooks or persistent_director_cmds or _preview_cur_cmds):
             kin_pair = "'anne'/'baba'/'kızım'/'oğlum'" if is_tr else "'mom'/'dad'/'son'/'daughter'"
-            sys_parts.append(
+            dynamic_parts.append(
                 "### RELATIONSHIP, KINSHIP & STRICT ADDRESS-FORM MAP (NEVER CONFUSE — FAKE FAMILY ADDRESS FORBIDDEN!)\n"
                 f"Rule: ONLY characters with an actual defined parent/child bond may call each other {kin_pair}. "
                 f"A mother's boyfriend/partner or a stranger NEVER calls her child 'kızım'/'oğlum'; a non-child (e.g. neighbor/friend) NEVER calls someone 'anne'/'baba' — use their name or polite distance!\n"
@@ -7475,7 +7476,7 @@ class LMStudioBridge:
             )
             mem_block = self._format_memory_prompt(_v2_active_memories, rolling_summary, recent_for_mem, char_name, user_name)
             if mem_block:
-                sys_parts.append(mem_block)
+                dynamic_parts.append(mem_block)
 
         user_settings_store = (self._get_store().get("user_settings") or {})
         use_inline_mem = bool(
@@ -7504,15 +7505,17 @@ class LMStudioBridge:
                 auto_update=rb_auto_upd,
             )
             if rb_block:
-                sys_parts.append(rb_block)
+                dynamic_parts.append(rb_block)
 
         if scene_context:
-            sys_parts.append(scene_context)
+            dynamic_parts.append(scene_context)
         if everyday:
             sys_parts.append(CharacterPsychEngine.AGE_GUIDANCE)
         if _v2_scene_npcs:
-            sys_parts.append(CharacterPsychEngine.CHOICE_GUIDANCE)
+            dynamic_parts.append(CharacterPsychEngine.CHOICE_GUIDANCE)
+        # Keep system_prompt strictly static across turns so KoboldCpp SmartCache & provider KV caches hit 100% of history!
         system_prompt = "\n\n".join(p for p in sys_parts if p.strip())
+        dynamic_context = "\n\n".join(p for p in dynamic_parts if p.strip())
 
         def _prefix_user_msg(txt: str) -> str:
             t = (txt or "").strip()
@@ -7669,7 +7672,7 @@ class LMStudioBridge:
             max_toks = min(prov_cap, base_toks + 160, max(256, ctx_limit // 2))
 
         char_budget = max(4000, int((ctx_limit - max_toks - 128) * 3.2))
-        sys_chars = len(system_prompt)
+        sys_chars = len(system_prompt) + (len(dynamic_context) + 2 if dynamic_context else 0)
         rem_budget = max(2400, char_budget - sys_chars)
 
         # Guarantee up to `history_window_messages` (default 32) recent active-chat messages in context!
@@ -8001,19 +8004,20 @@ class LMStudioBridge:
                         "Kişi, iyelik ve hâl eklerini denetle. Aynı hareketi iki kez anlatma. Adları doğru yaz.")
             recency_tail = "\n\n[IMMEDIATE REACTION LOCK — BU TUR KİLİDİ:\n" + "\n".join(recency_lines) + "\n]"
 
-            if ooc_note or recency_tail:
+            if dynamic_context or ooc_note or recency_tail:
                 last_u = copy.deepcopy(kept[-1])
                 def _wrap_user_text(orig_txt: str) -> str:
+                    ctx_top = "\n\n".join(b for b in (dynamic_context, ooc_note) if b)
                     if is_cont_mode:
-                        return (ooc_note + "\n\n" if ooc_note else "") + orig_txt + recency_tail
-                    # Gemma 4 SWA Optimization: Put lean context ABOVE the user's live turn,
-                    # and place the user's EXACT message + crisp reaction lock with a Turkish output cue at the VERY BOTTOM!
+                        return (ctx_top + "\n\n" if ctx_top else "") + orig_txt + recency_tail
+                    # Gemma 4 SWA & KV-Cache Optimization: Keep static system + history prefix immutable above,
+                    # place per-turn dynamic canon + lean context above the user's live turn, and lock at the bottom!
                     hdr_live = (
                         f">>> {user_name}'S LIVE ACTION / {user_name}'IN SON HAMLESİ (DOĞRUDAN BUNA TEPKİ VER):\n"
                         if is_tr
                         else f">>> {user_name}'S LIVE ACTION / WORDS RIGHT NOW (PRIMARY FOCUS — MUST REACT DIRECTLY TO THIS):\n"
                     )
-                    prefix_blk = (ooc_note + "\n\n" + hdr_live) if ooc_note else ""
+                    prefix_blk = (ctx_top + "\n\n" + hdr_live) if ctx_top else ""
                     return prefix_blk + orig_txt + recency_tail
 
                 if isinstance(last_u.get("content"), str):
@@ -8024,6 +8028,16 @@ class LMStudioBridge:
                             part["text"] = _wrap_user_text(str(part.get("text") or ""))
                             break
                 kept[-1] = last_u
+        elif dynamic_context and kept:
+            last_u = copy.deepcopy(kept[-1])
+            if isinstance(last_u.get("content"), str):
+                last_u["content"] = dynamic_context + "\n\n" + last_u["content"]
+            elif isinstance(last_u.get("content"), list):
+                for part in last_u["content"]:
+                    if isinstance(part, dict) and part.get("type") == "text":
+                        part["text"] = dynamic_context + "\n\n" + str(part.get("text") or "")
+                        break
+            kept[-1] = last_u
 
         hide_think = bool(settings.get("hide_thinking", True))
         final_messages = self._apply_no_think_prefill(

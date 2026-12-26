@@ -875,6 +875,59 @@ class AntiLoopAndEventTests(unittest.TestCase):
         self.assertIn("konuşmacı adı", last_user(br.colab.calls[1]))
         self.assertIn('Valeria: "Neden bu kadar geç kaldın?"', res["content"])
 
+    def test_kv_prefix_cache_stability_across_dynamic_turns(self):
+        br, _ = self._make_bridge()
+        br.colab = FakeColabCapture([
+            '*Ece gülümsedi.* Ece: "Hoş geldin, otur lütfen."',
+            '*Ece kahve uzattı.* Ece: "Kahveni şekerli mi içersin?"',
+        ])
+        char = {"id": "c1", "name": "Ece", "persona": "Ece sakin ve gözlemci bir mimar."}
+        persona = {"id": "p1", "name": "Deniz"}
+        rb_norm = {
+            "enabled": True,
+            "meters": [{"id": "m_para", "label": "Bakiye", "type": "number", "unit": "TL", "default": 500}],
+            "clock": {"enabled": True},
+        }
+        snap1 = {"meters": {"m_para": {"value": 500}}, "clock": {"at": "2026-05-01T14:00"}}
+        snap2 = {"meters": {"m_para": {"value": 420}}, "clock": {"at": "2026-05-01T14:15"}}
+        lore = [{"entries": [{"id": "e1", "name": "Kahve", "keys": ["kahve"], "content": "Ece filtre kahve sever.", "enabled": True}]}]
+        mems1 = [{"id": "mem1", "content": "Deniz dün eve anahtar bıraktı.", "owners": ["Deniz", "Ece"]}]
+        mems2 = mems1 + [{"id": "mem2", "content": "Deniz 80 TL kahve aldı.", "owners": ["Deniz", "Ece"]}]
+
+        hist1 = [{"role": "bot", "content": '*Ece kapıyı açtı.* Ece: "Geldin mi?"'}]
+        r1 = br.generate_chat_reply(
+            character=char, persona=persona, history_messages=hist1,
+            user_message="Merhaba Ece, nasılsın?", lorebooks=lore,
+            rulebook_norm=rb_norm, rulebook_snapshot=snap1, memories=mems1,
+            world_state={"location": "Salon", "time": "14:00"}, language="tr",
+        )
+        self.assertTrue(r1["ok"], r1.get("error"))
+
+        hist2 = hist1 + [
+            {"role": "user", "content": "Merhaba Ece, nasılsın?"},
+            {"role": "bot", "content": r1["content"]},
+        ]
+        r2 = br.generate_chat_reply(
+            character=char, persona=persona, history_messages=hist2,
+            user_message="Bana bir kahve yapar mısın?", lorebooks=lore,
+            rulebook_norm=rb_norm, rulebook_snapshot=snap2, memories=mems2,
+            world_state={"location": "Mutfak", "time": "14:15"}, language="tr",
+        )
+        self.assertTrue(r2["ok"], r2.get("error"))
+        self.assertEqual(len(br.colab.calls), 2)
+
+        msgs1 = br.colab.calls[0]["messages"]
+        msgs2 = br.colab.calls[1]["messages"]
+        # System prompt + all prior history prefix MUST remain 100% byte-for-byte identical for KV cache hits!
+        self.assertEqual(msgs1[0]["content"], msgs2[0]["content"])
+        self.assertEqual(msgs1[1]["content"], msgs2[1]["content"])
+        # Dynamic state (Rulebook, Lorebook, Memory, Location) must appear in the live turn tail!
+        tail2 = last_user(br.colab.calls[1])
+        self.assertIn("420", tail2)
+        self.assertIn("filtre kahve", tail2)
+        self.assertIn("80 TL kahve", tail2)
+        self.assertIn("Mutfak", tail2)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
