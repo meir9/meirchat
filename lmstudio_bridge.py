@@ -7460,8 +7460,11 @@ class LMStudioBridge:
             max_items=12,
             max_chars=1300,
         )
+        mem_block = rb_block = ""
+        has_rel_graph_block = False
         if rel_graph_sys and (rel_graph_sys.count("\n") >= 1 or lorebooks or persistent_director_cmds or _preview_cur_cmds):
             kin_pair = "'anne'/'baba'/'kızım'/'oğlum'" if is_tr else "'mom'/'dad'/'son'/'daughter'"
+            has_rel_graph_block = True
             dynamic_parts.append(
                 "### RELATIONSHIP, KINSHIP & STRICT ADDRESS-FORM MAP (NEVER CONFUSE — FAKE FAMILY ADDRESS FORBIDDEN!)\n"
                 f"Rule: ONLY characters with an actual defined parent/child bond may call each other {kin_pair}. "
@@ -7851,17 +7854,16 @@ class LMStudioBridge:
 
             if depth0_lock:
                 lock_lines = []
-                if rb_d0_block:
+                # Skip blocks already placed right above inside `dynamic_context` to avoid duplicating ~1K tokens every turn.
+                if rb_d0_block and not rb_block:
                     lock_lines.append(rb_d0_block)
                 if phone_context:
                     lock_lines.append(f"- LIVE PHONE STATE (respect privacy):\n{phone_context}")
                 if _v2_psych_blk:
                     lock_lines.append(psych_note)
-                if mem_d0_block:
+                if mem_d0_block and not mem_block:
                     lock_lines.append(mem_d0_block[:750])
-                if persistent_director_cmds:
-                    lock_lines.append("- PRIOR /cmd (facts only, no replay): " + " | ".join(c[:100] for c in persistent_director_cmds[-5:]))
-                if rel_d0_block:
+                if rel_d0_block and not has_rel_graph_block:
                     lock_lines.append("- KINSHIP LOCK (NO FAKE ANNE/BABA/KIZIM/OĞLUM): " + " | ".join(ln.lstrip("- ").strip() for ln in rel_d0_block.splitlines()[:5])[:340])
                 if settings.get("custom_system_prompt"):
                     csp_d0 = self._replace_vars(str(settings["custom_system_prompt"]).strip(), char_name, user_name)[:320]
@@ -7875,13 +7877,13 @@ class LMStudioBridge:
                 ooc_note = f"[{hdr_d0}:\n" + "\n".join(lock_lines) + "\n]" if lock_lines else ""
             else:
                 mini_lines = []
-                if rb_d0_block:
+                if rb_d0_block and not rb_block:
                     mini_lines.append(rb_d0_block)
                 if phone_context:
                     mini_lines.append(f"- LIVE PHONE STATE:\n{phone_context}")
                 if _v2_psych_blk:
                     mini_lines.append(psych_note)
-                if mem_d0_block:
+                if mem_d0_block and not mem_block:
                     mini_lines.append(mem_d0_block[:650])
                 if active_has_image:
                     mini_lines.append("- IMAGE ATTACHED: Integrate concrete visual details naturally.")
@@ -7897,21 +7899,12 @@ class LMStudioBridge:
             if lore_identities:
                 ooc_note += ("\n[LOREBOOK IDENTITIES — reference only, not presence or shared knowledge. "
                              "Apply explicit /cmd corrections.]\n" + "\n".join(lore_identities))
-            if social_map:
-                # Repeat a few complete, scene-prioritized edges inside the short recency window.
-                nearest = social_map.splitlines()[1:5]
-                ooc_note += "\n[DIRECT TIES: A, A's role to B, B, B's role to A]\n" + "\n".join(nearest)
-            if profile_context:
-                ooc_note += "\n[ACTIVE NPC FACTS — PRIVATE]\n" + profile_context[:620]
             if world_state:
                 world_line = WorldStateEngine.format_prompt_line(world_state)
                 if not world_line:
                     world_line = " | ".join(str(world_state[k]) for k in ("location", "weather") if world_state.get(k))
                 if world_line:
                     ooc_note += "\n[WORLD STATE (use live Rulebook changes first)] " + world_line
-
-            if location_lock:
-                ooc_note += "\n[" + location_lock + "]"
 
             # Pure Turkish recency anchor when is_tr=True so Gemma 4's SWA head stays locked in native Istanbul Turkish
             # without English-Turkish code-switching or missing speaker prefixes!
