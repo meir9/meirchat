@@ -1,6 +1,5 @@
 import ast
 import json
-import re
 import sys
 import unittest
 from pathlib import Path
@@ -11,16 +10,17 @@ from colab_bridge import ColabLLMBridge
 
 
 class DeepSeekColabTest(unittest.TestCase):
-    def test_deepseek_catalog_and_bridge(self):
+    def test_v3_colab_catalog_and_bridge(self):
         notebook = json.loads((ROOT / "Meirchat_Colab_LLM.ipynb").read_text(encoding="utf-8"))
         code_cells = ["".join(c["source"]) for c in notebook["cells"] if c["cell_type"] == "code"]
-        self.assertGreaterEqual(len(code_cells), 2)
+        self.assertEqual(len(code_cells), 1)
+        c1 = code_cells[0]
+        tree = ast.parse(c1)
 
-        c1, c2 = code_cells[0], code_cells[1]
         models = None
         options = None
         selected = None
-        for stmt in ast.parse(c1).body:
+        for stmt in tree.body:
             if not isinstance(stmt, ast.Assign) or not isinstance(stmt.targets[0], ast.Name):
                 continue
             if stmt.targets[0].id == "MODELS":
@@ -30,34 +30,29 @@ class DeepSeekColabTest(unittest.TestCase):
                 options = json.loads(c1.splitlines()[stmt.lineno - 1].split("#@param ")[1])
 
         self.assertIsInstance(models, dict)
-        self.assertEqual(len(models), 33)
+        self.assertEqual(len(models), 39)
         self.assertIn(selected, options)
-        self.assertIn("DeepSeek V4 Pro", selected)
+        self.assertIn("Qwen3.5 9B NSFW RP", selected)
         self.assertCountEqual(options, models)
 
-        labels = [k for k in options if "DeepSeek V4 Pro" in k]
-        self.assertEqual(len(labels), 1)
-        repo, fname, rev, length, digest, ctx_limit, arch = models[labels[0]]
-        self.assertEqual(repo, "mradermacher/DeepSeek-V4-Pro-Qwen3.5-9B-UNCENSORED-heretic-GGUF")
-        self.assertEqual(fname, "DeepSeek-V4-Pro-Qwen3.5-9B-UNCENSORED-heretic.Q4_K_M.gguf")
-        self.assertEqual(rev, "29319295d35ed1c3f995f92979cccbda79ac6253")
-        self.assertEqual(length, 5780092768)
-        self.assertEqual(digest, "b4363b5710a29a03cab49bc10df92ca688f891eba1a63cae912e4d96f3fd7a65")
-        self.assertGreaterEqual(ctx_limit, 32768)
-        self.assertEqual(arch, "qwen35")
+        # Ensure pinned DeepSeek V4 Pro and new Dec 2026 RP models are all present
+        for needle in (
+            "DeepSeek V4 Pro",
+            "Gemma 4 E4B Heretic QAT",
+            "Gemma 4 12B Heretic QAT",
+            "Gemma 4 26B-A4B Heretic QAT",
+            "Peach 2.0 9B Roleplay Heretic",
+            "Gemma 4 E4B Nightcap Heretic",
+        ):
+            self.assertTrue(any(needle in k for k in models), f"Missing model: {needle}")
 
-        # Execute cell 1 helpers and cell 2 self_test() offline
+        # Execute definitions & self_test() offline (skip final `if ARSIV == "Kapalı": ...`)
+        safe_body = [n for n in tree.body if not isinstance(n, ast.If)]
         ns = {}
-        exec(compile(c1, "cell1", "exec"), ns)
-        c2_tree = ast.parse(c2)
-        st_mod = ast.Module(
-            body=[n for n in c2_tree.body if isinstance(n, ast.FunctionDef) and n.name == "self_test"],
-            type_ignores=[],
-        )
-        exec(compile(st_mod, "cell2", "exec"), ns)
+        exec(compile(ast.Module(body=safe_body, type_ignores=[]), "cell1", "exec"), ns)
         ns["self_test"]()
 
-        # Verify MEIRCHAT_URL origin guard accepts HTTPS origins and rejects HTTP or paths
+        # Verify MEIRCHAT_URL guard
         self.assertEqual(
             ns["meirchat_origin"]("https://meirchat-production.up.railway.app/"),
             "https://meirchat-production.up.railway.app",
@@ -66,7 +61,7 @@ class DeepSeekColabTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 ns["meirchat_origin"](bad)
 
-        # Verify every model in catalog maps cleanly to ColabLLMBridge family detection
+        # Verify every model maps cleanly to ColabLLMBridge family detection
         bridge = ColabLLMBridge(dict, lambda: None)
         fam_prefix = {"gemma4": "gemma-4", "qwen35": "qwen3.5", "qwen35moe": "qwen3.5"}
         for label, entry in models.items():

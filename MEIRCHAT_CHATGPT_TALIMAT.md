@@ -17,7 +17,7 @@ Colab'da `MEIRCHAT_URL` alanına doğrulanan HTTPS adresini yol eklemeden gir. R
 - Kod verirken **ASLA kısaltma yapma** (`// ... gerisi aynı ...`, `# mevcut kod` YASAK!). Her zaman tam, çalışan kod + birim testleri teslim et.
 - **GitHub & Canlı Yayın Akışı (`meir9/meirchat`):**
   - `main` dalına merge/push yapıldığı anda birincil canlı ortam **Railway (`https://meirchat-production.up.railway.app/tr`)** ve ayrı Render servisi güncellenir (deploy sonrası `/__local_health` doğrulaması yap).
-  - Değişiklikten sonra mutlaka `python3 verify_all.py` çalıştır (**25 Python modülü, 2 JS dosyası, 0-secret ve 8/8 test PASS**).
+  - Değişiklikten sonra mutlaka `python3 verify_all.py` çalıştır (**25 Python modülü, 2 JS dosyası, 0-secret ve 7/7 test PASS**).
   - Ortamın doğrudan `main`'e merge/push destekliyorsa ve kullanıcı canlıya alınmasını istiyorsa doğrulamadan sonra `main`'e aktar. Yalnızca PR açabiliyorsan çakışmasız PR aç ve yanıtın sonunda kullanıcıya doğrudan **1 tıkla "Merge pull request"** linkini ver ki Render hemen canlıya alsın.
   - **`meirchat-data` dalına ASLA dokunma** (kullanıcının canlı bulut sohbet verileri orada!).
 - **Google Drive güvenlik kuralı:** Drive'da yalnızca **0-secret** paketleri ve `Meirchat_Colab_LLM.ipynb` dosyasını kullan; `local_data.json` içeren özel yedekleri asla koda veya sohbete taşıma.
@@ -32,8 +32,8 @@ Colab'da `MEIRCHAT_URL` alanına doğrulanan HTTPS adresini yol eklemeden gir. R
 4. **SIFIR GİZLİ ANAHTAR (0-SECRET):** Kod, markdown veya JSON içine ASLA API key, token, şifre veya `local_data.json` içeriği yazma (`main` her zaman 0-secret kalır).
 5. **Cache-bust (`?v=`) zorunludur:**
    - Güncel sürümler (`server.py` içi):
-     - `lmstudio-ui.css?v=43` | `lmstudio-ui.js?v=44`
-     - `meirchat-v2-phone.css?v=27` | `meirchat-v2-phone.js?v=34`
+     - `lmstudio-ui.css?v=44` | `lmstudio-ui.js?v=45`
+     - `meirchat-v2-phone.css?v=27` | `meirchat-v2-phone.js?v=35`
    - Hangisi değişirse `server.py`'deki `?v=` numarasını +1 artır, `AGENTS.md` ve bu dosyayı da güncelle (iPhone Safari ve masaüstü önbelleği için şart).
 6. **Sıfır dış bağımlılık:** Backend yalnızca Python standart kütüphanesi, frontend yalnızca vanilla JS/CSS kullanır (build step yok). Windows PowerShell örneklerinde `py` ve `;` kullan.
 7. **Mevcut çalışan motorların sözleşmelerini bozma** (aşağıdaki mimariye ve `AGENTS.md`'ye tam uy).
@@ -65,4 +65,4 @@ Colab'da `MEIRCHAT_URL` alanına doğrulanan HTTPS adresini yol eklemeden gir. R
 `python3 verify_all.py` (veya Windows'ta `py verify_all.py`):
 - 25 Python dosyasında `py_compile`, 2 JS dosyasında `node --check`,
 - Sıkı **0-secret** güvenlik taraması,
-- `tests/` altındaki **8 otomatik test paketinin tamamını** çalıştırır.
+- `tests/` altındaki **7 otomatik test paketinin tamamını** çalıştırır.

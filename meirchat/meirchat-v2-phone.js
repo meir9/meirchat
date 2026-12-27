@@ -4575,24 +4575,6 @@
       });
       genItem.parentElement.insertBefore(item, genItem);
     }
-    const oldStudio = document.getElementById("mc-v2-chat-studio-item");
-    if (!oldStudio || !oldStudio.isConnected || oldStudio.parentElement !== genItem.parentElement) {
-      if (oldStudio) oldStudio.remove();
-      const stItem = document.createElement("button");
-      stItem.id = "mc-v2-chat-studio-item";
-      stItem.type = "button";
-      stItem.setAttribute("role", "menuitem");
-      stItem.style.cssText = "display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;padding:9px 12px;border:none;border-radius:8px;background:transparent;color:#ffba90;font-size:13.5px;font-weight:600;text-align:left;cursor:pointer;font-family:inherit;";
-      stItem.innerHTML = '<span>✨</span><span>Meirchat Stüdyo\'da Aç</span>';
-      stItem.addEventListener("click", (ev) => {
-        ev.preventDefault();
-        ev.stopPropagation();
-        const ctx = detectChatContextFromUrl();
-        const cid = ctx.convId || selectedConvId;
-        window.location.href = cid ? ("/studio#" + encodeURIComponent(cid)) : "/studio";
-      });
-      genItem.parentElement.insertBefore(stItem, genItem);
-    }
   }
 
   function findChatActionRow(moreBtn) {

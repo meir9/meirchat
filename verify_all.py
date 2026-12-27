@@ -4,7 +4,7 @@ Runs:
 1. Python syntax compilation (`py_compile`) across all core modules
 2. JavaScript syntax check (`node --check`) if Node.js is installed
 3. Strict 0-secret security scan across tracked/source files
-4. All 8 automated unit, HTTP & UI test suites in `tests/`
+4. All 7 automated unit, HTTP & UI test suites in `tests/`
 """
 import os
 import py_compile
@@ -53,12 +53,11 @@ PY_TESTS = [
     "verify_anti_loop_and_events.py",
     "verify_phone_os.py",
     "verify_chat_transfer.py",
-    "verify_studio.py",
+    "verify_studio_removed.py",
     "verify_deepseek_colab.py",
 ]
 
 NODE_TESTS = [
-    "verify_studio_ui.cjs",
     "verify_transfer_ui.cjs",
 ]
 

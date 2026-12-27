@@ -1,7 +1,7 @@
 # Meirchat — Master Agent & Developer Guide (`AGENTS.md`)
 
 > Automatically read by **ChatGPT / Codex** (primary full-lifecycle developer & deployer) and any coding agent working on `meir9/meirchat`.
-> **Current Baseline:** `Meirchat v2.4` | **User Language:** Always reply concisely in **Turkish**.
+> **Current Baseline:** `Meirchat v2.5` | **User Language:** Always reply concisely in **Turkish**.
 
 ---
 
@@ -35,7 +35,7 @@ Render remains a separate deployment. Do not assume a push reached either host w
    - On Render, secrets live strictly in Environment Variables (`MEIRCHAT_PASSWORD`, `AIHORDE_API_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY`, `NVIDIA_API_KEY`, `ONEAI_API_KEY`, `MEIRCHAT_SYNC_GITHUB_TOKEN`, `MEIRCHAT_SYNC_GITHUB_REPO`).
    - NEVER commit personal `local_data.json` changes containing real user chats or API keys.
 5. **ALWAYS bump `?v=` cache-bust query params in `server.py`** (and keep this doc & `MEIRCHAT_CHATGPT_TALIMAT.md` synced) whenever editing any `meirchat/*.js` or `meirchat/*.css` file so desktop & iPhone Safari load fresh assets immediately:
-   - Current versions: `lmstudio-ui.css?v=43`, `lmstudio-ui.js?v=44`, `meirchat-v2-phone.css?v=27`, `meirchat-v2-phone.js?v=34`.
+   - Current versions: `lmstudio-ui.css?v=44`, `lmstudio-ui.js?v=45`, `meirchat-v2-phone.css?v=27`, `meirchat-v2-phone.js?v=35`.
 6. **Zero external pip dependencies & no frontend bundler:** Keep Python stdlib-only and frontend vanilla JS/CSS.
 7. **Full End-to-End Delivery & Live Deployment Workflow (ChatGPT / Codex):**
    - You own the full lifecycle: design, implement, add/update tests, run `python3 verify_all.py` (must pass 100% with 0 secrets), and deploy live.
@@ -106,12 +106,11 @@ py verify_all.py        # Windows PowerShell
 1. `py_compile` across all **25 Python modules**
 2. `node --check` on `meirchat/lmstudio-ui.js` and `meirchat/meirchat-v2-phone.js`
 3. Strict **0-secret scan** across all tracked source & config files
-4. All **8 test suites** in `tests/`:
+4. All **7 test suites** in `tests/`:
    - `tests/verify_psych_13axis_sync.py`
    - `tests/verify_anti_loop_and_events.py`
    - `tests/verify_phone_os.py`
    - `tests/verify_chat_transfer.py`
-   - `tests/verify_studio.py`
+   - `tests/verify_studio_removed.py`
    - `tests/verify_deepseek_colab.py`
-   - `tests/verify_studio_ui.cjs`
    - `tests/verify_transfer_ui.cjs`

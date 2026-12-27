@@ -43,10 +43,9 @@ def main():
     os.environ["MEIRCHAT_HOST"] = host
     address = "127.0.0.1" if host == "0.0.0.0" else host
     url = f"http://{address}:{port}/tr"
-    studio_url = f"http://{address}:{port}/studio"
 
     def ready():
-        print(f"Meirchat hazır. Klasik: {url}  |  Stüdyo: {studio_url}", flush=True)
+        print(f"Meirchat hazır: {url}", flush=True)
         if os.name == "nt" and address in ("localhost", "127.0.0.1"):
             try:
                 import webbrowser

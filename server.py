@@ -3390,10 +3390,10 @@ RUNTIME_SHIM = rb"""<meta name="apple-mobile-web-app-capable" content="yes">
   }
 })();
 </script>
-<link rel="stylesheet" href="/meirchat/lmstudio-ui.css?v=43">
+<link rel="stylesheet" href="/meirchat/lmstudio-ui.css?v=44">
 <link rel="stylesheet" href="/meirchat/meirchat-v2-phone.css?v=27">
-<script defer src="/meirchat/lmstudio-ui.js?v=44"></script>
-<script defer src="/meirchat/meirchat-v2-phone.js?v=34"></script>"""
+<script defer src="/meirchat/lmstudio-ui.js?v=45"></script>
+<script defer src="/meirchat/meirchat-v2-phone.js?v=35"></script>"""
 
 
 def run_typesense_search(search_req):
@@ -3830,7 +3830,7 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
-        if not self.path.startswith("/__local_studio"):
+        if not self.path.startswith("/__local_lms/backup/"):
             self.send_header("Access-Control-Allow-Origin", "*")
             self.send_header("Access-Control-Allow-Headers", "*")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
@@ -3943,34 +3943,7 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
         parsed = urllib.parse.urlsplit(self.path)
         p = parsed.path
         if p == "/__local_studio":
-            origin = self.headers.get("Origin")
-            if (origin and origin.rstrip("/") != self._public_origin()) or self.headers.get("Sec-Fetch-Site") == "cross-site":
-                self.close_connection = True
-                self._send_json({"error": "Meirchat sekmesini kullanın."}, 403)
-                return True
-            if not self._is_authenticated():
-                self.close_connection = True
-                self._send_json({"error": "Tekrar giriş yapın."}, 401)
-                return True
-            length = self.headers.get("Content-Length", "")
-            if method != "POST" or self.headers.get_content_type() != "application/json":
-                self.close_connection = True
-                self._send_json({"error": "JSON isteği bekleniyor."}, 400)
-                return True
-            if not length.isdecimal() or len(length) > 9 or int(length) > 13_000_000:
-                self.close_connection = True
-                self._send_json({"error": "Dosya boyutu sınırı aşıldı."}, 413)
-                return True
-            try:
-                result = studio.dispatch(self._read_json(self._read_body()))
-            except studio.Problem as exc:
-                self._send_json({"error": str(exc)}, 400)
-            except (KeyError, ValueError, TypeError, OverflowError, IndexError, AttributeError):
-                self._send_json({"error": "Veri biçimi uyuşmuyor. Alanları kontrol edin."}, 400)
-            except OSError:
-                self._send_json({"error": "Dosya okunamadı veya kaydedilemedi."}, 500)
-            else:
-                self._send_json(result)
+            self._send_json({"error": "Meirchat Studyo sayfasi kaldirildi."}, 404)
             return True
         if p.startswith("/__local_lms/backup/"):
             origin = self.headers.get("Origin")
@@ -4038,16 +4011,8 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
             self.end_headers()
             return True
 
-        if p in ("/studio", "/studio/") and method == "GET":
-            self._send_html(b"""<!doctype html><html lang="tr"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Meirchat | St&#252;dyo</title><link rel="icon" href="/meirchat/meirchat-icon.svg">
-<link rel="stylesheet" href="/meirchat/lmstudio-ui.css?v=43">
-<script defer src="/meirchat/lmstudio-ui.js?v=44"></script></head>
-<body class="mx-app"><main id="mx"><p>Meirchat a&#231;&#305;l&#305;yor...</p></main>
-<dialog id="mx-dialog"></dialog><div id="mx-note" role="status"></div><article id="mx-print"></article></body></html>""")
+        if p in ("/studio", "/studio/"):
+            self._send_json({"error": "Meirchat Studyo sayfasi kaldirildi."}, 404)
             return True
 
         if p == "/__local_noop.js":
@@ -8063,7 +8028,7 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
 
     def do_OPTIONS(self):
         self.send_response(204)
-        if not self.path.startswith("/__local_studio"):
+        if not self.path.startswith("/__local_lms/backup/"):
             self.send_header("Access-Control-Allow-Origin", "*")
             self.send_header("Access-Control-Allow-Headers", "*")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
@@ -8294,7 +8259,7 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
         return candidate
 
     def end_headers(self):
-        private = getattr(self, "path", "").startswith(("/__local_lms/backup/", "/__local_studio", "/studio"))
+        private = getattr(self, "path", "").startswith("/__local_lms/backup/")
         self.send_header("Cache-Control", "no-store" if private else "no-cache")
         super().end_headers()
 
