@@ -440,7 +440,7 @@ class AIHordeBridge:
         temperature: float = 0.75,
         top_p: float = 0.9,
         top_k: int = 40,
-        rep_pen: float = 1.12,
+        rep_pen: float = 1.04,
         stop_sequences: list = None,
         hide_thinking: bool = True,
     ) -> dict:

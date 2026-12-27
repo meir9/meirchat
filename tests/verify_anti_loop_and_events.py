@@ -940,10 +940,10 @@ class AntiLoopAndEventTests(unittest.TestCase):
         p = stream.call_args.kwargs["payload"]
         self.assertEqual(p["top_k"], 64)
         self.assertEqual(p["min_p"], 0.10)
-        self.assertEqual(p["dry_multiplier"], 0.55)
-        self.assertEqual(p["dry_allowed_length"], 5)
-        self.assertEqual(p["rep_pen_range"], 768)
-        self.assertEqual(p["repeat_penalty"], 1.09)
+        self.assertEqual(p["dry_multiplier"], 0.38)
+        self.assertEqual(p["dry_allowed_length"], 6)
+        self.assertEqual(p["rep_pen_range"], 384)
+        self.assertEqual(p["repeat_penalty"], 1.05)
         self.assertNotIn("presence_penalty", p)
         with patch.object(cb, "_http_chat_stream", return_value=(True, {}, 200)) as stream2:
             cb._single_completion(
@@ -953,8 +953,32 @@ class AntiLoopAndEventTests(unittest.TestCase):
             )
         p2 = stream2.call_args.kwargs["payload"]
         self.assertEqual(p2["top_k"], 64)
-        self.assertEqual(p2["dry_multiplier"], 0.73)
-        self.assertEqual(p2["repeat_penalty"], 1.06)
+        self.assertEqual(p2["dry_multiplier"], 0.55)
+        self.assertEqual(p2["dry_allowed_length"], 6)
+        self.assertEqual(p2["repeat_penalty"], 1.03)
+
+        # Verify OpenRouter & NVIDIA also cap Turkish-hostile penalties safely
+        orb = openrouter_bridge.OpenRouterBridge(lambda: {}, lambda: None)
+        with patch.object(orb, "_http_json", return_value=(True, {"choices": [{"message": {"content": "ok"}}]}, 200)) as send_or:
+            orb._single_completion("nvidia/nemotron-3.5-super-vl:free", [{"role": "user", "content": "hi"}], 64, 0.8, 0.9, [], True, 15, repeat_penalty=1.12)
+        op = send_or.call_args.kwargs["payload"]
+        self.assertLessEqual(op["repetition_penalty"], 1.05)
+        self.assertNotIn("presence_penalty", op)
+
+        nvb = nvidia_bridge.NvidiaBridge(lambda: {}, lambda: None)
+        with patch.object(nvb, "_http_json", return_value=(True, {"choices": [{"message": {"content": "ok"}}]}, 200)) as send_nv:
+            nvb._single_completion("nvidia/nemotron-3.5-super-vl-120b-a12b", [{"role": "user", "content": "hi"}], 64, 0.8, 0.9, [], True, 15, repeat_penalty=1.12)
+        np_ = send_nv.call_args.kwargs["payload"]
+        self.assertLessEqual(np_["frequency_penalty"], 0.06)
+        self.assertNotIn("presence_penalty", np_)
+
+        # Verify deterministic garble detector catches stuttered syllables & mid-word ** tokens
+        br, _ = self._make_bridge()
+        st = br.get_settings()
+        st["rp_strictness"] = "strict"
+        self.assertIn("Türkçe anlatım", br._director_check('Valeria: "Tom, sen delelelelelelelelelelerlesin."', st, True, False, True, True)[0])
+        self.assertIn("Türkçe anlatım", br._director_check('Eric: "Sakinlikimle gururu**urum Valeria."', st, True, False, True, True)[0])
+        self.assertEqual(br._director_check('Eric: "Sakinliğimle gurur *duyuyorum* Valeria."', st, True, False, True, True)[0], [])
 
     def test_multi_npc_recency_lock_names_and_intra_reply_loop_repair(self):
         br, _ = self._make_bridge()

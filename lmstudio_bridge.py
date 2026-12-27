@@ -5859,6 +5859,11 @@ class LMStudioBridge:
         r"|\b(?:tırnağıyla|tırnaklarıyla)(?: [\w'’]+){0,4} tırnak at\w*\b"
         r"|\b(?:yumruğuyla|yumruklarıyla)(?: [\w'’]+){0,4} yumruk at\w*\b"
     )
+    # Token-corruption glitches caused by aggressive repetition penalties (e.g. "delelelelelele", "gururu**urum").
+    _TR_GARBLE_RE = re.compile(
+        r"([a-zçğıöşü]{2,3})\1{3,}|[a-zçğıöşü]\*{2}[a-zçğıöşü]",
+        re.I,
+    )
     # Meta-commentary/thought-stream framing leaks (e.g. Qwen3.5 "Aşağıdaki düşünce akışı...").
     _META_LEAK_HEADER_RE = re.compile(
         r"^\*{0,2}(?:"
@@ -5899,7 +5904,7 @@ class LMStudioBridge:
             english = any(i.startswith("english_leak:") and "," in i for i in issues)
             stock_phrases = settings.get("rp_anti_cliche", True) and any(
                 i.startswith("cliche:") and i != "cliche:1" for i in issues)
-            if english or stock_phrases or self._TR_USAGE_ERROR.search(self._tr_lower(prose)):
+            if english or stock_phrases or self._TR_USAGE_ERROR.search(self._tr_lower(prose)) or self._TR_GARBLE_RE.search(prose):
                 faults.append("Türkçe anlatım")
         if silent and stats["spoken_words"]:
             faults.append("sessizlik")

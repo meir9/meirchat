@@ -506,9 +506,10 @@ class OpenRouterBridge:
             try:
                 rp = float(repeat_penalty)
                 if 1.0 < rp <= 2.0:
-                    payload["repetition_penalty"] = rp
-                    if rp >= 1.15:
-                        payload["presence_penalty"] = round(min(0.65, (rp - 1.0) * 1.1), 2)
+                    # Keep Turkish agglutinative suffixes intact (avoid harsh >1.05 repetition penalties).
+                    payload["repetition_penalty"] = round(min(rp, 1.05), 2)
+                    if rp >= 1.25:
+                        payload["presence_penalty"] = round(min(0.20, (rp - 1.0) * 0.4), 2)
             except Exception:
                 pass
         if hide_thinking:
