@@ -8012,8 +8012,9 @@ class LMStudioBridge:
                 if world_line:
                     ooc_note += "\n[WORLD STATE (use live Rulebook changes first)] " + world_line
 
-            # Pure Turkish recency anchor when is_tr=True so Gemma 4's SWA head stays locked in native Istanbul Turkish
-            # without English-Turkish code-switching or missing speaker prefixes!
+            # Keep heavy formatting/template/style rules ABOVE the user's live action so the user's exact words
+            # stay right next to token 0 (never buried behind a 2K-char rule wall — fixes off-topic replies!).
+            style_lines = []
             recency_lines = []
             if not is_cont_mode:
                 if high_impact_event and d0_rflags.get("rule-reactive-world-anti-loop", True):
@@ -8028,9 +8029,15 @@ class LMStudioBridge:
                     else:
                         recency_lines.append(f"- {high_impact_event['directive_en']}")
                 elif is_tr:
-                    recency_lines.append(f"- {user_name}'ın bu turdaki somut eylem ve sorularına doğrudan tepki ver; yaşanmamış geçmiş uydurma.")
+                    recency_lines.append(
+                        f"- ÖNCE {user_name}'ın yukarıdaki son mesajındaki söz, eylem ve sorulara doğrudan yanıt ver; "
+                        "konuyu değiştirme, alakasız sahneye veya eski mesaja kayma, yaşanmamış geçmiş uydurma."
+                    )
                 else:
-                    recency_lines.append(f"- React to the concrete changes and questions in {user_name}'s turn. Do not invent history.")
+                    recency_lines.append(
+                        f"- React FIRST and directly to the concrete words, actions, and questions in {user_name}'s turn above. "
+                        "Do not change the subject or invent history."
+                    )
             if overused_phrases:
                 if is_tr:
                     recency_lines.append("- Tekrarlama: " + ", ".join(overused_phrases))
@@ -8049,88 +8056,92 @@ class LMStudioBridge:
             if is_tr:
                 if is_cont_mode:
                     recency_lines.append(
-                        "- Sahnedeki NPC kendi kararını şimdi uygulasın. Yarım kalan işi bir adım ilerlet, "
-                        "tamamlandıysa sonucunu göster. Sadece bakma, bekleme, izin isteme veya aynı soruyu yineleme. "
-                        "Yeni kişi ya da dış olay uydurma.")
+                        "- Sahnedeki NPC kendi kararını şimdi uygulasın. Yarım kalan işi bir adım ilerlet; "
+                        "sadece bakma, bekleme veya aynı soruyu yineleme. Yeni kişi uydurma.")
                 recency_lines.append(
-                    f"- {user_name} adına konuşma, eylem yazma veya karar verme. Gerçekleşmiş eylemleri geri alma. "
-                    "Soruyu muhatabı, bildiği kadarıyla yanıtlasın ya da neden yanıt vermediğini belli etsin. "
-                    "Bir istek varsa kabul eden uygulasın, reddeden sınırını koysun.")
+                    f"- {user_name} adına konuşma veya eylem yazma. Soruyu muhatabı doğrudan yanıtlasın; "
+                    "biçim: *anlatım* ve `İsim: \"...\"`, doğal Türkçe."
+                )
                 if not is_cont_mode and settings.get("rp_no_rushing", True):
-                    recency_lines.append(
+                    style_lines.append(
                         "- Sözlü bir tartışmada karşılık vermek de bir hamledir. Sahne gerektirmedikçe "
                         "kavga çıkarma, kişileri ortamdan uzaklaştırma veya konuşmayı bitirme.")
             else:
                 recency_lines.append(
                     f"- Never act for {user_name} or undo completed actions. Resolve open requests now by acting or "
-                    "declining in character with a consequence. Show a new observable NPC decision, not a pause or replay.")
+                    "declining in character with a consequence.")
             if depth0_lock:
                 if content_v == "uncensored_nsfw" and d0_rflags.get("rule-uncensored-nsfw", True):
-                    recency_lines.append("- " + self._adult_register(is_tr))
+                    style_lines.append("- " + self._adult_register(is_tr))
                 elif content_v == "sfw":
-                    recency_lines.append("- Yalnızca genel izleyiciye uygun (SFW) yaz." if is_tr else "- Strictly SFW.")
+                    style_lines.append("- Yalnızca genel izleyiciye uygun (SFW) yaz." if is_tr else "- Strictly SFW.")
                 elif content_v == "mature_drama":
-                    recency_lines.append("- Yetişkin draması, grafik cinsellik yok." if is_tr else "- Mature drama, no graphic intimacy.")
+                    style_lines.append("- Yetişkin draması, grafik cinsellik yok." if is_tr else "- Mature drama, no graphic intimacy.")
                 if fmt_strict:
                     if is_tr:
                         if silent:
-                            recency_lines.append('- BİÇİM (ZORUNLU): Tüm anlatım *tek yıldız* içinde olsun; bu tur replik yazma.')
+                            style_lines.append('- BİÇİM (ZORUNLU): Tüm anlatım *tek yıldız* içinde olsun; bu tur replik yazma.')
                         else:
                             _spk_ex_tail = f" (ör. {_ex_speaker_hint})" if _ex_speaker_hint else ""
-                            recency_lines.append(
+                            style_lines.append(
                                 '- BİÇİM & KONUŞMACI ADI (ZORUNLU): *Anlatım* ayrı satırda olsun. '
                                 f'Her repliği yeni satırda gerçek konuşmacının adıyla yaz. Biçim `İsim: "..."`{_spk_ex_tail}. '
                                 'İsimsiz `"..."` replik YASAK. Aynı kişi tekrar konuşsa bile adını yaz. Grup adını kullanma.'
                             )
                             if len(_ex_speaker_names) >= 2:
                                 _n1, _n2 = _ex_speaker_names[0], _ex_speaker_names[1]
-                                recency_lines.append(
+                                style_lines.append(
                                     "- PARAGRAF DÜZENİ (HER BLOK ARASINDA BOŞ SATIR):\n"
                                     f"  *<{_n1} için 2-3 cümle canlı üçüncü kişi anlatım>*\n\n"
                                     f'  {_n1}: "..."\n\n'
                                     f"  *<{_n2}'in tepkisi — 2-3 cümle>*\n\n"
                                     f'  {_n2}: "..."'
                                 )
-                                recency_lines.append(
+                                style_lines.append(
                                     "- Aynı karakterin peş peşe 5-6 kısa satır konuşması yerine sahnedeki kişileri konuştur. "
                                     '"Aşağıdaki düşünce akışı..." gibi meta başlıklar yazma; iç düşünceyi tırnak içine alma.'
                                 )
                             else:
-                                recency_lines.append(
+                                style_lines.append(
                                     '- *Anlatım* ve replik blokları arasında boş satır bırak. '
                                     '"Aşağıdaki düşünce akışı..." gibi meta başlıklar yazma; iç düşünceyi tırnak içine alma.'
                                 )
                     else:
                         _en_spk_ex = _ex_speaker_hint or f'`{_recency_spk_ex}: "Come here."`'
-                        recency_lines.append(
+                        style_lines.append(
                             f'- *narration* & "speech" (start EVERY spoken line with `Name: "..."`, e.g. {_en_spk_ex}; no name on *narration*)'
                         )
                 if _v2_psych_blk:
                     if everyday:
-                        recency_lines.append("- Tepkiler yaşa uygun olsun. Puanları yazmadan karakterin kararını göster."
-                                             if is_tr else "- Keep all interactions age-appropriate. Show the NPC's decision without naming scores.")
+                        style_lines.append("- Tepkiler yaşa uygun olsun. Puanları yazmadan karakterin kararını göster."
+                                           if is_tr else "- Keep all interactions age-appropriate. Show the NPC's decision without naming scores.")
                     elif is_tr:
-                        recency_lines.append("- PSİKOLOJİ & LİBİDO UYUMU: Karakterlerin psikoloji ve libido durumlarını tavır, tepki ve sınırlarına doğalca yansıt; sayısal değerleri metne yazma.")
+                        style_lines.append("- PSİKOLOJİ & LİBİDO UYUMU: Karakterlerin psikoloji ve libido durumlarını tavır, tepki ve sınırlarına doğalca yansıt; sayısal değerleri metne yazma.")
                     else:
-                        recency_lines.append("- PSİKOLOJİ & LİBİDO UYUMU: Reflect cues in choices and boundaries. Never print axis values.")
+                        style_lines.append("- PSİKOLOJİ & LİBİDO UYUMU: Reflect cues in choices and boundaries. Never print axis values.")
                 if is_tr:
-                    recency_lines.append("- " + self._director_cues(settings))
-                recency_lines.append("- " + self._ratio_instruction("silent" if silent else dial_ratio_v, is_tr))
-                recency_lines.append("- " + self._build_length_directive(eff_target_toks, is_tr, use_rb and rb_auto_upd, dial_ratio_v))
+                    style_lines.append("- " + self._director_cues(settings))
+                style_lines.append("- " + self._ratio_instruction("silent" if silent else dial_ratio_v, is_tr))
+                style_lines.append("- " + self._build_length_directive(eff_target_toks, is_tr, use_rb and rb_auto_upd, dial_ratio_v))
                 if strict_tr:
-                    recency_lines.append(
+                    style_lines.append(
                         "- DİL (KESİN): Yalnızca doğal İstanbul Türkçesiyle yaz. Çeviri kalıplarından kaçın. "
                         "Kişi, iyelik ve hâl eklerini denetle. Aynı hareketi iki kez anlatma. Adları doğru yaz.")
+            style_preface = (
+                ("[SAHNE DÜZENİ & BİÇİM:\n" if is_tr else "[SCENE FORMAT & STYLE:\n")
+                + "\n".join(style_lines) + "\n]"
+                if style_lines else ""
+            )
             recency_tail = "\n\n[IMMEDIATE REACTION LOCK — BU TUR KİLİDİ:\n" + "\n".join(recency_lines) + "\n]"
 
-            if dynamic_context or ooc_note or recency_tail:
+            if dynamic_context or ooc_note or style_preface or recency_tail:
                 last_u = copy.deepcopy(kept[-1])
                 def _wrap_user_text(orig_txt: str) -> str:
-                    ctx_top = "\n\n".join(b for b in (dynamic_context, ooc_note) if b)
+                    ctx_top = "\n\n".join(b for b in (dynamic_context, ooc_note, style_preface) if b)
                     if is_cont_mode:
                         return (ctx_top + "\n\n" if ctx_top else "") + orig_txt + recency_tail
-                    # Gemma 4 SWA & KV-Cache Optimization: Keep static system + history prefix immutable above,
-                    # place per-turn dynamic canon + lean context above the user's live turn, and lock at the bottom!
+                    # KV-Cache + Direct-Attention Optimization: static system + history above;
+                    # dynamic canon + style rules right above the live turn; razor-sharp compact reaction lock right below!
                     hdr_live = (
                         f">>> {user_name}'S LIVE ACTION / {user_name}'IN SON HAMLESİ (DOĞRUDAN BUNA TEPKİ VER):\n"
                         if is_tr
@@ -8520,7 +8531,7 @@ class LMStudioBridge:
                                      "kalıpları ve tekrarları çıkar. Kişi, iyelik ve hâl eklerini kontrol et.")
                     prompt = (
                         f"[YÖNETMEN DÜZELTMESİ] Düzeltilecek alanlar: {', '.join(faults)}. "
-                        f"Önceki konuşma payı %{pct}. Olayları, kararları ve konuşan kişileri koru. "
+                        f"Önceki konuşma payı %{pct}. Olayları, kararları, konuşan kişileri ve {user_name}'ın son mesajına verilen doğrudan yanıtı koru; konuyu değiştirme. "
                         f"{user_name} adına yazma. Yalnızca düzeltilmiş sahneyi ver. Açıklama ve sistem etiketi ekleme.")
                 else:
                     prompt = (f"[DIRECTOR REVISION] Measured dialogue {pct}%. Preserve every action and decision. "

@@ -1082,6 +1082,13 @@ class AntiLoopAndEventTests(unittest.TestCase):
         self.assertIn('Valeria: "..."\n\n', tail)
         self.assertIn('Eric: "..."', tail)
         self.assertIn("Aşağıdaki düşünce akışı", tail)
+        # User's live message must sit BELOW heavy style/format rules and right ABOVE a compact reaction lock!
+        pos_style = tail.find("[SAHNE DÜZENİ & BİÇİM:")
+        pos_live = tail.find(">>> Anya'S LIVE ACTION")
+        pos_msg = tail.find("sabah gideceğim!")
+        pos_lock = tail.find("[IMMEDIATE REACTION LOCK")
+        self.assertTrue(0 <= pos_style < pos_live < pos_msg < pos_lock, tail)
+        self.assertLess(len(tail[pos_lock:]), 600)
 
 
 if __name__ == "__main__":
