@@ -1097,6 +1097,7 @@ class AntiLoopAndEventTests(unittest.TestCase):
             persona={"id": "p1", "name": "Anya"},
             history_messages=[],
             user_message="Valeria ve Eric, sabah gideceğim!",
+            world_state={"location": "Salon", "time": "22:03"},
             mode="normal",
             language="tr",
         )
@@ -1112,6 +1113,8 @@ class AntiLoopAndEventTests(unittest.TestCase):
         pos_msg = tail.find("sabah gideceğim!")
         pos_lock = tail.find("[IMMEDIATE REACTION LOCK")
         self.assertTrue(0 <= pos_style < pos_live < pos_msg < pos_lock, tail)
+        self.assertIn("ZAMAN: 22:03 (gece)", tail[pos_lock:])
+        self.assertIn("sabah/gündüz deme", tail[pos_lock:])
         self.assertLess(len(tail[pos_lock:]), 600)
 
 

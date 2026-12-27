@@ -8058,6 +8058,29 @@ class LMStudioBridge:
                     recency_lines.append("- Gizli yönetmen emri (NPC duymaz, sahneye sessizce uygula): " + " | ".join(active_director_cmds))
                 else:
                     recency_lines.append("- Apply silently as director facts, never heard by NPCs: " + " | ".join(active_director_cmds))
+            # Live clock & time-of-day anchor right beside token 0 (prevents saying "sabah" at 22:03!)
+            _live_hhmm = ""
+            if isinstance(rb_prompt_snap, dict) and isinstance(rb_prompt_snap.get("clock"), dict):
+                _at_p = str(rb_prompt_snap["clock"].get("at") or "")
+                if "T" in _at_p:
+                    _live_hhmm = _at_p.split("T", 1)[1][:5]
+            if not _live_hhmm:
+                _live_hhmm = _v2_cur_hhmm
+            _m_hm = re.match(r"^(\d{1,2}):(\d{2})$", _live_hhmm or "")
+            if _m_hm:
+                _hr = int(_m_hm.group(1))
+                if 5 <= _hr < 12:
+                    _tod_tr, _tod_en, _wrong_tr = "sabah", "morning", "gece/akşam"
+                elif 12 <= _hr < 18:
+                    _tod_tr, _tod_en, _wrong_tr = "öğleden sonra", "afternoon", "gece"
+                elif 18 <= _hr < 22:
+                    _tod_tr, _tod_en, _wrong_tr = "akşam", "evening", "sabah"
+                else:
+                    _tod_tr, _tod_en, _wrong_tr = "gece", "night", "sabah/gündüz"
+                if is_tr:
+                    recency_lines.append(f"- ZAMAN: {_live_hhmm} ({_tod_tr}) — ışığı ve sözleri {_tod_tr} vaktine uydur, {_wrong_tr} deme.")
+                else:
+                    recency_lines.append(f"- TIME: {_live_hhmm} ({_tod_en}) — keep lighting and dialogue consistent with {_tod_en}.")
             if is_tr:
                 if is_cont_mode:
                     recency_lines.append(
