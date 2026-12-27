@@ -1590,7 +1590,7 @@
         var p = profiles[key];
         // Profiles only affect this card. Keep custom prompts, rules and advanced preferences.
         var draft = Object.assign(collectSettingsPatch(), {
-          rp_strictness: key === "turbo" ? "balanced" : "ironclad", rp_pov: "3rd_person", rp_formatting_mode: "spicychat_strict",
+          rp_strictness: key === "turbo" ? "strict" : "ironclad", rp_pov: "3rd_person", rp_formatting_mode: "spicychat_strict",
           rp_narrative_style: p[1], rp_pacing: p[2], rp_dialogue_style: p[3], rp_dialogue_ratio: p[4],
           rp_emotion_depth: p[5], max_tokens: p[6], context_length: p[7], temperature: p[8], top_p: p[9]
         });

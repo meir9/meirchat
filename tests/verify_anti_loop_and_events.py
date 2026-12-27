@@ -928,6 +928,96 @@ class AntiLoopAndEventTests(unittest.TestCase):
         self.assertIn("80 TL kahve", tail2)
         self.assertIn("Mutfak", tail2)
 
+    def test_non_gemma_kobold_anti_loop_sampling(self):
+        cb = colab_bridge.ColabLLMBridge(lambda: {}, lambda: None)
+        with patch.object(cb, "_http_chat_stream", return_value=(True, {}, 200)) as stream:
+            ok, data, _ = cb._single_completion(
+                "https://example.invalid/v1", "Qwen3.5-9B-NSFW-RP-i1-IQ4_XS.gguf", [], 300,
+                0.78, 0.90, 0, 1.10, [], 1, caps={"is_kobold": True, "jinja": True},
+                dry_boost=0.0,
+            )
+        self.assertTrue(ok)
+        p = stream.call_args.kwargs["payload"]
+        self.assertEqual(p["top_k"], 64)
+        self.assertEqual(p["min_p"], 0.10)
+        self.assertEqual(p["dry_multiplier"], 0.55)
+        self.assertEqual(p["dry_allowed_length"], 5)
+        self.assertEqual(p["rep_pen_range"], 768)
+        self.assertEqual(p["repeat_penalty"], 1.09)
+        self.assertNotIn("presence_penalty", p)
+        with patch.object(cb, "_http_chat_stream", return_value=(True, {}, 200)) as stream2:
+            cb._single_completion(
+                "https://example.invalid/v1", "Peach-2.0-9B-RP", [], 300,
+                0.80, 0.90, 0, None, [], 1, caps={"is_kobold": True, "jinja": True},
+                dry_boost=0.30,
+            )
+        p2 = stream2.call_args.kwargs["payload"]
+        self.assertEqual(p2["top_k"], 64)
+        self.assertEqual(p2["dry_multiplier"], 0.73)
+        self.assertEqual(p2["repeat_penalty"], 1.06)
+
+    def test_multi_npc_recency_lock_names_and_intra_reply_loop_repair(self):
+        br, _ = self._make_bridge()
+        looped = (
+            '*Eric masaya baktı.*\n'
+            '"Sen benim hayatımı etkiliyor musun? Hayır, ama senin burada olman ne kadar önemli? Çok önemli değil."\n'
+            '*Anya ona döndü.*\n'
+            '"Çalışıyorum, biliyorsun. Evde kalıp seni beklemek yerine işime odaklanıyorum ki daha fazla kazanayım, senin için."\n'
+            '*Valeria sustu.*\n'
+            '"Artık senin gibi bencil biriyle uğraşmam gerekmiyor."\n'
+            '*Eric başını kaldırdı.*\n'
+            '"Benim hayatım seni etkilemiyor, doğru mu? Senin burada olman ne kadar önemli?"\n'
+            '*Anya nefes verdi.*\n'
+            '"Çalışıyorum, biliyorsun. Evde kalıp seni beklemek yerine işime dikkat veriyorum ki daha fazla kazanayım, senin için."\n'
+            '*Eric omuz silkti.*\n'
+            '"Önemli olan şu ki, artık senin gibi bencil biriyle uğraşamam."'
+        )
+        is_intra, score_intra, snips = br._find_intra_reply_dupes(looped)
+        self.assertTrue(is_intra, f"Expected intra-reply loop detection, got score={score_intra}")
+        self.assertTrue(snips)
+        self.assertTrue(br._is_repetitive_continuation([], looped)[0])
+
+        clean_fixed = (
+            '*Eric bakışlarını kaçırdı.*\n'
+            'Eric: "Bu akşam dışarı çıkacağım, beni beklemeyin."\n'
+            '*Anya defterini kapattı.*\n'
+            'Anya: "Ne zaman döneceğini bari söyle."'
+        )
+        self.assertFalse(br._find_intra_reply_dupes(clean_fixed)[0])
+
+        br.colab = FakeColabCapture([looped, clean_fixed])
+        char = {
+            "id": "sim_fam",
+            "name": "Aile",
+            "type": "META",
+            "persona": (
+                "## Eric\n48 yaşında, işine odaklı ve sert mizaçlı baba.\n"
+                "## Anya\n19 yaşında, duygusal ve doğrudan konuşan kız kardeş.\n"
+                "## Valeria\n44 yaşında, evi ayakta tutmaya çalışan sabırlı anne."
+            ),
+        }
+        res = br.generate_chat_reply(
+            character=char,
+            persona={"id": "p1", "name": "Deniz"},
+            history_messages=[],
+            user_message="Eric, Anya ve Valeria neden tartışıyorsunuz?",
+            mode="normal",
+            language="tr",
+        )
+        self.assertTrue(res["ok"], res.get("error"))
+        self.assertGreaterEqual(len(br.colab.calls), 2)
+        first_tail = last_user(br.colab.calls[0])
+        self.assertIn('İsim: "..."', first_tail)
+        self.assertIn('Eric: "..."', first_tail)
+        self.assertIn('Anya: "..."', first_tail)
+        self.assertIn('İsimsiz', first_tail)
+        self.assertIn('Eric: "Bu akşam dışarı çıkacağım, beni beklemeyin."', res["content"])
+        self.assertIn('Anya: "Ne zaman döneceğini bari söyle."', res["content"])
+
+        # Confirm Turbo T4 UI preset keeps strict speaker/format checks enabled
+        ui_js = (ROOT / "meirchat" / "lmstudio-ui.js").read_text(encoding="utf-8")
+        self.assertIn('rp_strictness: key === "turbo" ? "strict" : "ironclad"', ui_js)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

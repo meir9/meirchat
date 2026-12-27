@@ -6613,15 +6613,63 @@ class LMStudioBridge:
                 r"(?:ne|ne yapmamı) istiyorsun|devam edeyim mi|sonra ne oldu|emin misin)")
         return bool(re.fullmatch(idle, " ".join(visible.split()), re.I))
 
+    def _find_intra_reply_dupes(self, text: str) -> tuple:
+        """Detect sentences or spoken lines repeated/paraphrased inside a single reply.
+        Turkish stem-aware. Returns (is_loop, max_score, snippets)."""
+        clean = self._visible_prose(text)
+        if not clean:
+            return False, 0.0, []
+        sents = [s.strip() for s in re.split(r"(?<=[.!?…])\s+|\n+", clean) if len(s.strip()) >= 16]
+        sent_sets = []
+        for s in sents:
+            st = self._tr_stem_tokens(s)
+            if len(st) >= 4:
+                sent_sets.append((s, st))
+        if len(sent_sets) < 2:
+            return False, 0.0, []
+        self_dupes = 0
+        exact_high = 0
+        max_score = 0.0
+        snippets = []
+        seen_snip = set()
+        for i in range(len(sent_sets)):
+            si_txt, si_tok = sent_sets[i]
+            for j in range(i + 1, len(sent_sets)):
+                sj_txt, sj_tok = sent_sets[j]
+                inter = len(si_tok & sj_tok)
+                union = len(si_tok | sj_tok)
+                if not union:
+                    continue
+                s_jac = inter / float(union)
+                min_len = min(len(si_tok), len(sj_tok))
+                thr = 0.58 if min_len >= 5 else 0.62
+                if s_jac >= thr:
+                    self_dupes += 1
+                    if inter >= 6 and s_jac >= 0.85:
+                        exact_high += 1
+                    if s_jac > max_score:
+                        max_score = s_jac
+                    if len(snippets) < 3:
+                        key = self._tr_lower(sj_txt[:48])
+                        if key not in seen_snip:
+                            seen_snip.add(key)
+                            snippets.append(sj_txt[:110])
+        if self_dupes >= 2 or exact_high >= 1:
+            return True, round(max(max_score, 0.65), 3), snippets
+        return False, round(max_score, 3), []
+
     def _is_repetitive_continuation(self, prev_texts, new_text: str) -> tuple:
         """Detect whether a Continue reply duplicates/paraphrases any of the recent assistant turns (or itself).
         Turkish stem-aware so inflected paraphrases ('gülümsedi'/'gülümsüyordu') are caught. Returns (is_rep, score)."""
+        if not new_text:
+            return False, 0.0
         if isinstance(prev_texts, str):
             prev_list = [prev_texts.strip()] if prev_texts.strip() else []
         else:
             prev_list = [str(t).strip() for t in (prev_texts or []) if str(t or "").strip()]
-        if not prev_list or not new_text:
-            return False, 0.0
+        if not prev_list:
+            intra_rep, intra_score, _ = self._find_intra_reply_dupes(new_text)
+            return intra_rep, intra_score
 
         def _strip_tags(t: str) -> str:
             return self._visible_prose(t)
@@ -6749,18 +6797,12 @@ class LMStudioBridge:
             if cw_jac >= 0.45:
                 return True, round(cw_jac, 3)
 
-        # 6. Internal self-repetition inside the same Continue reply
-        if len(new_sent_sets) >= 3:
-            self_dupes = 0
-            for i in range(len(new_sent_sets)):
-                for j in range(i + 1, len(new_sent_sets)):
-                    s_jac = len(new_sent_sets[i][1] & new_sent_sets[j][1]) / float(len(new_sent_sets[i][1] | new_sent_sets[j][1]))
-                    if s_jac >= 0.62:
-                        self_dupes += 1
-                        if s_jac > max_score:
-                            max_score = s_jac
-            if self_dupes >= 2:
-                return True, round(max(max_score, 0.65), 3)
+        # 6. Internal self-repetition inside the same reply
+        intra_rep, intra_score, _ = self._find_intra_reply_dupes(clean_new)
+        if intra_rep:
+            return True, round(max(max_score, intra_score), 3)
+        if intra_score > max_score:
+            max_score = intra_score
 
         return False, round(max_score, 3)
 
@@ -7310,6 +7352,16 @@ class LMStudioBridge:
             speaker_key = CharacterPsychEngine.resolve_canonical_name(studio_speaker, _known_psych_keys)
             _v2_scene_npcs = [n for n in _v2_scene_npcs if n == speaker_key]
         has_multi_speakers = bool(is_simulator or len(_v2_scene_npcs) >= 2)
+        _ex_speaker_names = [
+            n for n in _v2_scene_npcs
+            if n and self._tr_lower(n) not in {"isim", "name", "aile", "family"}
+            and self._tr_lower(n) != self._tr_lower(user_name or "")
+        ][:3]
+        _ex_speaker_hint = (
+            ", ".join(f'{n}: "..."' for n in _ex_speaker_names)
+            if has_multi_speakers and _ex_speaker_names
+            else ""
+        )
         _recency_spk_ex = ("İsim" if is_tr else "Name") if has_multi_speakers else char_name
 
         # Filter once for all consumers, including character and kinship summaries.
@@ -7970,14 +8022,16 @@ class LMStudioBridge:
                         if silent:
                             recency_lines.append('- BİÇİM (ZORUNLU): Tüm anlatım *tek yıldız* içinde olsun; bu tur replik yazma.')
                         else:
+                            _spk_ex_tail = f" (ör. {_ex_speaker_hint})" if _ex_speaker_hint else ""
                             recency_lines.append(
                                 '- BİÇİM & KONUŞMACI ADI (ZORUNLU): *Anlatım* ayrı satırda olsun. '
-                                'Her repliği yeni satırda gerçek konuşmacının adıyla yaz. Biçim `İsim: "..."`. '
-                                'Aynı kişi tekrar konuşsa bile adını yaz. Grup adını kullanma.'
+                                f'Her repliği yeni satırda gerçek konuşmacının adıyla yaz. Biçim `İsim: "..."`{_spk_ex_tail}. '
+                                'İsimsiz `"..."` replik YASAK. Aynı kişi tekrar konuşsa bile adını yaz. Grup adını kullanma.'
                             )
                     else:
+                        _en_spk_ex = _ex_speaker_hint or f'`{_recency_spk_ex}: "Come here."`'
                         recency_lines.append(
-                            f'- *narration* & "speech" (start EVERY spoken line with `Name: "..."`, e.g. `{_recency_spk_ex}: "Come here."`; no name on *narration*)'
+                            f'- *narration* & "speech" (start EVERY spoken line with `Name: "..."`, e.g. {_en_spk_ex}; no name on *narration*)'
                         )
                 if _v2_psych_blk:
                     if everyday:
@@ -8291,11 +8345,18 @@ class LMStudioBridge:
                     and self._stalled_turn(draft))
 
         repaired_turn = False
-        if mode in ("normal", "continue", "regenerate") and (recent_assistant_texts or stalled(cleaned)):
+        intra_rep, intra_score, intra_dupes = (
+            self._find_intra_reply_dupes(cleaned) if mode in ("normal", "continue", "regenerate") else (False, 0.0, [])
+        )
+        if mode in ("normal", "continue", "regenerate") and (recent_assistant_texts or stalled(cleaned) or intra_rep):
             is_rep, rep_score = self._is_repetitive_continuation(recent_assistant_texts, cleaned)
+            if intra_rep and (not is_rep or intra_score > rep_score):
+                is_rep, rep_score = True, intra_score
             dupes = self._find_repeated_snippets(recent_assistant_texts, cleaned, max_items=3) if is_rep else []
-            # In continue mode repair any repetition; in normal/regenerate repair genuine loop/copying (zero false positives)
-            should_fix_rep = is_rep and (mode == "continue" or rep_score >= 0.48 or len(dupes) >= 2)
+            if intra_rep and not dupes:
+                dupes = intra_dupes
+            # In continue mode or intra-reply loop repair any repetition; in normal/regenerate repair genuine loop/copying
+            should_fix_rep = is_rep and (mode == "continue" or intra_rep or rep_score >= 0.48 or len(dupes) >= 2)
             idle_draft = stalled(cleaned)
             if should_fix_rep or idle_draft:
                 dupe_list_en = (
@@ -8372,8 +8433,11 @@ class LMStudioBridge:
                 guidance = self._director_cues(settings) if is_tr else "Respect the selected point of view and voice."
                 if fmt_strict and not silent:
                     if is_tr:
-                        guidance += (' *Anlatım* ayrı satırda olsun. Her repliği ayrı satırda gerçek konuşmacının '
-                                     'adıyla başlat. Biçim `İsim: "..."`. Grup adını kullanma.')
+                        _dir_spk_ex = f" (ör. {_ex_speaker_hint})" if _ex_speaker_hint else ""
+                        guidance += (
+                            ' *Anlatım* ayrı satırda olsun. Her repliği ayrı satırda gerçek konuşmacının '
+                            f'adıyla başlat. Biçim `İsim: "..."`{_dir_spk_ex}. Grup adını kullanma.'
+                        )
                     else:
                         guidance += f' *Narration* and `{_recency_spk_ex}: "..."` speaker name before every spoken line.'
                 if is_tr:

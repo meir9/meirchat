@@ -811,6 +811,8 @@ class ColabLLMBridge:
             tk = 0
         if is_gemma:
             tk = 64 if tk <= 0 else max(tk, 50)
+        elif is_kobold and tk <= 0:
+            tk = 64
         if tk > 0:
             payload["top_k"] = tk
 
@@ -819,27 +821,35 @@ class ColabLLMBridge:
         # - min_p=0.10 on Gemma/Kobold prunes low-probability mangled/foreign subword tails cleanly
         # - dry_allowed_length=5 protects 3-4 subword Turkish agglutinative words & speaker prefixes (`Valeria:`)
         # - dry_sequence_breakers includes ".", ",", "!", "?" so Turkish punctuation/clauses never get penalized
-        # - Gentle normal-turn DRY (0.30) + gentle repeat_penalty (1.01-1.04) with ZERO stacked presence_penalty!
+        # - Gemma 4 keeps gentle DRY (0.30..0.75) + repeat_penalty (1.01..1.04) with ZERO stacked presence_penalty.
+        # - Non-Gemma KoboldCpp models (e.g. Qwen3.5 9B i1-IQ4_XS, Peach 9B) need firmer DRY (0.55..0.85)
+        #   and repeat_penalty (1.05..1.09) over a wider window to prevent intra-reply sentence echoing.
         if is_gemma or eff_temp >= 0.45:
             payload["min_p"] = 0.10 if (is_kobold or is_gemma) else 0.08
             boost = max(0.0, min(0.5, float(dry_boost or 0.0)))
             if is_kobold or is_gemma:
-                payload["dry_multiplier"] = round(min(0.75, 0.30 + boost * 1.15), 2)
+                if is_gemma:
+                    payload["dry_multiplier"] = round(min(0.75, 0.30 + boost * 1.15), 2)
+                    payload["rep_pen_range"] = 512
+                else:
+                    payload["dry_multiplier"] = round(min(0.85, 0.55 + boost * 0.60), 2)
+                    payload["rep_pen_range"] = 768
                 payload["dry_base"] = 1.75
                 payload["dry_allowed_length"] = 5
                 payload["dry_penalty_last_n"] = 1024
                 payload["dry_sequence_breakers"] = ["\n", ":", "\"", "*", ".", ",", "!", "?", "—", "…"]
-                payload["rep_pen_range"] = 512
             else:
                 payload["presence_penalty"] = round(min(0.35, 0.12 + boost * 0.55), 2)
 
         try:
             rp = float(repeat_penalty)
         except (TypeError, ValueError, OverflowError):
-            rp = 1.01 if is_gemma else 0.0
-        if is_gemma or 1.0 <= rp <= 2.0:
-            if is_gemma or is_kobold:
+            rp = 1.01 if is_gemma else (1.06 if is_kobold else 0.0)
+        if is_gemma or is_kobold or 1.0 <= rp <= 2.0:
+            if is_gemma:
                 rp = round(max(1.01, min(rp, 1.04)), 2)
+            elif is_kobold:
+                rp = round(max(1.05, min(rp if 1.0 <= rp <= 2.0 else 1.06, 1.09)), 2)
             elif rp >= 1.15 and "presence_penalty" not in payload:
                 payload["presence_penalty"] = round(min(0.35, (rp - 1.0) * 0.7), 2)
             payload["repeat_penalty"] = rp
