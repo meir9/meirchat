@@ -3392,7 +3392,7 @@ RUNTIME_SHIM = rb"""<meta name="apple-mobile-web-app-capable" content="yes">
 </script>
 <link rel="stylesheet" href="/meirchat/lmstudio-ui.css?v=44">
 <link rel="stylesheet" href="/meirchat/meirchat-v2-phone.css?v=27">
-<script defer src="/meirchat/lmstudio-ui.js?v=47"></script>
+<script defer src="/meirchat/lmstudio-ui.js?v=48"></script>
 <script defer src="/meirchat/meirchat-v2-phone.js?v=35"></script>"""
 
 

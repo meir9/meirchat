@@ -32,9 +32,11 @@ VERIFIED_NVIDIA_CHAT_MODELS = (
     "nvidia/nemotron-3.5-lightning-30b-a3b",
     "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
     "nvidia/nemotron-3.5-bolt-e4b",
+    "qwen/qwen4-35b-a3b",
     "poolside/laguna-xs-2.1",
     "nvidia/ising-calibration-1.5-31b",
     "thinkingmachines/inkling-2-small",
+    "thinkingmachines/inkling-2-mini",
     "minimaxai/minimax-m3.1-flash",
     "stepfun-ai/step-5-preview",
     "mistralai/mistral-large-4-1t-a52b",
@@ -50,9 +52,11 @@ NVIDIA_MODEL_SPECS = {
     "nvidia/nemotron-3.5-lightning-30b-a3b": (False, 1048576, True, False),
     "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning": (True, 262144, True, False),
     "nvidia/nemotron-3.5-bolt-e4b": (False, 65536, True, False),
+    "qwen/qwen4-35b-a3b": (False, 262144, True, False),
     "poolside/laguna-xs-2.1": (False, 262144, True, False),
     "nvidia/ising-calibration-1.5-31b": (True, 262144, True, False),
     "thinkingmachines/inkling-2-small": (True, 1048576, True, True),
+    "thinkingmachines/inkling-2-mini": (True, 262144, False, True),
     "minimaxai/minimax-m3.1-flash": (True, 1048576, True, False),
     "stepfun-ai/step-5-preview": (True, 1048576, True, True),
     "mistralai/mistral-large-4-1t-a52b": (True, 1048576, False, True),
@@ -82,7 +86,7 @@ def _classify_nvidia_model(model_id: str) -> tuple:
         return "retired", False, False, 8192, False
     if any(k in ml for k in ("embed", "nvclip", "rerank", "retriever")):
         return "embed", False, False, 8192, False
-    if any(k in ml for k in ("guard", "safety", "pii", "detector", "decider", "moderation", "shield", "topic-control")):
+    if any(k in ml for k in ("guard", "safety", "pii", "detector", "decider", "decision", "moderation", "shield", "topic-control")):
         return "guard", False, False, 8192, False
     if any(k in ml for k in (
         "translate", "starcoder", "whisper", "tts", "asr", "parakeet", "riva-",

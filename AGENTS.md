@@ -35,7 +35,7 @@ Render remains a separate deployment. Do not assume a push reached either host w
    - On Render, secrets live strictly in Environment Variables (`MEIRCHAT_PASSWORD`, `AIHORDE_API_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY`, `NVIDIA_API_KEY`, `ONEAI_API_KEY`, `MEIRCHAT_SYNC_GITHUB_TOKEN`, `MEIRCHAT_SYNC_GITHUB_REPO`).
    - NEVER commit personal `local_data.json` changes containing real user chats or API keys.
 5. **ALWAYS bump `?v=` cache-bust query params in `server.py`** (and keep this doc & `MEIRCHAT_CHATGPT_TALIMAT.md` synced) whenever editing any `meirchat/*.js` or `meirchat/*.css` file so desktop & iPhone Safari load fresh assets immediately:
-   - Current versions: `lmstudio-ui.css?v=44`, `lmstudio-ui.js?v=47`, `meirchat-v2-phone.css?v=27`, `meirchat-v2-phone.js?v=35`.
+   - Current versions: `lmstudio-ui.css?v=44`, `lmstudio-ui.js?v=48`, `meirchat-v2-phone.css?v=27`, `meirchat-v2-phone.js?v=35`.
 6. **Zero external pip dependencies & no frontend bundler:** Keep Python stdlib-only and frontend vanilla JS/CSS.
 7. **Full End-to-End Delivery & Live Deployment Workflow (ChatGPT / Codex):**
    - You own the full lifecycle: design, implement, add/update tests, run `python3 verify_all.py` (must pass 100% with 0 secrets), and deploy live.

@@ -70,6 +70,8 @@ class GitHubCloudSync:
         self._dirty = False
         self._early_logs = []
         self.is_render = bool(os.environ.get("RENDER") or os.environ.get("RENDER_EXTERNAL_URL"))
+        self.is_railway = bool(os.environ.get("RAILWAY_PROJECT_ID") or os.environ.get("RAILWAY_PUBLIC_DOMAIN"))
+        self.is_cloud = bool(self.is_render or self.is_railway)
 
         self.token = (
             os.environ.get("MEIRCHAT_SYNC_GITHUB_TOKEN")
@@ -461,6 +463,8 @@ class GitHubCloudSync:
         return {
             "enabled": self.enabled,
             "is_render": self.is_render,
+            "is_railway": self.is_railway,
+            "is_cloud": self.is_cloud,
             "token_configured": bool(self.token),
             "repo_configured": bool(self.repo),
             "repo": self.repo if self.enabled else (self.repo or ""),

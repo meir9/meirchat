@@ -1422,7 +1422,7 @@ class LMStudioBridge:
             def_tag = "Groq"
             def_ctx = int((groq_st.get("settings") or {}).get("max_context_length") or 16384)
         else:
-            h_sel = horde_st.get("selected_model") or "Qwen/Qwen3.8-27B"
+            h_sel = horde_st.get("selected_model") or "koboldcpp/gemma-4-31B-it-heretic"
             def_name = f"AI Horde ({h_sel[:34]})"
             def_desc = f"Aktif AI Horde modeli kullanilir ({h_sel})."
             def_tag = "AI Horde"

@@ -10,13 +10,14 @@ import urllib.request
 DEFAULT_HORDE_SETTINGS = {
     "api_key": "0000000000",
     "base_url": "https://aihorde.net/api/v2",
-    "selected_model": "Qwen/Qwen3.8-27B",
+    "selected_model": "koboldcpp/gemma-4-31B-it-heretic",
     "auto_fallback": True,
     "fallback_models": [
         "Qwen/Qwen3.8-Flash-Next",
-        "Qwen/Qwen3.6-35B-A3B",
+        "Qwen/Qwen4-35B-A3B",
         "koboldcpp/Qwen3.5-35B-A3B-heretic-v2",
-        "koboldcpp/gemma-4-31B-it-heretic",
+        "koboldcpp/Rocinante-X-12B",
+        "koboldcpp/gemma-4-E4B-it",
     ],
     "max_context_length": 8192,
     "max_length": 480,
@@ -75,7 +76,7 @@ class AIHordeBridge:
         saved_k = str(out.get("api_key") or "").strip()
         env_k = str(os.environ.get("AIHORDE_API_KEY") or "").strip()
         out["api_key"] = (saved_k if saved_k and saved_k != "0000000000" else env_k) or "0000000000"
-        out["selected_model"] = str(out.get("selected_model") or "Qwen/Qwen3.8-27B").strip()
+        out["selected_model"] = str(out.get("selected_model") or "koboldcpp/gemma-4-31B-it-heretic").strip()
         if not isinstance(out.get("fallback_models"), list):
             out["fallback_models"] = list(DEFAULT_HORDE_SETTINGS["fallback_models"])
         return out
@@ -90,7 +91,7 @@ class AIHordeBridge:
                     cur[k] = v
         cur["base_url"] = str(cur.get("base_url") or "https://aihorde.net/api/v2").rstrip("/")
         cur["api_key"] = str(cur.get("api_key") or "").strip() or "0000000000"
-        cur["selected_model"] = str(cur.get("selected_model") or "Qwen/Qwen3.8-27B").strip()
+        cur["selected_model"] = str(cur.get("selected_model") or "koboldcpp/gemma-4-31B-it-heretic").strip()
         try:
             cur["max_context_length"] = max(1024, min(131072, int(cur.get("max_context_length") or 8192)))
         except Exception:

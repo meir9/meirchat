@@ -15,7 +15,7 @@
       tagClass: "purple",
       statusKey: "horde",
       apiPrefix: "/__local_horde",
-      defaultModel: "Qwen/Qwen3.8-27B",
+      defaultModel: "koboldcpp/gemma-4-31B-it-heretic",
       keyLabel: "AI Horde API Anahtar\u0131",
       keyPlaceholder: "AI Horde API anahtar\u0131...",
       searchPlaceholder: "AI Horde modellerinde ara (Qwen, Gemma, Skyfall, Stheno)...",

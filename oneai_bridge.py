@@ -199,6 +199,11 @@ class OneAIBridge:
                 msg = data.get("detail") or data.get("message") or str(data)
         else:
             msg = str(data)
+        if code == 403 and any(k in msg.lower() for k in ("verified go", "access_denied", "membership")):
+            return (
+                "HTTP 403: One AI API erisimi artik ucretli Verified Go ($5/ay) uyeligi istiyor. "
+                "Ucretsiz kullanim icin OpenRouter, NVIDIA, Groq, AI Horde veya Colab sec."
+            )
         return f"HTTP {code}: {msg}" if code else str(msg)
 
     def fetch_key_info(self, force: bool = False) -> dict:

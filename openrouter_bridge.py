@@ -13,9 +13,11 @@ DEFAULT_OPENROUTER_SETTINGS = {
     "selected_model": "nvidia/nemotron-3-ultra-550b-a55b:free",
     "auto_fallback": True,
     "fallback_models": [
+        "nvidia/nemotron-3.5-super-vl:free",
         "nvidia/nemotron-3.5-lightning:free",
-        "baidu/ernie-5.5-flash-preview:free",
+        "google/gemma-4-31b-it:free",
         "google/gemma-4-26b-a4b-it:free",
+        "z-ai/glm-5.3:free",
         "openrouter/free",
     ],
     "max_context_length": 32768,
