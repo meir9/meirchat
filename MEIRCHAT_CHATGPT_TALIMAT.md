@@ -32,7 +32,7 @@ Colab'da `MEIRCHAT_URL` alanına doğrulanan HTTPS adresini yol eklemeden gir. R
 4. **SIFIR GİZLİ ANAHTAR (0-SECRET):** Kod, markdown veya JSON içine ASLA API key, token, şifre veya `local_data.json` içeriği yazma (`main` her zaman 0-secret kalır).
 5. **Cache-bust (`?v=`) zorunludur:**
    - Güncel sürümler (`server.py` içi):
-     - `lmstudio-ui.css?v=44` | `lmstudio-ui.js?v=46`
+     - `lmstudio-ui.css?v=44` | `lmstudio-ui.js?v=47`
      - `meirchat-v2-phone.css?v=27` | `meirchat-v2-phone.js?v=35`
    - Hangisi değişirse `server.py`'deki `?v=` numarasını +1 artır, `AGENTS.md` ve bu dosyayı da güncelle (iPhone Safari ve masaüstü önbelleği için şart).
 6. **Sıfır dış bağımlılık:** Backend yalnızca Python standart kütüphanesi, frontend yalnızca vanilla JS/CSS kullanır (build step yok). Windows PowerShell örneklerinde `py` ve `;` kullan.

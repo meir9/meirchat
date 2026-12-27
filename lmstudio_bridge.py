@@ -5859,6 +5859,24 @@ class LMStudioBridge:
         r"|\b(?:tırnağıyla|tırnaklarıyla)(?: [\w'’]+){0,4} tırnak at\w*\b"
         r"|\b(?:yumruğuyla|yumruklarıyla)(?: [\w'’]+){0,4} yumruk at\w*\b"
     )
+    # Meta-commentary/thought-stream framing leaks (e.g. Qwen3.5 "Aşağıdaki düşünce akışı...").
+    _META_LEAK_HEADER_RE = re.compile(
+        r"^\*{0,2}(?:"
+        r"aşağıdaki düşünce akışı|"
+        r"karakterin iç dünyasını yansıtır|"
+        r"düşünce akışı|"
+        r"düşünce süreci|"
+        r"iç düşünce akışı|"
+        r"internal monologue|"
+        r"thought process|"
+        r"inner thoughts?"
+        r")[^\"\n]{0,120}:\*{0,2}$",
+        re.I,
+    )
+    _META_LEAK_RE = re.compile(
+        r"(?:aşağıdaki düşünce akışı|karakterin iç dünyasını yansıtır|internal monologue\s*:|thought process\s*:)",
+        re.I,
+    )
 
     def _director_check(self, body, settings, fmt_strict, silent, is_tr, is_simulator, *, strict_tr=None):
         """Only enforce observable violations. Never infer emotional quality from keywords."""
@@ -5871,6 +5889,8 @@ class LMStudioBridge:
         level = settings.get("rp_strictness", "ironclad")
         if level == "balanced":
             return faults, stats
+        if self._META_LEAK_RE.search(self._visible_prose(body)):
+            faults.append("meta sızıntı")
         if strict_tr is None:
             strict_tr = settings.get("rp_turkish_strict", True)
         if is_tr and strict_tr:
@@ -6439,6 +6459,10 @@ class LMStudioBridge:
                 fixed_lines.append("")
                 continue
 
+            # 1b. Strip leaked meta-thought framing headers (e.g. "*Aşağıdaki düşünce akışı karakterin iç dünyasını yansıtır:*")
+            if self._META_LEAK_HEADER_RE.match(s):
+                continue
+
             # 2. Unwrap entire spoken line accidentally wrapped in single asterisks: *"Merhaba."* -> "Merhaba."
             m_star_q = re.match(r"^\*\s*(\"[^\"]+\")\s*\*$", s)
             if m_star_q:
@@ -6486,6 +6510,36 @@ class LMStudioBridge:
                 continue
 
             fixed_lines.append(s)
+
+        # 5. For multi-block RP replies (4+ content lines), add clean blank-line breaks between
+        #    *narration* blocks and dialogue/speaker lines (matches novel-style readability).
+        content_lines = [ln for ln in fixed_lines if ln.strip()]
+        if len(content_lines) >= 4:
+            def _line_kind(ln: str) -> str:
+                if not ln.strip():
+                    return "blank"
+                if re.match(r"^(?:<|```|#)", ln):
+                    return "meta"
+                if re.match(r'^(?:[A-ZÇĞİÖŞÜ][\w.-]*(?:[ \t]+[A-ZÇĞİÖŞÜ][\w.-]*){0,2}:\s*)?"', ln):
+                    return "speech"
+                if ln.startswith("*") and "\"" not in ln:
+                    return "narr"
+                return "other"
+
+            spaced = []
+            prev_kind = ""
+            for ln in fixed_lines:
+                kind = _line_kind(ln)
+                if kind == "blank":
+                    if spaced and spaced[-1] != "":
+                        spaced.append("")
+                    prev_kind = "blank"
+                    continue
+                if spaced and prev_kind in ("narr", "speech") and kind in ("narr", "speech"):
+                    spaced.append("")
+                spaced.append(ln)
+                prev_kind = kind
+            return "\n".join(spaced).strip()
 
         return "\n".join(fixed_lines).strip()
 
@@ -8028,6 +8082,24 @@ class LMStudioBridge:
                                 f'Her repliği yeni satırda gerçek konuşmacının adıyla yaz. Biçim `İsim: "..."`{_spk_ex_tail}. '
                                 'İsimsiz `"..."` replik YASAK. Aynı kişi tekrar konuşsa bile adını yaz. Grup adını kullanma.'
                             )
+                            if len(_ex_speaker_names) >= 2:
+                                _n1, _n2 = _ex_speaker_names[0], _ex_speaker_names[1]
+                                recency_lines.append(
+                                    "- PARAGRAF DÜZENİ (HER BLOK ARASINDA BOŞ SATIR):\n"
+                                    f"  *<{_n1} için 2-3 cümle canlı üçüncü kişi anlatım>*\n\n"
+                                    f'  {_n1}: "..."\n\n'
+                                    f"  *<{_n2}'in tepkisi — 2-3 cümle>*\n\n"
+                                    f'  {_n2}: "..."'
+                                )
+                                recency_lines.append(
+                                    "- Aynı karakterin peş peşe 5-6 kısa satır konuşması yerine sahnedeki kişileri konuştur. "
+                                    '"Aşağıdaki düşünce akışı..." gibi meta başlıklar yazma; iç düşünceyi tırnak içine alma.'
+                                )
+                            else:
+                                recency_lines.append(
+                                    '- *Anlatım* ve replik blokları arasında boş satır bırak. '
+                                    '"Aşağıdaki düşünce akışı..." gibi meta başlıklar yazma; iç düşünceyi tırnak içine alma.'
+                                )
                     else:
                         _en_spk_ex = _ex_speaker_hint or f'`{_recency_spk_ex}: "Come here."`'
                         recency_lines.append(
@@ -8436,7 +8508,9 @@ class LMStudioBridge:
                         _dir_spk_ex = f" (ör. {_ex_speaker_hint})" if _ex_speaker_hint else ""
                         guidance += (
                             ' *Anlatım* ayrı satırda olsun. Her repliği ayrı satırda gerçek konuşmacının '
-                            f'adıyla başlat. Biçim `İsim: "..."`{_dir_spk_ex}. Grup adını kullanma.'
+                            f'adıyla başlat. Biçim `İsim: "..."`{_dir_spk_ex}. Grup adını kullanma. '
+                            'Her *anlatım* ve replik bloğu arasında boş satır bırak. '
+                            '"Aşağıdaki düşünce akışı..." gibi meta başlıkları ve iç düşünce tırnaklarını sil.'
                         )
                     else:
                         guidance += f' *Narration* and `{_recency_spk_ex}: "..."` speaker name before every spoken line.'

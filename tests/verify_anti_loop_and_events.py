@@ -1018,6 +1018,71 @@ class AntiLoopAndEventTests(unittest.TestCase):
         ui_js = (ROOT / "meirchat" / "lmstudio-ui.js").read_text(encoding="utf-8")
         self.assertIn('rp_strictness: key === "turbo" ? "strict" : "ironclad"', ui_js)
 
+    def test_photo2_paragraph_spacing_template_and_meta_leak_guard(self):
+        br, _ = self._make_bridge()
+        settings = br.get_settings()
+        settings["rp_strictness"] = "strict"
+
+        # 1. Photo 1 style draft: meta thought-stream leak + cramped lines + nameless dialogue
+        photo1_bad = (
+            "*Eric'in yüzü donup kalır.*\n"
+            '"Ben sana yalan söylemedim."\n'
+            "*Yumuşak bir tonla devam eder.*\n"
+            '"Lütfen sakin ol."\n'
+            "*Aşağıdaki düşünce akışı karakterin iç dünyasını yansıtır:*\n"
+            '"Ne kadar da çocuksu görünüyor şu an."'
+        )
+        faults, _ = br._director_check(photo1_bad, settings, True, False, True, True)
+        self.assertIn("meta sızıntı", faults)
+        self.assertIn("konuşmacı adı", faults)
+
+        # Normalizer strips meta header & formats multi-block replies with blank lines (Photo 2 style)
+        normed = br._normalize_spicychat_formatting(photo1_bad, is_simulator=True)
+        self.assertNotIn("Aşağıdaki düşünce akışı", normed)
+        self.assertIn('*Eric\'in yüzü donup kalır.*\n\n"Ben sana yalan söylemedim."', normed)
+
+        # Multi-NPC Photo 2 reply preserves blank-line spacing & passes director check cleanly
+        photo2_good = (
+            "*Valeria elindeki kadehi masanın üzerine sertçe bırakıyor.*\n"
+            'Valeria: "Gitmekten bahsediyorsan, kapıyı sana kapatmayacağım."\n'
+            "*Eric koltuğunda hafifçe öne doğru eğiliyor.*\n"
+            'Eric: "Önemli olan burada ne yaşandığı."'
+        )
+        normed_p2 = br._normalize_spicychat_formatting(photo2_good, is_simulator=True)
+        self.assertIn('\n\nValeria: "', normed_p2)
+        self.assertIn('\n\n*Eric koltuğunda', normed_p2)
+        self.assertIn('\n\nEric: "', normed_p2)
+        self.assertEqual(br._director_check(normed_p2, settings, True, False, True, True)[0], [])
+
+        # Short 2-line replies remain single-newline (no unexpected break)
+        self.assertEqual(br._normalize_spicychat_formatting('*Kapı açıldı.*\n"Kim geldi?"'), '*Kapı açıldı.*\n"Kim geldi?"')
+
+        # 2. Recency lock shows Photo 2 blank-line skeleton with active scene NPC names
+        br.colab = FakeColabCapture([photo2_good])
+        char = {
+            "id": "sim_p2",
+            "name": "Aile",
+            "type": "META",
+            "persona": (
+                "## Valeria\n44 yaşında, evi ayakta tutmaya çalışan sabırlı anne.\n"
+                "## Eric\n48 yaşında, işine odaklı ve kontrollü baba."
+            ),
+        }
+        res = br.generate_chat_reply(
+            character=char,
+            persona={"id": "p1", "name": "Anya"},
+            history_messages=[],
+            user_message="Valeria ve Eric, sabah gideceğim!",
+            mode="normal",
+            language="tr",
+        )
+        self.assertTrue(res["ok"], res.get("error"))
+        tail = last_user(br.colab.calls[0])
+        self.assertIn("PARAGRAF DÜZENİ (HER BLOK ARASINDA BOŞ SATIR)", tail)
+        self.assertIn('Valeria: "..."\n\n', tail)
+        self.assertIn('Eric: "..."', tail)
+        self.assertIn("Aşağıdaki düşünce akışı", tail)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

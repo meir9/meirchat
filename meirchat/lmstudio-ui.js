@@ -1234,7 +1234,7 @@
     var targets = policy.targets || {};
     var levels = policy.tolerance || {};
     var profiles = {
-      turbo: ["⚡ Turbo T4", "natural_vivid", "dynamic_fast", "bold_direct", "dialogue_heavy", "concise", 300, 8192, .74, .88],
+      turbo: ["⚡ Turbo T4", "natural_vivid", "dynamic_fast", "bold_direct", "dialogue_heavy", "concise", 450, 8192, .74, .88],
       natural: ["Doğal RP", "natural_vivid", "proactive", "sharp_authentic", "narration_slight", "concise", 700, 16384, .80, .90],
       default: ["Açık dil TR", "cinematic_raw", "proactive", "sharp_authentic", "dialogue_heavy", "visceral", 700, 32768, .80, .90],
       dark: ["Gerilim", "dark_intense", "slow_burn", "subtext_heavy", "balanced", "visceral", 900, 65536, .86, .92],
