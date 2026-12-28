@@ -833,9 +833,9 @@ class ColabLLMBridge:
                     payload["dry_allowed_length"] = 5
                     payload["rep_pen_range"] = 512
                 else:
-                    # Turkish-safe non-Gemma KoboldCpp bounds: gentle enough to protect agglutinative suffixes
-                    # (-le/-la/-ma/-ur) while still stopping sentence/paragraph looping.
-                    payload["dry_multiplier"] = round(min(0.65, 0.38 + boost * 0.55), 2)
+                    # Non-Gemma KoboldCpp (e.g. Qwen3.5 9B IQ4_XS): disable DRY on normal turns so Turkish
+                    # agglutinative suffixes never collapse into "inle"/"lele" loops; activate gently on retry only.
+                    payload["dry_multiplier"] = round(min(0.45, boost * 0.90), 2) if boost > 0 else 0.0
                     payload["dry_allowed_length"] = 6
                     payload["rep_pen_range"] = 384
                 payload["dry_base"] = 1.75
@@ -847,12 +847,12 @@ class ColabLLMBridge:
         try:
             rp = float(repeat_penalty)
         except (TypeError, ValueError, OverflowError):
-            rp = 1.01 if is_gemma else (1.03 if is_kobold else 0.0)
+            rp = 1.01 if is_gemma else (1.02 if is_kobold else 0.0)
         if is_gemma or is_kobold or 1.0 <= rp <= 2.0:
             if is_gemma:
                 rp = round(max(1.01, min(rp, 1.04)), 2)
             elif is_kobold:
-                rp = round(max(1.02, min(rp if 1.0 <= rp <= 2.0 else 1.03, 1.05)), 2)
+                rp = round(max(1.00, min(rp if 1.0 <= rp <= 2.0 else 1.02, 1.03)), 2)
             elif rp >= 1.15 and "presence_penalty" not in payload:
                 payload["presence_penalty"] = round(min(0.35, (rp - 1.0) * 0.7), 2)
             payload["repeat_penalty"] = rp

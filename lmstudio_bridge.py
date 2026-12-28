@@ -5859,9 +5859,10 @@ class LMStudioBridge:
         r"|\b(?:tırnağıyla|tırnaklarıyla)(?: [\w'’]+){0,4} tırnak at\w*\b"
         r"|\b(?:yumruğuyla|yumruklarıyla)(?: [\w'’]+){0,4} yumruk at\w*\b"
     )
-    # Token-corruption glitches caused by aggressive repetition penalties (e.g. "delelelelelele", "gururu**urum").
+    # Token-corruption glitches caused by aggressive repetition penalties / q4_0 KV drift
+    # (e.g. "delelelelelele", "gururu**urum", "Anya'nıninle", "Annemleinleinlein").
     _TR_GARBLE_RE = re.compile(
-        r"([a-zçğıöşü]{2,3})\1{3,}|[a-zçğıöşü]\*{2}[a-zçğıöşü]",
+        r"([a-zçğıöşü]{2,4})\1{2,}|[a-zçğıöşü]\*{2}[a-zçğıöşü]|[a-zçğıöşü]['’](?:nın|nin|nun|nün)(?:inle|lele|inla)",
         re.I,
     )
     # Meta-commentary/thought-stream framing leaks (e.g. Qwen3.5 "Aşağıdaki düşünce akışı...").

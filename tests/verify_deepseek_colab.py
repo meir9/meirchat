@@ -32,7 +32,7 @@ class DeepSeekColabTest(unittest.TestCase):
         self.assertIsInstance(models, dict)
         self.assertEqual(len(models), 39)
         self.assertIn(selected, options)
-        self.assertIn("Qwen3.5 9B NSFW RP", selected)
+        self.assertIn("Gemma 4 12B Heretic QAT", selected)
         self.assertCountEqual(options, models)
 
         # Ensure pinned DeepSeek V4 Pro and new Dec 2026 RP models are all present
