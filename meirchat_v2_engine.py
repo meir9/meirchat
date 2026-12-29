@@ -1131,9 +1131,30 @@ class CharacterPsychEngine:
 
             entry["mood"] = cls.summarize_mood(axes)
             entry["updated_at"] = now_ms
+            cls.record_history(entry, axes, now_ms=now_ms, reason="turn")
 
         state["updated_at"] = now_ms
         return state
+
+    @staticmethod
+    def record_history(entry: dict, axes: dict, now_ms: int = None, reason: str = "turn", max_points: int = 30):
+        """Append a compact axes snapshot only when at least one axis changed (UI-only; never injected into LLM prompts)."""
+        if not isinstance(entry, dict) or not isinstance(axes, dict):
+            return
+        hist = entry.get("history")
+        if not isinstance(hist, list):
+            hist = []
+            entry["history"] = hist
+        snap_axes = {k: int(axes[k]) for k in PSYCH_AXES if k in axes and isinstance(axes[k], (int, float))}
+        if hist and isinstance(hist[-1], dict) and hist[-1].get("axes") == snap_axes:
+            return
+        hist.append({
+            "ts": int(now_ms if now_ms is not None else time.time() * 1000),
+            "axes": snap_axes,
+            "reason": str(reason or "turn")[:24],
+        })
+        if len(hist) > max_points:
+            del hist[:-max_points]
 
     AGE_GUIDANCE = ("A minor is present. Keep all interactions strictly nonsexual and age-appropriate. "
                     "Care means support, protection and ordinary affection. Respect personal boundaries.")

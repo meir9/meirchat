@@ -2056,3 +2056,37 @@ html, body {
     padding: 6px 12px;
   }
 }
+#mc-lms-drawer .mc-fb-list {
+  display: grid;
+  gap: 6px;
+  margin-top: 8px;
+}
+#mc-lms-drawer .mc-fb-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 9px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+#mc-lms-drawer .mc-fb-lbl {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  color: #e4e4e7;
+  cursor: pointer;
+}
+#mc-lms-drawer .mc-fb-arrows {
+  display: inline-flex;
+  gap: 4px;
+}
+#mc-lms-drawer .mc-fb-arrows .mc-lms-btn {
+  padding: 3px 8px;
+  font-size: 11px;
+}
+#mc-lms-drawer .mc-snaps-wrap {
+  margin-top: 10px;
+}

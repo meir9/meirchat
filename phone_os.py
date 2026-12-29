@@ -399,6 +399,7 @@ def get_or_init_phone(store: dict, conv_id: str, currency: str = "₺") -> dict:
     calls = ph.setdefault("calls", {})
     calls.setdefault("active", None)
     calls.setdefault("history", [])
+    ph.setdefault("agenda", [])
     return ph
 
 
@@ -2191,3 +2192,147 @@ def format_recent_calls_context(phone: dict, max_items: int = 2) -> str:
                 f"  * [RECENT CALL ENDED] {hc.get('contact')} ({hc.get('number')}, {hc.get('story_time') or ''}): {hc.get('summary')[:180]}"
             )
     return "\n".join(lines)
+
+
+_AGENDA_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_AGENDA_TIME_RE = re.compile(r"^\d{2}:\d{2}$")
+_AGENDA_MAX = 50
+
+
+def add_agenda_item(phone: dict, title: str, date: str, time_str: str = "", people: str = "", note: str = "") -> dict:
+    t = str(title or "").strip()[:80]
+    d = str(date or "").strip()
+    tm = str(time_str or "").strip()
+    if not t:
+        raise ValueError("Başlık gerekli.")
+    if not _AGENDA_DATE_RE.fullmatch(d):
+        raise ValueError("Geçerli tarih girin (YYYY-AA-GG).")
+    if tm and not _AGENDA_TIME_RE.fullmatch(tm):
+        raise ValueError("Geçerli saat girin (SS:DD).")
+    try:
+        datetime.datetime.strptime(d + ("T" + tm if tm else "T00:00"), "%Y-%m-%dT%H:%M")
+    except ValueError:
+        raise ValueError("Geçersiz tarih veya saat.")
+    items = phone.setdefault("agenda", [])
+    if len(items) >= _AGENDA_MAX:
+        raise ValueError(f"Ajanda dolu (en fazla {_AGENDA_MAX} kayıt).")
+    item = {
+        "id": f"ag-{uuid.uuid4().hex[:8]}",
+        "title": t,
+        "date": d,
+        "time": tm,
+        "people": str(people or "").strip()[:60],
+        "note": str(note or "").strip()[:160],
+        "done": False,
+        "created_at": int(time.time() * 1000),
+    }
+    items.append(item)
+    return item
+
+
+def toggle_agenda_item(phone: dict, item_id: str) -> dict:
+    for it in (phone.get("agenda") or []):
+        if isinstance(it, dict) and it.get("id") == item_id:
+            it["done"] = not bool(it.get("done"))
+            return it
+    raise ValueError("Ajanda kaydı bulunamadı.")
+
+
+def delete_agenda_item(phone: dict, item_id: str) -> bool:
+    items = phone.get("agenda") or []
+    before = len(items)
+    phone["agenda"] = [it for it in items if not (isinstance(it, dict) and it.get("id") == item_id)]
+    return len(phone["agenda"]) < before
+
+
+def agenda_overview(phone: dict, story_date: str = "", story_time: str = "") -> dict:
+    """Merge user agenda plans, booked MeirAir flights, and MeirBank credit card due dates sorted by date/time."""
+    if not isinstance(phone, dict):
+        return {"items": [], "due_count": 0}
+    cur_d = str(story_date or "").strip()
+    cur_t = str(story_time or "").strip()
+    out = []
+
+    for it in (phone.get("agenda") or []):
+        if not isinstance(it, dict) or not it.get("id"):
+            continue
+        d = str(it.get("date") or "")
+        tm = str(it.get("time") or "")
+        done = bool(it.get("done"))
+        is_due = (not done) and bool(cur_d) and (d <= cur_d)
+        is_today = (not done) and bool(cur_d) and (d == cur_d)
+        out.append({
+            "id": it["id"],
+            "source": "plan",
+            "title": str(it.get("title") or "")[:80],
+            "date": d,
+            "time": tm,
+            "people": str(it.get("people") or "")[:60],
+            "note": str(it.get("note") or "")[:160],
+            "done": done,
+            "due": is_due,
+            "today": is_today,
+        })
+
+    for fl in (phone.get("flights") or []):
+        if not isinstance(fl, dict):
+            continue
+        dep = str(fl.get("depart") or fl.get("date") or "")
+        d_part, _, t_part = dep.partition("T")
+        if not d_part:
+            continue
+        is_due = bool(fl.get("due")) or (bool(cur_d) and d_part == cur_d)
+        out.append({
+            "id": f"fl-{fl.get('id') or d_part}",
+            "source": "flight",
+            "title": f"{fl.get('from_code') or fl.get('origin') or ''} → {fl.get('to_code') or fl.get('dest') or ''} Uçuş".strip(),
+            "date": d_part[:10],
+            "time": t_part[:5],
+            "people": "",
+            "note": str(fl.get("status") or fl.get("airline") or "")[:80],
+            "done": bool(fl.get("completed") or fl.get("landed")),
+            "due": is_due,
+            "today": bool(cur_d and d_part[:10] == cur_d),
+        })
+
+    card = (phone.get("bank") or {}).get("credit_card") or {}
+    if isinstance(card, dict) and card.get("due") and float(card.get("balance") or 0) > 0:
+        due_d = str(card.get("due") or "")[:10]
+        cur_sym = str((phone.get("bank") or {}).get("currency") or "₺")
+        out.append({
+            "id": "card-due",
+            "source": "card",
+            "title": f"Kredi Kartı Son Ödeme ({card.get('balance')} {cur_sym})",
+            "date": due_d,
+            "time": "",
+            "people": "",
+            "note": "MeirBank otomatik ödeme günü",
+            "done": False,
+            "due": bool(cur_d and due_d <= cur_d),
+            "today": bool(cur_d and due_d == cur_d),
+        })
+
+    out.sort(key=lambda x: (x.get("done", False), x.get("date") or "9999-99-99", x.get("time") or "99:99"))
+    due_count = sum(1 for x in out if not x.get("done") and (x.get("due") or x.get("today")))
+    return {"items": out, "due_count": due_count}
+
+
+def format_agenda_context(phone: dict, story_date: str = "", story_time: str = "", max_items: int = 3) -> str:
+    """Compact <=200-char private agenda line placed in phone_context (never after user's live turn)."""
+    if not isinstance(phone, dict):
+        return ""
+    ov = agenda_overview(phone, story_date, story_time)
+    active = [x for x in ov["items"] if not x.get("done")]
+    if not active:
+        return ""
+    cur_d = str(story_date or "").strip()
+    upcoming = [x for x in active if not cur_d or x["date"] >= cur_d or x.get("due")][:max_items]
+    if not upcoming:
+        return ""
+    parts = []
+    for x in upcoming:
+        when = f"{x['date']} {x['time']}".strip()
+        parts.append(f"{when} {x['title'][:36]}")
+    line = "  * [AGENDA / PRIVATE] " + " | ".join(parts)
+    return line[:195]
+

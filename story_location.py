@@ -49,7 +49,7 @@ _MOVE = re.compile(
     r"geldim|geldik|gelindi|vardım|vardık|varıldı|ulaştım|ulaştık|ulaşıldı|"
     r"geçtim|geçtik|geçildi|geçerim|geçeriz|girdim|girdik|girildi|girerim|gireriz|"
     r"döndüm|döndük|dönüldü|dönerim|döneriz|çıktım|çıktık|çıkıldı|çıkarım|çıkarız|"
-    r"çıkıyorum|giriyorum|geçiyorum|giriyoruz|geçiyoruz|çıkıyoruz|"
+    r"çıkıyorum|giriyorum|geçiyorum|dönüyorum|giriyoruz|geçiyoruz|çıkıyoruz|dönüyoruz|"
     r"gitti|gider|girdi|girer|geçti|geçer|döndü|çıktı|çıkar)$"
 )
 _THIRD = {"gitti", "gider", "girdi", "girer", "geçti", "geçer", "döndü", "çıktı", "çıkar"}
@@ -145,7 +145,8 @@ def destination(message, m=None, char_name="", user_name=""):
                 result = ids.pop()
         for sentence in re.split(r"[.!;\n]+", part.strip("*")):
             sentence = re.sub(r"^/cmd\s+", "", sentence.strip(), flags=re.I)
-            if "?" in sentence or ":" in sentence or _PAST_OR_PLAN.search(lower(sentence)):
+            # Allow clock timestamps like 22:00 while still rejecting dialogue lines like "Valeria: ...".
+            if "?" in sentence or re.search(r"(?<!\d):|:(?!\d)", sentence) or _PAST_OR_PLAN.search(lower(sentence)):
                 continue
             for clause in re.split(r",|\s+ve\s+", sentence):
                 raw = " ".join(clause.split())
@@ -156,8 +157,11 @@ def destination(message, m=None, char_name="", user_name=""):
                     continue
                 place = raw[:match.end("place")]
                 if match["verb"] in _THIRD:
-                    actor = lower(user_name) + " "
-                    if not marked or not user_name or not lower(place).startswith(actor):
+                    full_u = lower(user_name)
+                    first_u = full_u.split()[0] if full_u.split() else ""
+                    low_p = lower(place)
+                    actor = next((a + " " for a in (full_u, first_u) if a and low_p.startswith(a + " ")), "")
+                    if not marked or not actor:
                         continue
                     place = place[len(actor):]
                 if match["verb"].startswith("çık") and lower(place) in ("evden", "evimden", "binadan"):
@@ -165,7 +169,7 @@ def destination(message, m=None, char_name="", user_name=""):
                 hit = _resolve(place, options)
                 if not fixed and not hit:
                     # Preserve the spelling of named places and possessive venue names.
-                    proper = re.search(r"\b([A-ZÇĞİÖŞÜ][\w-]+)['’](?:ya|ye|a|e)$", place)
+                    proper = re.search(r"\b([A-ZÇĞİÖŞÜ][\w-]+)['’](?:ya|ye|na|ne|a|e)$", place)
                     venue = re.search(r"\b(\w+['’]n?[ıiuü]n) (restoran|ev|kafe|ofis|oda)(?:ına|ine|sine|sına|a|e)$", place, re.I)
                     if proper:
                         hit = proper[1]

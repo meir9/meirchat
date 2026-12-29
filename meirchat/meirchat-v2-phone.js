@@ -814,6 +814,7 @@
     uber: '<rect x="10" y="23" width="36" height="14" rx="5" fill="white"/><path d="M16 23l4-9h16l4 9Z" fill="white"/><circle cx="18" cy="38" r="4" fill="#111"/><circle cx="38" cy="38" r="4" fill="#111"/><rect x="20" y="17" width="16" height="5" rx="2" fill="#111"/>',
     hotsecret: '<path d="M28 46C12 35 8 24 14 16c4-5 11-4 14 2 3-6 10-7 14-2 6 8 2 19-14 30Z" fill="white"/><path d="M28 21c2 4 6 6 6 11a6 6 0 1 1-12 0c0-3 2-5 3-7 0 2 1 3 2 3 0-3 1-5 1-7Z" fill="#e11d48"/>',
     settings: '<g fill="none" stroke="#474851"><circle cx="28" cy="28" r="20" stroke-width="6" stroke-dasharray="3 2.24"/><circle cx="28" cy="28" r="16" stroke-width="4"/><circle cx="28" cy="28" r="11" stroke-dasharray="3 2.76" stroke-width="7"/><circle cx="28" cy="28" r="7" stroke-width="3"/></g>',
+    agenda: '<rect x="10" y="13" width="36" height="33" rx="6" fill="white"/><rect x="10" y="13" width="36" height="10" rx="4" fill="#991b1b"/><circle cx="19" cy="12" r="3" fill="white"/><circle cx="37" cy="12" r="3" fill="white"/><rect x="16" y="29" width="7" height="6" rx="1.5" fill="#ea580c"/><rect x="25" y="29" width="7" height="6" rx="1.5" fill="#cbd5e1"/><rect x="34" y="29" width="6" height="6" rx="1.5" fill="#cbd5e1"/><rect x="16" y="37" width="7" height="5" rx="1.5" fill="#cbd5e1"/>',
   };
 
   let homePage = 0;
@@ -848,7 +849,7 @@
           ${app("assets","Rota")}${app("ubereats","Uber Eats",eatsCount || "")}${app("uber","Uber",ph.uber?.active_ride ? "●" : "")}${app("air","MeirAir",(ph.flights || []).filter(t => t.due).length)}
         </div>
         <div class="mc-ios-grid">
-          ${app("wallpaper","Duvar Kâğıdı")}${app("luma","Luma",(ph.shop?.cart || []).filter(i=>i.store==="luma").length)}
+          ${app("wallpaper","Duvar Kâğıdı")}${app("luma","Luma",(ph.shop?.cart || []).filter(i=>i.store==="luma").length)}${app("agenda","Ajanda",ph.agenda_due_count || "")}
         </div>
       </div>
       <div class="mc-page-dots" aria-label="Ana ekran sayfaları">
@@ -3147,7 +3148,20 @@
       '  <div class="mc-v2-row"><span class="mc-v2-muted">Model</span><span>' + esc(tel.model || "—") + '</span></div>' +
       '  <div class="mc-v2-row"><span class="mc-v2-muted">Hız / Süre</span><span>' + esc((tel.tokens_per_sec || 0) + ' tok/s · ' + ((tel.latency_ms || 0) / 1000).toFixed(2) + ' sn') + '</span></div>' +
       '  <div class="mc-v2-row"><span class="mc-v2-muted">Gizlenen Sırlar</span><span class="mc-v2-badge good">' + esc(tel.withheld_secrets || 0) + '</span></div>' +
-      '</div></div>';
+      '</div>' +
+      (() => {
+        const rbHist = Array.isArray(v2State?.rb_history) ? v2State.rb_history.slice().reverse().slice(0, 12) : [];
+        const rows = rbHist.length
+          ? rbHist.map((tx) => {
+              const ch = Array.isArray(tx?.changes) ? tx.changes : [];
+              const desc = ch.map((c) => esc((c.label || c.meter_id || c.kind || "Değişim") + ": " + String(c.before ?? "—") + " → " + String(c.after ?? "—"))).join(" · ") || esc(tx.reason || "Güncelleme");
+              const tLbl = tx?.ts ? new Date(tx.ts).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }) : "";
+              return `<div class="mc-rb-tx"><strong>${esc(tLbl || tx.id || "")}</strong> <span class="mc-v2-muted">${esc(tx.reason || "")}</span><div>${desc}</div></div>`;
+            }).join("")
+          : '<p class="mc-v2-muted">Henüz kaydedilmiş Rulebook değişimi yok.</p>';
+        return `<div class="mc-v2-card"><h4>🕒 Son Değişimler (Rulebook Günlüğü)</h4><div class="mc-rb-timeline">${rows}</div></div>`;
+      })() +
+      '</div>';
     bindAppBar(screen);
 
     screen.querySelector("#mc-v2-w-weather").oninput = () => { screen.querySelector("#mc-fixed").checked = true; };
@@ -3197,11 +3211,31 @@
               'style="--ax-col:' + col + ';background:' + trackBg + '">' +
               '</div>';
           }).join("");
+          const histArr = Array.isArray(c.history) ? c.history : [];
+          let sparkHtml = "";
+          if (histArr.length >= 2) {
+            const firstAx = "trust";
+            const ptsFor = (axisKey) => {
+              const vals = histArr.map((h) => Math.max(0, Math.min(100, Number(h?.axes?.[axisKey] ?? 0))));
+              const stepX = vals.length > 1 ? 232 / (vals.length - 1) : 0;
+              return { vals, d: vals.map((v, i) => (i ? "L" : "M") + (4 + i * stepX).toFixed(1) + " " + (44 - v * 0.4).toFixed(1)).join(" ") };
+            };
+            const p0 = ptsFor(firstAx);
+            const delta0 = p0.vals[p0.vals.length - 1] - p0.vals[0];
+            const dStr = (delta0 > 0 ? "+" : "") + delta0;
+            sparkHtml = `<details class="mc-spark-box"><summary>📈 Değişim Trendi (${histArr.length} nokta)</summary>
+              <div class="mc-v2-row" style="margin-top:6px"><select class="mc-v2-select mc-spark-axis" data-sidx="${cIdx}" style="margin:0;padding:4px 6px;font-size:11px">
+                ${Object.keys(AXIS_LABELS).map((k) => `<option value="${k}"${k === firstAx ? " selected" : ""}>${esc(AXIS_LABELS[k][0])}</option>`).join("")}
+              </select><span class="mc-v2-badge" data-sdelta="${cIdx}">${esc(dStr)}</span></div>
+              <svg class="mc-spark-svg" viewBox="0 0 240 48" preserveAspectRatio="none"><path data-spath="${cIdx}" d="${p0.d}" fill="none" stroke="${AXIS_LABELS[firstAx][1]}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </details>`;
+          }
           return '<div class="mc-v2-card" data-psych-card="' + cIdx + '">' +
             '<h4>👤 ' + esc(nm) + ' <span class="mc-v2-badge mc-psych-mood-badge" data-mood-for="' + cIdx + '">' + esc(c.mood || "dengeli") + '</span></h4>' +
             '<p class="mc-v2-muted" aria-live="polite" data-choices-for="' + cIdx + '" style="font-size:13px;line-height:1.45;margin:6px 0 12px">' +
               esc(describe(v2State?.daily_choices?.[nm])) + '</p>' +
             bars +
+            sparkHtml +
             '<div class="mc-v2-btn-row" style="margin-top:10px">' +
             '  <button type="button" class="mc-v2-btn secondary mc-v2-psych-reset" data-npc="' + esc(nm) + '">↺ Sıfırla</button>' +
             '</div></div>';
@@ -3283,6 +3317,29 @@
           toast("Sıfırlama hatası: " + e.message);
         }
         await loadAllData(false);
+      });
+    });
+
+    screen.querySelectorAll(".mc-spark-axis").forEach((sel) => {
+      sel.addEventListener("change", () => {
+        const cIdx = sel.getAttribute("data-sidx");
+        const axisKey = sel.value;
+        const nm = names[Number(cIdx)];
+        const histArr = Array.isArray(chars[nm]?.history) ? chars[nm].history : [];
+        if (histArr.length < 2) return;
+        const vals = histArr.map((h) => Math.max(0, Math.min(100, Number(h?.axes?.[axisKey] ?? 0))));
+        const stepX = 232 / (vals.length - 1);
+        const d = vals.map((v, i) => (i ? "L" : "M") + (4 + i * stepX).toFixed(1) + " " + (44 - v * 0.4).toFixed(1)).join(" ");
+        const pathEl = screen.querySelector('[data-spath="' + cIdx + '"]');
+        if (pathEl) {
+          pathEl.setAttribute("d", d);
+          pathEl.setAttribute("stroke", (AXIS_LABELS[axisKey] && AXIS_LABELS[axisKey][1]) || "#10b981");
+        }
+        const deltaEl = screen.querySelector('[data-sdelta="' + cIdx + '"]');
+        if (deltaEl) {
+          const dv = vals[vals.length - 1] - vals[0];
+          deltaEl.textContent = (dv > 0 ? "+" : "") + dv;
+        }
       });
     });
 
@@ -3460,6 +3517,23 @@
       '  <select class="mc-v2-select" id="mc-v2-conv-sel">' + convOpts + '</select>' +
       '  <button type="button" class="mc-v2-btn secondary" id="mc-v2-export-chat" style="width:100%">📥 Bu Sohbeti Taşınabilir Dosya İndir</button>' +
       '</div>' +
+      (() => {
+        const curChar = v2State?.character_id || "";
+        const relConvs = convs.filter((c) => !curChar || c.character_id === curChar || c.conversation_id === selectedConvId);
+        const rows = relConvs.length
+          ? relConvs.map((c) => {
+              const isChild = Boolean(c.branch_from_conv_id);
+              const isCur = c.conversation_id === selectedConvId;
+              return `<div class="mc-branch-row${isChild ? " is-child" : ""}">
+                <span>${isChild ? "↳ " : "🌿 "}<strong>${esc(c.label)}</strong> <span class="mc-v2-muted">(${esc(c.message_count)})</span></span>
+                ${isCur ? '<span class="mc-v2-badge good">Aktif</span>' : `<button type="button" class="mc-v2-btn secondary mc-v2-branch-go" data-cid="${esc(c.conversation_id)}" style="padding:3px 8px;font-size:11px">Aç</button>`}
+              </div>`;
+            }).join("")
+          : '<p class="mc-v2-muted">Dal kaydı yok.</p>';
+        return `<div class="mc-v2-card"><h4>🌿 Hikâye Dalları & Kontrol Noktası</h4>
+          <button type="button" class="mc-v2-btn good" id="mc-v2-branch-checkpoint" style="width:100%;margin-bottom:6px">📸 Kontrol Noktası (Checkpoint) Oluştur</button>
+          ${rows}</div>`;
+      })() +
       '<div class="mc-v2-card">' +
       '  <h4>🖥️ Doğrudan Yerel / Özel API <span class="mc-v2-badge ' + (cl.connected ? 'good' : 'warn') + '">' + (cl.connected ? 'Bağlı' : 'Hazır') + '</span></h4>' +
       '  <div class="mc-v2-btn-row" style="margin-bottom:7px">' +
@@ -3484,6 +3558,38 @@
       chromeStoryEntry = null;
       loadAllData(false);
     });
+    const cpBtn = screen.querySelector("#mc-v2-branch-checkpoint");
+    if (cpBtn) {
+      cpBtn.addEventListener("click", async () => {
+        if (!selectedConvId) return;
+        const lbl = window.prompt("Kontrol noktası (dal) etiketi:", "Kontrol Noktası");
+        if (lbl === null) return;
+        try {
+          const res = await postJson("/__local_api/v2/conversations/" + encodeURIComponent(selectedConvId) + "/clone", { label: lbl.trim() || "Kontrol Noktası" });
+          const newId = res && (res.conversation_id || res.id);
+          if (newId) {
+            toast("Yeni hikâye dalı oluşturuldu!");
+            selectedConvId = newId;
+            await loadAllData(false);
+          } else {
+            toast((res && res.error) || "Dal oluşturulamadı.");
+          }
+        } catch (e) {
+          toast("Dal hatası: " + e.message);
+        }
+      });
+    }
+    screen.querySelectorAll(".mc-v2-branch-go").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const cid = btn.getAttribute("data-cid");
+        if (cid) {
+          selectedConvId = cid;
+          toast("Dala geçildi.");
+          loadAllData(false);
+        }
+      });
+    });
+
     screen.querySelector("#mc-v2-export-chat").addEventListener("click", async () => {
       if (!selectedConvId) return;
       try {
@@ -4521,7 +4627,79 @@
     const clk = (v2State && v2State.rulebook_clock) || {};
     const tStr = (phoneState && phoneState.story_time) || (clk.at ? String(clk.at).slice(11, 16) : (w.time || "19:30"));
     dr.querySelector("#mc-v2-clock-lbl").textContent = tStr;
-    const appTitles = { onlyfans: "OnlyFans", dating: "Tinder", ubereats: "Uber Eats", uber: "Uber", hotsecret: "HotSecret", home: "iPhone", assets: "Rota", wallpaper: "Duvar Kâğıdı", call: "Telefon", sms: "Mesajlar", bank: "MeirBank", air: "MeirAir", chrome: "Safari", world: "Dünya", psych: "İlişkiler", notes: "Notlar", settings: "Ayarlar" };
+  function renderAgendaApp(screen) {
+    const ph = phoneState || {};
+    const items = Array.isArray(ph.agenda) ? ph.agenda : [];
+    const defDate = ph.story_date || v2State?.world?.date || "2026-12-29";
+    const defTime = ph.story_time || v2State?.world?.time || "19:30";
+    const badgeMap = { flight: "✈️ Uçuş", card: "💳 Kart", plan: "📅 Plan" };
+    const rowsHtml = items.length
+      ? items.map((it) => {
+          const canEdit = it.source === "plan";
+          return `<div class="mc-agenda-item${it.done ? " is-done" : ""}${it.due ? " is-due" : ""}">
+            <div style="min-width:0;flex:1">
+              <div style="font-size:11px;color:#fb923c;font-weight:700">${esc(badgeMap[it.source] || "📅 Plan")} · ${esc((it.date || "") + (it.time ? " " + it.time : ""))}</div>
+              <div style="font-size:13px;font-weight:600;margin-top:2px;overflow-wrap:anywhere">${esc(it.title || "")}</div>
+              ${it.people ? `<div class="mc-v2-muted" style="font-size:11px">Kişiler: ${esc(it.people)}</div>` : ""}
+              ${it.note ? `<div class="mc-v2-muted" style="font-size:11px">${esc(it.note)}</div>` : ""}
+            </div>
+            ${canEdit ? `<div style="display:flex;gap:4px;flex-shrink:0">
+              <button type="button" class="mc-v2-btn secondary mc-ag-tog" data-id="${esc(it.id)}" style="padding:4px 7px;font-size:11px">${it.done ? "↩" : "✓"}</button>
+              <button type="button" class="mc-v2-btn danger mc-ag-del" data-id="${esc(it.id)}" style="padding:4px 7px;font-size:11px">✕</button>
+            </div>` : ""}
+          </div>`;
+        }).join("")
+      : '<p class="mc-v2-muted">Yaklaşan plan, uçuş veya kredi kartı vadesi yok.</p>';
+
+    screen.innerHTML = appBarHtml("Ajanda") +
+      `<div class="mc-v2-body">
+        <div class="mc-v2-card">
+          <h4>➕ Yeni Plan / Söz Ekle</h4>
+          <input class="mc-v2-input" id="mc-ag-title" maxlength="80" placeholder="Ör. Valeria ile akşam yemeği">
+          <div style="display:flex;gap:6px">
+            <input class="mc-v2-input" type="date" id="mc-ag-date" value="${esc(defDate)}" style="flex:1">
+            <input class="mc-v2-input" type="time" id="mc-ag-time" value="${esc(defTime)}" style="width:110px">
+          </div>
+          <input class="mc-v2-input" id="mc-ag-people" maxlength="60" placeholder="Kişiler (opsiyonel)">
+          <button type="button" class="mc-v2-btn good" id="mc-ag-add" style="width:100%">Kaydet</button>
+        </div>
+        <div class="mc-v2-card">
+          <h4>📅 Takvim & Vadeler (${items.length})</h4>
+          ${rowsHtml}
+        </div>
+      </div>`;
+    bindAppBar(screen);
+
+    const addBtn = screen.querySelector("#mc-ag-add");
+    if (addBtn) {
+      addBtn.addEventListener("click", async () => {
+        if (!selectedConvId) return;
+        const title = (screen.querySelector("#mc-ag-title")?.value || "").trim();
+        const date = (screen.querySelector("#mc-ag-date")?.value || "").trim();
+        const time = (screen.querySelector("#mc-ag-time")?.value || "").trim();
+        const people = (screen.querySelector("#mc-ag-people")?.value || "").trim();
+        const res = await postJson("/__local_phone/agenda/add", { conv_id: selectedConvId, title, date, time, people });
+        if (res && res.ok) { toast("Ajandaya eklendi!"); await loadAllData(false); }
+        else toast((res && res.error) || "Eklenemedi.");
+      });
+    }
+    screen.querySelectorAll(".mc-ag-tog").forEach((b) => {
+      b.addEventListener("click", async () => {
+        const res = await postJson("/__local_phone/agenda/toggle", { conv_id: selectedConvId, id: b.getAttribute("data-id") });
+        if (res && res.ok) await loadAllData(false);
+        else toast((res && res.error) || "Güncellenemedi.");
+      });
+    });
+    screen.querySelectorAll(".mc-ag-del").forEach((b) => {
+      b.addEventListener("click", async () => {
+        const res = await postJson("/__local_phone/agenda/delete", { conv_id: selectedConvId, id: b.getAttribute("data-id") });
+        if (res && res.ok) await loadAllData(false);
+        else toast((res && res.error) || "Silinemedi.");
+      });
+    });
+  }
+
+    const appTitles = { onlyfans: "OnlyFans", dating: "Tinder", ubereats: "Uber Eats", uber: "Uber", hotsecret: "HotSecret", home: "iPhone", assets: "Rota", wallpaper: "Duvar Kâğıdı", call: "Telefon", sms: "Mesajlar", bank: "MeirBank", air: "MeirAir", chrome: "Safari", world: "Dünya", psych: "İlişkiler", notes: "Notlar", agenda: "Ajanda", settings: "Ayarlar" };
     const hasLiveCall = Boolean(phoneState && phoneState.calls && phoneState.calls.active);
     const islandEl = dr.querySelector("#mc-ios-island");
     if (islandEl) islandEl.classList.toggle("is-on-call", hasLiveCall);
@@ -4548,6 +4726,7 @@
     else if (activeApp === "world") renderWorldApp(screen);
     else if (activeApp === "psych") renderPsychApp(screen);
     else if (activeApp === "notes") renderNotesApp(screen);
+    else if (activeApp === "agenda") renderAgendaApp(screen);
     else renderSettingsApp(screen);
   }
 

@@ -177,6 +177,8 @@ DEFAULT_LMS_SETTINGS = {
     "history_window_messages": 32,
     "custom_system_prompt": "",
     "timeout_seconds": 180,
+    "provider_fallback_enabled": False,
+    "provider_fallback_chain": [],
     # Universal RP & LLM Training Rules (applies to AI Horde, Console Groq, OpenRouter, NVIDIA, and One AI)
     "rp_pov": "3rd_person",
     "rp_content_mode": "uncensored_nsfw",
@@ -1044,6 +1046,20 @@ class LMStudioBridge:
         cur["base_url"] = str(cur.get("base_url") or "http://127.0.0.1:1234").rstrip("/")
         if "rp_rules" in cur:
             cur["rp_rules"] = self._sanitize_rp_rules(cur["rp_rules"])
+        _fb_raw = cur.get("provider_fallback_enabled", False)
+        if isinstance(_fb_raw, str):
+            cur["provider_fallback_enabled"] = _fb_raw.strip().lower() in ("1", "true", "yes", "on", "evet")
+        else:
+            cur["provider_fallback_enabled"] = bool(_fb_raw)
+        _valid_provs = ("colab", "openrouter", "nvidia", "groq", "aihorde", "custom_local", "oneai")
+        _raw_chain = cur.get("provider_fallback_chain")
+        if isinstance(_raw_chain, str):
+            _raw_chain = [x.strip().lower() for x in _raw_chain.split(",") if x.strip()]
+        elif not isinstance(_raw_chain, list):
+            _raw_chain = []
+        cur["provider_fallback_chain"] = list(dict.fromkeys(
+            str(p).strip().lower() for p in _raw_chain if str(p).strip().lower() in _valid_provs
+        ))[:4]
         _normalize_generation(cur)
         store["lmstudio_settings"] = cur
         # Propagate unified max_tokens & context_length to all seven provider buckets (single source of truth)
@@ -6492,11 +6508,11 @@ class LMStudioBridge:
             if not m_spk:
                 m_spk = re.match(r"^\*{1,3}\s*([^:*\"\n]{1,36}?)\s*\*{1,3}\s*:\s*\*?(\".*?)\*?$", s)
             if not m_spk:
-                m_spk = re.match(r"^([A-ZÇĞİÖŞÜ][\w.-]*(?:[ \t]+[A-ZÇĞİÖŞÜ][\w.-]*){0,2})[ \t]*:[ \t]*\*(\".+?)\*$", s)
+                m_spk = re.match(r"^([A-ZÇĞİÖŞÜ][\w.-]*(?:[ \t]+[A-ZÇĞİÖŞÜ][\w.-]*){0,3})[ \t]*:[ \t]*\*(\".+?)\*$", s)
             if not m_spk:
-                m_spk = re.match(r"^([A-ZÇĞİÖŞÜ][\w.-]*(?:[ \t]+[A-ZÇĞİÖŞÜ][\w.-]*){0,2})[ \t]+:[ \t]*(\".*)$", s)
+                m_spk = re.match(r"^([A-ZÇĞİÖŞÜ][\w.-]*(?:[ \t]+[A-ZÇĞİÖŞÜ][\w.-]*){0,3})[ \t]+:[ \t]*(\".*)$", s)
             if not m_spk:
-                m_spk = re.match(r"^([A-ZÇĞİÖŞÜ][\w.-]*(?:[ \t]+[A-ZÇĞİÖŞÜ][\w.-]*){0,2})(?:[ \t]*[—–][ \t]*|[ \t]+-[ \t]+)(\".*)$", s)
+                m_spk = re.match(r"^([A-ZÇĞİÖŞÜ][\w.-]*(?:[ \t]+[A-ZÇĞİÖŞÜ][\w.-]*){0,3})(?:[ \t]*[—–][ \t]*|[ \t]+-[ \t]+)(\".*)$", s)
             if m_spk:
                 spk_name = m_spk.group(1).strip()
                 rest = m_spk.group(2).strip()
@@ -6504,9 +6520,14 @@ class LMStudioBridge:
                     rest = rest + "\""
                 fixed_lines.append(f"{spk_name}: {rest}")
                 continue
-            # 3a. Normalize inline stray spaces before speaker colons: `*Daria güldü.* Daria : "Gel."` -> `*Daria güldü.* Daria: "Gel."`
+            # 3a. Normalize inline styled or spaced speaker prefixes: `*Daria güldü.* **Daria:** "Gel."` -> `*Daria güldü.* Daria: "Gel."`
             s = re.sub(
-                r'(?<!\w)([A-ZÇĞİÖŞÜ][\w.-]*(?:[ \t]+[A-ZÇĞİÖŞÜ][\w.-]*){0,2})[ \t]+:[ \t]*(?=")',
+                r'(?<!\w)\*{1,3}([A-ZÇĞİÖŞÜ][\w.-]*(?:[ \t]+[A-ZÇĞİÖŞÜ][\w.-]*){0,3})\*{0,3}[ \t]*:[ \t]*\*{0,3}[ \t]*(?=")',
+                r"\1: ",
+                s,
+            )
+            s = re.sub(
+                r'(?<!\w)([A-ZÇĞİÖŞÜ][\w.-]*(?:[ \t]+[A-ZÇĞİÖŞÜ][\w.-]*){0,3})[ \t]+:[ \t]*(?=")',
                 r"\1: ",
                 s,
             )
@@ -6537,7 +6558,7 @@ class LMStudioBridge:
                     return "blank"
                 if re.match(r"^(?:<|```|#)", ln):
                     return "meta"
-                if re.match(r'^(?:[A-ZÇĞİÖŞÜ][\w.-]*(?:[ \t]+[A-ZÇĞİÖŞÜ][\w.-]*){0,2}:\s*)?"', ln):
+                if re.match(r'^(?:[A-ZÇĞİÖŞÜ][\w.-]*(?:[ \t]+[A-ZÇĞİÖŞÜ][\w.-]*){0,3}:\s*)?"', ln):
                     return "speech"
                 if ln.startswith("*") and "\"" not in ln:
                     return "narr"
@@ -8265,34 +8286,73 @@ class LMStudioBridge:
 
         stop_seqs = []
         if mode != "autopilot" and _user_aliases:
-            # Put first name BEFORE full name so providers slicing stop_sequences[:4] still block "Anya:"!
+            # Prioritize highest-frequency patterns so providers slicing stop_sequences[:4] catch "Anya:", "Anya Petrova:", "**Anya:", and "Anya :".
             _ordered_aliases = list(dict.fromkeys(
                 ([_user_first] if _user_first and _user_first in _user_aliases else []) + _user_aliases
             ))
             for _ua in _ordered_aliases:
                 stop_seqs.append(f"\n{_ua}:")
-            for _ua in _ordered_aliases:
-                stop_seqs.append(f"\n*{_ua}:")
+            for _ua in _ordered_aliases[:1]:
+                if len(_ordered_aliases) > 1:
+                    stop_seqs.append(f"\n**{_ua}:")
+                    stop_seqs.append(f"\n{_ua} :")
             for _ua in _ordered_aliases:
                 stop_seqs.append(f"\n**{_ua}:")
             for _ua in _ordered_aliases:
                 stop_seqs.append(f"\n{_ua} :")
+            for _ua in _ordered_aliases:
+                stop_seqs.append(f"\n*{_ua}:")
+            stop_seqs = list(dict.fromkeys(stop_seqs))
 
-        def _accepted(result):
+        def _accepted(result, prov_used=None, fallback_from="", fallback_reason=""):
             # Keep sampling tied to the accepted draft, even if a later repair is discarded.
             usage = dict(result.get("usage") or {})
-            if active_prov == "aihorde":
+            eff_p = prov_used or active_prov
+            if eff_p == "aihorde":
                 usage.update(kudos=result.get("kudos"), worker=result.get("worker_name"))
             usage["_sampling"] = result.get("sampling") or {}
+            usage["_provider"] = eff_p
+            if fallback_from:
+                usage["_fallback_from"] = fallback_from
+                usage["_fallback_reason"] = fallback_reason[:160]
             return True, result.get("content") or "", usage, result.get("model") or model_id, ""
 
-        def _run_completion(msg_list, use_temp, use_dry_boost=None):
-            eff_rp = rep_pen
-            eff_dry = base_dry_boost if use_dry_boost is None else use_dry_boost
-            if active_prov == "custom_local" and self.custom_local is not None:
+        def _is_failover_eligible_error(msg: str) -> bool:
+            low = str(msg or "").lower()
+            if not low:
+                return False
+            return any(k in low for k in (
+                "timeout", "timed out", "zaman asim", "zaman aşım",
+                "403", "429", "500", "502", "503", "504",
+                "rate limit", "quota", "limit", "credits", "kredi",
+                "connection", "baglan", "bağlan", "refused", "reset",
+                "unreachable", "offline", "tunnel", "tünel", "cloudflare",
+                "bad gateway", "service unavailable", "gateway", "network", "dns",
+                "eof", "ssl", "no workers", "kapali", "kapalı",
+            ))
+
+        def _is_prov_configured(pk: str) -> bool:
+            if pk == "colab" and self.colab is not None:
+                return bool((self.colab.get_settings() or {}).get("base_url"))
+            if pk == "custom_local" and self.custom_local is not None:
+                return bool((self.custom_local.get_settings() or {}).get("base_url"))
+            if pk == "openrouter" and self.openrouter is not None:
+                return bool((self.openrouter.get_settings() or {}).get("api_key"))
+            if pk == "nvidia" and self.nvidia is not None:
+                return bool((self.nvidia.get_settings() or {}).get("api_key"))
+            if pk == "groq" and self.groq is not None:
+                return bool((self.groq.get_settings() or {}).get("api_key"))
+            if pk == "oneai" and self.oneai is not None:
+                return bool((self.oneai.get_settings() or {}).get("api_key"))
+            if pk == "aihorde" and self.horde is not None:
+                return True
+            return False
+
+        def _call_single_provider(pk: str, req_model: str, msg_list, use_temp, eff_dry, eff_rp):
+            if pk == "custom_local" and self.custom_local is not None:
                 cl_res = self.custom_local.complete_messages(
                     messages=msg_list,
-                    requested_model=model_id,
+                    requested_model=req_model,
                     max_tokens=max_toks,
                     temperature=use_temp,
                     top_p=top_p,
@@ -8302,13 +8362,13 @@ class LMStudioBridge:
                     hide_thinking=hide_think,
                 )
                 if not cl_res.get("ok"):
-                    return False, "", {}, cl_res.get("model") or model_id, cl_res.get("error") or "Yerel/Ozel API hatasi"
-                return _accepted(cl_res)
+                    return False, "", {}, cl_res.get("model") or req_model, cl_res.get("error") or "Yerel/Ozel API hatasi"
+                return _accepted(cl_res, prov_used=pk)
 
-            if active_prov == "colab" and self.colab is not None:
+            if pk == "colab" and self.colab is not None:
                 cb_res = self.colab.complete_messages(
                     messages=msg_list,
-                    requested_model=model_id,
+                    requested_model=req_model,
                     max_tokens=max_toks,
                     temperature=use_temp,
                     top_p=top_p,
@@ -8319,13 +8379,13 @@ class LMStudioBridge:
                     dry_boost=eff_dry,
                 )
                 if not cb_res.get("ok"):
-                    return False, "", {}, cb_res.get("model") or model_id, cb_res.get("error") or "Colab LLM hatasi"
-                return _accepted(cb_res)
+                    return False, "", {}, cb_res.get("model") or req_model, cb_res.get("error") or "Colab LLM hatasi"
+                return _accepted(cb_res, prov_used=pk)
 
-            if active_prov == "oneai" and self.oneai is not None:
+            if pk == "oneai" and self.oneai is not None:
                 oa_res = self.oneai.complete_messages(
                     messages=msg_list,
-                    requested_model=model_id,
+                    requested_model=req_model,
                     max_tokens=max_toks,
                     temperature=use_temp,
                     top_p=top_p,
@@ -8334,13 +8394,13 @@ class LMStudioBridge:
                     hide_thinking=hide_think,
                 )
                 if not oa_res.get("ok"):
-                    return False, "", {}, oa_res.get("model") or model_id, oa_res.get("error") or "One AI hatasi"
-                return _accepted(oa_res)
+                    return False, "", {}, oa_res.get("model") or req_model, oa_res.get("error") or "One AI hatasi"
+                return _accepted(oa_res, prov_used=pk)
 
-            if active_prov == "nvidia" and self.nvidia is not None:
+            if pk == "nvidia" and self.nvidia is not None:
                 nv_res = self.nvidia.complete_messages(
                     messages=msg_list,
-                    requested_model=model_id,
+                    requested_model=req_model,
                     max_tokens=max_toks,
                     temperature=use_temp,
                     top_p=top_p,
@@ -8349,13 +8409,13 @@ class LMStudioBridge:
                     hide_thinking=hide_think,
                 )
                 if not nv_res.get("ok"):
-                    return False, "", {}, nv_res.get("model") or model_id, nv_res.get("error") or "NVIDIA hatasi"
-                return _accepted(nv_res)
+                    return False, "", {}, nv_res.get("model") or req_model, nv_res.get("error") or "NVIDIA hatasi"
+                return _accepted(nv_res, prov_used=pk)
 
-            if active_prov == "openrouter" and self.openrouter is not None:
+            if pk == "openrouter" and self.openrouter is not None:
                 or_res = self.openrouter.complete_messages(
                     messages=msg_list,
-                    requested_model=model_id,
+                    requested_model=req_model,
                     max_tokens=max_toks,
                     temperature=use_temp,
                     top_p=top_p,
@@ -8365,13 +8425,13 @@ class LMStudioBridge:
                     hide_thinking=hide_think,
                 )
                 if not or_res.get("ok"):
-                    return False, "", {}, or_res.get("model") or model_id, or_res.get("error") or "OpenRouter hatasi"
-                return _accepted(or_res)
+                    return False, "", {}, or_res.get("model") or req_model, or_res.get("error") or "OpenRouter hatasi"
+                return _accepted(or_res, prov_used=pk)
 
-            if active_prov == "groq" and self.groq is not None:
+            if pk == "groq" and self.groq is not None:
                 g_res = self.groq.complete_messages(
                     messages=msg_list,
-                    requested_model=model_id,
+                    requested_model=req_model,
                     max_tokens=max_toks,
                     temperature=use_temp,
                     top_p=top_p,
@@ -8380,13 +8440,13 @@ class LMStudioBridge:
                     hide_thinking=hide_think,
                 )
                 if not g_res.get("ok"):
-                    return False, "", {}, g_res.get("model") or model_id, g_res.get("error") or "Console Groq hatasi"
-                return _accepted(g_res)
+                    return False, "", {}, g_res.get("model") or req_model, g_res.get("error") or "Console Groq hatasi"
+                return _accepted(g_res, prov_used=pk)
 
-            if active_prov == "aihorde" and self.horde is not None:
+            if pk == "aihorde" and self.horde is not None:
                 h_res = self.horde.complete_messages(
                     messages=msg_list,
-                    requested_model=model_id,
+                    requested_model=req_model,
                     max_tokens=max_toks,
                     temperature=use_temp,
                     top_p=top_p,
@@ -8396,10 +8456,52 @@ class LMStudioBridge:
                     hide_thinking=hide_think,
                 )
                 if not h_res.get("ok"):
-                    return False, "", {}, h_res.get("model") or model_id, h_res.get("error") or "AI Horde hatasi"
-                return _accepted(h_res)
+                    return False, "", {}, h_res.get("model") or req_model, h_res.get("error") or "AI Horde hatasi"
+                return _accepted(h_res, prov_used=pk)
 
-            return False, "", {}, model_id, "Aktif API motoru bulunamadi."
+            return False, "", {}, req_model, "Aktif API motoru bulunamadi."
+
+        def _fallback_model_for(pk: str) -> str:
+            br_obj = {
+                "colab": self.colab,
+                "custom_local": self.custom_local,
+                "openrouter": self.openrouter,
+                "nvidia": self.nvidia,
+                "groq": self.groq,
+                "oneai": self.oneai,
+                "aihorde": self.horde,
+            }.get(pk)
+            if br_obj is None:
+                return ""
+            try:
+                return str((br_obj.get_settings() or {}).get("selected_model") or "")
+            except Exception:
+                return ""
+
+        def _run_completion(msg_list, use_temp, use_dry_boost=None):
+            eff_rp = rep_pen
+            eff_dry = base_dry_boost if use_dry_boost is None else use_dry_boost
+            ok1, c1, u1, m1, e1 = _call_single_provider(active_prov, model_id, msg_list, use_temp, eff_dry, eff_rp)
+            if ok1 or not bool(settings.get("provider_fallback_enabled", False)) or not _is_failover_eligible_error(e1):
+                return ok1, c1, u1, m1, e1
+            chain = [
+                str(p).strip().lower()
+                for p in (settings.get("provider_fallback_chain") or [])
+                if str(p).strip().lower() != active_prov and _is_prov_configured(str(p).strip().lower())
+            ][:2]
+            if not chain:
+                return ok1, c1, u1, m1, e1
+            errs = [f"{active_prov}: {str(e1)[:120]}"]
+            for fb_prov in chain:
+                fb_model = _fallback_model_for(fb_prov)
+                self._log(f"[YedekZincir] {active_prov} hatasi nedeniyle {fb_prov} ({fb_model or 'varsayilan'}) deneniyor...")
+                ok_fb, c_fb, u_fb, m_fb, e_fb = _call_single_provider(fb_prov, fb_model, msg_list, use_temp, eff_dry, eff_rp)
+                if ok_fb:
+                    u_fb["_fallback_from"] = active_prov
+                    u_fb["_fallback_reason"] = str(e1)[:140]
+                    return True, c_fb, u_fb, m_fb, ""
+                errs.append(f"{fb_prov}: {str(e_fb)[:120]}")
+            return False, "", {}, model_id, "Tum saglayicilar basarisiz oldu -> " + " | ".join(errs)
 
         t0 = time.time()
         ok_req, raw_content, usage, used_model_id, err_msg = _run_completion(final_messages, temp)
@@ -8758,12 +8860,12 @@ class LMStudioBridge:
             and fmt_strict
             and settings.get("rp_normalize_formatting", True)
         ):
-            cleaned = self._normalize_spicychat_formatting(cleaned, is_simulator=has_multi_speakers)
             if is_tr and not silent:
                 solo = ""
                 if not has_multi_speakers and CharacterPsychEngine.is_valid_person_name(char_name, user_name=user_name):
                     solo = char_name
                 cleaned = self._layout_dialogue(cleaned, solo)
+            cleaned = self._normalize_spicychat_formatting(cleaned, is_simulator=has_multi_speakers)
 
         if mode == "continue" and (not cleaned.strip() or stalled(cleaned) or imp_line_re.search(cleaned) or imp_narr_start_re.match(cleaned)):
             return {"ok": False, "error": "Model geçerli bir devam üretmedi. Sahne değiştirilmedi."}
@@ -8819,12 +8921,17 @@ class LMStudioBridge:
         ctok = int((usage or {}).get("completion_tokens") or 0)
         ptok = int((usage or {}).get("prompt_tokens") or 0)
         tps = round(ctok / max(0.01, dt), 1) if ctok > 0 else 0
+        eff_provider = usage.pop("_provider", active_prov) if isinstance(usage, dict) else active_prov
+        fb_from = usage.pop("_fallback_from", "") if isinstance(usage, dict) else ""
+        fb_reason = usage.pop("_fallback_reason", "") if isinstance(usage, dict) else ""
         self._last_telemetry = {
             "mode": mode,
             "context_budget": ctx_limit,
             "story_budget": eff_target_toks,
             "sampling": usage.pop("_sampling", {}),
-            "provider": active_prov,
+            "provider": eff_provider,
+            "fallback_from": fb_from,
+            "fallback_reason": fb_reason,
             "model": used_model_id,
             "prompt_tokens": ptok,
             "completion_tokens": ctok,
@@ -8841,7 +8948,9 @@ class LMStudioBridge:
             "ok": True,
             "content": cleaned,
             "model": used_model_id,
-            "provider": active_prov,
+            "provider": eff_provider,
+            "fallback_from": fb_from,
+            "fallback_reason": fb_reason,
             "rulebook_snapshot": new_rb_snapshot,
             "rb_history": new_rb_history,
             "psych_state": new_psych_state,

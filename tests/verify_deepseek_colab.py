@@ -30,7 +30,7 @@ class DeepSeekColabTest(unittest.TestCase):
                 options = json.loads(c1.splitlines()[stmt.lineno - 1].split("#@param ")[1])
 
         self.assertIsInstance(models, dict)
-        self.assertEqual(len(models), 16)
+        self.assertEqual(len(models), 19)
         self.assertIn(selected, options)
         self.assertIn("Gemma 4 12B Heretic QAT", selected)
         self.assertCountEqual(options, models)
@@ -49,6 +49,9 @@ class DeepSeekColabTest(unittest.TestCase):
             "Gemma 4 31B Uncensored Heretic v2",
             "TheDrummer Orion 26B-A4B v1.1 MoE",
             "Qwen3.8 27B Heretic RVN Multilingual",
+            "Gemma 4 12B Heretic v2 QAT-Aligned",
+            "Gemma 4 12B Epigon Delphinus RP",
+            "Qwen3.8 9B Distill Heretic",
         ):
             self.assertTrue(any(needle in k for k in models), f"Missing model: {needle}")
         self.assertIn("v1.127.1", c1)

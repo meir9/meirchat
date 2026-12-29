@@ -474,6 +474,20 @@ class TestPsych13AxisAndSync(unittest.TestCase):
         self.assertTrue(turn_res["ok"])
         self.assertGreater(store["conversation_psych"][cid]["characters"]["Valeria Akdova"]["axes"]["anger"], before_anger)
 
+    def test_psych_history_cap_dedup_and_no_prompt_leak(self):
+        ent = CharacterPsychEngine.seed_from_profile("Valeria", "")
+        axes = dict(ent["axes"])
+        for i in range(35):
+            axes["trust"] = max(0, min(100, i))
+            CharacterPsychEngine.record_history(ent, axes, now_ms=1000 + i, reason="turn")
+        self.assertEqual(len(ent["history"]), 30)
+        # Unchanged snapshot should not append a duplicate
+        CharacterPsychEngine.record_history(ent, axes, now_ms=9999, reason="turn")
+        self.assertEqual(len(ent["history"]), 30)
+        ent["axes"] = dict(axes)
+        blk = CharacterPsychEngine.format_prompt_block({"characters": {"Valeria": ent}}, active_npcs=["Valeria"], is_tr=True)
+        self.assertNotIn("history", blk.lower())
+
 
 if __name__ == "__main__":
     unittest.main()

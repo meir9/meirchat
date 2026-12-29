@@ -9,8 +9,8 @@
 - **Colab Defteri:** Repo dosyası **`Meirchat_Colab_LLM.ipynb`** (**v5.1**, 16 temiz model, `KoboldCpp v1.127.1`, `cloudflared 2026.12.2`) · Google Drive ID: `13pDNgN6h6IvXPIIwY4aSSWAV-sJNdmoW` (Drive'da eski dosya adıyla `Meirchat_Colab_DeepSeek.ipynb` olarak yer alabilir) · https://colab.research.google.com/drive/13pDNgN6h6IvXPIIwY4aSSWAV-sJNdmoW
 - **Mimari:** Sıfır dış pip bağımlılığı (`server.py`, 25 Python modülü, stdlib-only), vanilla JS/CSS (`meirchat/`), bundler yok.
 - **Güncel `?v=` Cache-Bust Sürümleri:**
-  - `lmstudio-ui.css?v=44` | `lmstudio-ui.js?v=48`
-  - `meirchat-v2-phone.css?v=27` | `meirchat-v2-phone.js?v=35`
+  - `lmstudio-ui.css?v=45` | `lmstudio-ui.js?v=49`
+  - `meirchat-v2-phone.css?v=28` | `meirchat-v2-phone.js?v=36`
 - **Doğrulama Komutu:** `python3 verify_all.py` (Windows: `py verify_all.py`) — 7/7 test paketi + 0-secret taraması geçmelidir.
 - **Detaylı Kurallar:** Önce `AGENTS.md` ve `MEIRCHAT_CHATGPT_TALIMAT.md` dosyalarını oku.
 

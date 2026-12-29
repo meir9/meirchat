@@ -2055,12 +2055,134 @@ def load_local_store():
         "conversations": {},
     }
     if os.path.isfile(DATA_FILE):
-        with open(DATA_FILE, encoding="utf-8") as src:
-            loaded = json.load(src)
-        if not isinstance(loaded, dict):
-            raise ValueError("local_data.json okunamadı. Dosyayı yedekten kurtarın.")
-        default_store.update(loaded)
+        try:
+            with open(DATA_FILE, encoding="utf-8") as src:
+                loaded = json.load(src)
+            if not isinstance(loaded, dict):
+                raise ValueError("local_data.json dict değil")
+            default_store.update(loaded)
+        except Exception as exc:
+            stamp = time.strftime("%Y%m%d-%H%M%S")
+            corrupt_path = f"{DATA_FILE}.corrupt-{stamp}.json"
+            try:
+                os.replace(DATA_FILE, corrupt_path)
+            except OSError:
+                pass
+            recovered = _load_latest_valid_snapshot()
+            if recovered is not None:
+                print(f"[Meirchat] UYARI: local_data.json bozuk ({exc}); {corrupt_path} olarak saklandi, son saglam anliktan kurtarildi.", flush=True)
+                default_store.update(recovered)
+            else:
+                raise ValueError("local_data.json okunamadı. Dosyayı yedekten kurtarın.") from exc
     return default_store
+
+
+_BACKUPS_MAX = 8
+_BACKUP_DEBOUNCE_SEC = 300.0
+_LAST_AUTO_BACKUP_TS = 0.0
+_SNAPSHOT_NAME_RE = re.compile(r"^local_data-\d{8}-\d{6}(?:-\d+)?\.json$")
+
+
+def _backups_dir() -> str:
+    return os.path.join(os.path.dirname(os.path.abspath(DATA_FILE)), "backups")
+
+
+def _snapshot_sort_key(item: dict):
+    m = re.fullmatch(r"local_data-(\d{8}-\d{6})(?:-(\d+))?\.json", item["name"])
+    if not m:
+        return ("", 0, item["ts"])
+    return (m.group(1), int(m.group(2) or 0), item["ts"])
+
+
+def _list_local_snapshots() -> list:
+    bdir = _backups_dir()
+    if not os.path.isdir(bdir):
+        return []
+    out = []
+    for name in os.listdir(bdir):
+        if not _SNAPSHOT_NAME_RE.fullmatch(name):
+            continue
+        fp = os.path.join(bdir, name)
+        if not os.path.isfile(fp):
+            continue
+        try:
+            st = os.stat(fp)
+            conv_count = 0
+            try:
+                with open(fp, encoding="utf-8") as f:
+                    d = json.load(f)
+                if isinstance(d, dict) and isinstance(d.get("conversations"), dict):
+                    conv_count = len(d["conversations"])
+            except Exception:
+                pass
+            out.append({
+                "name": name,
+                "ts": int(st.st_mtime),
+                "size_bytes": int(st.st_size),
+                "conversations_count": conv_count,
+            })
+        except OSError:
+            continue
+    out.sort(key=_snapshot_sort_key, reverse=True)
+    return out
+
+
+def _load_latest_valid_snapshot():
+    bdir = _backups_dir()
+    for item in _list_local_snapshots():
+        fp = os.path.join(bdir, item["name"])
+        try:
+            with open(fp, encoding="utf-8") as f:
+                data = json.load(f)
+            if isinstance(data, dict):
+                return data
+        except Exception:
+            continue
+    return None
+
+
+def _write_local_snapshot_copy(force: bool = False) -> str:
+    global _LAST_AUTO_BACKUP_TS
+    if not os.path.isfile(DATA_FILE):
+        return ""
+    now = time.time()
+    if not force and (now - _LAST_AUTO_BACKUP_TS) < _BACKUP_DEBOUNCE_SEC:
+        return ""
+    try:
+        with open(DATA_FILE, encoding="utf-8") as src:
+            raw = json.load(src)
+        if not isinstance(raw, dict):
+            return ""
+        safe = sanitize_store_for_cloud(raw)
+        bdir = _backups_dir()
+        os.makedirs(bdir, exist_ok=True)
+        stamp = time.strftime("%Y%m%d-%H%M%S", time.localtime(now))
+        name = f"local_data-{stamp}.json"
+        dest = os.path.join(bdir, name)
+        seq = 1
+        while os.path.exists(dest):
+            name = f"local_data-{stamp}-{seq}.json"
+            dest = os.path.join(bdir, name)
+            seq += 1
+        tmp = dest + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as out:
+            json.dump(safe, out, ensure_ascii=False, indent=2)
+        try:
+            os.chmod(tmp, 0o600)
+        except OSError:
+            pass
+        os.replace(tmp, dest)
+        _LAST_AUTO_BACKUP_TS = now
+        # Rotate keeping only newest _BACKUPS_MAX snapshots
+        snaps = _list_local_snapshots()
+        for old in snaps[_BACKUPS_MAX:]:
+            try:
+                os.remove(os.path.join(bdir, old["name"]))
+            except OSError:
+                pass
+        return name
+    except Exception:
+        return ""
 
 
 CLOUD_SYNC = GitHubCloudSync(DATA_FILE, UPLOADS_DIR)
@@ -2116,8 +2238,9 @@ def _ensure_conv_rulebook_dict(conv_id: str) -> dict:
 CLOUD_SYNC._get_store = snapshot_local_store
 
 
-def write_store_snapshot(snap: dict):
-    """Atomically write a store snapshot to disk (preserves last good file on error; retries brief Windows locks)."""
+def write_store_snapshot(snap: dict, force_backup: bool = False):
+    """Atomically write a store snapshot to disk (preserves rotated 0-secret backups and retries brief Windows locks)."""
+    _write_local_snapshot_copy(force=force_backup)
     tmp_file = DATA_FILE + ".tmp"
     with open(tmp_file, "w", encoding="utf-8") as f:
         json.dump(snap, f, ensure_ascii=False, indent=2)
@@ -3391,10 +3514,10 @@ RUNTIME_SHIM = rb"""<meta name="apple-mobile-web-app-capable" content="yes">
   }
 })();
 </script>
-<link rel="stylesheet" href="/meirchat/lmstudio-ui.css?v=44">
-<link rel="stylesheet" href="/meirchat/meirchat-v2-phone.css?v=27">
-<script defer src="/meirchat/lmstudio-ui.js?v=48"></script>
-<script defer src="/meirchat/meirchat-v2-phone.js?v=35"></script>"""
+<link rel="stylesheet" href="/meirchat/lmstudio-ui.css?v=45">
+<link rel="stylesheet" href="/meirchat/meirchat-v2-phone.css?v=28">
+<script defer src="/meirchat/lmstudio-ui.js?v=49"></script>
+<script defer src="/meirchat/meirchat-v2-phone.js?v=36"></script>"""
 
 
 def run_typesense_search(search_req):
@@ -3861,6 +3984,71 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
             return
         if path == "/backup/chats" and method == "GET":
             self._send_json({"chats": chat_transfer.catalog(snapshot_local_store())})
+            return
+        if path == "/backup/snapshots" and method == "GET":
+            self._send_json({"ok": True, "snapshots": _list_local_snapshots()})
+            return
+        if path == "/backup/snapshots/restore" and method == "POST":
+            body = self._read_json(raw_body)
+            snap_name = str(body.get("name") or "").strip()
+            if not _SNAPSHOT_NAME_RE.fullmatch(snap_name):
+                self._send_json({"ok": False, "error": "Geçersiz anlık yedek adı."}, 400)
+                return
+            snap_path = os.path.join(_backups_dir(), snap_name)
+            if not os.path.isfile(snap_path):
+                self._send_json({"ok": False, "error": "Anlık yedek bulunamadı."}, 404)
+                return
+            try:
+                with open(snap_path, encoding="utf-8") as sf:
+                    snap_data = json.load(sf)
+                if not isinstance(snap_data, dict):
+                    raise ValueError("not dict")
+                chat_transfer.validate_store(snap_data)
+            except Exception:
+                self._send_json({"ok": False, "error": "Anlık yedek dosyası geçersiz veya bozuk."}, 400)
+                return
+            preview = bool(body.get("preview"))
+            with STORE_LOCK:
+                cur_snap = snapshot_local_store()
+                digest = hmac.new(_BACKUP_CONFIRM_KEY, snap_name.encode("utf-8"), hashlib.sha256)
+                digest.update(json.dumps(cur_snap, sort_keys=True, ensure_ascii=False).encode())
+                token = digest.hexdigest()
+                if preview:
+                    self._send_json({
+                        "ok": True,
+                        "preview": {
+                            "name": snap_name,
+                            "current_conversations": len(cur_snap.get("conversations") or {}),
+                            "incoming_conversations": len(snap_data.get("conversations") or {}),
+                        },
+                        "confirmation": token,
+                    })
+                    return
+                if self.headers.get("X-Meirchat-Confirm") != token:
+                    self._send_json({"ok": False, "error": "Önizleme gerekli veya veriler değişti. Yeniden deneyin."}, 409)
+                    return
+                restored = sanitize_store_for_cloud(snap_data)
+                for p_name in ("lmstudio", "groq", "openrouter", "aihorde", "nvidia", "oneai", "colab", "custom_local"):
+                    bucket = p_name + "_settings"
+                    cur_s = LOCAL_STORE.get(bucket) or {}
+                    if bucket not in restored and not cur_s:
+                        continue
+                    target = restored.setdefault(bucket, {})
+                    for key in ("base_url", "api_key"):
+                        target.pop(key, None)
+                        if key in cur_s:
+                            target[key] = cur_s[key]
+                if "user_profile" in restored:
+                    restored["user_profile"]["permissions"] = list(ALL_USER_PERMISSIONS)
+                write_store_snapshot(restored, force_backup=True)
+                LOCAL_STORE.clear()
+                LOCAL_STORE.update(restored)
+                LOCAL_USER_PROFILE.update(restored.get("user_profile", {}))
+            try:
+                CLOUD_SYNC.schedule_sync()
+            except Exception:
+                pass
+            self._send_json({"ok": True, "name": snap_name, "message": "Yerel anlık yedek geri yüklendi."})
             return
         if path in ("/backup/export", "/backup/chat") and method == "GET":
             snapshot = snapshot_local_store()
@@ -4654,6 +4842,7 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                     return True
                 unread_tot = sum(c.get("unread", 0) for c in contacts_st)
                 calls_st = ph_x.get("calls") or {"active": None, "history": []}
+                agenda_ov = phone_os.agenda_overview(ph_x, live_ctx_x["story_date"], live_ctx_x["story_time"])
                 self._send_json({
                     "ok": True,
                     "conversation_id": cid_x,
@@ -4680,6 +4869,8 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                     "uber": uber.state(ph_x, bank_st["currency"], live_ctx_x["story_location"]),
                     "flights": meirair.state(ph_x, live_ctx_x),
                     "hotsecret": hotsecret.state(ph_x, bank_st["currency"]),
+                    "agenda": agenda_ov["items"],
+                    "agenda_due_count": agenda_ov["due_count"],
                     "threads": ph_x.get("threads") or {},
                     "unread_total": unread_tot,
                     "calls": {
@@ -5212,6 +5403,45 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                     self._send_json(res_cw, 400)
                 return True
 
+            if ph_path == "/agenda/add" and method == "POST":
+                try:
+                    ag_item = phone_os.add_agenda_item(
+                        ph_x,
+                        body_ph.get("title") or "",
+                        body_ph.get("date") or live_ctx_x["story_date"],
+                        body_ph.get("time") or "",
+                        body_ph.get("people") or "",
+                        body_ph.get("note") or "",
+                    )
+                except ValueError as err:
+                    self._send_json({"ok": False, "error": str(err)}, 400)
+                    return True
+                save_local_store()
+                ov = phone_os.agenda_overview(ph_x, live_ctx_x["story_date"], live_ctx_x["story_time"])
+                self._send_json({"ok": True, "item": ag_item, "agenda": ov["items"], "agenda_due_count": ov["due_count"]})
+                return True
+
+            if ph_path == "/agenda/toggle" and method == "POST":
+                try:
+                    ag_item = phone_os.toggle_agenda_item(ph_x, str(body_ph.get("id") or ""))
+                except ValueError as err:
+                    self._send_json({"ok": False, "error": str(err)}, 404)
+                    return True
+                save_local_store()
+                ov = phone_os.agenda_overview(ph_x, live_ctx_x["story_date"], live_ctx_x["story_time"])
+                self._send_json({"ok": True, "item": ag_item, "agenda": ov["items"], "agenda_due_count": ov["due_count"]})
+                return True
+
+            if ph_path == "/agenda/delete" and method == "POST":
+                removed = phone_os.delete_agenda_item(ph_x, str(body_ph.get("id") or ""))
+                if not removed:
+                    self._send_json({"ok": False, "error": "Ajanda kaydı bulunamadı."}, 404)
+                    return True
+                save_local_store()
+                ov = phone_os.agenda_overview(ph_x, live_ctx_x["story_date"], live_ctx_x["story_time"])
+                self._send_json({"ok": True, "agenda": ov["items"], "agenda_due_count": ov["due_count"]})
+                return True
+
             self._send_json({"error": "Bilinmeyen telefon ucu."}, 404)
             return True
 
@@ -5335,11 +5565,15 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                     "conversations": [
                         {
                             "conversation_id": c.get("conversation_id"),
+                            "character_id": c.get("character_id") or "",
                             "label": c.get("label") or ((find_char(c.get("character_id")) or {}).get("name") or "Sohbet"),
                             "message_count": len(c.get("messages") or []),
                             "updatedAt": c.get("updatedAt") or 0,
+                            "branch_from_conv_id": c.get("branch_from_conv_id") or "",
+                            "branch_from_msg_id": c.get("branch_from_msg_id") or "",
+                            "branch_created_at": int(c.get("branch_created_at") or 0),
                         }
-                        for c in conv_list[:15]
+                        for c in conv_list[:40]
                     ],
                 })
                 return True
@@ -5379,6 +5613,7 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                     ent["name"] = npc_nm
                     ent["mood"] = CharacterPsychEngine.summarize_mood(axes)
                     ent["updated_at"] = now_p_ms
+                    CharacterPsychEngine.record_history(ent, axes, now_ms=now_p_ms, reason="manual")
                     chars_p[npc_nm] = ent
                 cur_ps["updated_at"] = now_p_ms
                 cur_ps["manual_updated_at"] = now_p_ms
@@ -6824,6 +7059,11 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
             assets_before = phone_os.story_assets(current_phone, norm_rb, current_snap)
             if assets_before:
                 phone_call_ctx = (phone_call_ctx + "\n" + assets_before).strip()
+            ag_date = str((current_snap.get("clock") or {}).get("at") or "")[:10] if isinstance(current_snap, dict) else ""
+            ag_time = str((current_snap.get("clock") or {}).get("at") or "")[11:16] if isinstance(current_snap, dict) and "T" in str((current_snap.get("clock") or {}).get("at") or "") else ""
+            agenda_before = phone_os.format_agenda_context(current_phone, ag_date, ag_time)
+            if agenda_before:
+                phone_call_ctx = (phone_call_ctx + "\n" + agenda_before).strip()
 
             # A phone or HUD edit can finish while the model is still generating.
             settings_before = copy.deepcopy(conv_rb_settings)
@@ -7858,6 +8098,55 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                     LOCAL_STORE.setdefault("conversation_world", {})[new_cid] = copy.deepcopy(c_world[-1])
                 elif is_full_clone and isinstance((LOCAL_STORE.get("conversation_world") or {}).get(conv_id), dict):
                     LOCAL_STORE.setdefault("conversation_world", {})[new_cid] = copy.deepcopy(LOCAL_STORE["conversation_world"][conv_id])
+                # Branch metadata & complete phone/rb_history state cloning (isolated deepcopy; no future leak on partial branch)
+                cloned["branch_from_conv_id"] = conv_id
+                cloned["branch_from_msg_id"] = str((cloned.get("messages") or [{}])[-1].get("id") or "") if (cloned.get("messages")) else ""
+                cloned["branch_created_at"] = int(time.time() * 1000)
+                src_phone = (LOCAL_STORE.get("conversation_phone") or {}).get(conv_id)
+                if isinstance(src_phone, dict):
+                    ph_copy = copy.deepcopy(src_phone)
+                    if not is_full_clone:
+                        kept_mids = {str(m.get("id") or "") for m in (cloned.get("messages") or []) if isinstance(m, dict) and m.get("id")}
+                        cutoff_ts = max(
+                            (int(m.get("createdAt") or m.get("timestamp") or 0) for m in (cloned.get("messages") or []) if isinstance(m, dict)),
+                            default=0,
+                        )
+                        if cutoff_ts > 0:
+                            # Trim future SMS messages / transactions stamped after the branch cutoff
+                            for th_k, th_msgs in list((ph_copy.get("threads") or {}).items()):
+                                if isinstance(th_msgs, list):
+                                    ph_copy["threads"][th_k] = [
+                                        tm for tm in th_msgs
+                                        if not isinstance(tm, dict)
+                                        or int(tm.get("ts") or tm.get("created_at") or 0) <= cutoff_ts
+                                        or (tm.get("msg_id") and str(tm.get("msg_id")) in kept_mids)
+                                    ]
+                            bank_cp = ph_copy.get("bank")
+                            if isinstance(bank_cp, dict) and isinstance(bank_cp.get("transactions"), list):
+                                bank_cp["transactions"] = [
+                                    tx for tx in bank_cp["transactions"]
+                                    if not isinstance(tx, dict) or int(tx.get("ts") or 0) <= cutoff_ts
+                                ]
+                    LOCAL_STORE.setdefault("conversation_phone", {})[new_cid] = ph_copy
+                src_rb_hist = (LOCAL_STORE.get("conversation_rb_history") or {}).get(conv_id)
+                if isinstance(src_rb_hist, list) and src_rb_hist:
+                    if is_full_clone:
+                        LOCAL_STORE.setdefault("conversation_rb_history", {})[new_cid] = copy.deepcopy(src_rb_hist)
+                    else:
+                        kept_mids = {str(m.get("id") or "") for m in (cloned.get("messages") or []) if isinstance(m, dict) and m.get("id")}
+                        cutoff_ts = max(
+                            (int(m.get("createdAt") or m.get("timestamp") or 0) for m in (cloned.get("messages") or []) if isinstance(m, dict)),
+                            default=0,
+                        )
+                        filt_hist = [
+                            copy.deepcopy(h) for h in src_rb_hist
+                            if isinstance(h, dict) and (
+                                (h.get("msg_id") and str(h.get("msg_id")) in kept_mids)
+                                or (not h.get("msg_id") and cutoff_ts > 0 and int(h.get("ts") or 0) <= cutoff_ts)
+                            )
+                        ]
+                        if filt_hist:
+                            LOCAL_STORE.setdefault("conversation_rb_history", {})[new_cid] = filt_hist
                 save_local_store()
                 if len(cloned_msgs or []) < len(conv.get("messages") or []):
                     studio.legacy_cleanup(LOCAL_STORE, cloned)
@@ -8074,7 +8363,9 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 "/__local_phone/wallpaper", "/__local_phone/photos/save", "/__local_phone/contacts/add",
                 "/__local_phone/contacts/edit", "/__local_phone/sms/read",
                 "/__local_phone/shop/product", "/__local_phone/shop/checkout",
-                "/__local_phone/shop/cart", "/__local_phone/shop/equip"):
+                "/__local_phone/shop/cart", "/__local_phone/shop/equip",
+                "/__local_phone/agenda/add", "/__local_phone/agenda/toggle",
+                "/__local_phone/agenda/delete"):
             with STORE_LOCK:
                 if self._handle_local_api("POST"):
                     return

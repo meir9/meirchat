@@ -1269,6 +1269,64 @@ class AntiLoopAndEventTests(unittest.TestCase):
         )
         self.assertTrue(is_rep_short)
 
+    def test_failover_story_location_and_formatter(self):
+        import story_location
+
+        # 1. story_location Turkish parsing improvements
+        self.assertEqual(story_location.destination("*Nişantaşı'na gittim.*", None, "", "Deniz"), "Nişantaşı")
+        self.assertEqual(story_location.destination("*Anya eve gitti.*", None, "", "Anya Petrova"), "Ev")
+        self.assertEqual(story_location.destination("*Saat 22:00 oldu, eve döndüm.*", None, "", "Deniz"), "Ev")
+        self.assertEqual(story_location.destination("*Eve dönüyorum.*", None, "", "Deniz"), "Ev")
+        self.assertEqual(story_location.destination("Valeria: Eve döndüm.", None, "", "Deniz"), "")
+
+        # 2. Inline bold speaker prefix normalization + 4-word speaker prefix + blank-line preservation
+        br, _ = self._make_bridge()
+        normed = br._normalize_spicychat_formatting('*Ece döndü.* **Ece:** "Gel."', is_simulator=True)
+        self.assertIn('Ece: "Gel."', normed)
+        self.assertNotIn("**Ece:**", normed)
+        four_w = br._normalize_spicychat_formatting('**Dr. Ali Can Bey:** *"Otur."*', is_simulator=True)
+        self.assertEqual(four_w, 'Dr. Ali Can Bey: "Otur."')
+
+        # 3. Cross-provider failover (off by default; switches on transient error when enabled; records fallback_from)
+        class FailColab:
+            def __init__(self, err):
+                self.err = err
+                self.calls = 0
+            def get_settings(self):
+                return {"base_url": "https://fake.trycloudflare.com/v1", "selected_model": "gemma-4-12b"}
+            def fetch_models(self, force=False):
+                return True, ["gemma-4-12b"], ""
+            def is_vision_model(self, model_id):
+                return False
+            def complete_messages(self, **kw):
+                self.calls += 1
+                return {"ok": False, "error": self.err}
+
+        class OkGroq:
+            def __init__(self):
+                self.calls = 0
+            def get_settings(self):
+                return {"api_key": "dummy-key", "selected_model": "qwen/qwen3.8-27b"}
+            def complete_messages(self, **kw):
+                self.calls += 1
+                return {"ok": True, "content": '*Ece başını kaldırdı.*\nEce: "Buradayım."', "model": "qwen/qwen3.8-27b", "usage": {"completion_tokens": 12}}
+
+        br.colab = FailColab("HTTP 502 Bad Gateway tunnel offline")
+        br.groq = OkGroq()
+        br.openrouter = None
+        br.nvidia = None
+        br.update_settings({"provider_fallback_enabled": False, "provider_fallback_chain": ["groq"]})
+        r_off = br.generate_chat_reply(character={"id": "c1", "name": "Ece"}, persona={"name": "Deniz"}, history_messages=[], user_message="Selam", language="tr")
+        self.assertFalse(r_off["ok"])
+        self.assertEqual(br.groq.calls, 0)
+
+        br.update_settings({"provider_fallback_enabled": True, "provider_fallback_chain": ["openrouter", "groq"]})
+        r_on = br.generate_chat_reply(character={"id": "c1", "name": "Ece"}, persona={"name": "Deniz"}, history_messages=[], user_message="Selam", language="tr")
+        self.assertTrue(r_on["ok"], r_on.get("error"))
+        self.assertEqual(r_on["provider"], "groq")
+        self.assertEqual(r_on["fallback_from"], "colab")
+        self.assertEqual(br.groq.calls, 1)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

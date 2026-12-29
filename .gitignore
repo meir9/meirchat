@@ -4,3 +4,6 @@ __pycache__/
 *.tmp
 .env
 .DS_Store
+backups/
+*.corrupt-*.json
+

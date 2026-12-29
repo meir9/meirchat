@@ -880,6 +880,14 @@
       "      <button type=\"button\" class=\"mc-lms-btn " + cfg.btnClass + "\" id=\"conn-save-btn\" style=\"width:100%;\"" + (state.busy ? " disabled" : "") + ">Anahtar\u0131 &amp; Modeli Kaydet</button>" +
       "    </div>" +
       "  </details>" +
+      "  <details class=\"mc-inline-details\" id=\"conn-failover-details\">" +
+      "    <summary><span>\u00c7apraz Sa\u011flay\u0131c\u0131 Yedek Zinciri</span><span class=\"mc-lms-tag " + ((st.settings && st.settings.provider_fallback_enabled) ? "green" : "amber") + "\">" + ((st.settings && st.settings.provider_fallback_enabled) ? "A\u00e7\u0131k" : "Kapal\u0131") + "</span></summary>" +
+      "    <div style=\"margin-top:10px;\">" +
+      "      <label class=\"mc-lms-check\"><input type=\"checkbox\" id=\"conn-fb-enabled\"" + ((st.settings && st.settings.provider_fallback_enabled) ? " checked" : "") + "> <span>Hata/kesinti durumunda sonraki sa\u011flay\u0131c\u0131ya otomatik ge\u00e7 (en fazla 2 yedek)</span></label>" +
+      "      <div id=\"conn-fb-list\" class=\"mc-fb-list\"></div>" +
+      "      <button type=\"button\" class=\"mc-lms-btn primary\" id=\"conn-fb-save\" style=\"width:100%;margin-top:8px;\">Yedek Zincirini Kaydet</button>" +
+      "    </div>" +
+      "  </details>" +
       "</div>" +
       filterBarHtml +
       "<input type=\"text\" class=\"mc-lms-search\" id=\"conn-search\" placeholder=\"" + esc(cfg.searchPlaceholder) + "\" value=\"" + esc(searchVal) + "\">" +
@@ -893,6 +901,62 @@
       "  </div>" +
       "</div>" +
       "<div class=\"mc-lms-model-list\">" + rowsHtml + "</div>";
+
+    (function bindFailoverCard() {
+      var listEl = document.getElementById("conn-fb-list");
+      var enEl = document.getElementById("conn-fb-enabled");
+      var svBtn = document.getElementById("conn-fb-save");
+      if (!listEl || !svBtn) return;
+      var labels = { colab: "Colab LLM", openrouter: "OpenRouter", nvidia: "NVIDIA NIM", groq: "Console Groq", aihorde: "AI Horde", custom_local: "Yerel / \u00d6zel API" };
+      var allIds = ["colab", "openrouter", "nvidia", "groq", "aihorde", "custom_local"];
+      var curChain = Array.isArray(st.settings && st.settings.provider_fallback_chain)
+        ? st.settings.provider_fallback_chain.filter(function (x) { return labels[x]; })
+        : [];
+      var order = curChain.concat(allIds.filter(function (x) { return curChain.indexOf(x) === -1; }));
+      var checkedMap = {};
+      curChain.forEach(function (x) { checkedMap[x] = true; });
+      function draw() {
+        listEl.innerHTML = order.map(function (id, idx) {
+          return '<div class="mc-fb-row">' +
+            '<label class="mc-fb-lbl"><input type="checkbox" data-fb-id="' + esc(id) + '"' + (checkedMap[id] ? " checked" : "") + '> ' +
+            '<span>' + esc((idx + 1) + ". " + labels[id]) + '</span></label>' +
+            '<span class="mc-fb-arrows">' +
+            '<button type="button" class="mc-lms-btn" data-fb-mv="up" data-fb-idx="' + idx + '"' + (idx === 0 ? " disabled" : "") + '>\u2191</button>' +
+            '<button type="button" class="mc-lms-btn" data-fb-mv="dn" data-fb-idx="' + idx + '"' + (idx === order.length - 1 ? " disabled" : "") + '>\u2193</button>' +
+            '</span></div>';
+        }).join("");
+      }
+      draw();
+      listEl.addEventListener("change", function (ev) {
+        var t = ev && ev.target;
+        var id = t && t.getAttribute && t.getAttribute("data-fb-id");
+        if (id) checkedMap[id] = Boolean(t.checked);
+      });
+      listEl.addEventListener("click", function (ev) {
+        var t = ev && ev.target;
+        var mv = t && t.getAttribute && t.getAttribute("data-fb-mv");
+        if (!mv) return;
+        var i = Number(t.getAttribute("data-fb-idx"));
+        var dir = mv === "up" ? -1 : 1;
+        var j = i + dir;
+        if (j < 0 || j >= order.length) return;
+        var tmp = order[i]; order[i] = order[j]; order[j] = tmp;
+        draw();
+      });
+      svBtn.addEventListener("click", async function () {
+        var finalChain = order.filter(function (id) { return checkedMap[id]; }).slice(0, 4);
+        try {
+          await lmsApi("/settings", "POST", {
+            provider_fallback_enabled: !!(enEl && enEl.checked),
+            provider_fallback_chain: finalChain,
+          });
+          showToast("Yedek zinciri kaydedildi.", "ok");
+          await refreshStatus(false);
+        } catch (e) {
+          showToast("Kaydedilemedi: " + e.message, "err");
+        }
+      });
+    })();
 
     var gotoGen = document.getElementById("conn-goto-gen");
     if (gotoGen) gotoGen.addEventListener("click", function () { setActiveTab("generation"); });
@@ -1935,11 +1999,58 @@
       (st.auth_enabled ? "<button type=\"button\" class=\"mc-lms-btn danger\" id=\"mc-logout-btn\" style=\"margin-left:auto;\">\u00c7\u0131k\u0131\u015f Yap</button>" : "") +
       "  </div>" +
       '<div class="mc-transfer-preview" id="mc-backup-preview" aria-live="polite"></div>' +
+      "  <div id=\"mc-local-snaps-wrap\" class=\"mc-snaps-wrap\"><button type=\"button\" class=\"mc-lms-btn\" id=\"mc-snaps-load-btn\">Son Yerel Anl\u0131klar\u0131 G\u00f6ster</button></div>" +
       "</div>" +
       "<div class=\"mc-lms-card\">" +
       "  <div class=\"mc-lms-card-label\">Canl\u0131 Sistem G\u00fcnl\u00fc\u011f\u00fc</div>" +
       "  <div class=\"mc-lms-logs\" style=\"max-height:360px;\">" + logsHtml + "</div>" +
       "</div>";
+
+    var snapsBtn = document.getElementById("mc-snaps-load-btn");
+    if (snapsBtn) {
+      snapsBtn.addEventListener("click", async function () {
+        var wrap = document.getElementById("mc-local-snaps-wrap");
+        if (!wrap) return;
+        try {
+          var r = await lmsApi("/backup/snapshots", "GET");
+          var list = (r && r.snapshots) || [];
+          if (!list.length) {
+            wrap.innerHTML = '<div class="mc-backup-hint" style="margin-top:8px;">Hen\u00fcz otomatik yerel anl\u0131k yedek yok.</div>';
+            return;
+          }
+          wrap.innerHTML = '<div class="mc-fb-list" style="margin-top:8px;">' + list.map(function (s) {
+            var dtStr = new Date((s.ts || 0) * 1000).toLocaleString("tr-TR");
+            var kb = Math.max(1, Math.round((s.size_bytes || 0) / 1024));
+            return '<div class="mc-fb-row"><span style="font-size:11.5px;color:#d4d4d8;">' +
+              esc(dtStr + " · " + (s.conversations_count || 0) + " sohbet · " + kb + " KB") +
+              '</span><button type="button" class="mc-lms-btn" data-snap-restore="' + esc(s.name) + '">Geri Y\u00fckle</button></div>';
+          }).join("") + '</div>';
+          wrap.querySelectorAll("button[data-snap-restore]").forEach(function (rb) {
+            rb.addEventListener("click", async function () {
+              var nm = rb.getAttribute("data-snap-restore");
+              try {
+                var pv = await lmsApi("/backup/snapshots/restore", "POST", { name: nm, preview: true });
+                if (!pv || !pv.ok || !pv.confirmation) { showToast((pv && pv.error) || "\u00d6nizleme al\u0131namad\u0131.", "err"); return; }
+                var msg = "Bu anl\u0131k yede\u011fe d\u00f6n\u00fcls\u00fcn m\u00fc?\n" + nm + "\nMevcut: " + pv.preview.current_conversations + " -> Anl\u0131k: " + pv.preview.incoming_conversations + " sohbet";
+                if (!window.confirm(msg)) return;
+                var rr = await fetch("/__local_lms/backup/snapshots/restore", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json", "X-Meirchat-Confirm": pv.confirmation },
+                  body: JSON.stringify({ name: nm }),
+                });
+                var rj = await rr.json();
+                showToast((rj && rj.ok) ? "Yerel yedek geri y\u00fcklendi!" : ((rj && rj.error) || "Hata"), (rj && rj.ok) ? "ok" : "err");
+                if (rj && rj.ok) await refreshStatus(false);
+              } catch (e) {
+                showToast("Geri y\u00fckleme hatas\u0131: " + e.message, "err");
+              }
+            });
+          });
+        } catch (e) {
+          showToast("Anl\u0131klar okunamad\u0131: " + e.message, "err");
+        }
+      });
+    }
 
     var refBtn = document.getElementById("mc-logs-refresh");
     if (refBtn) refBtn.addEventListener("click", async function () { await refreshStatus(false); showToast("Yenilendi.", "ok"); });

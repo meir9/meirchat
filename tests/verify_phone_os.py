@@ -1643,6 +1643,62 @@ class PhoneOSHTTP(unittest.TestCase):
         read_res = self.request("/__local_phone/sms/read", {"conv_id": fixtures.CID, "contact": "Yok"})
         self.assertTrue(read_res["ok"])
 
+    def test_agenda_branch_clone_and_snapshots(self):
+        # 1. Agenda CRUD + unified due count + compact context
+        bad_dt = self.request("/__local_phone/agenda/add", {"conv_id": fixtures.CID, "title": "Test", "date": "bad-date"}, code=400)
+        self.assertFalse(bad_dt["ok"])
+        added = self.request(
+            "/__local_phone/agenda/add",
+            {"conv_id": fixtures.CID, "title": "Valeria ile akşam yemeği", "date": "2026-12-29", "time": "20:00", "people": "Valeria"},
+        )
+        self.assertTrue(added["ok"])
+        ag_id = added["item"]["id"]
+        ph_obj = self.app.LOCAL_STORE["conversation_phone"][fixtures.CID]
+        ctx = phone_os.format_agenda_context(ph_obj, "2026-12-29", "19:00")
+        self.assertTrue(ctx and len(ctx) <= 200 and "Valeria ile akşam yemeği" in ctx)
+        toggled = self.request("/__local_phone/agenda/toggle", {"conv_id": fixtures.CID, "id": ag_id})
+        self.assertTrue(toggled["item"]["done"])
+        self.assertEqual(phone_os.format_agenda_context(ph_obj, "2026-12-29", "19:00"), "")
+        self.request("/__local_phone/agenda/delete", {"conv_id": fixtures.CID, "id": ag_id})
+        self.assertEqual(phone_os.agenda_overview(ph_obj, "2026-12-29", "19:00")["items"], [])
+
+        # 2. Branch clone copies conversation_phone & metadata cleanly (isolated deepcopy)
+        ph_obj["agenda"] = [{"id": "ag-keep", "title": "Randevu", "date": "2026-12-30", "time": "18:00", "done": False}]
+        self.app.LOCAL_STORE.setdefault("conversation_rb_history", {})[fixtures.CID] = [{"id": "tx-1", "ts": 1000, "reason": "turn", "changes": []}]
+        cloned = self.request(f"/__local_api/v2/conversations/{fixtures.CID}/clone", {"label": "Dal 2"})
+        new_cid = cloned["conversation_id"]
+        self.assertEqual(self.app.LOCAL_STORE["conversations"][new_cid]["branch_from_conv_id"], fixtures.CID)
+        self.assertEqual(self.app.LOCAL_STORE["conversation_phone"][new_cid]["agenda"][0]["id"], "ag-keep")
+        self.app.LOCAL_STORE["conversation_phone"][new_cid]["agenda"].clear()
+        self.assertEqual(len(self.app.LOCAL_STORE["conversation_phone"][fixtures.CID]["agenda"]), 1)
+        self.assertEqual(len(self.app.LOCAL_STORE["conversation_rb_history"][new_cid]), 1)
+
+        # 3. Local snapshots API security & rotation (in isolated temp DATA_FILE)
+        import tempfile
+        orig_df = self.app.DATA_FILE
+        orig_ts = self.app._LAST_AUTO_BACKUP_TS
+        with tempfile.TemporaryDirectory() as td:
+            self.app.DATA_FILE = str(Path(td) / "local_data.json")
+            self.app._LAST_AUTO_BACKUP_TS = 0.0
+            try:
+                Path(self.app.DATA_FILE).write_text(json.dumps({"conversations": {}, "groq_settings": {"api_key": "dummy-secret"}}), encoding="utf-8")
+                for _ in range(10):
+                    self.app.write_store_snapshot({"conversations": {"c1": {"conversation_id": "c1"}}}, force_backup=True)
+                snaps = self.app._list_local_snapshots()
+                self.assertEqual(len(snaps), 8)
+                # Ensure 0-secret sanitization in snapshot files
+                sample = (Path(td) / "backups" / snaps[0]["name"]).read_text(encoding="utf-8")
+                self.assertNotIn("dummy-secret", sample)
+                # Path traversal blocked with 400
+                self.request("/__local_lms/backup/snapshots/restore", {"name": "../../etc/passwd"}, code=400)
+                # Corrupt DATA_FILE recovers from latest valid snapshot
+                Path(self.app.DATA_FILE).write_text("{broken json", encoding="utf-8")
+                rec = self.app.load_local_store()
+                self.assertIn("c1", rec.get("conversations", {}))
+            finally:
+                self.app.DATA_FILE = orig_df
+                self.app._LAST_AUTO_BACKUP_TS = orig_ts
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
