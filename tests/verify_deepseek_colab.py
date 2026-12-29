@@ -30,19 +30,23 @@ class DeepSeekColabTest(unittest.TestCase):
                 options = json.loads(c1.splitlines()[stmt.lineno - 1].split("#@param ")[1])
 
         self.assertIsInstance(models, dict)
-        self.assertEqual(len(models), 39)
+        self.assertEqual(len(models), 15)
         self.assertIn(selected, options)
         self.assertIn("Gemma 4 12B Heretic QAT", selected)
         self.assertCountEqual(options, models)
 
-        # Ensure pinned DeepSeek V4 Pro and new Dec 2026 RP models are all present
+        # Ensure zero low-quant IQ4_XS and all curated Dec 2026 RP flagships are present
+        for m_entry in models.values():
+            self.assertNotIn("IQ4_XS", m_entry[1].upper())
         for needle in (
-            "DeepSeek V4 Pro",
-            "Gemma 4 E4B Heretic QAT",
             "Gemma 4 12B Heretic QAT",
-            "Gemma 4 26B-A4B Heretic QAT",
-            "Peach 2.0 9B Roleplay Heretic",
-            "Gemma 4 E4B Nightcap Heretic",
+            "Gemma 4 E4B Ultra-Heretic",
+            "Gemma 4 26B-A4B Heretic QAT MoE",
+            "Gemma 4 31B Ortenzya Creative RP Heretic",
+            "Gemma 4 31B ARA Heretic",
+            "Gemma 4 31B Uncensored Heretic v2",
+            "TheDrummer Orion 26B-A4B v1.1 MoE",
+            "Qwen3.8 27B Heretic RVN Multilingual",
         ):
             self.assertTrue(any(needle in k for k in models), f"Missing model: {needle}")
 
