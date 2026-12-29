@@ -1611,7 +1611,8 @@ class PhoneOSHTTP(unittest.TestCase):
         self.assertTrue(any("Polis İmdat" in str(m.get("content") or "") for m in mems))
 
     def test_shop_cart_and_checkout_reject_invalid_prices(self):
-        for bad_price in ("abc", "inf", "-inf", "nan", 1e15):
+        before_cart = len(self.request(f"/__local_phone/state?conv_id={fixtures.CID}")["shop"]["cart"])
+        for bad_price in ("abc", "inf", "-inf", "nan", 1e15, -10, True, False):
             self.request(
                 "/__local_phone/shop/cart",
                 {"conv_id": fixtures.CID, "action": "add", "item": {"name": "Bozuk", "price": bad_price}},
@@ -1622,6 +1623,8 @@ class PhoneOSHTTP(unittest.TestCase):
                 {"conv_id": fixtures.CID, "item": {"name": "Bozuk", "price": bad_price}},
                 code=400,
             )
+        after_cart = len(self.request(f"/__local_phone/state?conv_id={fixtures.CID}")["shop"]["cart"])
+        self.assertEqual(after_cart, before_cart)
         added = self.request(
             "/__local_phone/shop/cart",
             {"conv_id": fixtures.CID, "action": "add", "item": {"name": "Ceket", "price": 125.5, "is_outfit": True}},

@@ -493,11 +493,18 @@ class OpenRouterBridge:
             "top_p": float(max(0.05, min(1.0, top_p))),
             "stream": False,
         }
+        is_gemma = "gemma" in (model_id or "").lower()
+        if is_gemma:
+            if payload["temperature"] > 0.82:
+                payload["temperature"] = min(0.84, round(0.82 + (payload["temperature"] - 0.82) * 0.15, 2))
+            payload["top_p"] = min(max(payload["top_p"], 0.88), 0.92)
         if stops:
             payload["stop"] = stops[:4]
         if top_k is not None:
             try:
                 tk = int(top_k)
+                if is_gemma:
+                    tk = 64 if tk <= 0 else max(tk, 50)
                 if tk > 0:
                     payload["top_k"] = tk
             except Exception:
@@ -506,9 +513,9 @@ class OpenRouterBridge:
             try:
                 rp = float(repeat_penalty)
                 if 1.0 < rp <= 2.0:
-                    # Keep Turkish agglutinative suffixes intact (avoid harsh >1.05 repetition penalties).
-                    payload["repetition_penalty"] = round(min(rp, 1.05), 2)
-                    if rp >= 1.25:
+                    # Keep Turkish agglutinative suffixes intact (Gemma 4 capped at 1.04, others 1.05).
+                    payload["repetition_penalty"] = round(max(1.01, min(rp, 1.04)), 2) if is_gemma else round(min(rp, 1.05), 2)
+                    if not is_gemma and rp >= 1.25:
                         payload["presence_penalty"] = round(min(0.20, (rp - 1.0) * 0.4), 2)
             except Exception:
                 pass

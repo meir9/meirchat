@@ -5860,13 +5860,18 @@ class LMStudioBridge:
         r"|\b(?:yumruğuyla|yumruklarıyla)(?: [\w'’]+){0,4} yumruk at\w*\b"
     )
     # Token-corruption glitches caused by aggressive repetition penalties / q4_0 KV drift / broken pruned MoEs
-    # (e.g. "delelelelelele", "gururu**urum", "Anya'nıninle", "Annemleinleinlein", CJK/Hangul/Thai leaks).
+    # (e.g. "delelelelelele", "gururu**urum", "Anya'nıninle", "Annemleinleinlein", CJK/Hangul/Thai/Cyrillic/Arabic/Greek leaks).
+    _LAUGH_SFX_RE = re.compile(
+        r"\b(?:[aeup]?h[aeıi]|puhaha|tıktık|tiktik)(?:h[aeıi]|tık|tik)+\b",
+        re.I,
+    )
     _TR_GARBLE_RE = re.compile(
-        r"([a-zçğıöşü]{2,4})\1{2,}|[a-zçğıöşü]\*{2}[a-zçğıöşü]|[a-zçğıöşü]['’](?:nın|nin|nun|nün)(?:inle|lele|inla)",
+        r"([a-zçğıöşü]{2,4})\1{2,}|[a-zçğıöşü]\*{2}[a-zçğıöşü]|[a-zçğıöşü]['’](?:nın|nin|nun|nün)(?:inle|lele|inla|in\b|ın\b|nun\b|nün\b)",
         re.I,
     )
     _NON_LATIN_LEAK_RE = re.compile(
-        r"[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af\u0e00-\u0e7f]"
+        r"[\u0370-\u03ff\u0400-\u04ff\u0590-\u05ff\u0600-\u06ff\u0900-\u097f"
+        r"\u0e00-\u0e7f\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af]"
     )
     # Meta-commentary/thought-stream framing leaks (e.g. Qwen3.5 "Aşağıdaki düşünce akışı...").
     _META_LEAK_HEADER_RE = re.compile(
@@ -5883,7 +5888,9 @@ class LMStudioBridge:
         re.I,
     )
     _META_LEAK_RE = re.compile(
-        r"(?:aşağıdaki düşünce akışı|karakterin iç dünyasını yansıtır|internal monologue\s*:|thought process\s*:)",
+        r"(?:aşağıdaki düşünce (?:akışı|süreci)|karakterin iç dünyasını yansıtır|"
+        r"(?:^|\n)\s*\*{0,2}(?:düşünce akışı|düşünce süreci|iç düşünce(?: akışı)?|iç monolog|"
+        r"internal monologue|thought process|thinking process|inner thoughts?|ooc|yönetmen notu)\s*:)",
         re.I,
     )
 
@@ -5908,7 +5915,8 @@ class LMStudioBridge:
             english = any(i.startswith("english_leak:") and "," in i for i in issues)
             stock_phrases = settings.get("rp_anti_cliche", True) and any(
                 i.startswith("cliche:") and i != "cliche:1" for i in issues)
-            if english or stock_phrases or self._TR_USAGE_ERROR.search(self._tr_lower(prose)) or self._TR_GARBLE_RE.search(prose) or self._NON_LATIN_LEAK_RE.search(prose):
+            prose_no_laugh = self._LAUGH_SFX_RE.sub("", prose)
+            if english or stock_phrases or self._TR_USAGE_ERROR.search(self._tr_lower(prose)) or self._TR_GARBLE_RE.search(prose_no_laugh) or self._NON_LATIN_LEAK_RE.search(prose):
                 faults.append("Türkçe anlatım")
         if silent and stats["spoken_words"]:
             faults.append("sessizlik")
@@ -6685,7 +6693,8 @@ class LMStudioBridge:
         sents = [s.strip() for s in re.split(r"(?<=[.!?…])\s+|\n+", clean) if len(s.strip()) >= 16]
         sent_sets = []
         for s in sents:
-            st = self._tr_stem_tokens(s)
+            s_body = self._SPEAKER_PREFIX.sub("", s).strip() or s
+            st = self._tr_stem_tokens(s_body)
             if len(st) >= 4:
                 sent_sets.append((s, st))
         if len(sent_sets) < 2:
@@ -6761,7 +6770,8 @@ class LMStudioBridge:
         last_prev = clean_prevs[-1]
         last_prev_w = _stem_seq(last_prev)
         if len(last_prev_w) < 8:
-            return False, 0.0
+            intra_rep, intra_score, _ = self._find_intra_reply_dupes(clean_new)
+            return intra_rep, intra_score
 
         max_score = 0.0
 
@@ -6877,6 +6887,7 @@ class LMStudioBridge:
 
         def _clean(t: str) -> str:
             t = re.sub(r"<(?:rulebook_update|memory_add|think)>.*?</(?:rulebook_update|memory_add|think)>", "", str(t or ""), flags=re.S | re.I)
+            t = re.sub(r"(?m)^[ \t]*\*{0,2}[A-ZÇĞİÖŞÜ][\w.-]*(?:[ \t]+[A-ZÇĞİÖŞÜ][\w.-]*){0,3}\*{0,2}[ \t]*:[ \t]*", "", t)
             return t.strip()
 
         stop_w = {
@@ -6970,7 +6981,7 @@ class LMStudioBridge:
                 f"Every NPC present MUST IMMEDIATELY register this call/emergency RIGHT NOW! "
                 f"Guilty, aggressive, or cornered NPCs MUST react with realistic visceral survival instincts — freezing, turning pale, panicking, lunging to grab/hang up the phone, swearing, threatening, bargaining, scrambling to flee/bolt, or hiding evidence; bystanders react in shock/fear. "
                 f"NEVER ignore the police/emergency call or resume the previous conversation loop!",
-                r"\b(?:polis\w*|155|112|911|jandarma\w*|karakol\w*|siren\w*|ekip\w*|ihbar\w*|tutukla\w*|savc[ıi]\w*|ambulans\w*|itfaiye\w*|g[uü]venlik\w*|telefon\w*|kapat\w*|ara(?:ma|d[ıi]n|yor|yaca)\w*|ka[cç]\w*|panik\w*|kork\w*|donakal\w*|donup|bembeyaz|rengi\s+att[ıi]|ne\s+yapt[ıi]n|deli\s+misin|sa[cç]malama|dur\b|yapma\b|b[ıi]rak\b|at[ıi]ld[ıi]|f[ıi]rlad[ıi]|kap[ıi]ya|d[ıi][sş]ar[ıi])\b",
+                r"\b(?:polis\w*|155|112|911|jandarma\w*|karakol\w*|siren\w*|ekip\w*|ihbar\w*|tutukla\w*|savc[ıi]\w*|ambulans\w*|itfaiye\w*|g[uü]venlik\w*|telefon\w*|kapat\w*|ara(?:ma|d[ıi]n|yor|yaca)\w*|ka[cç]\w*|panik\w*|donakal\w*|donup|bembeyaz|rengi\s+att[ıi]|ne\s+yapt[ıi]n|deli\s+misin|at[ıi]ld[ıi]|f[ıi]rlad[ıi])\b",
             ),
             (
                 "weapon_violence",
@@ -6983,7 +6994,7 @@ class LMStudioBridge:
             (
                 "escape_help",
                 "ESCAPE / LOCKING DOOR / SCREAMING FOR HELP",
-                r"\b(?:imdat\w*|yard[ıi]m\s+edin|kurtar[ıi]n|kap[ıi]y[ıi]\s+kilit\w*|kap[ıi]y[ıi]\s+[cç]arp\w*|ko[sş]arak\s+ka[cç]\w*|evden\s+[cç][ıi]k\w*|[cç]ekip\s+git\w*|defol\w*|d[ıi][sş]ar[ıi]\s+at\w*|pencereden\s+(?:atla|ba[gğ][ıi]r|ka[cç])\w*)\b",
+                r"\b(?:imdat\w*|yard[ıi]m\s+et\w*|yard[ıi]m\s+edin|kurtar\w*|kap[ıi]y[ıi]\s+kilit\w*|kap[ıi]y[ıi]\s+[cç]arp\w*|ko[sş]arak\s+ka[cç]\w*|evden\s+[cç][ıi]k\w*|[cç]ekip\s+git\w*|defol\w*|d[ıi][sş]ar[ıi]\s+at\w*|pencereden\s+(?:atla|ba[gğ][ıi]r|ka[cç])\w*)\b",
                 f"CRITICAL ESCAPE / HELP EVENT TRIGGERED BY {user_name}: "
                 f"NPCs MUST IMMEDIATELY react to {user_name}'s shout for help, slammed/locked door, or escape attempt (chasing, trying the door handle, yelling after them, panicking about neighbors hearing, or letting them go with visible fallout). NEVER pretend {user_name} is still sitting in the old spot!",
                 r"\b(?:kap[ıi]\w*|kilit\w*|kolu\w*|pe[sş]inden|arkas[ıi]ndan|dur\b|gitme\b|bekle\b|nereye|ba[gğ][ıi]r\w*|sus\b|sessiz|kom[sş]u\w*|duy\w*|ka[cç]\w*|ko[sş]\w*|d[ıi][sş]ar[ıi]|sokak|koridor|merdiven|f[ıi]rlad[ıi]|uzakla[sş]\w*|yaln[ıi]z)\b",
@@ -6991,7 +7002,7 @@ class LMStudioBridge:
             (
                 "evidence_exposure",
                 "RECORDING / EVIDENCE / EXPOSURE",
-                r"\b(?:video(?:ya)?\s+[cç]ek\w*|kayda\s+al\w*|ses\s+kayd[ıi]\w*|canl[ıi]\s+yay[ıi]n\w*|if[sş]a\w*|kan[ıi]t\w*|herkese\s+g[oö]nder\w*|su[cç][uü]st[uü]\w*|telefonla\s+[cç]ek\w*|foto[gğ]raf[ıi]n[ıi]\s+[cç]ek\w*)\b",
+                r"\b(?:video(?:ya)?\s+[cç]ek\w*|kayda\s+al\w*|kay[ıi]t\s+al\w*|kayded\w*|ses\s+kayd[ıi]\w*|canl[ıi]\s+yay[ıi]n\w*|if[sş]a\w*|kan[ıi]t\w*|herkese\s+g[oö]nder\w*|su[cç][uü]st[uü]\w*|telefonla\s+[cç]ek\w*|foto[gğ]raf[ıi]n[ıi]\s+[cç]ek\w*)\b",
                 f"CRITICAL RECORDING / EXPOSURE EVENT TRIGGERED BY {user_name}: "
                 f"NPCs MUST IMMEDIATELY notice and react to the camera/recording/evidence threat (panicking, covering faces, lunging to grab/delete the phone, furious confrontation, or pleading). NEVER ignore it!",
                 r"\b(?:video\w*|kay[ıi]t\w*|kamera\w*|telefon\w*|sil\b|kapat\b|ekran\w*|if[sş]a\w*|kan[ıi]t\w*|foto[gğ]raf\w*|yay[ıi]n\w*|g[oö]nder\w*|panik\w*|y[uü]z[uü]n[uü]|elinden|kapmaya|ne\s+yap[ıi]yorsun|sa[cç]malama|dur\b)\b",
@@ -7795,18 +7806,22 @@ class LMStudioBridge:
         base_toks = min(user_target_toks, eff_target_toks + 140) if mode == "continue" else user_target_toks
         max_toks = base_toks
         if (use_rb and rb_auto_upd) or use_inline_mem:
+            tag_reserve = 80 if (active_prov == "colab" and user_target_toks <= 500) else 160
             prov_cap = 1024 if active_prov == "aihorde" else 8192
-            max_toks = min(prov_cap, base_toks + 160, max(256, ctx_limit // 2))
+            max_toks = min(prov_cap, base_toks + tag_reserve, max(256, ctx_limit // 2))
 
         char_budget = max(4000, int((ctx_limit - max_toks - 128) * 3.2))
         sys_chars = len(system_prompt) + (len(dynamic_context) + 2 if dynamic_context else 0)
         rem_budget = max(2400, char_budget - sys_chars)
 
         # Guarantee up to `history_window_messages` (default 32) recent active-chat messages in context!
+        # Trim in chunks of 6 so KV prefix cache stays warm across 5 of every 6 turns.
         win_n = max(8, min(64, int(settings.get("history_window_messages") or 32)))
-        if len(chat_msgs) > win_n:
-            window_msgs = list(chat_msgs[-win_n:])
-            aged_out_count = len(chat_msgs) - win_n
+        chunk = 6
+        if len(chat_msgs) > win_n + chunk:
+            drop_n = ((len(chat_msgs) - win_n) // chunk) * chunk
+            window_msgs = list(chat_msgs[drop_n:])
+            aged_out_count = drop_n
         else:
             window_msgs = list(chat_msgs)
             aged_out_count = 0
@@ -8032,6 +8047,18 @@ class LMStudioBridge:
 
             # Keep heavy formatting/template/style rules ABOVE the user's live action so the user's exact words
             # stay right next to token 0 (never buried behind a 2K-char rule wall — fixes off-topic replies!).
+            def _tr_genitive(raw_n: str) -> str:
+                s = (raw_n or "").strip()
+                if not s:
+                    return ""
+                low_s = s.replace("İ", "i").replace("I", "ı").lower()
+                vs = [ch for ch in low_s if ch in "aıoueiöü"]
+                lv = vs[-1] if vs else "a"
+                buf = "n" if low_s[-1] in "aıoueiöü" else ""
+                suf = {"a": "ın", "ı": "ın", "o": "un", "u": "un", "e": "in", "i": "in", "ö": "ün", "ü": "ün"}[lv]
+                return f"{s}'{buf}{suf}"
+
+            user_gen_tr = _tr_genitive(user_name)
             style_lines = []
             recency_lines = []
             if not is_cont_mode:
@@ -8048,7 +8075,7 @@ class LMStudioBridge:
                         recency_lines.append(f"- {high_impact_event['directive_en']}")
                 elif is_tr:
                     recency_lines.append(
-                        f"- ÖNCE {user_name}'ın yukarıdaki son mesajındaki söz, eylem ve sorulara doğrudan yanıt ver; "
+                        f"- ÖNCE {user_gen_tr} yukarıdaki son mesajındaki söz, eylem ve sorulara doğrudan yanıt ver; "
                         "konuyu değiştirme, alakasız sahneye veya eski mesaja kayma, yaşanmamış geçmiş uydurma."
                     )
                 else:
@@ -8072,6 +8099,8 @@ class LMStudioBridge:
                 else:
                     recency_lines.append("- Apply silently as director facts, never heard by NPCs: " + " | ".join(active_director_cmds))
             # Live clock & time-of-day anchor right beside token 0 (prevents saying "sabah" at 22:03!)
+            # Skip stale ZAMAN/KONUM lock when this very turn contains an explicit ***...*** transition.
+            _has_scene_transition = bool(active_story_beats)
             _live_hhmm = ""
             if isinstance(rb_prompt_snap, dict) and isinstance(rb_prompt_snap.get("clock"), dict):
                 _at_p = str(rb_prompt_snap["clock"].get("at") or "")
@@ -8080,7 +8109,7 @@ class LMStudioBridge:
             if not _live_hhmm:
                 _live_hhmm = _v2_cur_hhmm
             _m_hm = re.match(r"^(\d{1,2}):(\d{2})$", _live_hhmm or "")
-            if _m_hm:
+            if _m_hm and not _has_scene_transition:
                 _hr = int(_m_hm.group(1))
                 if 5 <= _hr < 12:
                     _tod_tr, _tod_en, _wrong_tr = "sabah", "morning", "gece/akşam"
@@ -8094,7 +8123,7 @@ class LMStudioBridge:
                     recency_lines.append(f"- ZAMAN: {_live_hhmm} ({_tod_tr}) — ışığı ve sözleri {_tod_tr} vaktine uydur, {_wrong_tr} deme.")
                 else:
                     recency_lines.append(f"- TIME: {_live_hhmm} ({_tod_en}) — keep lighting and dialogue consistent with {_tod_en}.")
-            if _v2_cur_loc:
+            if _v2_cur_loc and not _has_scene_transition:
                 if is_tr:
                     recency_lines.append(f"- KONUM: {_v2_cur_loc} — sahne burada; {_user_first or user_name} gitmedikçe oda/mekân değiştirme.")
                 else:
@@ -8188,7 +8217,7 @@ class LMStudioBridge:
                     # KV-Cache + Direct-Attention Optimization: static system + history above;
                     # dynamic canon + style rules right above the live turn; razor-sharp compact reaction lock right below!
                     hdr_live = (
-                        f">>> {user_name}'S LIVE ACTION / {user_name}'IN SON HAMLESİ (DOĞRUDAN BUNA TEPKİ VER):\n"
+                        f">>> {user_name} — SON HAMLE (DOĞRUDAN BUNA TEPKİ VER):\n"
                         if is_tr
                         else f">>> {user_name}'S LIVE ACTION / WORDS RIGHT NOW (PRIMARY FOCUS — MUST REACT DIRECTLY TO THIS):\n"
                     )
@@ -8225,7 +8254,7 @@ class LMStudioBridge:
         temp = float(settings.get("temperature") if settings.get("temperature") is not None else 0.78)
         top_p = float(settings.get("top_p") if settings.get("top_p") is not None else 0.9)
         top_k = int(settings.get("top_k") if settings.get("top_k") is not None else 40)
-        rep_pen = float(settings.get("repeat_penalty", 1.1))
+        rep_pen = float(settings.get("repeat_penalty", 1.06))
         base_dry_boost = 0.0
 
         # Respect the selected sampling settings on the first draft in every story mode.
@@ -8457,7 +8486,12 @@ class LMStudioBridge:
             ok_ev, raw_ev, usage_ev, used_mev, _ = _run_completion(retry_ev, min(1.05, max(temp, 0.85)), use_dry_boost=0.20)
             if ok_ev and raw_ev:
                 ev_clean = self._strip_thinking(raw_ev, hide_thinking=hide_think)
-                if ev_clean and not self._did_reply_ignore_critical_event(high_impact_event, ev_clean):
+                if (
+                    ev_clean
+                    and not self._did_reply_ignore_critical_event(high_impact_event, ev_clean)
+                    and not imp_line_re.search(ev_clean)
+                    and not imp_narr_start_re.match(ev_clean)
+                ):
                     if saved_rb_ev_str and "<rulebook_update" not in ev_clean.lower():
                         ev_clean = ev_clean.rstrip() + "\n" + saved_rb_ev_str
                     if saved_mem_ev_str and "<memory_add" not in ev_clean.lower():

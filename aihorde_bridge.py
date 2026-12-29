@@ -459,16 +459,28 @@ class AIHordeBridge:
         gen_len = int(max_tokens or settings.get("max_length") or 480)
         gen_len = max(32, min(gen_len, 1024))
 
+        is_gemma = "gemma" in (primary or "").lower()
+        eff_temp = float(temperature)
+        eff_top_p = float(top_p)
+        eff_top_k = int(top_k) if top_k is not None else 0
+        eff_rp = float(rep_pen)
+        if is_gemma:
+            if eff_temp > 0.82:
+                eff_temp = min(0.84, round(0.82 + (eff_temp - 0.82) * 0.15, 2))
+            eff_top_p = min(max(eff_top_p, 0.88), 0.92)
+            eff_top_k = 64 if eff_top_k <= 0 else max(eff_top_k, 50)
+            eff_rp = round(max(1.01, min(eff_rp, 1.04)), 2)
+
         payload = {
             "prompt": prompt,
             "models": models_list,
             "params": {
                 "max_context_length": ctx_len,
                 "max_length": gen_len,
-                "temperature": float(temperature),
-                "top_p": float(top_p),
-                "top_k": int(top_k),
-                "rep_pen": float(rep_pen),
+                "temperature": eff_temp,
+                "top_p": eff_top_p,
+                "top_k": eff_top_k,
+                "rep_pen": eff_rp,
                 "stop_sequence": all_stops[:12],
             },
             "trusted_workers": bool(settings.get("trusted_workers", False)),

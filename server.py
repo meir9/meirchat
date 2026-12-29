@@ -4205,7 +4205,7 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                         "ok": True,
                         "settings": saved,
                         "activation": act_res,
-                        "status": COLAB_BRIDGE.get_status(force_refresh=bool(saved.get("base_url"))),
+                        "status": COLAB_BRIDGE.get_status(force_refresh=(act_res is None and bool(saved.get("base_url")))),
                     })
                     return True
                 self._send_json(COLAB_BRIDGE.get_settings())
@@ -4239,7 +4239,7 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 act_res = None
                 if body.get("activate_provider", True):
                     act_res = LMS_BRIDGE.activate_provider("colab")
-                st_cb = COLAB_BRIDGE.get_status(force_refresh=True)
+                st_cb = COLAB_BRIDGE.get_status(force_refresh=(act_res is None))
                 self._send_json({
                     "ok": True,
                     "base_url": saved.get("base_url") or "",
@@ -5019,12 +5019,16 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 else:
                     item_obj = body_ph.get("item")
                     if isinstance(item_obj, dict) and item_obj.get("name"):
+                        raw_p_val = item_obj.get("price")
+                        if isinstance(raw_p_val, bool):
+                            self._send_json({"ok": False, "error": "Geçerli bir fiyat girin."}, 400)
+                            return True
                         try:
-                            raw_price = float(item_obj.get("price") or 0)
+                            raw_price = float(0 if raw_p_val is None or raw_p_val == "" else raw_p_val)
                         except (TypeError, ValueError, OverflowError):
                             self._send_json({"ok": False, "error": "Geçerli bir fiyat girin."}, 400)
                             return True
-                        if not math.isfinite(raw_price) or raw_price > 1e12:
+                        if not math.isfinite(raw_price) or raw_price < 0 or raw_price > 1e12:
                             self._send_json({"ok": False, "error": "Geçerli bir fiyat girin."}, 400)
                             return True
                         cart.append({
@@ -5033,7 +5037,7 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                             "currency": currency,
                             **phone_os.store_fields(item_obj),
                             "category": str(item_obj.get("category") or "Genel")[:24],
-                            "price": max(0.0, raw_price),
+                            "price": raw_price,
                             "emoji": str(item_obj.get("emoji") or "🛍️")[:4],
                             "desc": str(item_obj.get("desc") or "")[:100],
                             "is_outfit": bool(item_obj.get("is_outfit")),
@@ -5076,15 +5080,19 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                             else x for x in buy_list]
                 item_prices = []
                 for x in buy_list:
+                    xp_val = x.get("price")
+                    if isinstance(xp_val, bool):
+                        self._send_json({"ok": False, "error": "Geçerli bir fiyat girin."}, 400)
+                        return True
                     try:
-                        xp = float(x.get("price") or 0)
+                        xp = float(0 if xp_val is None or xp_val == "" else xp_val)
                     except (TypeError, ValueError, OverflowError):
                         self._send_json({"ok": False, "error": "Geçerli bir fiyat girin."}, 400)
                         return True
-                    if not math.isfinite(xp) or xp > 1e12:
+                    if not math.isfinite(xp) or xp < 0 or xp > 1e12:
                         self._send_json({"ok": False, "error": "Geçerli bir fiyat girin."}, 400)
                         return True
-                    item_prices.append(max(0.0, xp))
+                    item_prices.append(xp)
                 total_cost = round(sum(item_prices), 2)
                 names_joined = ", ".join(str(x.get("name") or "Ürün")[:40] for x in buy_list[:3])
                 if len(buy_list) > 3:

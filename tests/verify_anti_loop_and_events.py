@@ -709,7 +709,7 @@ class AntiLoopAndEventTests(unittest.TestCase):
         # Check Gemma 4 SWA recency layout on call 1: context BEFORE user's action, IMMEDIATE REACTION LOCK AFTER!
         first_user_prompt = [m for m in fake_colab.calls[0]["messages"] if m.get("role") == "user"][-1]["content"]
         pos_ctx = first_user_prompt.find("[ACTIVE SCENE CONTEXT")
-        pos_action = first_user_prompt.find(">>> Deniz'S LIVE ACTION")
+        pos_action = first_user_prompt.find(">>> Deniz — SON HAMLE")
         pos_verbatim = first_user_prompt.find("155'i ararım")
         pos_lock = first_user_prompt.find("[IMMEDIATE REACTION LOCK")
         self.assertTrue(0 <= pos_ctx < pos_action < pos_verbatim < pos_lock, "User action MUST sit below heavy context and immediately above compact reaction lock!")
@@ -1111,7 +1111,7 @@ class AntiLoopAndEventTests(unittest.TestCase):
         self.assertIn("Aşağıdaki düşünce akışı", tail)
         # User's live message must sit BELOW heavy style/format rules and right ABOVE a compact reaction lock!
         pos_style = tail.find("[SAHNE DÜZENİ & BİÇİM:")
-        pos_live = tail.find(">>> Anya'S LIVE ACTION")
+        pos_live = tail.find(">>> Anya — SON HAMLE")
         pos_msg = tail.find("sabah gideceğim!")
         pos_lock = tail.find("[IMMEDIATE REACTION LOCK")
         self.assertTrue(0 <= pos_style < pos_live < pos_msg < pos_lock, tail)
@@ -1155,6 +1155,121 @@ class AntiLoopAndEventTests(unittest.TestCase):
         self.assertIn('Valeria: "Gelmeden önce aramayı düşünmedim', res["content"])
         self.assertNotIn('Anya: "Selam', res["content"])
 
+    def test_p0_p1_provider_sampling_and_turkish_guards(self):
+        from aihorde_bridge import AIHordeBridge
+        from groq_bridge import GroqBridge
+        from oneai_bridge import OneAIBridge
+        from openrouter_bridge import OpenRouterBridge
+        from colab_bridge import ColabLLMBridge, _classify_colab_model
+
+        # 1. AI Horde Gemma 4 bounds
+        store = {"aihorde_settings": {"selected_model": "koboldcpp/gemma-4-31B-it-heretic", "api_key": "dummy-key"}}
+        hb = AIHordeBridge(lambda: store, lambda: None)
+        cap_h = []
+        hb._http_json = lambda path, method="GET", payload=None, timeout=20.0: (
+            cap_h.append(payload) or (True, {"id": "job-1"}, 202)
+            if method == "POST"
+            else (True, {"done": True, "generations": [{"text": "Tamam.", "model": "koboldcpp/gemma-4-31B-it-heretic"}]}, 200)
+        )
+        hb.complete_messages(
+            [{"role": "user", "content": "Merhaba"}],
+            temperature=1.0,
+            top_p=0.98,
+            top_k=0,
+            rep_pen=1.15,
+        )
+        hp = cap_h[0]["params"]
+        self.assertLessEqual(hp["temperature"], 0.84)
+        self.assertTrue(0.88 <= hp["top_p"] <= 0.92)
+        self.assertEqual(hp["top_k"], 64)
+        self.assertEqual(hp["rep_pen"], 1.04)
+
+        # 2. Groq & One AI Turkish-safe gentle penalties (<= 0.20)
+        gs = {"groq_settings": {"api_key": "dummy-key", "selected_model": "qwen/qwen3.8-27b"}}
+        gb = GroqBridge(lambda: gs, lambda: None)
+        cap_g = []
+        gb._http_json = lambda path, method="POST", payload=None, timeout=60.0: (
+            cap_g.append(payload) or (True, {"choices": [{"message": {"content": "ok"}}]}, 200)
+        )
+        gb.complete_messages([{"role": "user", "content": "hi"}], repeat_penalty=1.35)
+        self.assertLessEqual(cap_g[0]["frequency_penalty"], 0.20)
+        self.assertLessEqual(cap_g[0]["presence_penalty"], 0.20)
+
+        os_ = {"oneai_settings": {"api_key": "dummy-key", "selected_model": "qwen4-35b-abliterated:free"}}
+        ob = OneAIBridge(lambda: os_, lambda: None)
+        cap_o = []
+        ob._post_chat_serialized = lambda payload, timeout=60.0: (
+            cap_o.append(payload) or (True, {"choices": [{"message": {"content": "ok"}}]}, 200)
+        )
+        ob._single_completion("qwen4-35b-abliterated:free", [{"role": "user", "content": "hi"}], 64, 0.8, 0.9, [], True, 15.0, repeat_penalty=1.35)
+        self.assertLessEqual(cap_o[0]["frequency_penalty"], 0.20)
+        self.assertLessEqual(cap_o[0]["presence_penalty"], 0.20)
+
+        # 3. OpenRouter Gemma 4 fallback bounds (no presence_penalty, rep_pen <= 1.04, top_k=64, temp <= 0.84)
+        ors = {"openrouter_settings": {"api_key": "dummy-key"}}
+        orb = OpenRouterBridge(lambda: ors, lambda: None)
+        cap_or = []
+        orb._http_json = lambda path, method="POST", payload=None, timeout=60.0: (
+            cap_or.append(payload) or (True, {"choices": [{"message": {"content": "ok"}}]}, 200)
+        )
+        orb._single_completion("google/gemma-4-31b-it:free", [{"role": "user", "content": "hi"}], 64, 1.0, 0.98, [], True, 15.0, top_k=0, repeat_penalty=1.30)
+        orp = cap_or[0]
+        self.assertLessEqual(orp["temperature"], 0.84)
+        self.assertTrue(0.88 <= orp["top_p"] <= 0.92)
+        self.assertEqual(orp["top_k"], 64)
+        self.assertEqual(orp["repetition_penalty"], 1.04)
+        self.assertNotIn("presence_penalty", orp)
+
+        # 4. Colab RVN uncensored, Orion/Artemis gemma4 think family, NaN dry_boost, non-Gemma temp cap & _compat_payload
+        self.assertTrue(_classify_colab_model("koboldcpp/qwen3.5-RVN-Q3_K_M-multilingual")[0])
+        self.assertTrue(_classify_colab_model("Gemma-4-12B-Uncensored-Epigon-Delphinus")[0])
+        cb = ColabLLMBridge(dict, lambda: None)
+        self.assertEqual(cb._detect_think_family("koboldcpp/TheDrummer_Orion-26B-A4B-v1.1-Q4_K_M"), "gemma4")
+        self.assertEqual(cb._detect_think_family("koboldcpp/TheDrummer_Artemis-31B-v1.2-Q4_K_M"), "gemma4")
+        cp = {"temperature": float("nan"), "top_p": 0.9}
+        cb._apply_sampling(cp, is_gemma=True, is_kobold=True, top_k=0, repeat_penalty=float("nan"), dry_boost=float("nan"))
+        self.assertEqual(cp["dry_multiplier"], 0.30)
+        self.assertEqual(cp["repeat_penalty"], 1.01)
+        self.assertEqual(cp["temperature"], 0.72)
+        ng = {"temperature": 1.08, "top_p": 0.92}
+        cb._apply_sampling(ng, is_gemma=False, is_kobold=True, top_k=0, repeat_penalty=1.02, dry_boost=0.0)
+        self.assertLessEqual(ng["temperature"], 0.90)
+        kept = cb._compat_payload(ng, is_gemma=False, error="unknown field chat_template_kwargs")
+        self.assertIn("top_k", kept)
+        self.assertIn("repeat_penalty", kept)
+
+        # 5. Laugh SFX allowed, Cyrillic/Arabic/Greek & meta leaks caught, phrase blacklist strips speaker names
+        br, _ = self._make_bridge()
+        st = br.get_settings()
+        self.assertEqual(br._director_check('Ece: "Hahahaha, çok komiksin!"', st, True, False, True, True)[0], [])
+        self.assertEqual(br._director_check('Ece: "Ehehehe, haklısın."', st, True, False, True, True)[0], [])
+        self.assertIn("Türkçe anlatım", br._director_check('Ece: "Привет, nasılsın?"', st, True, False, True, True)[0])
+        self.assertIn("Türkçe anlatım", br._director_check('Ece: "مرحبا"', st, True, False, True, True)[0])
+        self.assertIn("meta sızıntı", br._director_check("Thinking Process: reply naturally", st, True, False, True, True)[0])
+        self.assertIn("meta sızıntı", br._director_check("OOC: Bu sahnede kızgın.", st, True, False, True, True)[0])
+        phrases = br._extract_overused_phrases([
+            '*Valeria derin bir nefes aldı.*\nValeria: "Beni dinle."',
+            '*Valeria kapıya baktı.*\nValeria: "Beni dinle."',
+        ])
+        self.assertFalse(any("Valeria" in p for p in phrases), phrases)
+
+        # 6. Critical event false-negative tightened + intra-reply dupe strips speaker names + short prior turn check
+        ev = br._detect_high_impact_user_event("155'i aradım!", user_name="Deniz")
+        self.assertTrue(br._did_reply_ignore_critical_event(ev, '*Eric kahvesini yudumladı.* Eric: "Dur bakalım, çay soğumasın."'))
+        self.assertTrue(br._detect_high_impact_user_event("Yardım et!", user_name="Deniz"))
+        self.assertTrue(br._detect_high_impact_user_event("Kayıt alıyorum!", user_name="Deniz"))
+        is_loop, score, _ = br._find_intra_reply_dupes(
+            'Ece: "Bu akşam eve erken dönmem gerekiyor."\nMert: "Bu akşam eve erken dönmem gerekiyor."'
+        )
+        self.assertTrue(is_loop)
+        self.assertEqual(score, 1.0)
+        is_rep_short, _ = br._is_repetitive_continuation(
+            ["Tamam."],
+            'Ece: "Bu akşam eve erken dönmem gerekiyor."\nMert: "Bu akşam eve erken dönmem gerekiyor."',
+        )
+        self.assertTrue(is_rep_short)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
+

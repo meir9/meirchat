@@ -54,6 +54,9 @@ class DeepSeekColabTest(unittest.TestCase):
         self.assertIn("v1.127.1", c1)
         self.assertIn("2026.12.2", c1)
         self.assertIn("--nommap", c1)
+        self.assertIn("iq4_xs|basalt|plato", c1)
+        self.assertNotIn('["iq4_xs"', c1)
+        self.assertIn('"dry_allowed_length": 5', c1)
 
         # Execute definitions & self_test() offline (skip final `if ARSIV == "Kapalı": ...`)
         safe_body = [n for n in tree.body if not isinstance(n, ast.If)]

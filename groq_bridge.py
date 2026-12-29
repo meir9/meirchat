@@ -415,9 +415,10 @@ class GroqBridge:
             try:
                 rp = float(repeat_penalty)
                 if 1.0 < rp <= 2.0:
-                    payload["frequency_penalty"] = round(min(0.8, (rp - 1.0) * 1.2), 2)
-                    if rp >= 1.15:
-                        payload["presence_penalty"] = round(min(0.65, (rp - 1.0) * 1.1), 2)
+                    # Gentle Turkish-safe penalty aligned with nvidia_bridge.py
+                    payload["frequency_penalty"] = round(min(0.20, (rp - 1.0) * 0.5), 2)
+                    if rp >= 1.25:
+                        payload["presence_penalty"] = round(min(0.20, (rp - 1.0) * 0.4), 2)
             except Exception:
                 pass
 

@@ -1,6 +1,7 @@
 import http.client
 from generation_params import sampling_report
 import json
+import math
 import os
 import re
 import socket
@@ -66,7 +67,7 @@ def _classify_colab_model(model_id: str) -> tuple:
         k in ml
         for k in (
             "abliterated", "uncensored", "uncnr", "heretic", "cydonia", "rocinante", "unslop",
-            "orion", "artemis", "rivermind", "qwen3.8", "skyfall",
+            "orion", "artemis", "rivermind", "qwen3.8", "rvn-q", "epigon", "skyfall",
             "valkyrie", "anubis", "euryale", "tiger", "fallen", "nemomix", "personality",
             "defiant", "writer", "darkidol", "wayfarer", "behemoth", "magnum",
             "dolphin", "lorablated", "nsfw", "rp",
@@ -690,6 +691,8 @@ class ColabLLMBridge:
             return "qwen4"
         if "gemma-4" in ml or "gemma4" in ml or "gemma_4" in ml:
             return "gemma4"
+        if self._is_gemma_family(model_id, caps) and any(k in ml for k in ("orion-26b", "orion_26b", "artemis-31b", "artemis_31b")):
+            return "gemma4"
         if "qwen3" in ml or "qwen-3" in ml or "qwen_3" in ml or "qwq" in ml:
             return "qwen3"
         return ""
@@ -795,12 +798,26 @@ class ColabLLMBridge:
         # Chat, utility and vision requests share the Gemma bounds, even at low temperature.
         temperature = payload["temperature"]
         top_p = payload["top_p"]
-        eff_temp = float(max(0.0, min(2.0, temperature)))
-        eff_top_p = float(max(0.05, min(1.0, top_p)))
+        try:
+            raw_temp = float(temperature)
+            if not math.isfinite(raw_temp):
+                raw_temp = 0.72
+        except (TypeError, ValueError, OverflowError):
+            raw_temp = 0.72
+        try:
+            raw_top_p = float(top_p)
+            if not math.isfinite(raw_top_p):
+                raw_top_p = 0.90
+        except (TypeError, ValueError, OverflowError):
+            raw_top_p = 0.90
+        eff_temp = float(max(0.0, min(2.0, raw_temp)))
+        eff_top_p = float(max(0.05, min(1.0, raw_top_p)))
         # Gemma 4 / Q4_K_M Turkish coherence sweet spot: keep temperature smoothly bounded (<=0.84)
         # so 12B/26B MoE models stay expressive without hallucinating mangled Turkish suffixes or foreign tokens.
         if is_gemma and eff_temp > 0.82:
             eff_temp = min(0.84, round(0.82 + (eff_temp - 0.82) * 0.15, 2))
+        elif is_kobold and eff_temp > 0.90:
+            eff_temp = 0.90
         if is_gemma:
             eff_top_p = min(max(eff_top_p, 0.88), 0.92)
 
@@ -822,18 +839,24 @@ class ColabLLMBridge:
         # - dry_allowed_length=5 protects 3-4 subword Turkish agglutinative words & speaker prefixes (`Valeria:`)
         # - dry_sequence_breakers includes ".", ",", "!", "?" so Turkish punctuation/clauses never get penalized
         # - Gemma 4 keeps gentle DRY (0.30..0.75) + repeat_penalty (1.01..1.04) with ZERO stacked presence_penalty.
-        # - Non-Gemma KoboldCpp models (e.g. Qwen3.5 9B i1-IQ4_XS, Peach 9B) need firmer DRY (0.55..0.85)
-        #   and repeat_penalty (1.05..1.09) over a wider window to prevent intra-reply sentence echoing.
+        # - Non-Gemma KoboldCpp models (e.g. Qwen3.8 / Mistral / Llama) keep DRY=0.0 on normal turns and
+        #   repeat_penalty (1.00..1.03) so Turkish agglutinative suffixes stay intact; DRY activates gently on retry only.
         if is_gemma or eff_temp >= 0.45:
             payload["min_p"] = 0.10 if (is_kobold or is_gemma) else 0.08
-            boost = max(0.0, min(0.5, float(dry_boost or 0.0)))
+            try:
+                raw_boost = float(dry_boost) if dry_boost is not None else 0.0
+                if not math.isfinite(raw_boost):
+                    raw_boost = 0.0
+            except (TypeError, ValueError, OverflowError):
+                raw_boost = 0.0
+            boost = max(0.0, min(0.5, raw_boost))
             if is_kobold or is_gemma:
                 if is_gemma:
                     payload["dry_multiplier"] = round(min(0.75, 0.30 + boost * 1.15), 2)
                     payload["dry_allowed_length"] = 5
                     payload["rep_pen_range"] = 512
                 else:
-                    # Non-Gemma KoboldCpp (e.g. Qwen3.5 9B IQ4_XS): disable DRY on normal turns so Turkish
+                    # Non-Gemma KoboldCpp (e.g. Qwen3.8 27B): disable DRY on normal turns so Turkish
                     # agglutinative suffixes never collapse into "inle"/"lele" loops; activate gently on retry only.
                     payload["dry_multiplier"] = round(min(0.45, boost * 0.90), 2) if boost > 0 else 0.0
                     payload["dry_allowed_length"] = 6
@@ -846,6 +869,8 @@ class ColabLLMBridge:
 
         try:
             rp = float(repeat_penalty)
+            if not math.isfinite(rp):
+                raise ValueError("non-finite repeat_penalty")
         except (TypeError, ValueError, OverflowError):
             rp = 1.01 if is_gemma else (1.02 if is_kobold else 0.0)
         if is_gemma or is_kobold or 1.0 <= rp <= 2.0:
@@ -860,13 +885,14 @@ class ColabLLMBridge:
     @staticmethod
     def _compat_payload(payload, is_gemma, error):
         skip = {"reasoning_effort", "chat_template_kwargs", "continue_assistant_turn"}
+        err_l = str(error).lower()
         # A template error does not mean the server rejected the sampling controls.
-        # Keep Gemma's vocabulary bound even if a strict endpoint rejects DRY.
-        if not is_gemma or any(field in str(error).lower() for field in ("dry_", "min_p", "rep_pen_range")):
+        # Keep sampling fields intact unless the server explicitly rejected them.
+        if any(field in err_l for field in ("dry_", "min_p", "rep_pen_range")):
             skip.update(("min_p", "rep_pen_range", "presence_penalty", "frequency_penalty",
                          "dry_multiplier", "dry_base", "dry_allowed_length", "dry_penalty_last_n",
                          "dry_sequence_breakers"))
-        if not is_gemma:
+        if not is_gemma and any(field in err_l for field in ("top_k", "repeat_penalty")):
             skip.update(("top_k", "repeat_penalty"))
         return {k: v for k, v in payload.items() if k not in skip}
 
@@ -900,7 +926,7 @@ class ColabLLMBridge:
             # KoboldCpp without --jinja: replicate the model's exact official no-think template tokens
             # (e.g. Qwen4 'Reasoning effort is set to off.' + '<think></think>') so KoboldCpp does NOT
             # inject '(Reasoning budget exceeded)\nTime to respond now.' which makes Qwen4 leak planning text!
-            use_fam = family or "qwen4"
+            use_fam = family or ("gemma4" if is_gemma else "qwen4")
             send_msgs = self._prepare_no_think_messages(clean_msgs, use_fam)
             used_native_prefill = True
 
