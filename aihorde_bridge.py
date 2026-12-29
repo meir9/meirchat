@@ -97,7 +97,7 @@ class AIHordeBridge:
         except Exception:
             cur["max_context_length"] = 8192
         try:
-            cur["max_length"] = max(32, min(2048, int(cur.get("max_length") or 480)))
+            cur["max_length"] = max(32, min(1024, int(cur.get("max_length") or 480)))
         except Exception:
             cur["max_length"] = 480
         try:
@@ -336,7 +336,7 @@ class AIHordeBridge:
 
     def _is_thinking_horde_model(self, model_name: str) -> bool:
         ml = (model_name or "").lower()
-        return any(k in ml for k in ("qwen3", "deepseek", "think", "-r1", "qwq"))
+        return any(k in ml for k in ("qwen3", "qwen4", "deepseek", "think", "-r1", "qwq"))
 
     def format_messages_to_prompt(self, messages: list, model_name: str, hide_thinking: bool = True):
         """Convert OpenAI-style messages into a raw prompt string + template stop sequences."""
@@ -385,6 +385,24 @@ class AIHordeBridge:
                 parts.append(f"<|start_header_id|>{r}<|end_header_id|>\n\n{m['content']}<|eot_id|>")
             parts.append("<|start_header_id|>assistant<|end_header_id|>\n\n")
             return "".join(parts), ["<|eot_id|>", "<|start_header_id|>"]
+
+        if family == "mistral":
+            sys_txt = ""
+            parts = []
+            for m in clean_msgs:
+                if m["role"] == "system":
+                    sys_txt = (sys_txt + "\n\n" + m["content"]).strip() if sys_txt else m["content"].strip()
+                elif m["role"] == "user":
+                    body = (sys_txt + "\n\n" + m["content"]).strip() if (sys_txt and not parts) else m["content"]
+                    parts.append(f"[INST] {body} [/INST]")
+                    sys_txt = ""
+                else:
+                    parts.append(f" {m['content']}</s>")
+            if sys_txt:
+                parts.insert(0, f"[INST] {sys_txt} [/INST]")
+            elif not parts or not parts[-1].endswith("[/INST]"):
+                parts.append("[INST] Devam et. [/INST]")
+            return "".join(parts), ["</s>", "[INST]"]
 
         # Default: ChatML (works for Qwen3.8-27B, Qwen3.8-Flash-Next, Qwen3.6/3.5, Skyfall, Rocinante, etc.)
         parts = []
@@ -459,7 +477,7 @@ class AIHordeBridge:
         gen_len = int(max_tokens or settings.get("max_length") or 480)
         gen_len = max(32, min(gen_len, 1024))
 
-        is_gemma = "gemma" in (primary or "").lower()
+        is_gemma = "gemma" in (tmpl_model or primary or "").lower()
         eff_temp = float(temperature)
         eff_top_p = float(top_p)
         eff_top_k = int(top_k) if top_k is not None else 0

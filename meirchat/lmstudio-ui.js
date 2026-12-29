@@ -880,7 +880,7 @@
       "      <button type=\"button\" class=\"mc-lms-btn " + cfg.btnClass + "\" id=\"conn-save-btn\" style=\"width:100%;\"" + (state.busy ? " disabled" : "") + ">Anahtar\u0131 &amp; Modeli Kaydet</button>" +
       "    </div>" +
       "  </details>" +
-      "  <details class=\"mc-inline-details\" id=\"conn-failover-details\">" +
+      "  <details class=\"mc-inline-details\" id=\"conn-failover-details\"" + (state.failoverOpen ? " open" : "") + ">" +
       "    <summary><span>\u00c7apraz Sa\u011flay\u0131c\u0131 Yedek Zinciri</span><span class=\"mc-lms-tag " + ((st.settings && st.settings.provider_fallback_enabled) ? "green" : "amber") + "\">" + ((st.settings && st.settings.provider_fallback_enabled) ? "A\u00e7\u0131k" : "Kapal\u0131") + "</span></summary>" +
       "    <div style=\"margin-top:10px;\">" +
       "      <label class=\"mc-lms-check\"><input type=\"checkbox\" id=\"conn-fb-enabled\"" + ((st.settings && st.settings.provider_fallback_enabled) ? " checked" : "") + "> <span>Hata/kesinti durumunda sonraki sa\u011flay\u0131c\u0131ya otomatik ge\u00e7 (en fazla 2 yedek)</span></label>" +
@@ -903,6 +903,10 @@
       "<div class=\"mc-lms-model-list\">" + rowsHtml + "</div>";
 
     (function bindFailoverCard() {
+      var fbDet = document.getElementById("conn-failover-details");
+      if (fbDet && fbDet.addEventListener) {
+        fbDet.addEventListener("toggle", function () { state.failoverOpen = Boolean(fbDet.open); });
+      }
       var listEl = document.getElementById("conn-fb-list");
       var enEl = document.getElementById("conn-fb-enabled");
       var svBtn = document.getElementById("conn-fb-save");
@@ -944,8 +948,9 @@
         draw();
       });
       svBtn.addEventListener("click", async function () {
-        var finalChain = order.filter(function (id) { return checkedMap[id]; }).slice(0, 4);
+        var finalChain = order.filter(function (id) { return checkedMap[id]; }).slice(0, 2);
         try {
+          state.failoverOpen = true;
           await lmsApi("/settings", "POST", {
             provider_fallback_enabled: !!(enEl && enEl.checked),
             provider_fallback_chain: finalChain,
@@ -1210,7 +1215,7 @@
     var curModel = getActiveModelIdentifier(st);
     var supportsTopK = ["custom_local", "colab", "aihorde", "openrouter"].indexOf(cfg.id) !== -1;
     var limits = {
-      colab: "Gemma’da sıcaklık en çok 0,90. Sıcaklık 0,50 ve üstündeyse Top-P 0,88–0,92 ve pozitif Top-K en az 50. Gemma ve KoboldCpp tekrar cezası 1,04–1,08.",
+      colab: "Gemma 4’te sıcaklık en çok 0,84 (diğer Kobold modellerinde 0,90). Top-P 0,88–0,92, Top-K en az 50 (varsayılan 64), tekrar cezası Gemma 1,01–1,04 (diğerleri 1,00–1,03).",
       aihorde: "AI Horde sınırı 1.024 yanıt ve 32.768 bağlam tokenı. Çalışana göre sınır düşebilir.",
       openrouter: "Model desteklemediği ek parametreleri reddederse istek sadeleştirilir.",
       custom_local: "Sunucunun yüklü model sınırları geçerlidir. Desteklenmeyen ek parametreler çıkarılabilir."

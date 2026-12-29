@@ -1699,6 +1699,112 @@ class PhoneOSHTTP(unittest.TestCase):
                 self.app.DATA_FILE = orig_df
                 self.app._LAST_AUTO_BACKUP_TS = orig_ts
 
+    def test_wave_b_sync_and_nightlife_apps(self):
+        import meirair
+        import hotsecret
+        import nightlife_apps
+
+        cid = fixtures.CID
+        self.request(f"/__local_phone/state?conv_id={cid}")
+        conv = self.app.get_conversation_by_id(cid)
+        ph = self.app.LOCAL_STORE["conversation_phone"][cid]
+
+        # 1. meirair.context() uses real newlines (no literal \n escape)
+        ph["flights"] = [{
+            "id": "FL1", "passenger": "Deniz", "route": "İstanbul → Paris",
+            "origin": "IST", "destination": "CDG",
+            "departure": "2026-12-30T14:00", "arrival": "2026-12-30T17:45",
+        }]
+        air_ctx = meirair.context(ph)
+        self.assertIn("\n", air_ctx)
+        self.assertNotIn("\\n", air_ctx)
+
+        # 2. agenda_overview reads real meirair flight keys and bank.credit schema
+        ph.setdefault("bank", {})["credit"] = {"debt": 1250, "due": "2026-12-31", "currency": "₺", "limit": 50000}
+        ag = phone_os.agenda_overview(ph, "2026-12-30", "10:00")
+        sources = {it["source"] for it in ag["items"]}
+        self.assertIn("flight", sources)
+        self.assertIn("card", sources)
+        fl_item = next(it for it in ag["items"] if it["source"] == "flight")
+        self.assertIn("İstanbul → Paris", fl_item["title"])
+        card_item = next(it for it in ag["items"] if it["source"] == "card")
+        self.assertIn("1250", card_item["title"])
+
+        # 3. _contact_memory ignores rejected is_alternative swipe memories
+        conv["messages"].append({"id": "alt-bad", "role": "bot", "content": "x", "is_alternative": True})
+        self.app.LOCAL_STORE.setdefault("conversation_memories", {})[cid] = [
+            {"id": "m-alt", "memory_type": "auto", "source_message_id": "alt-bad", "content": "Silinmiş alternatif sır", "known_by": ["Deniz", "Valeria"], "owners": ["Deniz", "Valeria"]},
+        ]
+        vis = phone_os._contact_memory(conv, self.app.LOCAL_STORE["conversation_memories"][cid], "Valeria", "Deniz")
+        self.assertFalse(any("Silinmiş alternatif sır" in str(m.get("content") or "") for m in vis))
+
+        # 4. HotSecret equip_item writes Rulebook text field, sets _user_modified, and records rb_history
+        norm_rb = {"meters": [{"id": "kiyafet", "label": "Kıyafet", "type": "text"}]}
+        snap_rb = {"meters": {"kiyafet": {"text": "Eski"}}}
+        ph["hotsecret"] = {"orders": [], "inventory": [{
+            "inv_id": "hsi-test", "name": "İpek Set", "spec": "S", "is_outfit": True, "equipped": False,
+        }]}
+        eq = hotsecret.equip_item(self.app.LOCAL_STORE, conv, ph, norm_rb, snap_rb, "", "hsi-test")
+        self.assertTrue(eq["ok"])
+        self.assertEqual(snap_rb["meters"]["kiyafet"]["text"], "İpek Set (S)")
+        self.assertNotIn("value", snap_rb["meters"]["kiyafet"])
+        self.assertTrue(snap_rb["meters"]["kiyafet"].get("_user_modified"))
+        self.assertTrue(self.app.LOCAL_STORE.get("conversation_rb_history", {}).get(cid))
+
+        # 5. Velvet (female & male), AfterDark, and Kasa (Vault) full lifecycle & sync
+        ph["bank"]["balance"] = 500000.0
+        ph["bank"]["currency"] = "₺"
+        vlv_st = nightlife_apps.velvet_state(ph, "₺")
+        genders = {p["gender"] for p in vlv_st["profiles"]}
+        self.assertEqual(genders, {"female", "male"})
+        v_res = self.request("/__local_phone/velvet/book", {
+            "conv_id": cid, "profile_id": "vlv-f01", "package_id": "dinner",
+            "date": "2026-12-30", "time": "20:30", "location": "Nişantaşı", "discreet": True,
+        })
+        self.assertTrue(v_res["ok"])
+        bid = v_res["booking"]["id"]
+        self.assertIn("Velvet", nightlife_apps.context(ph))
+        self.assertTrue(any(ag.get("velvet_id") == bid for ag in ph.get("agenda", [])))
+        self.assertTrue(any(c.get("velvet_id") == "vlv-f01" for c in ph.get("contacts", [])))
+        bal_after_v = ph["bank"]["balance"]
+        self.request("/__local_phone/velvet/status", {"conv_id": cid, "booking_id": bid, "status": "İptal Edildi"})
+        self.assertGreaterEqual(ph["bank"]["balance"], bal_after_v)
+
+        # AfterDark VIP booking & cancel
+        ad_res = self.request("/__local_phone/afterdark/book", {
+            "conv_id": cid, "venue_id": "ad-01", "tier_id": "vip_booth",
+            "guests": 4, "date": "2026-12-31", "time": "23:00",
+        })
+        self.assertTrue(ad_res["ok"])
+        rid = ad_res["reservation"]["id"]
+        self.assertIn("Nocturne Rooftop", nightlife_apps.context(ph))
+        self.request("/__local_phone/afterdark/cancel", {"conv_id": cid, "reservation_id": rid})
+        self.assertEqual(ad_res["reservation"]["id"], rid)
+
+        # Vault PIN + add + wrong PIN blocked + never auto-leaks into prompt context
+        self.request("/__local_phone/vault/pin", {"conv_id": cid, "pin": "4821"})
+        self.request("/__local_phone/vault/unlock", {"conv_id": cid, "pin": "0000"}, code=400)
+        ul = self.request("/__local_phone/vault/unlock", {"conv_id": cid, "pin": "4821"})
+        self.assertTrue(ul["ok"])
+        add_v = self.request("/__local_phone/vault/add", {
+            "conv_id": cid, "pin": "4821", "title": "Ultra Gizli Not", "text": "Kimse bilmeyecek 99123", "category": "Sır / Özel Not",
+        })
+        self.assertTrue(add_v["ok"])
+        self.assertNotIn("Kimse bilmeyecek", nightlife_apps.context(ph))
+        self.request("/__local_phone/vault/delete", {"conv_id": cid, "pin": "4821", "id": add_v["item"]["id"]})
+
+        # 6. DELETE archives & removes conversation_phone; /trash/restore brings it back
+        import http.client
+        conn_del = http.client.HTTPConnection(*self.httpd.server_address, timeout=6)
+        conn_del.request("DELETE", f"/__local_api/v2/conversations/{cid}")
+        resp_del = conn_del.getresponse()
+        resp_del.read()
+        conn_del.close()
+        self.assertEqual(resp_del.status, 200)
+        self.assertNotIn(cid, self.app.LOCAL_STORE.get("conversation_phone", {}))
+        self.request("/__local_lms/trash/restore", {"conversation_id": cid})
+        self.assertIn(cid, self.app.LOCAL_STORE.get("conversation_phone", {}))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

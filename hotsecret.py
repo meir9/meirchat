@@ -4,8 +4,10 @@ Contains 900+ distinct products across 9 core categories (100+ items each) + 'Ye
 gender filters (Kadın / Erkek / Çift), realistic specifications/sizes, real market TRY pricing
 (auto-scaled to story currency), discreet checkout, and wearable lingerie outfit sync.
 """
+import copy
 import hashlib
 import json
+import time
 import uuid
 from itertools import zip_longest
 from pathlib import Path
@@ -1007,6 +1009,8 @@ def place_order(store, conv, phone, norm, snap, world, mid, user_name: str, body
             "qty": it["qty"],
             "equipped": False,
             "bought_at": now,
+            "order_id": order["id"],
+            "purchase_id": tx["id"],
         })
     del hs["inventory"][:-80]
 
@@ -1064,18 +1068,40 @@ def equip_item(store, conv, phone, norm, snap, mid, inv_id: str) -> dict:
         world_entry["user_outfit"] = ""
     rb_updated = False
     if norm and isinstance(snap, dict):
+        import phone_os
+        meters_map = snap.get("meters") or {}
         # Sync to user outfit text meter if present in Rulebook
         for m in norm.get("meters") or []:
             if m.get("type") == "text":
                 lbl = tr_ascii_fold(f"{m.get('id', '')} {m.get('label', '')}")
                 if any(k in lbl for k in ("kiyafet", "outfit", "giyim", "ustunde")):
-                    if m["id"] in (snap.get("meters") or {}):
+                    slot = meters_map.get(m["id"])
+                    if isinstance(slot, dict):
+                        cur_txt = str(slot.get("text") if slot.get("text") is not None else slot.get("value") or "")
+                        new_txt = None
                         if outfit_txt:
-                            snap["meters"][m["id"]]["value"] = outfit_txt
+                            new_txt = outfit_txt
+                        elif cur_txt == item_outfit:
+                            new_txt = ""
+                        if new_txt is not None:
+                            prev_snap = copy.deepcopy(snap)
+                            slot["text"] = new_txt
+                            if "value" in slot:
+                                slot.pop("value", None)
+                            slot["_user_modified"] = True
                             rb_updated = True
-                        elif snap["meters"][m["id"]].get("value") == item_outfit:
-                            snap["meters"][m["id"]]["value"] = ""
-                            rb_updated = True
+                            phone_os._mirror_snapshot_to_conv(store, conv, snap, mid)
+                            hist = store.setdefault("conversation_rb_history", {}).setdefault(cid, [])
+                            hist.append({
+                                "id": f"hs-{uuid.uuid4().hex[:8]}",
+                                "ts": int(time.time() * 1000),
+                                "msg_id": str(mid or ""),
+                                "reason": "HotSecret kıyafet seçimi",
+                                "changes": [{"meter": m.get("label") or m["id"], "meter_id": m["id"], "before": cur_txt, "after": new_txt}],
+                                "prev_snapshot": prev_snap,
+                            })
+                            if len(hist) > 40:
+                                del hist[:-40]
                         break
     return {
         "ok": True,

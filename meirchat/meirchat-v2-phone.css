@@ -2048,3 +2048,15 @@ body.mc-v2-scroll-lock {
 #mc-v2-phone-drawer .mc-agenda-item { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; padding: 9px 10px; border-radius: 12px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.09); margin-top: 7px; }
 #mc-v2-phone-drawer .mc-agenda-item.is-done { opacity: .55; text-decoration: line-through; }
 #mc-v2-phone-drawer .mc-agenda-item.is-due { border-color: rgba(251, 146, 60, .65); }
+#mc-v2-phone-drawer .ico-velvet { background: linear-gradient(155deg, #be123c, #2e1065); }
+#mc-v2-phone-drawer .ico-afterdark { background: linear-gradient(155deg, #4f46e5, #0f172a); }
+#mc-v2-phone-drawer .ico-vault { background: linear-gradient(155deg, #475569, #09090b); }
+#mc-v2-phone-drawer .mc-nl-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+#mc-v2-phone-drawer .mc-nl-pill { padding: 5px 10px; border-radius: 999px; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.06); color: #e2e8f0; font-size: 12px; cursor: pointer; }
+#mc-v2-phone-drawer .mc-nl-pill.active { background: #be123c; border-color: #fb7185; color: #fff; font-weight: 700; }
+#mc-v2-phone-drawer .mc-nl-pill.is-ad.active { background: #4f46e5; border-color: #818cf8; }
+#mc-v2-phone-drawer .mc-vlv-card { display: flex; gap: 10px; align-items: flex-start; padding: 10px; border-radius: 14px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.09); margin-top: 8px; }
+#mc-v2-phone-drawer .mc-vlv-avatar { width: 46px; height: 46px; border-radius: 14px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 15px; color: #fff; letter-spacing: .5px; }
+#mc-v2-phone-drawer .mc-vlv-meta { min-width: 0; flex: 1; font-size: 12px; line-height: 1.4; }
+#mc-v2-phone-drawer .mc-vlv-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; font-size: 10.5px; color: #cbd5e1; }
+#mc-v2-phone-drawer .mc-vlv-tags span { padding: 2px 6px; border-radius: 6px; background: rgba(255,255,255,.07); }

@@ -316,8 +316,13 @@ class OneAIBridge:
         with self._lock:
             self._models_cache = models
             self._models_cache_ts = time.time()
-            self._connected = True
-            self._last_error = ""
+            key_invalid = isinstance(self._key_cache, dict) and self._key_cache and not self._key_cache.get("valid", False)
+            has_key = bool(str(settings.get("api_key") or "").strip())
+            if has_key and not key_invalid:
+                self._connected = True
+                self._last_error = ""
+            else:
+                self._connected = False
         return list(models)
 
     def get_status(self, force_refresh: bool = False, cached_only: bool = False) -> dict:
@@ -326,12 +331,14 @@ class OneAIBridge:
             with self._lock:
                 key_info = dict(self._key_cache) if isinstance(self._key_cache, dict) else {"valid": False}
                 models = list(self._models_cache)
-                connected = bool(self._connected)
+                connected = bool(self._connected and key_info.get("valid"))
         else:
             key_info = self.fetch_key_info(force=force_refresh)
             models = self.fetch_models(force=force_refresh)
             with self._lock:
-                connected = bool(key_info.get("valid") or self._connected)
+                has_key = bool(str(settings.get("api_key") or "").strip())
+                connected = bool(has_key and key_info.get("valid"))
+                self._connected = connected
 
         sel = settings["selected_model"]
         sel_obj = next((m for m in models if m["id"].lower() == sel.lower()), None)
@@ -489,6 +496,9 @@ class OneAIBridge:
                 p2 = dict(payload)
                 p2.pop("reasoning_effort", None)
                 ok, data, code = self._post_chat_serialized(p2, timeout=30.0)
+            if not ok and code in (401, 402, 403):
+                self._log(f"Gorsel analiz durduruldu (HTTP {code}): {self._extract_error(data, code)[:160]}", "error")
+                break
             if ok and isinstance(data, dict):
                 choices = data.get("choices") or []
                 if choices:

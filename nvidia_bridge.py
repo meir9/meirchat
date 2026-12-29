@@ -13,9 +13,9 @@ DEFAULT_NVIDIA_SETTINGS = {
     "selected_model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
     "auto_fallback": True,
     "fallback_models": [
-        "nvidia/nemotron-3.5-super-vl-120b-a12b",
         "nvidia/nemotron-3-ultra-550b-a55b",
         "nvidia/nemotron-3.5-lightning-30b-a3b",
+        "qwen/qwen4-35b-a3b",
         "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
         "poolside/laguna-xs-2.1",
         "nvidia/nemotron-3.5-bolt-e4b",
@@ -39,7 +39,6 @@ VERIFIED_NVIDIA_CHAT_MODELS = (
     "thinkingmachines/inkling-2-mini",
     "minimaxai/minimax-m3.1-flash",
     "stepfun-ai/step-5-preview",
-    "mistralai/mistral-large-4-1t-a52b",
     "moonshotai/kimi-k3.1-pro",
     "z-ai/glm-5.3-flash",
 )
@@ -59,7 +58,6 @@ NVIDIA_MODEL_SPECS = {
     "thinkingmachines/inkling-2-mini": (True, 262144, False, True),
     "minimaxai/minimax-m3.1-flash": (True, 1048576, True, False),
     "stepfun-ai/step-5-preview": (True, 1048576, True, True),
-    "mistralai/mistral-large-4-1t-a52b": (True, 1048576, False, True),
     "moonshotai/kimi-k3.1-pro": (True, 1048576, False, True),
     "z-ai/glm-5.3-flash": (True, 1048576, False, True),
 }
@@ -581,7 +579,7 @@ class NvidiaBridge:
                 if not c0 and rc0 and req_max < 2048:
                     boost_max = min(8192, max(req_max * 2, 1600))
                     ok2, data2, code2 = self._single_completion(
-                        cand_id, cand_msgs, boost_max, temperature, top_p, stops, hide_thinking, timeout
+                        cand_id, cand_msgs, boost_max, temperature, top_p, stops, hide_thinking, timeout, repeat_penalty=repeat_penalty
                     )
                     if ok2 and isinstance(data2, dict):
                         ok, data, code = ok2, data2, code2

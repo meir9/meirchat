@@ -1182,8 +1182,15 @@ def append_story_memory(store: dict, conv_id: str, content: str, owners: list, i
     })
 
 
+def _active_branch_messages(conv: dict) -> list:
+    """Return only active linear branch messages (excluding rejected is_alternative swipes)."""
+    if not isinstance(conv, dict):
+        return []
+    return [m for m in (conv.get("messages") or []) if isinstance(m, dict) and not m.get("is_alternative")]
+
+
 def _contact_memory(conv, memories, name, user_name):
-    messages = conv.get("messages", [])
+    messages = _active_branch_messages(conv)
     ids = {m["id"] for m in messages if m.get("id")}
     active = MemoryV2Engine.filter_active_branch_memories(memories, ids)
     visible, _ = MemoryV2Engine.apply_epistemic_isolation(active, [name], user_name, name)
@@ -1196,7 +1203,7 @@ def _contact_memory(conv, memories, name, user_name):
 
 def _match_history(conv, memories, name):
     """Only shared facts from the current branch may follow a match across SMS and calls."""
-    ids = {m.get("id") for m in conv.get("messages", []) if m.get("id")}
+    ids = {m.get("id") for m in _active_branch_messages(conv) if m.get("id")}
     active = MemoryV2Engine.filter_active_branch_memories(memories, ids)
     shared = [str(m["content"]) for m in active
               if m.get("content") and name in (m.get("known_by") or [])]
@@ -1216,6 +1223,7 @@ def send_sms_message(
     world_state: dict,
     story_time: str,
     lms_bridge,
+    active_msg_id: str = "",
 ) -> dict:
     """Send SMS to an in-story character and generate an authentic, epistemically isolated LLM reply."""
     cid = conv.get("conversation_id") or ""
@@ -1250,6 +1258,7 @@ def send_sms_message(
         "ts": now_ms,
         "story_time": story_time,
         "read": True,
+        **({"msg_id": str(active_msg_id)} if active_msg_id else {}),
     }
     thread.append(user_bubble)
 
@@ -1265,10 +1274,18 @@ def send_sms_message(
     )
 
     recent_chat = []
-    for cm in (conv.get("messages") or [])[-4:]:
-        if isinstance(cm, dict) and cm.get("content") and "/cmd" not in cm["content"].lower():
-            who = user_name if cm.get("role") == "user" else (ch or {}).get("name") or "Anlatıcı"
-            recent_chat.append(f"{who}: {str(cm['content'])[:260]}")
+    if not match:
+        target_first = _tr_lower(canonical_name.split()[0]) if canonical_name.strip() else ""
+        scene_npcs_l = {_tr_lower(str(x)) for x in ((world_state or {}).get("scene_npcs") or [])}
+        in_scene = any(target_first and target_first in sn for sn in scene_npcs_l)
+        for cm in _active_branch_messages(conv)[-4:]:
+            if cm.get("content") and "/cmd" not in cm["content"].lower():
+                c_txt = str(cm["content"])
+                # Epistemic safety: only expose recent scene lines to an NPC who is in the scene or mentioned in them
+                if not in_scene and target_first and target_first not in _tr_lower(c_txt):
+                    continue
+                who = user_name if cm.get("role") == "user" else (ch or {}).get("name") or "Anlatıcı"
+                recent_chat.append(f"{who}: {c_txt[:260]}")
 
     recent_sms = [
         f"{user_name if sm.get('from') == 'user' else canonical_name}: {sm.get('text', '')}"
@@ -1857,10 +1874,16 @@ def _build_call_llm_context(
     # Recent story snippet for ambient realism (only when calling a story character, or location context for service lines)
     recent_lines = []
     if not target.get("is_service"):
-        for m in (conv.get("messages") or [])[-3:]:
-            if isinstance(m, dict) and m.get("content") and "/cmd" not in m["content"].lower():
+        target_first = _tr_lower(str(target.get("name") or "").split()[0]) if str(target.get("name") or "").strip() else ""
+        scene_npcs_l = {_tr_lower(str(x)) for x in ((world_state or {}).get("scene_npcs") or [])}
+        in_scene = any(target_first and target_first in sn for sn in scene_npcs_l)
+        for m in _active_branch_messages(conv)[-3:]:
+            if m.get("content") and "/cmd" not in m["content"].lower():
+                c_txt = str(m["content"])
+                if not in_scene and target_first and target_first not in _tr_lower(c_txt):
+                    continue
                 rl = user_name if m.get("role") == "user" else (ch.get("name") or "Sahne")
-                recent_lines.append(f"{rl}: {str(m['content'])[:200]}")
+                recent_lines.append(f"{rl}: {c_txt[:200]}")
 
     parts = [
         "Adapt register and pace to the caller's age, relationship and tone. Respect time, duties and boundaries.",
@@ -2158,7 +2181,7 @@ def end_phone_call(store: dict, conv: dict, phone: dict, persona: dict, story_ti
         append_story_memory(
             store, cid,
             f"Telefon Görüşmesi ({user_name} ↔ {ended['contact']}, {story_time or ended.get('story_time') or ''}): {summary[:260]}",
-            owners=owners, private=bool(dating.matched(phone, ended["contact"])),
+            owners=owners, private=True,
         )
 
     return {"ok": True, "ended_call": ended, "history": hist[-25:]}
@@ -2274,43 +2297,52 @@ def agenda_overview(phone: dict, story_date: str = "", story_time: str = "") -> 
             "today": is_today,
         })
 
+    now_iso = f"{cur_d}T{cur_t or '00:00'}" if cur_d else ""
     for fl in (phone.get("flights") or []):
         if not isinstance(fl, dict):
             continue
-        dep = str(fl.get("depart") or fl.get("date") or "")
+        dep = str(fl.get("departure") or fl.get("depart") or fl.get("date") or "")
+        arr = str(fl.get("arrival") or "")
         d_part, _, t_part = dep.partition("T")
         if not d_part:
             continue
-        is_due = bool(fl.get("due")) or (bool(cur_d) and d_part == cur_d)
+        origin = fl.get("origin") or fl.get("from_code") or ""
+        dest = fl.get("destination") or fl.get("dest") or fl.get("to_code") or ""
+        route = str(fl.get("route") or f"{origin} → {dest}").strip()
+        is_done = bool(fl.get("completed") or fl.get("landed") or (now_iso and arr and arr <= now_iso))
+        is_due = (not is_done) and (bool(fl.get("due")) or (bool(cur_d) and d_part[:10] <= cur_d))
         out.append({
             "id": f"fl-{fl.get('id') or d_part}",
             "source": "flight",
-            "title": f"{fl.get('from_code') or fl.get('origin') or ''} → {fl.get('to_code') or fl.get('dest') or ''} Uçuş".strip(),
+            "title": f"{route} Uçuş ({origin}–{dest})" if (origin and dest and origin not in route) else f"{route} Uçuş",
             "date": d_part[:10],
             "time": t_part[:5],
-            "people": "",
-            "note": str(fl.get("status") or fl.get("airline") or "")[:80],
-            "done": bool(fl.get("completed") or fl.get("landed")),
+            "people": str(fl.get("passenger") or "")[:60],
+            "note": str(fl.get("status") or fl.get("airline") or (f"Varış: {arr.replace('T', ' ')[:16]}" if arr else ""))[:80],
+            "done": is_done,
             "due": is_due,
             "today": bool(cur_d and d_part[:10] == cur_d),
         })
 
-    card = (phone.get("bank") or {}).get("credit_card") or {}
-    if isinstance(card, dict) and card.get("due") and float(card.get("balance") or 0) > 0:
-        due_d = str(card.get("due") or "")[:10]
-        cur_sym = str((phone.get("bank") or {}).get("currency") or "₺")
-        out.append({
-            "id": "card-due",
-            "source": "card",
-            "title": f"Kredi Kartı Son Ödeme ({card.get('balance')} {cur_sym})",
-            "date": due_d,
-            "time": "",
-            "people": "",
-            "note": "MeirBank otomatik ödeme günü",
-            "done": False,
-            "due": bool(cur_d and due_d <= cur_d),
-            "today": bool(cur_d and due_d == cur_d),
-        })
+    bank_obj = phone.get("bank") or {}
+    card = bank_obj.get("credit") or bank_obj.get("credit_card") or {}
+    if isinstance(card, dict) and card.get("due"):
+        debt_val = float(card.get("debt") if card.get("debt") is not None else (card.get("balance") or 0))
+        if debt_val > 0:
+            due_d = str(card.get("due") or "")[:10]
+            cur_sym = str(card.get("currency") or bank_obj.get("currency") or "₺")
+            out.append({
+                "id": "card-due",
+                "source": "card",
+                "title": f"Kredi Kartı Son Ödeme ({debt_val:g} {cur_sym})",
+                "date": due_d,
+                "time": "",
+                "people": "",
+                "note": "MeirBank otomatik ödeme günü",
+                "done": False,
+                "due": bool(cur_d and due_d <= cur_d),
+                "today": bool(cur_d and due_d == cur_d),
+            })
 
     out.sort(key=lambda x: (x.get("done", False), x.get("date") or "9999-99-99", x.get("time") or "99:99"))
     due_count = sum(1 for x in out if not x.get("done") and (x.get("due") or x.get("today")))

@@ -16114,13 +16114,14 @@
   "aihorde_settings": {
     "api_key": "",
     "base_url": "https://aihorde.net/api/v2",
-    "selected_model": "koboldcpp/G4-MeroMero-26B-A4B-it-uncensored-heretic",
+    "selected_model": "koboldcpp/gemma-4-31B-it-heretic",
     "auto_fallback": true,
     "fallback_models": [
       "Qwen/Qwen3.8-Flash-Next",
-      "Qwen/Qwen3.6-35B-A3B",
+      "Qwen/Qwen4-35B-A3B",
       "koboldcpp/Qwen3.5-35B-A3B-heretic-v2",
-      "koboldcpp/gemma-4-31B-it-heretic"
+      "koboldcpp/Rocinante-X-12B",
+      "koboldcpp/gemma-4-E4B-it"
     ],
     "max_context_length": 16384,
     "max_length": 640,
@@ -16128,7 +16129,7 @@
     "slow_workers": true,
     "timeout_seconds": 120
   },
-  "ai_provider": "oneai",
+  "ai_provider": "openrouter",
   "groq_settings": {
     "api_key": "",
     "base_url": "https://api.groq.com/openai/v1",
@@ -16143,9 +16144,12 @@
     "selected_model": "particle-ai/particle-1:free",
     "auto_fallback": true,
     "fallback_models": [
+      "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "nvidia/nemotron-3.5-super-vl:free",
       "nvidia/nemotron-3.5-lightning:free",
-      "baidu/ernie-5.5-flash-preview:free",
+      "google/gemma-4-31b-it:free",
       "google/gemma-4-26b-a4b-it:free",
+      "z-ai/glm-5.3:free",
       "openrouter/free"
     ],
     "max_context_length": 16384,
@@ -16162,7 +16166,9 @@
     "fallback_models": [
       "nvidia/nemotron-3-ultra-550b-a55b",
       "nvidia/nemotron-3.5-lightning-30b-a3b",
+      "qwen/qwen4-35b-a3b",
       "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
+      "poolside/laguna-xs-2.1",
       "nvidia/nemotron-3.5-bolt-e4b"
     ],
     "max_context_length": 16384,
@@ -16178,7 +16184,6 @@
       "qwen-qwen3.8-27b:free",
       "nemotron-3.5-super-vl:free",
       "nvidia-nemotron-3-ultra-550b-a55b-1:free",
-      "qwen3.8-27b-uncensored:free",
       "laguna-xs-2.1:free"
     ],
     "max_context_length": 16384,

@@ -54,6 +54,7 @@ def _normalize_openai_v1_url(raw: str) -> str:
         return ""
     if not re.match(r"^https?://", s, re.I):
         s = "http://" + s
+    s = re.sub(r"/(chat/completions|completions|models)$", "", s, flags=re.I).rstrip("/")
     if not s.lower().endswith("/v1"):
         s = s + "/v1"
     return s
@@ -109,7 +110,7 @@ class CustomOpenAIBridge:
                 pr = LOCAL_PRESETS[patch["preset"]]
                 if pr["base_url"]:
                     cur["base_url"] = pr["base_url"]
-                if pr["api_key"] and "api_key" not in patch:
+                if "api_key" not in patch:
                     cur["api_key"] = pr["api_key"]
             for k, v in patch.items():
                 if k in DEFAULT_CUSTOM_LOCAL_SETTINGS and v is not None:
@@ -202,18 +203,33 @@ class CustomOpenAIBridge:
 
     @staticmethod
     def _clean_messages(messages: list, allow_vision: bool = False) -> list:
-        out = []
+        raw = []
         for m in (messages or []):
+            if not isinstance(m, dict):
+                continue
             role = m.get("role") or "user"
             content = m.get("content")
             if isinstance(content, list):
                 if allow_vision:
-                    out.append({"role": role, "content": content})
+                    raw.append({"role": role, "content": content})
                 else:
                     txt = "\n".join(str(p.get("text") or "") for p in content if isinstance(p, dict) and p.get("type") == "text").strip()
-                    out.append({"role": role, "content": txt})
+                    if role == "assistant" and txt == "<think>\n</think>":
+                        continue
+                    raw.append({"role": role, "content": txt})
             else:
-                out.append({"role": role, "content": str(content or "")})
+                txt = str(content or "")
+                if role == "assistant" and txt.strip() in ("<think></think>", "<think>\n</think>"):
+                    continue
+                raw.append({"role": role, "content": txt})
+        out = []
+        for m in raw:
+            if out and out[-1]["role"] == m["role"] and isinstance(out[-1]["content"], str) and isinstance(m["content"], str):
+                out[-1]["content"] = (out[-1]["content"] + "\n\n" + m["content"]).strip()
+            else:
+                out.append(m)
+        if not out or out[-1]["role"] != "user":
+            out.append({"role": "user", "content": "Devam et."})
         return out
 
     def fetch_models(self, force: bool = False) -> list:
@@ -240,12 +256,16 @@ class CustomOpenAIBridge:
             mid = str((item.get("id") if isinstance(item, dict) else item) or "").strip()
             if not mid:
                 continue
+            ctx_val = int((item.get("context_length") if isinstance(item, dict) else 0) or st.get("max_context_length") or 16384)
             models.append({
                 "id": mid,
                 "name": mid,
                 "provider": "custom_local",
+                "category": "llm",
+                "is_chat": True,
                 "vision": self.is_vision_model(mid),
-                "context_length": int((item.get("context_length") if isinstance(item, dict) else 0) or st.get("max_context_length") or 16384),
+                "context_length": ctx_val,
+                "context_window": ctx_val,
             })
         with self._lock:
             self._models_cache = models
@@ -256,13 +276,20 @@ class CustomOpenAIBridge:
             self.update_settings({"selected_model": models[0]["id"]})
         return list(models)
 
-    def get_status(self, force_refresh: bool = False) -> dict:
+    def get_status(self, force_refresh: bool = False, cached_only: bool = False) -> dict:
         st = self.get_settings()
-        models = self.fetch_models(force=force_refresh) if st.get("base_url") else []
-        with self._lock:
-            conn = self._connected
-            err = self._last_error
-            last_m = self._last_used_model
+        if cached_only and not force_refresh:
+            with self._lock:
+                models = list(self._models_cache)
+                conn = self._connected
+                err = self._last_error
+                last_m = self._last_used_model
+        else:
+            models = self.fetch_models(force=force_refresh) if st.get("base_url") else []
+            with self._lock:
+                conn = self._connected
+                err = self._last_error
+                last_m = self._last_used_model
         return {
             "ok": conn,
             "connected": conn,
@@ -277,6 +304,7 @@ class CustomOpenAIBridge:
             "settings": {k: v for k, v in st.items() if k != "api_key"},
             "has_api_key": bool(st.get("api_key")),
             "error": err,
+            "last_error": err,
         }
 
     def describe_image(self, data_url: str, prompt: str, max_tokens: int = 360) -> tuple:
@@ -313,35 +341,52 @@ class CustomOpenAIBridge:
             mid = mods[0]["id"] if mods else "local-model"
 
         allow_vis = self.is_vision_model(mid)
+        is_gemma = "gemma" in mid.lower()
         clean_msgs = self._clean_messages(messages, allow_vision=allow_vis)
         gen_max = max(32, min(int(max_tokens or st.get("max_tokens") or 650), 8192))
         stops = [s for s in (stop_sequences or []) if isinstance(s, str) and s][:4]
         timeout = float(st.get("timeout_seconds") or 180)
 
+        eff_temp = float(max(0.0, min(2.0, temperature)))
+        eff_top_p = float(max(0.05, min(1.0, top_p)))
+        if is_gemma:
+            if eff_temp > 0.82:
+                eff_temp = min(0.84, round(0.82 + (eff_temp - 0.82) * 0.15, 2))
+            eff_top_p = min(max(eff_top_p, 0.88), 0.92)
+
         payload = {
             "model": mid,
             "messages": clean_msgs,
             "max_tokens": gen_max,
-            "temperature": float(max(0.0, min(2.0, temperature))),
-            "top_p": float(max(0.05, min(1.0, top_p))),
+            "temperature": eff_temp,
+            "top_p": eff_top_p,
             "stream": False,
         }
         if stops:
             payload["stop"] = stops
         if top_k is not None:
             try:
-                if int(top_k) > 0:
-                    payload["top_k"] = int(top_k)
+                tk = int(top_k)
+                if is_gemma:
+                    tk = 64 if tk <= 0 else max(tk, 50)
+                if tk > 0:
+                    payload["top_k"] = tk
             except Exception:
-                pass
+                if is_gemma:
+                    payload["top_k"] = 64
+        elif is_gemma:
+            payload["top_k"] = 64
         if repeat_penalty is not None:
             try:
                 rp = float(repeat_penalty)
                 if 1.0 < rp <= 2.0:
-                    payload["repeat_penalty"] = rp
-                    payload["frequency_penalty"] = round(min(0.8, (rp - 1.0) * 1.2), 2)
-                    if rp >= 1.15:
-                        payload["presence_penalty"] = round(min(0.65, (rp - 1.0) * 1.1), 2)
+                    if is_gemma:
+                        payload["repeat_penalty"] = round(max(1.01, min(rp, 1.04)), 2)
+                    else:
+                        payload["repeat_penalty"] = round(min(rp, 1.05), 2)
+                        payload["frequency_penalty"] = round(min(0.20, (rp - 1.0) * 0.4), 2)
+                        if rp >= 1.25:
+                            payload["presence_penalty"] = round(min(0.20, (rp - 1.0) * 0.3), 2)
             except Exception:
                 pass
         if hide_thinking:

@@ -424,7 +424,7 @@ class GroqBridge:
 
         ml = model_id.lower()
         if hide_thinking:
-            if "qwen3" in ml or "qwq" in ml:
+            if "qwen3" in ml or "qwen4" in ml or "qwq" in ml:
                 payload["reasoning_effort"] = "none"
             elif "gpt-oss" in ml:
                 payload["reasoning_effort"] = "low"
@@ -433,37 +433,38 @@ class GroqBridge:
         t0 = time.time()
         ok, data, code = self._http_json("/chat/completions", method="POST", payload=payload, timeout=timeout)
 
-        # Graceful retry if a specific model rejects multimodal content, reasoning_effort, or stop
-        if not ok and code == 400 and isinstance(data, dict):
+        # Graceful retry loop if a specific model rejects multiple params (multimodal, reasoning_effort, penalties, stop)
+        stripped = set()
+        for _ in range(4):
+            if ok or code != 400 or not isinstance(data, dict):
+                break
             err_s = self._extract_error(data, code).lower()
-            retried = False
-            if allow_vision and any(k in err_s for k in ("must be a string", "image_url", "multimodal", "vision", "image")):
-                p2 = dict(payload)
+            p2 = dict(payload)
+            changed = False
+            if "vision" not in stripped and allow_vision and any(k in err_s for k in ("must be a string", "image_url", "multimodal", "vision", "image")):
                 p2["messages"] = self._clean_messages(messages, allow_vision=False)
-                payload = p2
-                ok, data, code = self._http_json("/chat/completions", method="POST", payload=p2, timeout=timeout)
-                retried = True
-            if not ok and not retried and "reasoning_effort" in err_s and "reasoning_effort" in payload:
-                p2 = dict(payload)
+                stripped.add("vision")
+                changed = True
+            if "reasoning_effort" not in stripped and "reasoning_effort" in err_s and "reasoning_effort" in p2:
                 if p2["reasoning_effort"] == "none" and "low" in err_s:
                     p2["reasoning_effort"] = "low"
                 else:
                     p2.pop("reasoning_effort", None)
-                payload = p2
-                ok, data, code = self._http_json("/chat/completions", method="POST", payload=p2, timeout=timeout)
-                retried = True
-            if not ok and not retried and ("frequency_penalty" in payload or "presence_penalty" in payload) and any(k in err_s for k in ("frequency_penalty", "presence_penalty", "penalty", "unsupported", "unknown", "unrecognized")):
-                p2 = dict(payload)
+                stripped.add("reasoning_effort")
+                changed = True
+            if "penalties" not in stripped and ("frequency_penalty" in p2 or "presence_penalty" in p2) and any(k in err_s for k in ("frequency_penalty", "presence_penalty", "penalty", "unsupported", "unknown", "unrecognized")):
                 p2.pop("frequency_penalty", None)
                 p2.pop("presence_penalty", None)
-                payload = p2
-                ok, data, code = self._http_json("/chat/completions", method="POST", payload=p2, timeout=timeout)
-                retried = True
-            if not ok and not retried and "stop" in err_s and "stop" in payload:
-                p2 = dict(payload)
+                stripped.add("penalties")
+                changed = True
+            if "stop" not in stripped and "stop" in err_s and "stop" in p2:
                 p2.pop("stop", None)
-                payload = p2
-                ok, data, code = self._http_json("/chat/completions", method="POST", payload=p2, timeout=timeout)
+                stripped.add("stop")
+                changed = True
+            if not changed:
+                break
+            payload = p2
+            ok, data, code = self._http_json("/chat/completions", method="POST", payload=p2, timeout=timeout)
 
         dt = time.time() - t0
         if not ok:

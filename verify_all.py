@@ -25,6 +25,7 @@ PY_FILES = [
     "onlyfans.py",
     "uber.py",
     "hotsecret.py",
+    "nightlife_apps.py",
     "meirair.py",
     "rota.py",
     "phone_credit.py",

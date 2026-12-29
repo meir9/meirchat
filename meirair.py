@@ -121,4 +121,4 @@ def context(phone):
         return ""
     lines = [f"{t['passenger']} · {t['route']} ({t['origin']}–{t['destination']}) "
              f"{t['departure']} → {t['arrival']}" for t in flights[-6:]]
-    return "[MeirAir · private bookings, story time. A ticket alone does not imply travel.]\\n" + "\\n".join(lines)
+    return "[MeirAir · private bookings, story time. A ticket alone does not imply travel.]\n" + "\n".join(lines)

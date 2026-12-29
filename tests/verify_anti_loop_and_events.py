@@ -1327,6 +1327,56 @@ class AntiLoopAndEventTests(unittest.TestCase):
         self.assertEqual(r_on["fallback_from"], "colab")
         self.assertEqual(br.groq.calls, 1)
 
+    def test_wave_a_provider_and_lorebook_guards(self):
+        import nvidia_bridge
+        import openrouter_bridge
+        import oneai_bridge
+        import custom_openai_bridge
+        import aihorde_bridge
+
+        # 1. Dead mistralai/mistral-large-4-1t-a52b removed from NVIDIA catalog
+        self.assertNotIn("mistralai/mistral-large-4-1t-a52b", nvidia_bridge.VERIFIED_NVIDIA_CHAT_MODELS)
+        self.assertNotIn("mistralai/mistral-large-4-1t-a52b", nvidia_bridge.NVIDIA_MODEL_SPECS)
+
+        # 2. Default provider fallback is openrouter (not blocked oneai)
+        br, store_d = self._make_bridge()
+        store_d["ai_provider"] = ""
+        br.openrouter = object()
+        br.oneai = object()
+        self.assertEqual(br.get_active_provider(), "openrouter")
+
+        # 3. OpenRouter does not report connected=True without API key
+        or_st = {}
+        orb = openrouter_bridge.OpenRouterBridge(lambda: or_st, lambda: None)
+        orb._http_json = lambda path, **kw: (True, {"data": [{"id": "google/gemma-4-26b-a4b-it:free", "context_length": 131072, "pricing": {"prompt": "0", "completion": "0"}}]}, 200) if path == "/models" else (False, {"error": "no key"}, 401)
+        orb.fetch_models(force=True)
+        self.assertFalse(orb.get_status(force_refresh=True)["connected"])
+
+        # 4. OneAI does not overwrite _connected=True when _key_cache is invalid (403)
+        oa_st = {"oneai_settings": {"api_key": "dummy-key"}}
+        oab = oneai_bridge.OneAIBridge(lambda: oa_st, lambda: None)
+        oab._key_cache = {"valid": False, "error": "HTTP 403 Forbidden"}
+        oab._last_error = "HTTP 403 Forbidden"
+        oab._http_json = lambda path, **kw: (True, {"data": []}, 200)
+        oab.fetch_models(force=True)
+        self.assertFalse(oab._connected)
+        self.assertIn("403", oab._last_error)
+
+        # 5. CustomOpenAIBridge URL normalization, cached_only, and message cleanup
+        self.assertEqual(custom_openai_bridge._normalize_openai_v1_url("http://127.0.0.1:1234/v1/chat/completions"), "http://127.0.0.1:1234/v1")
+        cl_b = custom_openai_bridge.CustomOpenAIBridge(lambda: {}, lambda: None)
+        st_cached = cl_b.get_status(cached_only=True)
+        self.assertIn("last_error", st_cached)
+        cleaned = cl_b._clean_messages([{"role": "assistant", "content": "<think>\n</think>"}, {"role": "user", "content": "a"}, {"role": "user", "content": "b"}])
+        self.assertEqual(cleaned, [{"role": "user", "content": "a\n\nb"}])
+
+        # 6. AI Horde Mistral template & qwen4 thinking detection
+        ahb = aihorde_bridge.AIHordeBridge(lambda: {}, lambda: None)
+        self.assertTrue(ahb._is_thinking_horde_model("Qwen/Qwen4-35B-A3B"))
+        p_txt, p_stops = ahb.format_messages_to_prompt([{"role": "system", "content": "SYS"}, {"role": "user", "content": "HI"}], "koboldcpp/Mistral-Small-24B")
+        self.assertIn("[INST]", p_txt)
+        self.assertIn("</s>", p_stops)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

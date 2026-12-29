@@ -507,14 +507,14 @@ class LMStudioBridge:
             return "groq"
         if prov == "aihorde" and self.horde is not None:
             return "aihorde"
-        if self.oneai is not None:
-            return "oneai"
         if self.openrouter is not None:
             return "openrouter"
-        if self.groq is not None:
-            return "groq"
         if self.nvidia is not None:
             return "nvidia"
+        if self.groq is not None:
+            return "groq"
+        if self.oneai is not None:
+            return "oneai"
         return "aihorde"
 
     def _stop_lmstudio_if_running(self) -> bool:
@@ -1255,7 +1255,8 @@ class LMStudioBridge:
         if self.custom_local is not None:
             try:
                 cl_force = bool(force_refresh or refresh_target == "custom_local")
-                custom_local_status = self.custom_local.get_status(force_refresh=cl_force)
+                cl_cached_only = (active_prov != "custom_local") and not cl_force
+                custom_local_status = self.custom_local.get_status(force_refresh=cl_force, cached_only=cl_cached_only)
             except Exception as exc:
                 custom_local_status = {"connected": False, "error": str(exc), "models": [], "settings": self.custom_local.get_settings()}
 
@@ -1935,7 +1936,8 @@ class LMStudioBridge:
                 identities.append(f"{title}: {compact(content, 166)}")
 
         names = []
-        for title in dict.fromkeys(skipped + directory):
+        unique_rest = list(dict.fromkeys(skipped + directory))
+        for title in unique_rest:
             if title and len(title) + 2 <= left:
                 left -= len(title) + 2
                 names.append(title)
@@ -1943,7 +1945,7 @@ class LMStudioBridge:
             rows_sent = trace_out
             report.update(full=sum(r["coverage"] == "full" for r in rows_sent),
                           summary=sum(r["coverage"] == "summary" for r in rows_sent),
-                          names=len(names), omitted=len(skipped) + len(directory) - len(names))
+                          names=len(names), omitted=max(0, len(unique_rest) - len(names)))
             # Persist at most 25 labels per reply, never the private profile text.
             report["items"] = [dict(r, name=r["name"][:80]) for r in rows_sent[:25]]
             report["items"].extend(dict(name=n[:80], coverage="name") for n in names[:max(0, 25-len(rows_sent))])
@@ -4768,18 +4770,18 @@ class LMStudioBridge:
         active = self.get_active_provider()
         order = []
         if active == "colab":
-            order = ["colab", "nvidia", "groq", "openrouter", "oneai"]
+            order = ["colab", "nvidia", "groq", "openrouter"]
         elif active == "oneai":
             order = ["oneai", "nvidia", "groq", "openrouter"]
         elif active == "nvidia":
-            order = ["nvidia", "oneai", "groq", "openrouter"]
+            order = ["nvidia", "groq", "openrouter"]
         elif active == "groq":
-            order = ["groq", "nvidia", "oneai", "openrouter"]
+            order = ["groq", "nvidia", "openrouter"]
         elif active == "openrouter":
-            order = ["openrouter", "nvidia", "oneai", "groq"]
+            order = ["openrouter", "nvidia", "groq"]
         else:
             # AI Horde (KoboldCpp) is text-only; decode via fastest available vision API so AI Horde can still perceive images
-            order = ["nvidia", "groq", "oneai", "openrouter"]
+            order = ["nvidia", "groq", "openrouter"]
 
         for prov in order:
             try:

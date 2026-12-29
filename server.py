@@ -35,6 +35,7 @@ import dating
 import onlyfans
 import uber
 import hotsecret
+import nightlife_apps
 import meirair
 import rota
 import phone_credit
@@ -2483,6 +2484,7 @@ def _archive_conv_to_trash(conv_id: str, conv_obj: dict):
         "psych": copy.deepcopy((LOCAL_STORE.get("conversation_psych") or {}).get(conv_id) or {}),
         "world": copy.deepcopy((LOCAL_STORE.get("conversation_world") or {}).get(conv_id) or {}),
         "rb_history": copy.deepcopy((LOCAL_STORE.get("conversation_rb_history") or {}).get(conv_id) or []),
+        "phone": copy.deepcopy((LOCAL_STORE.get("conversation_phone") or {}).get(conv_id) or {}),
     }
     trash[:] = [t for t in trash if isinstance(t, dict) and t.get("conversation_id") != conv_id]
     trash.insert(0, entry)
@@ -3515,9 +3517,9 @@ RUNTIME_SHIM = rb"""<meta name="apple-mobile-web-app-capable" content="yes">
 })();
 </script>
 <link rel="stylesheet" href="/meirchat/lmstudio-ui.css?v=45">
-<link rel="stylesheet" href="/meirchat/meirchat-v2-phone.css?v=28">
-<script defer src="/meirchat/lmstudio-ui.js?v=49"></script>
-<script defer src="/meirchat/meirchat-v2-phone.js?v=36"></script>"""
+<link rel="stylesheet" href="/meirchat/meirchat-v2-phone.css?v=29">
+<script defer src="/meirchat/lmstudio-ui.js?v=50"></script>
+<script defer src="/meirchat/meirchat-v2-phone.js?v=37"></script>"""
 
 
 def run_typesense_search(search_req):
@@ -4626,7 +4628,7 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
 
             if not cid_x or not isinstance(target_c, dict) or ph_x is None:
                 if ph_path == "/state":
-                    self._send_json({"ok": True, "wallpaper": LOCAL_STORE.get("phone_wallpaper"), "conversation_id": "", "contacts": [], "threads": {}, "calls": {"active": None, "history": []}, "service_lines": [{k: v for k, v in s.items() if k in ("id", "name", "number", "role", "emoji", "is_emergency")} for s in phone_os.SERVICE_LINES], "bank": {"balance": 5000.0, "currency": "₺", "accounts": [], "transactions": []}, "shop": {"catalog": phone_os.scaled_catalog("₺"), "cart": [], "inventory": []}, "hotsecret": hotsecret.state(None, "₺"), "chrome": {"story_history": [], "web_history": []}, "unread_total": 0})
+                    self._send_json({"ok": True, "wallpaper": LOCAL_STORE.get("phone_wallpaper"), "conversation_id": "", "contacts": [], "threads": {}, "calls": {"active": None, "history": []}, "service_lines": [{k: v for k, v in s.items() if k in ("id", "name", "number", "role", "emoji", "is_emergency")} for s in phone_os.SERVICE_LINES], "bank": {"balance": 5000.0, "currency": "₺", "accounts": [], "transactions": []}, "shop": {"catalog": phone_os.scaled_catalog("₺"), "cart": [], "inventory": []}, "hotsecret": hotsecret.state(None, "₺"), "velvet": nightlife_apps.velvet_state(None, "₺"), "afterdark": nightlife_apps.afterdark_state(None, "₺"), "vault": nightlife_apps.vault_summary(None), "chrome": {"story_history": [], "web_history": []}, "unread_total": 0})
                     return True
                 self._send_json({"ok": False, "error": "Aktif bir sohbet bulunamadı."}, 400)
                 return True
@@ -4793,6 +4795,48 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 self._send_json(res_hs)
                 return True
 
+            if ph_path.startswith(("/velvet/", "/afterdark/", "/vault/")) and method == "POST":
+                try:
+                    if not req_cid or req_cid != cid_x:
+                        raise ValueError("Önce bir sohbet seç.")
+                    user_nl = str((per_x or {}).get("name") or "Deniz").strip()
+                    with STORE_LOCK:
+                        if ph_path == "/velvet/book":
+                            res_nl = nightlife_apps.velvet_book(
+                                LOCAL_STORE, target_c, ph_x, norm_rb_x, rb_snap_x,
+                                live_ctx_x, req_active_mid or active_mid_x, user_nl, body_ph,
+                            )
+                        elif ph_path == "/velvet/status":
+                            res_nl = nightlife_apps.velvet_status(
+                                LOCAL_STORE, target_c, ph_x, norm_rb_x, rb_snap_x,
+                                req_active_mid or active_mid_x, user_nl, body_ph,
+                            )
+                        elif ph_path == "/afterdark/book":
+                            res_nl = nightlife_apps.afterdark_book(
+                                LOCAL_STORE, target_c, ph_x, norm_rb_x, rb_snap_x,
+                                live_ctx_x, req_active_mid or active_mid_x, user_nl, body_ph,
+                            )
+                        elif ph_path == "/afterdark/cancel":
+                            res_nl = nightlife_apps.afterdark_cancel(ph_x, str(body_ph.get("reservation_id") or ""))
+                        elif ph_path == "/vault/pin":
+                            res_nl = nightlife_apps.vault_set_pin(ph_x, body_ph.get("pin") or "", body_ph.get("old_pin") or "")
+                        elif ph_path == "/vault/reset":
+                            res_nl = nightlife_apps.vault_reset_pin(ph_x)
+                        elif ph_path == "/vault/unlock":
+                            res_nl = nightlife_apps.vault_unlock(ph_x, body_ph.get("pin") or "")
+                        elif ph_path == "/vault/add":
+                            res_nl = nightlife_apps.vault_add(LOCAL_STORE, target_c, ph_x, user_nl, body_ph)
+                        elif ph_path == "/vault/delete":
+                            res_nl = nightlife_apps.vault_delete(ph_x, body_ph.get("pin") or "", str(body_ph.get("id") or ""))
+                        else:
+                            raise ValueError("Geçersiz işlem.")
+                        save_local_store()
+                except ValueError as err:
+                    self._send_json({"ok": False, "error": str(err)}, 400)
+                    return True
+                self._send_json(res_nl)
+                return True
+
             if method == "POST" and ph_path in ("/bank/close", "/bank/issue", "/bank/cancel", "/bank/pay"):
                 try:
                     if not req_cid or req_cid != cid_x:
@@ -4869,6 +4913,9 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                     "uber": uber.state(ph_x, bank_st["currency"], live_ctx_x["story_location"]),
                     "flights": meirair.state(ph_x, live_ctx_x),
                     "hotsecret": hotsecret.state(ph_x, bank_st["currency"]),
+                    "velvet": nightlife_apps.velvet_state(ph_x, bank_st["currency"]),
+                    "afterdark": nightlife_apps.afterdark_state(ph_x, bank_st["currency"]),
+                    "vault": nightlife_apps.vault_summary(ph_x),
                     "agenda": agenda_ov["items"],
                     "agenda_due_count": agenda_ov["due_count"],
                     "threads": ph_x.get("threads") or {},
@@ -5054,6 +5101,7 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                     world_state=world_x,
                     story_time=story_time_x,
                     lms_bridge=LMS_BRIDGE,
+                    active_msg_id=str(req_active_mid or active_mid_x or ""),
                 )
                 if res_sms.get("ok"):
                     save_local_store()
@@ -5738,10 +5786,30 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                         if last_tx.get("credit_before"):
                             ph_u["bank"]["credit"] = last_tx["credit_before"]
                         onlyfans.undo(ph_u, last_tx)
+                        nightlife_apps.undo(ph_u, tx_id)
                         flights = ph_u.get("flights", [])
                         flights[:] = [t for t in flights if t.get("purchase_id") != tx_id]
                         inv = ph_u.get("shop", {}).get("inventory", [])
                         inv[:] = [i for i in inv if i.get("purchase_id") != tx_id]
+                        uber_u = ph_u.get("uber")
+                        if isinstance(uber_u, dict):
+                            if isinstance(uber_u.get("active_ride"), dict) and uber_u["active_ride"].get("purchase_id") == tx_id:
+                                uber_u["active_ride"] = None
+                            if isinstance(uber_u.get("rides"), list):
+                                uber_u["rides"][:] = [r for r in uber_u["rides"] if not isinstance(r, dict) or r.get("purchase_id") != tx_id]
+                            if isinstance(uber_u.get("eats_orders"), list):
+                                uber_u["eats_orders"][:] = [o for o in uber_u["eats_orders"] if not isinstance(o, dict) or o.get("purchase_id") != tx_id]
+                        hs_u = ph_u.get("hotsecret")
+                        if isinstance(hs_u, dict):
+                            removed_oids = set()
+                            if isinstance(hs_u.get("orders"), list):
+                                removed_oids = {o.get("id") for o in hs_u["orders"] if isinstance(o, dict) and o.get("purchase_id") == tx_id and o.get("id")}
+                                hs_u["orders"][:] = [o for o in hs_u["orders"] if not isinstance(o, dict) or o.get("purchase_id") != tx_id]
+                            if isinstance(hs_u.get("inventory"), list):
+                                hs_u["inventory"][:] = [
+                                    i for i in hs_u["inventory"]
+                                    if not isinstance(i, dict) or (i.get("purchase_id") != tx_id and i.get("order_id") not in removed_oids)
+                                ]
                         mems = LOCAL_STORE.get("conversation_memories", {}).get(cid_u, [])
                         mems[:] = [m for m in mems if m.get("bank_tx_id") != tx_id]
                         txs_u = ph_u["bank"].get("transactions") or []
@@ -5800,6 +5868,8 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                     LOCAL_STORE.setdefault("conversation_world", {})[tid] = copy.deepcopy(found_t["world"])
                 if found_t.get("rb_history"):
                     LOCAL_STORE.setdefault("conversation_rb_history", {})[tid] = copy.deepcopy(found_t["rb_history"])
+                if found_t.get("phone"):
+                    LOCAL_STORE.setdefault("conversation_phone", {})[tid] = copy.deepcopy(found_t["phone"])
                 if found_t.get("character_id"):
                     LOCAL_STORE.setdefault("latest_conv_by_char", {})[found_t["character_id"]] = tid
                 LOCAL_STORE["trashed_conversations"] = [x for x in t_list if isinstance(x, dict) and x.get("conversation_id") != tid]
@@ -7056,11 +7126,15 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
             hotsecret_before = hotsecret.context(current_phone)
             if hotsecret_before:
                 phone_call_ctx = (phone_call_ctx + "\n" + hotsecret_before).strip()
+            nightlife_before = nightlife_apps.context(current_phone)
+            if nightlife_before:
+                phone_call_ctx = (phone_call_ctx + "\n" + nightlife_before).strip()
             assets_before = phone_os.story_assets(current_phone, norm_rb, current_snap)
             if assets_before:
                 phone_call_ctx = (phone_call_ctx + "\n" + assets_before).strip()
-            ag_date = str((current_snap.get("clock") or {}).get("at") or "")[:10] if isinstance(current_snap, dict) else ""
-            ag_time = str((current_snap.get("clock") or {}).get("at") or "")[11:16] if isinstance(current_snap, dict) and "T" in str((current_snap.get("clock") or {}).get("at") or "") else ""
+            rb_clk_at = str((current_snap.get("clock") or {}).get("at") or "") if isinstance(current_snap, dict) else ""
+            ag_date = (rb_clk_at[:10] if rb_clk_at else "") or str((cur_world_state or {}).get("date") or "")[:10]
+            ag_time = (rb_clk_at[11:16] if "T" in rb_clk_at else "") or str((cur_world_state or {}).get("time") or "")[:5]
             agenda_before = phone_os.format_agenda_context(current_phone, ag_date, ag_time)
             if agenda_before:
                 phone_call_ctx = (phone_call_ctx + "\n" + agenda_before).strip()
@@ -8033,6 +8107,22 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                         LOCAL_STORE.setdefault("conversation_world", {})[conv_id] = copy.deepcopy(rem_world[-1])
                     elif isinstance(LOCAL_STORE.get("conversation_world"), dict):
                         LOCAL_STORE["conversation_world"].pop(conv_id, None)
+                    # Rewind Rulebook transaction history entries belonging to deleted/missing bot turns
+                    cur_rb_hist = (LOCAL_STORE.get("conversation_rb_history") or {}).get(conv_id)
+                    if isinstance(cur_rb_hist, list):
+                        del_set = set(deleted) | ids_to_del
+                        rem_bot_ids = {str(m.get("id") or "") for m in kept if isinstance(m, dict) and m.get("role") == "bot" and m.get("id")}
+                        kept_rb_hist = [
+                            h for h in cur_rb_hist
+                            if isinstance(h, dict) and (
+                                not h.get("msg_id")
+                                or (str(h["msg_id"]) not in del_set and (not rem_bot_ids or str(h["msg_id"]) in rem_bot_ids))
+                            )
+                        ]
+                        if kept_rb_hist:
+                            LOCAL_STORE["conversation_rb_history"][conv_id] = kept_rb_hist
+                        else:
+                            LOCAL_STORE["conversation_rb_history"].pop(conv_id, None)
                 save_local_store()
             self._send_json({"deleted_ids": deleted or list(ids_to_del), "failed_ids": []})
             return True
@@ -8102,30 +8192,63 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 cloned["branch_from_conv_id"] = conv_id
                 cloned["branch_from_msg_id"] = str((cloned.get("messages") or [{}])[-1].get("id") or "") if (cloned.get("messages")) else ""
                 cloned["branch_created_at"] = int(time.time() * 1000)
+                def _norm_ms(val):
+                    try:
+                        n = int(val or 0)
+                    except Exception:
+                        return 0
+                    return n * 1000 if 0 < n < 100_000_000_000 else n
+
                 src_phone = (LOCAL_STORE.get("conversation_phone") or {}).get(conv_id)
                 if isinstance(src_phone, dict):
                     ph_copy = copy.deepcopy(src_phone)
                     if not is_full_clone:
                         kept_mids = {str(m.get("id") or "") for m in (cloned.get("messages") or []) if isinstance(m, dict) and m.get("id")}
                         cutoff_ts = max(
-                            (int(m.get("createdAt") or m.get("timestamp") or 0) for m in (cloned.get("messages") or []) if isinstance(m, dict)),
+                            (_norm_ms(m.get("createdAt") or m.get("timestamp")) for m in (cloned.get("messages") or []) if isinstance(m, dict)),
                             default=0,
                         )
                         if cutoff_ts > 0:
-                            # Trim future SMS messages / transactions stamped after the branch cutoff
+                            # Trim future SMS messages / transactions / calls / agenda stamped after the branch cutoff
                             for th_k, th_msgs in list((ph_copy.get("threads") or {}).items()):
                                 if isinstance(th_msgs, list):
                                     ph_copy["threads"][th_k] = [
                                         tm for tm in th_msgs
                                         if not isinstance(tm, dict)
-                                        or int(tm.get("ts") or tm.get("created_at") or 0) <= cutoff_ts
                                         or (tm.get("msg_id") and str(tm.get("msg_id")) in kept_mids)
+                                        or (not tm.get("msg_id") and _norm_ms(tm.get("ts") or tm.get("created_at")) <= cutoff_ts)
                                     ]
                             bank_cp = ph_copy.get("bank")
                             if isinstance(bank_cp, dict) and isinstance(bank_cp.get("transactions"), list):
                                 bank_cp["transactions"] = [
                                     tx for tx in bank_cp["transactions"]
-                                    if not isinstance(tx, dict) or int(tx.get("ts") or 0) <= cutoff_ts
+                                    if not isinstance(tx, dict) or _norm_ms(tx.get("ts")) <= cutoff_ts
+                                ]
+                            calls_cp = ph_copy.get("calls")
+                            if isinstance(calls_cp, dict) and isinstance(calls_cp.get("history"), list):
+                                calls_cp["history"] = [
+                                    cl for cl in calls_cp["history"]
+                                    if not isinstance(cl, dict) or _norm_ms(cl.get("ended_at") or cl.get("started_at")) <= cutoff_ts
+                                ]
+                            if isinstance(ph_copy.get("agenda"), list):
+                                ph_copy["agenda"] = [
+                                    ag for ag in ph_copy["agenda"]
+                                    if not isinstance(ag, dict) or _norm_ms(ag.get("created_at")) <= cutoff_ts
+                                ]
+                            if isinstance(ph_copy.get("velvet"), dict) and isinstance(ph_copy["velvet"].get("bookings"), list):
+                                ph_copy["velvet"]["bookings"] = [
+                                    bk for bk in ph_copy["velvet"]["bookings"]
+                                    if not isinstance(bk, dict) or _norm_ms(bk.get("created_at")) <= cutoff_ts
+                                ]
+                            if isinstance(ph_copy.get("afterdark"), dict) and isinstance(ph_copy["afterdark"].get("reservations"), list):
+                                ph_copy["afterdark"]["reservations"] = [
+                                    rs for rs in ph_copy["afterdark"]["reservations"]
+                                    if not isinstance(rs, dict) or _norm_ms(rs.get("created_at")) <= cutoff_ts
+                                ]
+                            if isinstance(ph_copy.get("vault"), dict) and isinstance(ph_copy["vault"].get("items"), list):
+                                ph_copy["vault"]["items"] = [
+                                    vi for vi in ph_copy["vault"]["items"]
+                                    if not isinstance(vi, dict) or _norm_ms(vi.get("created_at")) <= cutoff_ts
                                 ]
                     LOCAL_STORE.setdefault("conversation_phone", {})[new_cid] = ph_copy
                 src_rb_hist = (LOCAL_STORE.get("conversation_rb_history") or {}).get(conv_id)
@@ -8135,14 +8258,14 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                     else:
                         kept_mids = {str(m.get("id") or "") for m in (cloned.get("messages") or []) if isinstance(m, dict) and m.get("id")}
                         cutoff_ts = max(
-                            (int(m.get("createdAt") or m.get("timestamp") or 0) for m in (cloned.get("messages") or []) if isinstance(m, dict)),
+                            (_norm_ms(m.get("createdAt") or m.get("timestamp")) for m in (cloned.get("messages") or []) if isinstance(m, dict)),
                             default=0,
                         )
                         filt_hist = [
                             copy.deepcopy(h) for h in src_rb_hist
                             if isinstance(h, dict) and (
                                 (h.get("msg_id") and str(h.get("msg_id")) in kept_mids)
-                                or (not h.get("msg_id") and cutoff_ts > 0 and int(h.get("ts") or 0) <= cutoff_ts)
+                                or (not h.get("msg_id") and cutoff_ts > 0 and _norm_ms(h.get("ts")) <= cutoff_ts)
                             )
                         ]
                         if filt_hist:
@@ -8180,6 +8303,7 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 LOCAL_STORE.setdefault("conversation_psych", {}).pop(conv_id, None)
                 LOCAL_STORE.setdefault("conversation_world", {}).pop(conv_id, None)
                 LOCAL_STORE.setdefault("conversation_rb_history", {}).pop(conv_id, None)
+                LOCAL_STORE.setdefault("conversation_phone", {}).pop(conv_id, None)
                 save_local_store()
                 self._send_json({"deleted": True, "trashed": True})
                 return True
@@ -8230,6 +8354,7 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                         LOCAL_STORE.setdefault("conversation_psych", {}).pop(cvid, None)
                         LOCAL_STORE.setdefault("conversation_world", {}).pop(cvid, None)
                         LOCAL_STORE.setdefault("conversation_rb_history", {}).pop(cvid, None)
+                        LOCAL_STORE.setdefault("conversation_phone", {}).pop(cvid, None)
                 latest_map = LOCAL_STORE.setdefault("latest_conv_by_char", {})
                 for ac_id in affected_chars:
                     if latest_map.get(ac_id) in del_ids:

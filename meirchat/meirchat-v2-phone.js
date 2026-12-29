@@ -349,7 +349,7 @@
   }
 
   async function postJson(url, payload) {
-    const scoped = /^\/__local_phone\/(bank|shop|sms|call|chrome|dating|onlyfans|uber|hotsecret|air|contacts|photos)\//.test(url)
+    const scoped = /^\/__local_phone\/(bank|shop|sms|call|chrome|dating|onlyfans|uber|hotsecret|velvet|afterdark|vault|air|contacts|photos)\//.test(url)
       || /^\/__local_lms\/v2\/(world|psych|rulebook\/undo)\//.test(url);
     const cid = selectedConvId;
     const route = window.location.pathname + window.location.search;
@@ -445,8 +445,10 @@
       } else if (selectedConvId) {
         params.set("conv_id", selectedConvId);
       }
+      const urlCtx = detectChatContextFromUrl();
       const activeBot = getActiveBotMessageFromReact();
-      if (activeBot && activeBot.id) {
+      const sameSpaConv = !selectedConvId || !urlCtx.convId || urlCtx.convId === selectedConvId;
+      if (sameSpaConv && activeBot && activeBot.id) {
         params.set("active_msg_id", activeBot.id);
       }
       const requestedCid = selectedConvId;
@@ -815,6 +817,9 @@
     hotsecret: '<path d="M28 46C12 35 8 24 14 16c4-5 11-4 14 2 3-6 10-7 14-2 6 8 2 19-14 30Z" fill="white"/><path d="M28 21c2 4 6 6 6 11a6 6 0 1 1-12 0c0-3 2-5 3-7 0 2 1 3 2 3 0-3 1-5 1-7Z" fill="#e11d48"/>',
     settings: '<g fill="none" stroke="#474851"><circle cx="28" cy="28" r="20" stroke-width="6" stroke-dasharray="3 2.24"/><circle cx="28" cy="28" r="16" stroke-width="4"/><circle cx="28" cy="28" r="11" stroke-dasharray="3 2.76" stroke-width="7"/><circle cx="28" cy="28" r="7" stroke-width="3"/></g>',
     agenda: '<rect x="10" y="13" width="36" height="33" rx="6" fill="white"/><rect x="10" y="13" width="36" height="10" rx="4" fill="#991b1b"/><circle cx="19" cy="12" r="3" fill="white"/><circle cx="37" cy="12" r="3" fill="white"/><rect x="16" y="29" width="7" height="6" rx="1.5" fill="#ea580c"/><rect x="25" y="29" width="7" height="6" rx="1.5" fill="#cbd5e1"/><rect x="34" y="29" width="6" height="6" rx="1.5" fill="#cbd5e1"/><rect x="16" y="37" width="7" height="5" rx="1.5" fill="#cbd5e1"/>',
+    velvet: '<path d="M12 18l8 8 8-12 8 12 8-8-4 24H16L12 18Z" fill="white"/><circle cx="28" cy="34" r="3.2" fill="#be123c"/>',
+    afterdark: '<path d="M35 12a16 16 0 1 0 9 29 13 13 0 1 1-9-29Z" fill="white"/><circle cx="37" cy="18" r="2.6" fill="#fde047"/><circle cx="43" cy="25" r="1.8" fill="#fde047"/>',
+    vault: '<rect x="13" y="25" width="30" height="22" rx="6" fill="white"/><path d="M19 25v-6a9 9 0 0 1 18 0v6" fill="none" stroke="white" stroke-width="4" stroke-linecap="round"/><circle cx="28" cy="35" r="3.2" fill="#0f172a"/><path d="M28 38v4" stroke="#0f172a" stroke-width="2.5" stroke-linecap="round"/>',
   };
 
   let homePage = 0;
@@ -849,7 +854,8 @@
           ${app("assets","Rota")}${app("ubereats","Uber Eats",eatsCount || "")}${app("uber","Uber",ph.uber?.active_ride ? "●" : "")}${app("air","MeirAir",(ph.flights || []).filter(t => t.due).length)}
         </div>
         <div class="mc-ios-grid">
-          ${app("wallpaper","Duvar Kâğıdı")}${app("luma","Luma",(ph.shop?.cart || []).filter(i=>i.store==="luma").length)}${app("agenda","Ajanda",ph.agenda_due_count || "")}
+          ${app("velvet","Velvet",ph.velvet?.active_count || "")}${app("afterdark","AfterDark",ph.afterdark?.active_count || "")}${app("vault","Kasa",ph.vault?.count || "")}${app("agenda","Ajanda",ph.agenda_due_count || "")}
+          ${app("wallpaper","Duvar Kâğıdı")}${app("luma","Luma",(ph.shop?.cart || []).filter(i=>i.store==="luma").length)}
         </div>
       </div>
       <div class="mc-page-dots" aria-label="Ana ekran sayfaları">
@@ -3154,7 +3160,7 @@
         const rows = rbHist.length
           ? rbHist.map((tx) => {
               const ch = Array.isArray(tx?.changes) ? tx.changes : [];
-              const desc = ch.map((c) => esc((c.label || c.meter_id || c.kind || "Değişim") + ": " + String(c.before ?? "—") + " → " + String(c.after ?? "—"))).join(" · ") || esc(tx.reason || "Güncelleme");
+              const desc = ch.map((c) => esc((c.label || c.meter || c.meter_id || c.kind || "Değişim") + ": " + String(c.before ?? "—") + " → " + String(c.after ?? "—"))).join(" · ") || esc(tx.reason || "Güncelleme");
               const tLbl = tx?.ts ? new Date(tx.ts).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }) : "";
               return `<div class="mc-rb-tx"><strong>${esc(tLbl || tx.id || "")}</strong> <span class="mc-v2-muted">${esc(tx.reason || "")}</span><div>${desc}</div></div>`;
             }).join("")
@@ -3584,7 +3590,7 @@
         const cid = btn.getAttribute("data-cid");
         if (cid) {
           selectedConvId = cid;
-          toast("Dala geçildi.");
+          toast("Telefon bu dala geçti (ana sohbeti değiştirmek için soldaki listeden seç).");
           loadAllData(false);
         }
       });
@@ -4618,15 +4624,394 @@
     };
   }
 
-  /* ==================== MASTER RENDER ==================== */
-  function render() {
-    if (!isOpen) return;
-    const dr = document.getElementById("mc-v2-phone-drawer");
-    if (!dr) return;
-    const w = (v2State && v2State.world) || {};
-    const clk = (v2State && v2State.rulebook_clock) || {};
-    const tStr = (phoneState && phoneState.story_time) || (clk.at ? String(clk.at).slice(11, 16) : (w.time || "19:30"));
-    dr.querySelector("#mc-v2-clock-lbl").textContent = tStr;
+  const velvetView = { tab: "browse", gender: "all", city: "all", query: "", selectedId: "", pkgId: "dinner", discreet: true };
+  const afterDarkView = { tab: "venues", city: "all", selectedId: "", tierId: "bar_table", guests: 2 };
+  const vaultView = { unlocked: false, pin: "", items: [], convId: "", category: "Sır / Özel Not" };
+
+  function _nlInitials(name) {
+    return String(name || "?").trim().split(/\s+/).slice(0, 2).map((w) => (w[0] || "").toLocaleUpperCase("tr-TR")).join("") || "?";
+  }
+
+  function renderVelvetApp(screen) {
+    const ph = phoneState || {};
+    const vlv = ph.velvet || { profiles: [], packages: [], cities: [], bookings: [], currency: ph.bank?.currency || "₺" };
+    const cur = vlv.currency || ph.bank?.currency || "₺";
+    const defDate = ph.story_date || v2State?.world?.date || "2026-12-29";
+    const defTime = ph.story_time || "21:00";
+    const selected = velvetView.selectedId ? (vlv.profiles || []).find((p) => p.id === velvetView.selectedId) : null;
+
+    let bodyHtml = "";
+    if (selected && velvetView.tab === "browse") {
+      const pkg = (vlv.packages || []).find((x) => x.id === velvetView.pkgId) || vlv.packages[0] || { id: "dinner", label: "Akşam Yemeği Eşliği", hours: 2, mult: 1 };
+      const est = Math.round(selected.hourly_price * (pkg.mult || 1));
+      bodyHtml = `
+        <button type="button" class="mc-v2-btn secondary" id="mc-vlv-back" style="margin-bottom:8px">← Profillere Dön</button>
+        <div class="mc-v2-card">
+          <div style="display:flex;gap:12px;align-items:center">
+            <div class="mc-vlv-avatar" style="width:54px;height:54px;background:linear-gradient(145deg,${esc(selected.palette[0])},${esc(selected.palette[1])})">${esc(_nlInitials(selected.name))}</div>
+            <div style="min-width:0;flex:1">
+              <div style="font-size:15px;font-weight:800">${esc(selected.name)} · ${esc(selected.age)}</div>
+              <div class="mc-v2-muted" style="font-size:12px">${selected.gender === "female" ? "Kadın" : "Erkek"} · ${esc(selected.city)} (${esc(selected.district)}) · ★ ${esc(selected.rating)}</div>
+              <div class="mc-vlv-tags">${(selected.languages || []).map((l) => `<span>${esc(l)}</span>`).join("")}<span>${esc(selected.style)}</span></div>
+            </div>
+          </div>
+          <p style="font-size:12.5px;line-height:1.45;margin:10px 0 6px;color:#e2e8f0">${esc(selected.bio)}</p>
+          <small class="mc-v2-muted">Kurgusal 18+ VIP refakat & sosyal eşlikçi servisi · Ajanda, Rehber, SMS, MeirBank & Gizli Hafıza senkronlu.</small>
+        </div>
+        <div class="mc-v2-card">
+          <h4>📅 Randevu Oluştur</h4>
+          <label class="mc-v2-muted" style="font-size:11px">Paket</label>
+          <select class="mc-v2-select" id="mc-vlv-pkg">
+            ${(vlv.packages || []).map((pk) => `<option value="${esc(pk.id)}"${pk.id === pkg.id ? " selected" : ""}>${esc(pk.emoji || "")} ${esc(pk.label)} (${pk.hours} sa) — ${money(selected.hourly_price * pk.mult, cur)}</option>`).join("")}
+          </select>
+          <div style="display:flex;gap:6px">
+            <input class="mc-v2-input" type="date" id="mc-vlv-date" value="${esc(defDate)}" style="flex:1">
+            <input class="mc-v2-input" type="time" id="mc-vlv-time" value="${esc(defTime)}" style="width:105px">
+          </div>
+          <input class="mc-v2-input" id="mc-vlv-loc" maxlength="100" value="${esc(ph.story_location || (selected.city + " · " + selected.district))}" placeholder="Buluşma yeri / otel / restoran">
+          <input class="mc-v2-input" id="mc-vlv-note" maxlength="200" placeholder="Kısa not (kıyafet kodu, tercihler...)">
+          <label class="mc-v2-row" style="font-size:12px"><span>Gizli banka açıklaması ("Velvet Danışmanlık")</span><input type="checkbox" id="mc-vlv-discreet"${velvetView.discreet ? " checked" : ""}></label>
+          ${paymentOptions(ph.bank || {})}
+          <button type="button" class="mc-v2-btn good" id="mc-vlv-book" style="width:100%;margin-top:6px">✨ Onayla (${money(est, cur)})</button>
+        </div>`;
+    } else if (velvetView.tab === "bookings") {
+      const bList = vlv.bookings || [];
+      bodyHtml = `<div class="mc-v2-card"><h4>🖤 Randevularım (${bList.length})</h4>` +
+        (bList.length ? bList.map((b) => `
+          <div class="mc-agenda-item${b.status !== "Onaylandı" ? " is-done" : ""}">
+            <div style="min-width:0;flex:1">
+              <div style="font-size:11px;color:#fb7185;font-weight:700">${esc(b.status)} · ${esc(b.date)} ${esc(b.time)}</div>
+              <div style="font-size:13px;font-weight:700">${esc(b.name)} (${b.gender === "female" ? "Kadın" : "Erkek"}, ${esc(b.age)})</div>
+              <div class="mc-v2-muted" style="font-size:11px">${esc(b.package_label)} · ${esc(b.location)} · ${money(b.price, b.currency || cur)}</div>
+              <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">
+                <button type="button" class="mc-v2-btn secondary mc-vlv-sms" data-name="${esc(b.name)}" style="padding:4px 8px;font-size:11px">💬 Mesaj</button>
+                ${b.status === "Onaylandı" ? `
+                  <button type="button" class="mc-v2-btn good mc-vlv-st" data-id="${esc(b.id)}" data-st="Tamamlandı" style="padding:4px 8px;font-size:11px">✓ Tamamlandı</button>
+                  <button type="button" class="mc-v2-btn danger mc-vlv-st" data-id="${esc(b.id)}" data-st="İptal Edildi" style="padding:4px 8px;font-size:11px">✕ İptal & İade</button>
+                ` : ""}
+              </div>
+            </div>
+          </div>`).join("") : '<p class="mc-v2-muted">Henüz Velvet randevun yok.</p>') + `</div>`;
+    } else {
+      const q = velvetView.query.trim().toLocaleLowerCase("tr-TR");
+      const list = (vlv.profiles || []).filter((p) => {
+        if (velvetView.gender !== "all" && p.gender !== velvetView.gender) return false;
+        if (velvetView.city !== "all" && p.city !== velvetView.city) return false;
+        if (q && !(`${p.name} ${p.city} ${p.style} ${p.bio}`.toLocaleLowerCase("tr-TR").includes(q))) return false;
+        return true;
+      });
+      bodyHtml = `
+        <div class="mc-nl-pills">
+          ${[["all", "Tümü"], ["female", "Kadın"], ["male", "Erkek"]].map(([k, lbl]) =>
+            `<button type="button" class="mc-nl-pill${velvetView.gender === k ? " active" : ""}" data-vg="${k}">${lbl}</button>`).join("")}
+          <select class="mc-v2-select" id="mc-vlv-city" style="width:auto;min-height:30px;padding:3px 8px;font-size:12px;margin:0">
+            <option value="all"${velvetView.city === "all" ? " selected" : ""}>Tüm Şehirler</option>
+            ${(vlv.cities || []).map((c) => `<option value="${esc(c)}"${velvetView.city === c ? " selected" : ""}>${esc(c)}</option>`).join("")}
+          </select>
+        </div>
+        <input class="mc-v2-input" id="mc-vlv-q" value="${esc(velvetView.query)}" placeholder="İsim, şehir veya tarz ara...">
+        <small class="mc-v2-muted">${list.length} VIP profil (21+ · Kurgusal RP · Gizli Ödeme)</small>
+        ${list.map((p) => `
+          <div class="mc-vlv-card">
+            <div class="mc-vlv-avatar" style="background:linear-gradient(145deg,${esc(p.palette[0])},${esc(p.palette[1])})">${esc(_nlInitials(p.name))}</div>
+            <div class="mc-vlv-meta">
+              <div style="display:flex;justify-content:space-between;gap:6px">
+                <strong>${esc(p.name)}, ${esc(p.age)}</strong>
+                <span style="color:#fda4af;font-weight:700">${money(p.hourly_price, cur)}</span>
+              </div>
+              <div class="mc-v2-muted">${p.gender === "female" ? "Kadın" : "Erkek"} · ${esc(p.city)} · ★ ${esc(p.rating)}</div>
+              <div class="mc-vlv-tags">${(p.languages || []).map((l) => `<span>${esc(l)}</span>`).join("")}<span>${esc(p.style)}</span></div>
+              <button type="button" class="mc-v2-btn mc-vlv-pick" data-id="${esc(p.id)}" style="margin-top:6px;padding:5px 10px;font-size:11.5px;width:100%">Profili & Randevu Paketlerini Gör</button>
+            </div>
+          </div>`).join("")}`;
+    }
+
+    screen.innerHTML = appBarHtml("Velvet · VIP +18") +
+      `<div class="mc-v2-body">
+        <div class="mc-nl-pills" style="margin-bottom:10px">
+          <button type="button" class="mc-nl-pill${velvetView.tab === "browse" ? " active" : ""}" data-vt="browse">Profiller</button>
+          <button type="button" class="mc-nl-pill${velvetView.tab === "bookings" ? " active" : ""}" data-vt="bookings">Randevularım (${vlv.active_count || 0})</button>
+        </div>
+        ${bodyHtml}
+      </div>`;
+    bindAppBar(screen);
+
+    screen.querySelectorAll("[data-vt]").forEach((b) => b.addEventListener("click", () => { velvetView.tab = b.dataset.vt; velvetView.selectedId = ""; render(); }));
+    screen.querySelectorAll("[data-vg]").forEach((b) => b.addEventListener("click", () => { velvetView.gender = b.dataset.vg; render(); }));
+    const cityEl = screen.querySelector("#mc-vlv-city");
+    if (cityEl) cityEl.addEventListener("change", () => { velvetView.city = cityEl.value; render(); });
+    const qEl = screen.querySelector("#mc-vlv-q");
+    if (qEl) qEl.addEventListener("change", () => { velvetView.query = qEl.value; render(); });
+    screen.querySelectorAll(".mc-vlv-pick").forEach((b) => b.addEventListener("click", () => { velvetView.selectedId = b.dataset.id; render(); }));
+    const backBtn = screen.querySelector("#mc-vlv-back");
+    if (backBtn) backBtn.addEventListener("click", () => { velvetView.selectedId = ""; render(); });
+    const pkgEl = screen.querySelector("#mc-vlv-pkg");
+    if (pkgEl) pkgEl.addEventListener("change", () => { velvetView.pkgId = pkgEl.value; render(); });
+    const discEl = screen.querySelector("#mc-vlv-discreet");
+    if (discEl) discEl.addEventListener("change", () => { velvetView.discreet = Boolean(discEl.checked); });
+    const bookBtn = screen.querySelector("#mc-vlv-book");
+    if (bookBtn && selected) {
+      bookBtn.addEventListener("click", async () => {
+        if (!selectedConvId) return toast("Önce bir sohbet seç.");
+        const res = await postJson("/__local_phone/velvet/book", {
+          conv_id: selectedConvId,
+          profile_id: selected.id,
+          package_id: screen.querySelector("#mc-vlv-pkg")?.value || velvetView.pkgId,
+          date: screen.querySelector("#mc-vlv-date")?.value || defDate,
+          time: screen.querySelector("#mc-vlv-time")?.value || defTime,
+          location: screen.querySelector("#mc-vlv-loc")?.value || "",
+          note: screen.querySelector("#mc-vlv-note")?.value || "",
+          discreet: Boolean(screen.querySelector("#mc-vlv-discreet")?.checked),
+          ...paymentData(screen),
+        });
+        if (res && res.ok) {
+          toast("Velvet randevun Ajanda, Rehber & MeirBank ile senkronize edildi!");
+          velvetView.tab = "bookings"; velvetView.selectedId = "";
+          await loadAllData(false);
+        } else toast((res && res.error) || "Randevu oluşturulamadı.");
+      });
+    }
+    screen.querySelectorAll(".mc-vlv-sms").forEach((b) => b.addEventListener("click", () => {
+      activeSmsContact = b.dataset.name || "";
+      openApp("sms");
+    }));
+    screen.querySelectorAll(".mc-vlv-st").forEach((b) => b.addEventListener("click", async () => {
+      const res = await postJson("/__local_phone/velvet/status", {
+        conv_id: selectedConvId, booking_id: b.dataset.id, status: b.dataset.st,
+      });
+      if (res && res.ok) { toast("Randevu güncellendi."); await loadAllData(false); }
+      else toast((res && res.error) || "Güncellenemedi.");
+    }));
+  }
+
+  function renderAfterDarkApp(screen) {
+    const ph = phoneState || {};
+    const ad = ph.afterdark || { venues: [], tiers: [], cities: [], reservations: [], currency: ph.bank?.currency || "₺" };
+    const cur = ad.currency || ph.bank?.currency || "₺";
+    const defDate = ph.story_date || v2State?.world?.date || "2026-12-29";
+    const selected = afterDarkView.selectedId ? (ad.venues || []).find((v) => v.id === afterDarkView.selectedId) : null;
+
+    let bodyHtml = "";
+    if (selected && afterDarkView.tab === "venues") {
+      const tier = (ad.tiers || []).find((t) => t.id === afterDarkView.tierId) || ad.tiers[0] || { id: "bar_table", label: "Kokteyl Bar Masası", mult: 1, per_guest: false };
+      const guests = Math.max(1, Math.min(8, Number(afterDarkView.guests || 2)));
+      const est = Math.round(selected.base_price * (tier.mult || 1) * (tier.per_guest ? guests : 1));
+      bodyHtml = `
+        <button type="button" class="mc-v2-btn secondary" id="mc-ad-back" style="margin-bottom:8px">← Mekânlara Dön</button>
+        <div class="mc-v2-card">
+          <h4>${esc(selected.emoji)} ${esc(selected.name)}</h4>
+          <div class="mc-v2-muted" style="font-size:12px">${esc(selected.type)} · ${esc(selected.city)} (${esc(selected.district)}) · ★ ${esc(selected.rating)}</div>
+          <div class="mc-vlv-tags" style="margin-top:6px"><span>Dress code: ${esc(selected.dress_code)}</span><span>${esc(selected.hours)}</span></div>
+        </div>
+        <div class="mc-v2-card">
+          <h4>🍾 Rezervasyon</h4>
+          <select class="mc-v2-select" id="mc-ad-tier">
+            ${(ad.tiers || []).map((t) => `<option value="${esc(t.id)}"${t.id === tier.id ? " selected" : ""}>${esc(t.label)} — ${money(selected.base_price * t.mult * (t.per_guest ? guests : 1), cur)}</option>`).join("")}
+          </select>
+          <div style="display:flex;gap:6px">
+            <input class="mc-v2-input" type="date" id="mc-ad-date" value="${esc(defDate)}" style="flex:1">
+            <input class="mc-v2-input" type="time" id="mc-ad-time" value="22:30" style="width:100px">
+          </div>
+          <div style="display:flex;gap:6px">
+            <input class="mc-v2-input" type="number" min="1" max="8" id="mc-ad-guests" value="${guests}" style="width:80px" title="Kişi sayısı">
+            <input class="mc-v2-input" id="mc-ad-people" maxlength="60" placeholder="Kiminle? (opsiyonel)" style="flex:1">
+          </div>
+          ${paymentOptions(ph.bank || {})}
+          <button type="button" class="mc-v2-btn good" id="mc-ad-book" style="width:100%;margin-top:6px">✨ Rezerve Et (${money(est, cur)})</button>
+          <button type="button" class="mc-v2-btn secondary mc-ad-uber" data-dest="${esc(selected.name + ", " + selected.district)}" style="width:100%;margin-top:6px">🚗 Mekâna Uber Çağır</button>
+        </div>`;
+    } else if (afterDarkView.tab === "res") {
+      const rList = ad.reservations || [];
+      bodyHtml = `<div class="mc-v2-card"><h4>🌙 Rezervasyonlarım (${rList.length})</h4>` +
+        (rList.length ? rList.map((r) => `
+          <div class="mc-agenda-item${r.status !== "Rezerve Edildi" ? " is-done" : ""}">
+            <div style="min-width:0;flex:1">
+              <div style="font-size:11px;color:#818cf8;font-weight:700">${esc(r.status)} · ${esc(r.date)} ${esc(r.time)}</div>
+              <div style="font-size:13px;font-weight:700">${esc(r.venue_name)} (${esc(r.city)})</div>
+              <div class="mc-v2-muted" style="font-size:11px">${esc(r.tier_label)} · ${esc(r.guests)} kişi · ${money(r.price, r.currency || cur)}</div>
+              <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">
+                <button type="button" class="mc-v2-btn secondary mc-ad-uber" data-dest="${esc(r.venue_name + ", " + r.district)}" style="padding:4px 8px;font-size:11px">🚗 Uber</button>
+                ${r.status === "Rezerve Edildi" ? `<button type="button" class="mc-v2-btn danger mc-ad-cancel" data-id="${esc(r.id)}" style="padding:4px 8px;font-size:11px">✕ İptal</button>` : ""}
+              </div>
+            </div>
+          </div>`).join("") : '<p class="mc-v2-muted">Aktif gece rezervasyonu yok.</p>') + `</div>`;
+    } else {
+      const vList = (ad.venues || []).filter((v) => afterDarkView.city === "all" || v.city === afterDarkView.city);
+      bodyHtml = `
+        <div class="mc-nl-pills">
+          <select class="mc-v2-select" id="mc-ad-city" style="width:auto;min-height:30px;padding:3px 8px;font-size:12px;margin:0">
+            <option value="all"${afterDarkView.city === "all" ? " selected" : ""}>Tüm Şehirler</option>
+            ${(ad.cities || []).map((c) => `<option value="${esc(c)}"${afterDarkView.city === c ? " selected" : ""}>${esc(c)}</option>`).join("")}
+          </select>
+        </div>
+        ${vList.map((v) => `
+          <div class="mc-vlv-card">
+            <div class="mc-vlv-avatar" style="background:linear-gradient(145deg,#4f46e5,#1e1b4b);font-size:20px">${esc(v.emoji)}</div>
+            <div class="mc-vlv-meta">
+              <div style="display:flex;justify-content:space-between;gap:6px"><strong>${esc(v.name)}</strong><span style="color:#a5b4fc;font-weight:700">${money(v.base_price, cur)}</span></div>
+              <div class="mc-v2-muted">${esc(v.type)} · ${esc(v.city)} · ★ ${esc(v.rating)}</div>
+              <div class="mc-vlv-tags"><span>${esc(v.dress_code)}</span><span>${esc(v.hours)}</span></div>
+              <button type="button" class="mc-v2-btn mc-ad-pick" data-id="${esc(v.id)}" style="margin-top:6px;padding:5px 10px;font-size:11.5px;width:100%">Masa / VIP Loca Rezerve Et</button>
+            </div>
+          </div>`).join("")}`;
+    }
+
+    screen.innerHTML = appBarHtml("AfterDark · VIP") +
+      `<div class="mc-v2-body">
+        <div class="mc-nl-pills" style="margin-bottom:10px">
+          <button type="button" class="mc-nl-pill is-ad${afterDarkView.tab === "venues" ? " active" : ""}" data-at="venues">Mekânlar</button>
+          <button type="button" class="mc-nl-pill is-ad${afterDarkView.tab === "res" ? " active" : ""}" data-at="res">Rezervasyonlarım (${ad.active_count || 0})</button>
+        </div>
+        ${bodyHtml}
+      </div>`;
+    bindAppBar(screen);
+
+    screen.querySelectorAll("[data-at]").forEach((b) => b.addEventListener("click", () => { afterDarkView.tab = b.dataset.at; afterDarkView.selectedId = ""; render(); }));
+    const cityEl = screen.querySelector("#mc-ad-city");
+    if (cityEl) cityEl.addEventListener("change", () => { afterDarkView.city = cityEl.value; render(); });
+    screen.querySelectorAll(".mc-ad-pick").forEach((b) => b.addEventListener("click", () => { afterDarkView.selectedId = b.dataset.id; render(); }));
+    const backBtn = screen.querySelector("#mc-ad-back");
+    if (backBtn) backBtn.addEventListener("click", () => { afterDarkView.selectedId = ""; render(); });
+    const tierEl = screen.querySelector("#mc-ad-tier");
+    if (tierEl) tierEl.addEventListener("change", () => { afterDarkView.tierId = tierEl.value; render(); });
+    const gEl = screen.querySelector("#mc-ad-guests");
+    if (gEl) gEl.addEventListener("change", () => { afterDarkView.guests = Number(gEl.value || 2); render(); });
+    screen.querySelectorAll(".mc-ad-uber").forEach((b) => b.addEventListener("click", () => {
+      if (typeof uberRideView === "object" && uberRideView) {
+        uberRideView.tab = "book";
+        uberRideView.destination = b.dataset.dest || "";
+        uberRideView.estimate = null;
+      }
+      openApp("uber");
+    }));
+    const bookBtn = screen.querySelector("#mc-ad-book");
+    if (bookBtn && selected) {
+      bookBtn.addEventListener("click", async () => {
+        if (!selectedConvId) return toast("Önce bir sohbet seç.");
+        const res = await postJson("/__local_phone/afterdark/book", {
+          conv_id: selectedConvId,
+          venue_id: selected.id,
+          tier_id: screen.querySelector("#mc-ad-tier")?.value || afterDarkView.tierId,
+          guests: Number(screen.querySelector("#mc-ad-guests")?.value || 2),
+          date: screen.querySelector("#mc-ad-date")?.value || defDate,
+          time: screen.querySelector("#mc-ad-time")?.value || "22:30",
+          people: screen.querySelector("#mc-ad-people")?.value || "",
+          ...paymentData(screen),
+        });
+        if (res && res.ok) {
+          toast("AfterDark rezervasyonu Ajanda & MeirBank ile senkronize edildi!");
+          afterDarkView.tab = "res"; afterDarkView.selectedId = "";
+          await loadAllData(false);
+        } else toast((res && res.error) || "Rezervasyon yapılamadı.");
+      });
+    }
+    screen.querySelectorAll(".mc-ad-cancel").forEach((b) => b.addEventListener("click", async () => {
+      const res = await postJson("/__local_phone/afterdark/cancel", { conv_id: selectedConvId, reservation_id: b.dataset.id });
+      if (res && res.ok) { toast("Rezervasyon iptal edildi."); await loadAllData(false); }
+      else toast((res && res.error) || "İptal edilemedi.");
+    }));
+  }
+
+  function renderVaultApp(screen) {
+    const ph = phoneState || {};
+    const vInfo = ph.vault || { has_pin: false, count: 0, categories: ["Sır / Özel Not", "Alibi / Mazeret", "Gizli Harcama", "Günlük / Anı"] };
+    if (vaultView.convId !== selectedConvId) {
+      vaultView.unlocked = false; vaultView.pin = ""; vaultView.items = []; vaultView.convId = selectedConvId;
+    }
+    const isOpenVault = !vInfo.has_pin || vaultView.unlocked;
+
+    let bodyHtml = "";
+    if (!isOpenVault) {
+      bodyHtml = `<div class="mc-v2-card" style="text-align:center">
+        <div style="font-size:32px;margin-bottom:6px">🔒</div>
+        <h4>Gizli Kasa Kilitli</h4>
+        <p class="mc-v2-muted" style="font-size:12px">${vInfo.count} gizli kayıt var. Hiçbir NPC'ye otomatik sızmaz.</p>
+        <input class="mc-v2-input" type="password" inputmode="numeric" maxlength="4" id="mc-vlt-pin" placeholder="4 haneli PIN" style="text-align:center;letter-spacing:6px;font-size:18px">
+        <button type="button" class="mc-v2-btn good" id="mc-vlt-unlock" style="width:100%">Kilidi Aç</button>
+        <button type="button" class="mc-v2-btn secondary" id="mc-vlt-reset" style="width:100%;margin-top:8px;font-size:11px">PIN'i Sıfırla</button>
+      </div>`;
+    } else {
+      bodyHtml = `
+        <div class="mc-v2-card">
+          <h4>➕ Gizli Kayıt Ekle</h4>
+          <small class="mc-v2-muted">Kasa notları NPC'lerden %100 gizlidir; istersen sadece senin görebileceğin özel hafızaya ekleyebilirsin.</small>
+          <select class="mc-v2-select" id="mc-vlt-cat">${(vInfo.categories || []).map((c) => `<option value="${esc(c)}"${c === vaultView.category ? " selected" : ""}>${esc(c)}</option>`).join("")}</select>
+          <input class="mc-v2-input" id="mc-vlt-title" maxlength="80" placeholder="Başlık (ör. Otel faturası / Mazeret)">
+          <textarea class="mc-v2-textarea" id="mc-vlt-text" rows="3" maxlength="1000" placeholder="Özel not, sır veya alibi..."></textarea>
+          <label class="mc-v2-row" style="font-size:12px"><span>Özel hafızama ekle (yalnızca ben bilirim)</span><input type="checkbox" id="mc-vlt-mem"></label>
+          <button type="button" class="mc-v2-btn good" id="mc-vlt-save" style="width:100%">Kasaya Kaydet</button>
+        </div>
+        <div class="mc-v2-card">
+          <h4>🗂️ Kayıtlar (${(vaultView.items || []).length || vInfo.count})</h4>
+          ${(vaultView.items || []).length ? vaultView.items.map((it) => `
+            <div class="mc-agenda-item">
+              <div style="min-width:0;flex:1">
+                <div style="font-size:11px;color:#94a3b8;font-weight:700">${esc(it.category)} ${it.story_date ? "· " + esc(it.story_date) : ""}</div>
+                <div style="font-size:13px;font-weight:700">${esc(it.title)}</div>
+                <div style="font-size:12px;color:#cbd5e1;white-space:pre-wrap;margin-top:2px">${esc(it.text)}</div>
+              </div>
+              <button type="button" class="mc-v2-btn danger mc-vlt-del" data-id="${esc(it.id)}" style="padding:4px 7px;font-size:11px">✕</button>
+            </div>`).join("") : (vInfo.count ? '<button type="button" class="mc-v2-btn secondary" id="mc-vlt-load" style="width:100%">Kayıtları Göster</button>' : '<p class="mc-v2-muted">Kasa boş.</p>')}
+        </div>
+        <div class="mc-v2-card">
+          <h4>🛡️ Kasa Güvenliği</h4>
+          <div style="display:flex;gap:6px">
+            <input class="mc-v2-input" type="password" inputmode="numeric" maxlength="4" id="mc-vlt-newpin" placeholder="Yeni 4 haneli PIN" style="flex:1;margin:0">
+            <button type="button" class="mc-v2-btn secondary" id="mc-vlt-setpin">${vInfo.has_pin ? "PIN Değiştir" : "PIN Koy"}</button>
+          </div>
+          ${vInfo.has_pin ? `<button type="button" class="mc-v2-btn secondary" id="mc-vlt-lock" style="width:100%;margin-top:8px">🔒 Şimdi Kilitle</button>` : ""}
+        </div>`;
+    }
+
+    screen.innerHTML = appBarHtml("Gizli Kasa") + `<div class="mc-v2-body">${bodyHtml}</div>`;
+    bindAppBar(screen);
+
+    const ulBtn = screen.querySelector("#mc-vlt-unlock");
+    if (ulBtn) ulBtn.addEventListener("click", async () => {
+      const pin = (screen.querySelector("#mc-vlt-pin")?.value || "").trim();
+      const res = await postJson("/__local_phone/vault/unlock", { conv_id: selectedConvId, pin });
+      if (res && res.ok) { vaultView.unlocked = true; vaultView.pin = pin; vaultView.items = res.items || []; render(); }
+      else toast((res && res.error) || "Hatalı PIN.");
+    });
+    const rstBtn = screen.querySelector("#mc-vlt-reset");
+    if (rstBtn) rstBtn.addEventListener("click", async () => {
+      if (!window.confirm("Kasa PIN'i sıfırlansın mı?")) return;
+      const res = await postJson("/__local_phone/vault/reset", { conv_id: selectedConvId });
+      if (res && res.ok) { vaultView.pin = ""; vaultView.unlocked = true; await loadAllData(false); }
+    });
+    const ldBtn = screen.querySelector("#mc-vlt-load");
+    if (ldBtn) ldBtn.addEventListener("click", async () => {
+      const res = await postJson("/__local_phone/vault/unlock", { conv_id: selectedConvId, pin: vaultView.pin });
+      if (res && res.ok) { vaultView.items = res.items || []; render(); }
+    });
+    const svBtn = screen.querySelector("#mc-vlt-save");
+    if (svBtn) svBtn.addEventListener("click", async () => {
+      const res = await postJson("/__local_phone/vault/add", {
+        conv_id: selectedConvId, pin: vaultView.pin,
+        category: screen.querySelector("#mc-vlt-cat")?.value,
+        title: screen.querySelector("#mc-vlt-title")?.value,
+        text: screen.querySelector("#mc-vlt-text")?.value,
+        story_date: ph.story_date || "",
+        pin_to_memory: Boolean(screen.querySelector("#mc-vlt-mem")?.checked),
+      });
+      if (res && res.ok) { vaultView.items = res.items || []; toast("Kasaya kaydedildi."); await loadAllData(false); }
+      else toast((res && res.error) || "Kaydedilemedi.");
+    });
+    screen.querySelectorAll(".mc-vlt-del").forEach((b) => b.addEventListener("click", async () => {
+      const res = await postJson("/__local_phone/vault/delete", { conv_id: selectedConvId, pin: vaultView.pin, id: b.dataset.id });
+      if (res && res.ok) { vaultView.items = res.items || []; await loadAllData(false); }
+    }));
+    const spBtn = screen.querySelector("#mc-vlt-setpin");
+    if (spBtn) spBtn.addEventListener("click", async () => {
+      const np = (screen.querySelector("#mc-vlt-newpin")?.value || "").trim();
+      const res = await postJson("/__local_phone/vault/pin", { conv_id: selectedConvId, pin: np, old_pin: vaultView.pin });
+      if (res && res.ok) { vaultView.pin = np; vaultView.unlocked = true; toast("Kasa PIN'i güncellendi."); await loadAllData(false); }
+      else toast((res && res.error) || "PIN güncellenemedi.");
+    });
+    const lkBtn = screen.querySelector("#mc-vlt-lock");
+    if (lkBtn) lkBtn.addEventListener("click", () => { vaultView.unlocked = false; vaultView.pin = ""; vaultView.items = []; render(); });
+  }
+
   function renderAgendaApp(screen) {
     const ph = phoneState || {};
     const items = Array.isArray(ph.agenda) ? ph.agenda : [];
@@ -4699,7 +5084,17 @@
     });
   }
 
-    const appTitles = { onlyfans: "OnlyFans", dating: "Tinder", ubereats: "Uber Eats", uber: "Uber", hotsecret: "HotSecret", home: "iPhone", assets: "Rota", wallpaper: "Duvar Kâğıdı", call: "Telefon", sms: "Mesajlar", bank: "MeirBank", air: "MeirAir", chrome: "Safari", world: "Dünya", psych: "İlişkiler", notes: "Notlar", agenda: "Ajanda", settings: "Ayarlar" };
+  /* ==================== MASTER RENDER ==================== */
+  function render() {
+    if (!isOpen) return;
+    const dr = document.getElementById("mc-v2-phone-drawer");
+    if (!dr) return;
+    const w = (v2State && v2State.world) || {};
+    const clk = (v2State && v2State.rulebook_clock) || {};
+    const tStr = (phoneState && phoneState.story_time) || (clk.at ? String(clk.at).slice(11, 16) : (w.time || "19:30"));
+    dr.querySelector("#mc-v2-clock-lbl").textContent = tStr;
+
+    const appTitles = { velvet: "Velvet", afterdark: "AfterDark", vault: "Kasa", onlyfans: "OnlyFans", dating: "Tinder", ubereats: "Uber Eats", uber: "Uber", hotsecret: "HotSecret", home: "iPhone", assets: "Rota", wallpaper: "Duvar Kâğıdı", call: "Telefon", sms: "Mesajlar", bank: "MeirBank", air: "MeirAir", chrome: "Safari", world: "Dünya", psych: "İlişkiler", notes: "Notlar", agenda: "Ajanda", settings: "Ayarlar" };
     const hasLiveCall = Boolean(phoneState && phoneState.calls && phoneState.calls.active);
     const islandEl = dr.querySelector("#mc-ios-island");
     if (islandEl) islandEl.classList.toggle("is-on-call", hasLiveCall);
@@ -4718,6 +5113,9 @@
     else if (activeApp === "ubereats") renderUberEats(screen);
     else if (activeApp === "uber") renderUberRide(screen);
     else if (activeApp === "hotsecret") renderHotSecret(screen);
+    else if (activeApp === "velvet") renderVelvetApp(screen);
+    else if (activeApp === "afterdark") renderAfterDarkApp(screen);
+    else if (activeApp === "vault") renderVaultApp(screen);
     else if (activeApp === "sms") renderSmsApp(screen);
     else if (activeApp === "bank") renderBankApp(screen);
     else if (stores[activeApp]) renderShopApp(screen);

@@ -313,7 +313,9 @@ class OpenRouterBridge:
         with self._lock:
             self._models_cache = models
             self._models_cache_ts = time.time()
-            self._connected = True
+            has_key = bool(str(settings.get("api_key") or "").strip())
+            key_ok = bool(self._key_cache.get("valid")) if isinstance(self._key_cache, dict) else False
+            self._connected = bool(has_key and key_ok)
         return list(models)
 
     def get_status(self, force_refresh: bool = False, cached_only: bool = False) -> dict:
@@ -322,12 +324,14 @@ class OpenRouterBridge:
             with self._lock:
                 key_info = dict(self._key_cache) if isinstance(self._key_cache, dict) else {"valid": False}
                 models = list(self._models_cache)
-                connected = bool(self._connected)
+                connected = bool(self._connected and key_info.get("valid"))
         else:
             key_info = self.fetch_key_info(force=force_refresh)
             models = self.fetch_models(force=force_refresh)
             with self._lock:
-                connected = bool(key_info.get("valid") or self._connected)
+                has_key = bool(str(settings.get("api_key") or "").strip())
+                connected = bool(has_key and key_info.get("valid"))
+                self._connected = connected
 
         sel = settings["selected_model"]
         sel_obj = next((m for m in models if m["id"].lower() == sel.lower()), None)
@@ -508,7 +512,10 @@ class OpenRouterBridge:
                 if tk > 0:
                     payload["top_k"] = tk
             except Exception:
-                pass
+                if is_gemma:
+                    payload["top_k"] = 64
+        elif is_gemma:
+            payload["top_k"] = 64
         if repeat_penalty is not None:
             try:
                 rp = float(repeat_penalty)

@@ -1613,11 +1613,12 @@ class SemanticLorebookEngine:
 
         # Optional secret_for gate: withhold character-private lore if none of those characters are in scene
         secret_for = entry.get("secret_for")
-        if isinstance(secret_for, list) and secret_for:
+        if secret_for:
+            sf_list = secret_for if isinstance(secret_for, (list, tuple, set)) else [secret_for]
             active = {tr_ascii_fold(n) for n in scene_npcs or [] if str(n).strip()}
             allowed = {tr_ascii_fold(CharacterPsychEngine.resolve_canonical_name(n, scene_npcs))
-                       for n in secret_for if str(n).strip()}
-            if not (active & allowed):
+                       for n in sf_list if str(n).strip()}
+            if allowed and not (active & allowed):
                 return 0, "secret_for_blocked", True
 
         score = 0
