@@ -7412,10 +7412,19 @@ class LMStudioBridge:
             speaker_key = CharacterPsychEngine.resolve_canonical_name(studio_speaker, _known_psych_keys)
             _v2_scene_npcs = [n for n in _v2_scene_npcs if n == speaker_key]
         has_multi_speakers = bool(is_simulator or len(_v2_scene_npcs) >= 2)
+        _user_first = (user_name or "").strip().split()[0] if (user_name or "").strip() else ""
+        _user_aliases = []
+        if user_name:
+            _user_aliases.append(user_name.strip())
+        if _user_first and self._tr_lower(_user_first) != self._tr_lower(user_name.strip()) and len(_user_first) >= 2:
+            _user_aliases.append(_user_first)
+        _user_alias_lows = {self._tr_lower(a) for a in _user_aliases}
+        _user_alias_pat = "(?:" + "|".join(re.escape(a) for a in _user_aliases) + ")" if _user_aliases else ""
         _ex_speaker_names = [
             n for n in _v2_scene_npcs
             if n and self._tr_lower(n) not in {"isim", "name", "aile", "family"}
-            and self._tr_lower(n) != self._tr_lower(user_name or "")
+            and self._tr_lower(n) not in _user_alias_lows
+            and self._tr_lower(n.split()[0]) not in _user_alias_lows
         ][:3]
         _ex_speaker_hint = (
             ", ".join(f'{n}: "..."' for n in _ex_speaker_names)
@@ -8082,14 +8091,18 @@ class LMStudioBridge:
                     recency_lines.append(f"- ZAMAN: {_live_hhmm} ({_tod_tr}) — ışığı ve sözleri {_tod_tr} vaktine uydur, {_wrong_tr} deme.")
                 else:
                     recency_lines.append(f"- TIME: {_live_hhmm} ({_tod_en}) — keep lighting and dialogue consistent with {_tod_en}.")
+            if _v2_cur_loc:
+                if is_tr:
+                    recency_lines.append(f"- KONUM: {_v2_cur_loc} — sahne burada; {_user_first or user_name} gitmedikçe oda/mekân değiştirme.")
+                else:
+                    recency_lines.append(f"- LOCATION: {_v2_cur_loc} — keep scene here unless {_user_first or user_name} moves.")
             if is_tr:
                 if is_cont_mode:
                     recency_lines.append(
                         "- Sahnedeki NPC kendi kararını şimdi uygulasın. Yarım kalan işi bir adım ilerlet; "
                         "sadece bakma, bekleme veya aynı soruyu yineleme. Yeni kişi uydurma.")
                 recency_lines.append(
-                    f"- {user_name} adına konuşma veya eylem yazma. Soruyu muhatabı doğrudan yanıtlasın; "
-                    "biçim: *anlatım* ve `İsim: \"...\"`, doğal Türkçe."
+                    f"- {user_name} adına konuşma/eylem yazma. Biçim: *anlatım* ve `İsim: \"...\"`, doğal Türkçe."
                 )
                 if not is_cont_mode and settings.get("rp_no_rushing", True):
                     style_lines.append(
@@ -8219,14 +8232,19 @@ class LMStudioBridge:
             max_toks = min(max_toks, 180)
 
         stop_seqs = []
-        if mode != "autopilot" and user_name:
-            stop_seqs = [
-                f"\n{user_name}:",
-                f"\n*{user_name}:",
-                f"\n**{user_name}:",
-                f"\n***{user_name}:",
-                f"\n{user_name} :",
-            ]
+        if mode != "autopilot" and _user_aliases:
+            # Put first name BEFORE full name so providers slicing stop_sequences[:4] still block "Anya:"!
+            _ordered_aliases = list(dict.fromkeys(
+                ([_user_first] if _user_first and _user_first in _user_aliases else []) + _user_aliases
+            ))
+            for _ua in _ordered_aliases:
+                stop_seqs.append(f"\n{_ua}:")
+            for _ua in _ordered_aliases:
+                stop_seqs.append(f"\n*{_ua}:")
+            for _ua in _ordered_aliases:
+                stop_seqs.append(f"\n**{_ua}:")
+            for _ua in _ordered_aliases:
+                stop_seqs.append(f"\n{_ua} :")
 
         def _accepted(result):
             # Keep sampling tied to the accepted draft, even if a later repair is discarded.
@@ -8361,20 +8379,27 @@ class LMStudioBridge:
 
         cleaned = self._strip_thinking(raw_content, hide_thinking=hide_think)
 
-        # Anti-impersonation post-guard: detect BOTH "{user_name}:" dialogue AND starting by narrating "{user_name}"'s actions
+        # Anti-impersonation post-guard: detect BOTH "{user_name}:" AND first-name ("Anya:") dialogue
+        # as well as starting by narrating the user's actions (while allowing possessive "Anya'nın ...").
         if mode != "autopilot":
-            imp_line_re = re.compile(r"(?m)^\s*\*{0,3}\s*" + re.escape(user_name) + r"\s*\*{0,3}\s*:", re.I)
-            imp_narr_start_re = re.compile(r"^\s*[\*\"']?\s*" + re.escape(user_name) + r"(?:\s*,|\s+(?!['’](?:in|ın|un|ün|e|a|i|ı|u|ü|de|da|den|dan|le|la)\b))", re.I)
+            _imp_pat = _user_alias_pat or re.escape(user_name)
+            imp_line_re = re.compile(r"(?m)(?:^|(?<=\*)[ \t]+)\*{0,3}\s*" + _imp_pat + r"\s*\*{0,3}\s*:", re.I)
+            imp_narr_start_re = re.compile(
+                r"^\s*[\*\"']?\s*" + _imp_pat
+                + r"(?:\s*,|\s+(?!['’](?:in|ın|un|ün|nın|nin|nun|nün|e|a|i|ı|u|ü|ye|ya|de|da|den|dan|le|la|yla|yle)\b))",
+                re.I,
+            )
             m_imp = imp_line_re.search(cleaned)
             starts_as_user = bool(imp_narr_start_re.match(cleaned))
             if m_imp and len(cleaned[:m_imp.start()].strip()) >= 40 and not starts_as_user:
                 cleaned = cleaned[:m_imp.start()].strip()
             elif m_imp or starts_as_user:
                 retry_msgs = copy.deepcopy(final_messages)
-                lang_fix_en = " Write 100% in natural Turkish ONLY!" if is_tr else ""
+                _forbid_lbl = f"'{user_name}' veya '{_user_first}'" if (_user_first and _user_first != user_name) else f"'{user_name}'"
+                lang_fix_en = f" Yalnızca diğer karakter(ler)in tepkisini doğal Türkçe yaz!" if is_tr else ""
                 strict_note = (
-                    f"\n[CORRECTION — MANDATORY: You wrote/acted for {user_name}, which is FORBIDDEN! "
-                    f"Do NOT start with '{user_name}' or speak/act for them. Write ONLY the other character(s)' reaction.{lang_fix_en}]"
+                    f"\n[CORRECTION — MANDATORY: {_forbid_lbl} adına konuştun veya eylem yazdın — KESİNLİKLE YASAK! "
+                    f"Do NOT start with {_forbid_lbl} or write their dialogue/actions. Write ONLY the other NPC(s)' reaction.{lang_fix_en}]"
                 )
                 for idx_m in range(len(retry_msgs) - 1, -1, -1):
                     if retry_msgs[idx_m].get("role") == "user" and isinstance(retry_msgs[idx_m].get("content"), str):

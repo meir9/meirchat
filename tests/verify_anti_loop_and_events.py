@@ -1116,7 +1116,43 @@ class AntiLoopAndEventTests(unittest.TestCase):
         self.assertTrue(0 <= pos_style < pos_live < pos_msg < pos_lock, tail)
         self.assertIn("ZAMAN: 22:03 (gece)", tail[pos_lock:])
         self.assertIn("sabah/gündüz deme", tail[pos_lock:])
+        self.assertIn("KONUM: Salon", tail[pos_lock:])
         self.assertLess(len(tail[pos_lock:]), 600)
+
+    def test_first_name_user_impersonation_guard_and_stops(self):
+        br, _ = self._make_bridge()
+        impersonated = (
+            "*Anya, odasındaki gaming koltuğunda yanına gelen Valeria'yı görünce irkilir.*\n\n"
+            'Anya: "Selam... Yani, hoş bulduk diyelim."'
+        )
+        valid_npc = (
+            "*Valeria, salondaki koltuktan Anya'nın sorusu üzerine başını kaldırır.*\n\n"
+            'Valeria: "Gelmeden önce aramayı düşünmedim, doğru. Bu Eric ve oğlu Tom."'
+        )
+        br.colab = FakeColabCapture([impersonated, valid_npc])
+        res = br.generate_chat_reply(
+            character={
+                "id": "sim_imp",
+                "name": "Aile",
+                "type": "META",
+                "persona": "## Valeria\n44 yaşında anne.\n## Eric\n48 yaşında misafir.",
+            },
+            persona={"id": "p1", "name": "Anya Petrova"},
+            history_messages=[],
+            user_message="Val? Ne olduğunu tam açıkla. Bunlar kim?",
+            world_state={"location": "Salon", "time": "22:03"},
+            mode="normal",
+            language="tr",
+        )
+        self.assertTrue(res["ok"], res.get("error"))
+        self.assertEqual(len(br.colab.calls), 2)
+        stops = br.colab.calls[0].get("stop_sequences") or []
+        self.assertIn("\nAnya:", stops[:4])
+        self.assertIn("\nAnya Petrova:", stops[:4])
+        self.assertIn("KONUM: Salon", last_user(br.colab.calls[0]))
+        self.assertIn("'Anya Petrova' veya 'Anya'", last_user(br.colab.calls[1]))
+        self.assertIn('Valeria: "Gelmeden önce aramayı düşünmedim', res["content"])
+        self.assertNotIn('Anya: "Selam', res["content"])
 
 
 if __name__ == "__main__":
