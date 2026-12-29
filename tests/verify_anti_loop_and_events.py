@@ -979,6 +979,7 @@ class AntiLoopAndEventTests(unittest.TestCase):
         self.assertIn("Türkçe anlatım", br._director_check('Valeria: "Tom, sen delelelelelelelelelelerlesin."', st, True, False, True, True)[0])
         self.assertIn("Türkçe anlatım", br._director_check('Eric: "Sakinlikimle gururu**urum Valeria."', st, True, False, True, True)[0])
         self.assertIn("Türkçe anlatım", br._director_check('*Valeria, Anya\'nıninle yüzüne baktı.* Tom: "Annemleinleinleinlelelele."', st, True, False, True, True)[0])
+        self.assertIn("Türkçe anlatım", br._director_check('*Anya Petrova 짓, 15歳 녀가.* Valeria: "妳 說의 헷의."', st, True, False, True, True)[0])
         self.assertEqual(br._director_check('Eric: "Sakinliğimle gurur *duyuyorum* Valeria."', st, True, False, True, True)[0], [])
 
     def test_multi_npc_recency_lock_names_and_intra_reply_loop_repair(self):

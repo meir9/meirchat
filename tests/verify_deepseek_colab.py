@@ -30,18 +30,17 @@ class DeepSeekColabTest(unittest.TestCase):
                 options = json.loads(c1.splitlines()[stmt.lineno - 1].split("#@param ")[1])
 
         self.assertIsInstance(models, dict)
-        self.assertEqual(len(models), 18)
+        self.assertEqual(len(models), 16)
         self.assertIn(selected, options)
         self.assertIn("Gemma 4 12B Heretic QAT", selected)
         self.assertCountEqual(options, models)
 
-        # Ensure zero low-quant IQ4_XS and latest Dec 2026 RP & Turkish flagships are present
-        for m_entry in models.values():
+        # Ensure zero low-quant IQ4_XS and zero broken Plato pruned MoE models
+        for label, m_entry in models.items():
             self.assertNotIn("IQ4_XS", m_entry[1].upper())
+            self.assertNotIn("PLATO", label.upper())
         for needle in (
             "Gemma 4 12B Heretic QAT",
-            "Gemma 4 13B-A4B Plato v1 Heretic MoE",
-            "Gemma 4 26B-A4B Plato v1 Heretic MoE",
             "Gemma 4 Turkish 26B-A4B Pruned",
             "Gemma 4 E4B Ultra-Heretic",
             "Gemma 4 26B-A4B Heretic QAT MoE",
