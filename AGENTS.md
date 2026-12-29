@@ -15,14 +15,14 @@ Keep cloud sync credentials unset on a parallel instance to prevent competing wr
 Set the Colab notebook's `MEIRCHAT_URL` to the verified HTTPS origin without a path.
 Render remains a separate deployment. Do not assume a push reached either host without checking.
 
-**Meirchat** is a Turkish-first, uncensored, self-hosted & cloud-deployed AI roleplay platform wrapping the SpicyChat SPA frontend (`spicychat.ai/`) with a zero-dependency Python stdlib backend (`server.py`), 7 integrated LLM/Vision providers (including Google Colab KoboldCpp + Gemma 4), a 13-axis Dynamic Psychology & Libido engine, an interactive in-story **iPhone 16 Pro OS**, real-time two-way Rulebook HUD sync, interactive Lorebook Relationship/Kinship Map (`lore_links.py`), Multi-Character Studio (`/studio`), and GitHub CloudSync.
+**Meirchat** is a Turkish-first, uncensored, self-hosted & cloud-deployed AI roleplay platform wrapping the SpicyChat SPA frontend (`spicychat.ai/`) with a zero-dependency Python stdlib backend (`server.py`), 7 integrated LLM/Vision providers (including Google Colab KoboldCpp + Gemma 4), a 13-axis Dynamic Psychology & Libido engine, an interactive in-story **iPhone 16 Pro OS**, real-time two-way Rulebook HUD sync, interactive Lorebook Relationship/Kinship Map (`lore_links.py`), and GitHub CloudSync. (The former `/studio` UI/route was removed in `213ae5a` and now returns `404`; `studio.py` remains only for legacy `conv["studio"]` conversation compatibility.)
 
 - **GitHub Repo:** `meir9/meirchat` (private, `main` branch → **Railway primary deploy** & separate Render service)
-- **Live Railway URL:** `https://meirchat-production.up.railway.app/tr` and `/studio` (`railway.toml` + `Dockerfile.railway`, health: `/__local_health`)
-- **Live Render URL (separate):** `https://meirchat-hsbp.onrender.com/tr` and `/studio` (`render.yaml`, start: `python -u server.py`, health: `/__local_health`)
+- **Live Railway URL:** `https://meirchat-production.up.railway.app/tr` (`railway.toml` + `Dockerfile.railway`, health: `/__local_health`)
+- **Live Render URL (separate):** `https://meirchat-hsbp.onrender.com/tr` (`render.yaml`, start: `python -u server.py`, health: `/__local_health`)
 - **Local URL:** `http://127.0.0.1:8090/tr` (`py -u server.py 8090` on Windows / `python3 -u server.py 8090` on Linux)
 - **Persistent Cloud Data Branch:** `meirchat-data` (managed automatically by `cloud_sync.py` — **NEVER delete, overwrite, merge, or force-push**)
-- **Google Colab Notebook:** `Meirchat_Colab_LLM.ipynb` (KoboldCpp + Cloudflare quick tunnel + Google Drive model cache)
+- **Google Colab Notebook:** `Meirchat_Colab_LLM.ipynb` (v5.1, 16 clean models, KoboldCpp v1.127.1 + cloudflared 2026.12.2 + Google Drive model cache)
 
 ---
 
@@ -32,33 +32,33 @@ Render remains a separate deployment. Do not assume a push reached either host w
 3. **Keep `RUNTIME_SHIM` in `server.py` pure ASCII** (`rb"""..."""`). Put UTF-8 / Turkish copy inside `meirchat/*.js` or `.css`.
 4. **ZERO SECRETS in code, docs, commits, or `local_data.json`:**
    - Never hardcode, print, or commit any API key, token, or password (`gsk_`, `sk-or-v1-`, `nvapi-`, `ghp_`, `github_pat_`, `AIza`, `hf_`, `inferway_live_`).
-   - On Render, secrets live strictly in Environment Variables (`MEIRCHAT_PASSWORD`, `AIHORDE_API_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY`, `NVIDIA_API_KEY`, `ONEAI_API_KEY`, `MEIRCHAT_SYNC_GITHUB_TOKEN`, `MEIRCHAT_SYNC_GITHUB_REPO`).
+   - On Railway (**Variables**) and Render (**Environment Variables**), secrets live strictly in platform environment settings (`MEIRCHAT_PASSWORD`, `AIHORDE_API_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY`, `NVIDIA_API_KEY`, `ONEAI_API_KEY`, `MEIRCHAT_SYNC_GITHUB_TOKEN`, `MEIRCHAT_SYNC_GITHUB_REPO`).
    - NEVER commit personal `local_data.json` changes containing real user chats or API keys.
 5. **ALWAYS bump `?v=` cache-bust query params in `server.py`** (and keep this doc & `MEIRCHAT_CHATGPT_TALIMAT.md` synced) whenever editing any `meirchat/*.js` or `meirchat/*.css` file so desktop & iPhone Safari load fresh assets immediately:
    - Current versions: `lmstudio-ui.css?v=44`, `lmstudio-ui.js?v=48`, `meirchat-v2-phone.css?v=27`, `meirchat-v2-phone.js?v=35`.
 6. **Zero external pip dependencies & no frontend bundler:** Keep Python stdlib-only and frontend vanilla JS/CSS.
 7. **Full End-to-End Delivery & Live Deployment Workflow (ChatGPT / Codex):**
    - You own the full lifecycle: design, implement, add/update tests, run `python3 verify_all.py` (must pass 100% with 0 secrets), and deploy live.
-   - Pushing or merging to `main` on `meir9/meirchat` **automatically deploys Render (`https://meirchat-hsbp.onrender.com/tr`)** within 1–2 minutes.
-   - If your Codex environment only opens PRs and cannot directly push/merge `main`, open a clean conflict-free PR against `main` AND give the user the exact 1-click GitHub **"Merge pull request"** link so Render deploys immediately. If you DO have `main` push/merge access and the user asked to deploy/apply, merge to `main` directly after `python3 verify_all.py` passes 100%.
+   - Pushing or merging to `main` on `meir9/meirchat` targets the primary **Railway** deployment (`https://meirchat-production.up.railway.app/tr`); Render (`https://meirchat-hsbp.onrender.com/tr`) remains a separate deployment. Always verify `/__local_health` (`ok` and `auth_enabled`) on the target host — do not assume a push reached either host without checking.
+   - If your Codex environment only opens PRs and cannot directly push/merge `main`, open a clean conflict-free PR against `main` AND give the user the exact 1-click GitHub **"Merge pull request"** link so the target host (Railway / Render) can deploy after merge. If you DO have `main` push/merge access and the user asked to deploy/apply, merge to `main` directly after `python3 verify_all.py` passes 100%.
    - **NEVER touch branch `meirchat-data`**.
    - Never truncate code with placeholders (`// ... rest unchanged ...`); always deliver complete, runnable edits + unit tests.
 
 ---
 
-## 3. Architecture & Core Invariants (v2.4)
+## 3. Architecture & Core Invariants (v2.5)
 
 ### Backend Modules (25 Python Stdlib Modules)
 - **`server.py`**:
   - Serves SPA, `meirchat/` assets, user `uploads/`, self-unregistering `/sw.js`, `/manifest.json`, and injects `RUNTIME_SHIM`.
-  - Emulates SpicyChat `/__local_api/...` endpoints + exposes `/__local_lms/*`, `/__local_phone/*`, `/__local_studio`, `/__local_transfer/*`, `/__local_health`, `/lorebooks/:id/social-links`, and all 7 provider endpoints (`/__local_horde/*`, `/__local_groq/*`, `/__local_openrouter/*`, `/__local_nvidia/*`, `/__local_oneai/*`, `/__local_colab/*`, `/__local_custom_local/*`).
+  - Emulates SpicyChat `/__local_api/...` endpoints + exposes `/__local_lms/*` (including `/__local_lms/backup/*` chat transfer), `/__local_phone/*`, `/__local_health`, `/lorebooks/:id/social-links`, and all 7 provider endpoints (`/__local_horde/*`, `/__local_groq/*`, `/__local_openrouter/*`, `/__local_nvidia/*`, `/__local_oneai/*`, `/__local_colab/*`, `/__local_custom_local/*`). Former `/studio`, `/studio/`, and `/__local_studio` routes return HTTP `404` (removed in `213ae5a`).
   - Serializes short state/ledger mutations under `STORE_LOCK` (including `/__local_lms/v2/psych/`, `/__local_lms/v2/world/`, bank/store/uber/hotsecret/dating/air actions); never holds `STORE_LOCK` during LLM generation or network calls.
 - **`lmstudio_bridge.py` & `generation_params.py`**:
   - Unified 7-provider orchestrator (`LMStudioBridge`) + outgoing sampling telemetry (`generation_params.py`) + Director policy (`Doğal RP` preset, live speech/narration split bar, observable `_director_check`).
   - **Speaker Name Prefix Rule (`İsim: "..."`):** Every spoken line is instructed to start with `İsim: "..."` in system prompt, Turkish recency lock, and Director rewrites; multi-character / 2+ NPC scenes enforce `"konuşmacı adı"` in `_director_check`; `_normalize_spicychat_formatting` cleans `Name : "..."`, `Name — "..."`, `**Name:** "..."`, `Name: *"..."*`.
   - **Never HTTP 500 on presentation warnings:** `_director_check` handles smart quotes, bold `**...**`, `***...***`, `Name: *...*`, and `"..."` with inner `*emphasis*`; `ironclad` keeps the best safe draft and logs violations instead of crashing chat.
   - **Pure Turkish Recency Lock (`[IMMEDIATE REACTION LOCK — BU TUR KİLİDİ]`):** Lean context sits ABOVE the user's live turn; pure native Istanbul Turkish lock sits IMMEDIATELY AFTER the user's message (no English-Turkish code-switching at Gemma 4's SWA generation head).
-  - **13-axis Psychology + Libido & Daily Decisions:** Injected into `normal`, `regenerate`, `continue`, SMS, phone calls, and Studio.
+  - **13-axis Psychology + Libido & Daily Decisions:** Injected into `normal`, `regenerate`, `continue`, SMS, and phone calls (legacy `conv["studio"]` compatibility remains in `server.py`).
   - **High-Impact Event Reactivity & Anti-Loop:** `_detect_high_impact_user_event` (police/155/112, weapons, violence, escape, evidence) + `_did_reply_ignore_critical_event` + phrase blacklist + universal anti-repetition guard.
   - **Strict Player Location (`story_location.py`):** Player location changes ONLY on explicit player action (or manual edit / completed Uber ride), resolved before Lorebook matching and committed from the same turn.
   - **Director Mode (`/cmd`) & Scene Transitions (`***...***`)** + **100% Uncensored +18** + **Realism Engine V1.0** + **Active Persona & Kinship Lock**.
@@ -83,7 +83,7 @@ Render remains a separate deployment. Do not assume a push reached either host w
   - **`hotsecret.py`**: 18+ boutique (`hotsecret_products.json`, 1,265 categorized products, discreet checkout, wearable lingerie outfit sync).
   - **`rota.py` (`rota_data/`)**: Real estate & vehicles across 246 regions, 158,101 cities, 9,732 cars.
   - **`meirair.py` (`airports.csv`)**: 4,058 airports, flight quotes/bookings, story-clock notifications, card/bank checkout.
-- **`studio.py` & `world.py`**: Multi-character scene studio (`/studio`) with psychology, credit card settlement, and Lorebook coverage report support.
+- **`world.py` & `studio.py` (legacy compatibility):** `world.py` handles world/scene simulation. The `/studio` UI and routes (`/studio`, `/studio/`, `/__local_studio`) were removed in `213ae5a` and return `404`; `studio.py` remains solely in the repo to keep existing `conv["studio"]` legacy conversations readable, branchable, and export/import-compatible via `server.py` and `chat_transfer.py` (covered by `verify_all.py` and `tests/verify_studio_removed.py`).
 - **`chat_transfer.py`**: Single-chat `.meirchat.json` export/import preserving phone, psych, world, lorebook links, and rulebook state.
 - **`cloud_sync.py`**: Automated 0-secret backup/restore to `meirchat-data` branch.
 - **Provider Bridges:** `aihorde_bridge.py`, `groq_bridge.py`, `openrouter_bridge.py`, `nvidia_bridge.py`, `oneai_bridge.py`, `colab_bridge.py`, `custom_openai_bridge.py`.

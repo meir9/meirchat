@@ -1610,6 +1610,36 @@ class PhoneOSHTTP(unittest.TestCase):
         mems = self.app.LOCAL_STORE.get("conversation_memories", {}).get(fixtures.CID) or []
         self.assertTrue(any("Polis İmdat" in str(m.get("content") or "") for m in mems))
 
+    def test_shop_cart_and_checkout_reject_invalid_prices(self):
+        for bad_price in ("abc", "inf", "-inf", "nan", 1e15):
+            self.request(
+                "/__local_phone/shop/cart",
+                {"conv_id": fixtures.CID, "action": "add", "item": {"name": "Bozuk", "price": bad_price}},
+                code=400,
+            )
+            self.request(
+                "/__local_phone/shop/checkout",
+                {"conv_id": fixtures.CID, "item": {"name": "Bozuk", "price": bad_price}},
+                code=400,
+            )
+        added = self.request(
+            "/__local_phone/shop/cart",
+            {"conv_id": fixtures.CID, "action": "add", "item": {"name": "Ceket", "price": 125.5, "is_outfit": True}},
+        )
+        self.assertTrue(added["ok"])
+        self.assertEqual(added["cart"][-1]["price"], 125.5)
+        self.request("/__local_phone/shop/cart", {"conv_id": fixtures.CID, "action": "clear"})
+        bought = self.request(
+            "/__local_phone/shop/checkout",
+            {"conv_id": fixtures.CID, "item": {"name": "Siyah Ceket", "price": 100, "is_outfit": True}},
+        )
+        inv_id = bought["inventory"][-1]["inv_id"]
+        equipped = self.request("/__local_phone/shop/equip", {"conv_id": fixtures.CID, "inv_id": inv_id})
+        self.assertTrue(equipped["ok"])
+        self.assertTrue(equipped["item"]["equipped"])
+        read_res = self.request("/__local_phone/sms/read", {"conv_id": fixtures.CID, "contact": "Yok"})
+        self.assertTrue(read_res["ok"])
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

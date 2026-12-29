@@ -8,6 +8,7 @@ import html as html_lib
 import http.cookies
 import http.server
 import json
+import math
 import mimetypes
 import os
 import posixpath
@@ -5018,13 +5019,21 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 else:
                     item_obj = body_ph.get("item")
                     if isinstance(item_obj, dict) and item_obj.get("name"):
+                        try:
+                            raw_price = float(item_obj.get("price") or 0)
+                        except (TypeError, ValueError, OverflowError):
+                            self._send_json({"ok": False, "error": "Geçerli bir fiyat girin."}, 400)
+                            return True
+                        if not math.isfinite(raw_price) or raw_price > 1e12:
+                            self._send_json({"ok": False, "error": "Geçerli bir fiyat girin."}, 400)
+                            return True
                         cart.append({
                             "id": str(item_obj.get("id") or f"it-{uuid.uuid4().hex[:8]}"),
                             "name": str(item_obj["name"])[:110],
                             "currency": currency,
                             **phone_os.store_fields(item_obj),
                             "category": str(item_obj.get("category") or "Genel")[:24],
-                            "price": max(0.0, float(item_obj.get("price") or 0)),
+                            "price": max(0.0, raw_price),
                             "emoji": str(item_obj.get("emoji") or "🛍️")[:4],
                             "desc": str(item_obj.get("desc") or "")[:100],
                             "is_outfit": bool(item_obj.get("is_outfit")),
@@ -5065,7 +5074,18 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                     return True
                 buy_list = [phone_os.store_item(x["id"], currency) if x.get("id") in phone_os.PRODUCTS
                             else x for x in buy_list]
-                total_cost = round(sum(max(0.0, float(x.get("price") or 0)) for x in buy_list), 2)
+                item_prices = []
+                for x in buy_list:
+                    try:
+                        xp = float(x.get("price") or 0)
+                    except (TypeError, ValueError, OverflowError):
+                        self._send_json({"ok": False, "error": "Geçerli bir fiyat girin."}, 400)
+                        return True
+                    if not math.isfinite(xp) or xp > 1e12:
+                        self._send_json({"ok": False, "error": "Geçerli bir fiyat girin."}, 400)
+                        return True
+                    item_prices.append(max(0.0, xp))
+                total_cost = round(sum(item_prices), 2)
                 names_joined = ", ".join(str(x.get("name") or "Ürün")[:40] for x in buy_list[:3])
                 if len(buy_list) > 3:
                     names_joined += f" +{len(buy_list) - 3}"
@@ -5086,7 +5106,7 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                     return True
                 inv = ph_x["shop"].setdefault("inventory", [])
                 now_ms = int(time.time() * 1000)
-                for it in buy_list:
+                for it, it_price in zip(buy_list, item_prices):
                     inv.append({
                         "desc": str(it.get("desc") or "")[:100],
                         **({k: it[k] for k in ("country", "city", "age", "rooms", "area", "floor", "brand", "model",
@@ -5098,7 +5118,7 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                         "name": str(it.get("name") or "Ürün")[:110],
                         "sku": it.get("id"),
                         "category": str(it.get("category") or "Genel")[:24],
-                        "price": max(0.0, float(it.get("price") or 0)),
+                        "price": it_price,
                         "currency": new_bank["currency"],
                         "emoji": str(it.get("emoji") or "🛍️")[:4],
                         "is_outfit": bool(it.get("is_outfit")),
@@ -8044,8 +8064,9 @@ class SpicyChatHandler(http.server.SimpleHTTPRequestHandler):
                 "/__local_phone/hotsecret/order", "/__local_phone/uber/eats/order",
                 "/__local_phone/uber/ride/request", "/__local_phone/uber/ride/cancel",
                 "/__local_phone/wallpaper", "/__local_phone/photos/save", "/__local_phone/contacts/add",
-                "/__local_phone/contacts/edit",
-                "/__local_phone/shop/product", "/__local_phone/shop/checkout", "/__local_phone/shop/cart"):
+                "/__local_phone/contacts/edit", "/__local_phone/sms/read",
+                "/__local_phone/shop/product", "/__local_phone/shop/checkout",
+                "/__local_phone/shop/cart", "/__local_phone/shop/equip"):
             with STORE_LOCK:
                 if self._handle_local_api("POST"):
                     return

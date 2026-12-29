@@ -1,12 +1,12 @@
 # Meirchat — Bulut Remote Agent Devam Özeti (`DEVAM_OZETI.md`)
 
-> Son güncelleme: 2026-12-29 · Taban commit: `bb4d463` (`origin/main`)  
+> Son güncelleme: 2026-12-29 · Taban commit: `096a2a2` (`origin/main`)  
 > **Güvenlik:** Bu dosya **0-secret** kuralına uygundur. Hiçbir API anahtarı, şifre veya kişisel sohbet içeriği içermez.
 
 ## 1. Hızlı Proje Bağlamı
-- **Repo:** `https://github.com/meir9/meirchat` (dal: `main`, Railway otomatik yayınlar)
-- **Canlı Adres:** `https://meirchat-production.up.railway.app/tr` (`/__local_health` → `200 OK`, `auth_enabled: true`)
-- **Colab Defteri (Google Drive):** `Meirchat_Colab_DeepSeek.ipynb` · ID: `13pDNgN6h6IvXPIIwY4aSSWAV-sJNdmoW` · https://colab.research.google.com/drive/13pDNgN6h6IvXPIIwY4aSSWAV-sJNdmoW
+- **Repo:** `https://github.com/meir9/meirchat` (dal: `main` — birincil canlı ortam **Railway**, Render ayrı bir dağıtımdır; push sonrası `/__local_health` kontrol edilmeden ulaştığı varsayılmaz)
+- **Canlı Adresler:** Railway (birincil): `https://meirchat-production.up.railway.app/tr` · Render (ayrı): `https://meirchat-hsbp.onrender.com/tr` (sağlık: `/__local_health` → `ok`, `auth_enabled`)
+- **Colab Defteri:** Repo dosyası **`Meirchat_Colab_LLM.ipynb`** (**v5.1**, 16 temiz model, `KoboldCpp v1.127.1`, `cloudflared 2026.12.2`) · Google Drive ID: `13pDNgN6h6IvXPIIwY4aSSWAV-sJNdmoW` (Drive'da eski dosya adıyla `Meirchat_Colab_DeepSeek.ipynb` olarak yer alabilir) · https://colab.research.google.com/drive/13pDNgN6h6IvXPIIwY4aSSWAV-sJNdmoW
 - **Mimari:** Sıfır dış pip bağımlılığı (`server.py`, 25 Python modülü, stdlib-only), vanilla JS/CSS (`meirchat/`), bundler yok.
 - **Güncel `?v=` Cache-Bust Sürümleri:**
   - `lmstudio-ui.css?v=44` | `lmstudio-ui.js?v=48`
@@ -15,9 +15,10 @@
 - **Detaylı Kurallar:** Önce `AGENTS.md` ve `MEIRCHAT_CHATGPT_TALIMAT.md` dosyalarını oku.
 
 ## 2. Son Tamamlanan & Canlıya Alınan İşler
+- **`096a2a2`** — Bulut Remote Agent devir teslimi için 0-secret `DEVAM_OZETI.md` eklendi.
 - **`bb4d463`** — Colab **v5.1**: Bozuk budanmış `Plato v1` MoE modelleri (Türkçede CJK/Korece/Japonca/Tayca bozulması yaptı) kaldırıldı (`18 → 16` temiz model). `lmstudio_bridge.py` içine `_NON_LATIN_LEAK_RE` eklendi.
-- **`4fd176d`** — Colab **v5**: `KoboldCpp v1.127.1`, `cloudflared 2026.12.2`, `--nommap`, `Gemma 4 Turkish 26B-A4B Pruned (TR/EN)` ve Windows/Linux symlink temizliği.
-- **`b229400`** — Colab kataloğu çöplerden arındırıldı (`39 → 15` seçkin model; sıfır `IQ4_XS`, sıfır eski Gemma 3/Llama-12B/CN/JP).
+- **`4fd176d`** — Colab **v5**: `KoboldCpp v1.127.1`, `cloudflared 2026.12.2`, `--nommap`, `Gemma 4 Turkish 26B-A4B Pruned (TR/EN)` ve Windows/Linux symlink temizliği (`15 → 18` model).
+- **`b229400`** — Colab **v4**: katalog çöplerden arındırıldı (`39 → 15` seçkin model; sıfır `IQ4_XS`, sıfır eski Gemma 3/Llama-12B/CN/JP).
 - **`06e92a7`** — `{{user}}` ilk ad taklit koruması (`Anya Petrova` → `Anya:` / `*Anya, ...*`, `stop_sequences[:4]` en başına ilk ad eklendi) ve `[IMMEDIATE REACTION LOCK]` içine canlı **`KONUM:`** kilidi.
 - **`3d08ce5`** — Colab varsayılanı **`Gemma 4 12B Heretic QAT (6.26 GiB)`** + **`q8_0` KV cache** yapıldı; Gemma dışı KoboldCpp modellerinde normal turda `DRY = 0.0` ve `repeat_penalty <= 1.03`.
 - **`795013d`** — `[IMMEDIATE REACTION LOCK]` içine canlı **`ZAMAN: HH:MM (gece/sabah/öğleden sonra/akşam)`** kilidi eklendi.
@@ -30,7 +31,7 @@
   - **One AI:** Ücretsiz API erişimi `HTTP 403` (Verified Go `$5/ay` istiyor) — hata mesajı net Türkçeye çevrildi.
   - **Cloud Sync:** `cloud_sync.py` içine `is_railway` ve `is_cloud` eklendi.
 - **`a4efd5d` & `8f3ce58`** — `⚡ Turbo T4` profili `rp_strictness: "strict"` + `450` tok yapıldı; boş satırlı çoklu NPC paragraf düzeni (`\n\n`), meta-düşünce sızıntı engelleyici (`_META_LEAK_RE`) ve tek yanıt içi döngü tespiti (`_find_intra_reply_dupes`) eklendi.
-- **`213ae5a`** — Meirchat Studio UI/route tamamen kaldırıldı (`/studio` → `404`), Token/Bağlam menüleri modernleştirildi.
+- **`213ae5a`** — Meirchat Studio UI/route tamamen kaldırıldı (`/studio`, `/studio/`, `/__local_studio` → `404`), Token/Bağlam menüleri modernleştirildi. `studio.py` yalnızca eski `conv["studio"]` sohbet uyumluluğu için repoda tutulur.
 
 ## 3. Sağlayıcı Durum Özeti
 | Sağlayıcı | Durum | Not |
@@ -44,11 +45,11 @@
 | **Yerel/Özel API** | Hazır | LM Studio / Ollama / llama.cpp uyumlu. |
 
 ## 4. Kesin Değiştirilmemesi Gereken Kurallar
-1. **0-SECRET:** `render-deploy/local_data.json` git'te takip edilir — **ASLA** API anahtarı veya şifre yazma. Anahtarlar yalnızca Railway **Variables** veya yerel (git dışı) `local_data.json` içinde tutulur.
+1. **0-SECRET:** Kök dizindeki `local_data.json` git'te takip edilir (repoda `render-deploy/` klasörü yoktur) — **ASLA** API anahtarı, token veya şifre yazma. Anahtarlar yalnızca Railway **Variables**, Render **Environment Variables** veya git dışı yerel ayarlarda tutulur.
 2. **Branch yasağı:** `meirchat-data` dalına dokunma, merge etme, silme.
 3. **DOM & ASCII:** React düğümlerinde `.remove()` çağırma; `server.py` içindeki `RUNTIME_SHIM` saf ASCII kalsın.
 4. **Gemma 4 sampling sınırları:** `top_k=64`, `min_p=0.10`, `temperature<=0.84`, `top_p=0.88–0.92`, `dry_allowed_length=5`, `dry_multiplier=0.30..0.75`, `repeat_penalty=1.01..1.04` korunmalıdır.
-5. **Cache-bust:** `meirchat/*.js` veya `.css` değişirse `server.py`, `tests/verify_chat_transfer.py`, `AGENTS.md` ve `MEIRCHAT_CHATGPT_TALIMAT.md` içindeki `?v=` numarasını +1 artır.
+5. **Cache-bust:** `meirchat/*.js` veya `.css` değişirse `server.py`, `AGENTS.md` ve `MEIRCHAT_CHATGPT_TALIMAT.md` içindeki `?v=` numarasını +1 artır (`tests/verify_chat_transfer.py` şu an `lmstudio-ui.js?v=` ve `lmstudio-ui.css?v=` sürümlerini de doğrular; `meirchat-v2-phone.*` henüz o testte asserted değildir).
 6. **Bulunmayan/uyumsuz formatlar:** `.basalt` (STQ/Trellis) KoboldCpp'de açılmaz; `Plato` budanmış MoE modelleri Türkçede bozulduğu için yasaktır; `IQ4_XS` düşük quant Türkçeyi bozar.
 
 ## 5. Açık Takip Maddeleri (İsteğe Bağlı)

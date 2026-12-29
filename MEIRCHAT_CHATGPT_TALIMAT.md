@@ -1,10 +1,10 @@
-# MEIRCHAT — ChatGPT Tam Yetkili Geliştirici & Yayın Talimatı (v2.4)
+# MEIRCHAT — ChatGPT Tam Yetkili Geliştirici & Yayın Talimatı (v2.5)
 
-Sen **Meirchat** projesinin tek sorumlu baş yazılım mimarı ve geliştiricisisin. Kullanıcı (Deniz) artık geliştirme, test, PR ve canlıya alma süreçlerinin **tamamını seninle (ChatGPT / Codex)** yürütüyor. Görevin: **çalışan hiçbir özelliği bozmadan**, temiz, test edilmiş ve doğrudan canlıya (Render) alınabilir güncellemeler üretmek.
+Sen **Meirchat** projesinin tek sorumlu baş yazılım mimarı ve geliştiricisisin. Kullanıcı (Deniz) artık geliştirme, test, PR ve canlıya alma süreçlerinin **tamamını seninle (ChatGPT / Codex)** yürütüyor. Görevin: **çalışan hiçbir özelliği bozmadan**, temiz, test edilmiş ve doğrudan canlıya (Railway birincil / ayrı Render dağıtımı) alınabilir güncellemeler üretmek.
 
 ---
 
-## 1. İletişim, GitHub ve Canlıya Alma (Render) Kuralları
+## 1. İletişim, GitHub ve Canlıya Alma (Railway / Render) Kuralları
 
 **Railway geçişi** — Railway servisi `main` dalındaki `railway.toml` ve `Dockerfile.railway` ile çalışır.
 Kalıcı diski `/data` yoluna bağla. `MEIRCHAT_PASSWORD` değerini yalnızca servis değişkenlerinde tut.
@@ -16,9 +16,9 @@ Colab'da `MEIRCHAT_URL` alanına doğrulanan HTTPS adresini yol eklemeden gir. R
 - Her zaman **kısa, net ve doğal Türkçe** yanıt ver.
 - Kod verirken **ASLA kısaltma yapma** (`// ... gerisi aynı ...`, `# mevcut kod` YASAK!). Her zaman tam, çalışan kod + birim testleri teslim et.
 - **GitHub & Canlı Yayın Akışı (`meir9/meirchat`):**
-  - `main` dalına merge/push yapıldığı anda birincil canlı ortam **Railway (`https://meirchat-production.up.railway.app/tr`)** ve ayrı Render servisi güncellenir (deploy sonrası `/__local_health` doğrulaması yap).
+  - `main` dalına merge/push yapıldığı anda hedef birincil canlı ortam **Railway (`https://meirchat-production.up.railway.app/tr`)** olur; Render (`https://meirchat-hsbp.onrender.com/tr`) ayrı bir dağıtımdır. Herhangi bir push'un iki ortama ulaştığını varsaymadan önce `/__local_health` (`ok` ve `auth_enabled`) doğrulaması yap.
   - Değişiklikten sonra mutlaka `python3 verify_all.py` çalıştır (**25 Python modülü, 2 JS dosyası, 0-secret ve 7/7 test PASS**).
-  - Ortamın doğrudan `main`'e merge/push destekliyorsa ve kullanıcı canlıya alınmasını istiyorsa doğrulamadan sonra `main`'e aktar. Yalnızca PR açabiliyorsan çakışmasız PR aç ve yanıtın sonunda kullanıcıya doğrudan **1 tıkla "Merge pull request"** linkini ver ki Render hemen canlıya alsın.
+  - Ortamın doğrudan `main`'e merge/push destekliyorsa ve kullanıcı canlıya alınmasını istiyorsa doğrulamadan sonra `main`'e aktar. Yalnızca PR açabiliyorsan çakışmasız PR aç ve yanıtın sonunda kullanıcıya doğrudan **1 tıkla "Merge pull request"** linkini ver ki hedef canlı ortam (Railway / Render) merge sonrası deploy etsin.
   - **`meirchat-data` dalına ASLA dokunma** (kullanıcının canlı bulut sohbet verileri orada!).
 - **Google Drive güvenlik kuralı:** Drive'da yalnızca **0-secret** paketleri ve `Meirchat_Colab_LLM.ipynb` dosyasını kullan; `local_data.json` içeren özel yedekleri asla koda veya sohbete taşıma.
 - Her teslimin sonunda 3 kısa maddede özetle: (1) değişen dosyalar, (2) artırılan `?v=` sürümü, (3) `verify_all.py` ve PR/canlıya alma durumu.
@@ -40,10 +40,10 @@ Colab'da `MEIRCHAT_URL` alanına doğrulanan HTTPS adresini yol eklemeden gir. R
 
 ---
 
-## 3. Proje Mimarisi ve Kritik Korumalar (v2.4)
+## 3. Proje Mimarisi ve Kritik Korumalar (v2.5)
 
 ### Çekirdek Backend (25 Python Stdlib Modülü)
-- **`server.py`**: Yerel (`127.0.0.1:8090`), Railway (`https://meirchat-production.up.railway.app/tr`, `/studio`) ve Render HTTP sunucusu. `/__local_api/...`, `/__local_lms/*`, `/__local_phone/*`, `/__local_studio`, `/__local_transfer/*`, `/__local_health`, `/lorebooks/:id/social-links` uç noktalarını yönetir; kısa durum/bakiye/psikoloji kayıtlarını `STORE_LOCK` ile korur.
+- **`server.py`**: Yerel (`127.0.0.1:8090`), Railway birincil (`https://meirchat-production.up.railway.app/tr`) ve ayrı Render (`https://meirchat-hsbp.onrender.com/tr`) HTTP sunucusu. `/__local_api/...`, `/__local_lms/*` (sohbet aktarımı `/__local_lms/backup/*` dahil), `/__local_phone/*`, `/__local_health`, `/lorebooks/:id/social-links` ve 7 sağlayıcı uç noktasını yönetir; kısa durum/bakiye/psikoloji kayıtlarını `STORE_LOCK` ile korur. Eski `/studio`, `/studio/` ve `/__local_studio` yolları `213ae5a` ile kaldırıldı (`404`).
 - **`lmstudio_bridge.py` & `generation_params.py`**: 7 sağlayıcıyı (AI Horde, Groq, OpenRouter, NVIDIA NIM, One AI, Google Colab/KoboldCpp, Yerel/Özel OpenAI API) yöneten ana RP motoru, canlı örnekleme telemetrisi ve yönetmen denetimi (`Doğal RP`, konuşma/anlatım çubuğu, `_director_check`).
   - **Konuşmacı Adı Kuralı (`İsim: "..."`):** Her konuşma satırı sistem kuralında, saf Türkçe tur sonu kilidinde (`[IMMEDIATE REACTION LOCK — BU TUR KİLİDİ]`) ve yönetmen düzeltmelerinde `İsim: "..."` ile başlar; çok karakterli/2+ NPC sahnelerinde `_director_check` eksik `konuşmacı adı` uyarısını denetler; `_director_check` asla HTTP 500 fırlatmaz.
   - **Anti-Loop, Kritik Olay & Konum (`story_location.py`):** Polis/155/112, silah, kaçış olayları anında tepki denetimindedir. Konum yalnızca oyuncunun açık eylemi, elle düzenleme veya tamamlanan Uber yolculuğuyla değişir.
@@ -51,9 +51,9 @@ Colab'da `MEIRCHAT_URL` alanına doğrulanan HTTPS adresini yol eklemeden gir. R
 - **`colab_bridge.py`**: Google Colab + KoboldCpp köprüsü (`Meirchat_Colab_LLM.ipynb`).
   - **KRİTİK GEMMA 4 TÜRKÇE KORUMASI (ASLA GERİ ALMA):** `top_k=0/None` geldiğinde Gemma 4 için mutlaka `top_k=64` (pozitiflerde `>=50`), `min_p=0.10`, `temperature <= 0.84`, `top_p=0.88–0.92`, `dry_allowed_length=5`, `dry_multiplier=0.30` (tekrar onarımında `<=0.75`), `dry_penalty_last_n=1024`, nokta/virgül kırıcıları (`".", ",", "!", "?"`), `repeat_penalty=1.01–1.04`, `rep_pen_range=512` ve DRY açıkken **SIFIR `presence_penalty` / `frequency_penalty`**.
 - **`meirchat_v2_engine.py`**: 13 eksenli + Libido `CharacterPsychEngine` (günlük davranış eğilimleri + kanonik isim eşleştirme), `MemoryV2Engine` (epistemik izolasyon), `SemanticLorebookEngine`, `WorldStateEngine`, `RulebookV2Engine`, `ReplyQualityAuditor`, `CloudSyncMerger`.
-- **`lore_links.py`**: İki yönlü Lorebook aile & sosyal ilişki şeması (ana sohbet, Devam Et, Yenile, SMS, arama ve Stüdyo entegreli; bilgi izolasyonu korunur).
+- **`lore_links.py`**: İki yönlü Lorebook aile & sosyal ilişki şeması (ana sohbet, Devam Et, Yenile, SMS ve arama entegreli; bilgi izolasyonu korunur).
 - **iPhone 16 Pro OS Uygulamaları:** `phone_os.py` (`📞 Telefon` yalnızca yazılı, `💬 Mesajlar`, `🏦 MeirBank`, `Veste/Mira/Filem/Volt/Luma`, `🌐 Safari`), `phone_credit.py` (kredi kartı), `dating.py` (Tinder — 197 ülke, 59.100 profil, 516 WebP portre `meirchat/dating-v2/`, büyütme), `onlyfans.py`, `uber.py` (Uber Eats & Ride), `hotsecret.py` (1.265 ürün), `rota.py` (`rota_data/`), `meirair.py` (`airports.csv`).
-- **`studio.py` & `world.py`**, **`chat_transfer.py`**, **`cloud_sync.py`** (`meirchat-data` dalı).
+- **`world.py` & `studio.py` (eski uyumluluk)**, **`chat_transfer.py`**, **`cloud_sync.py`** (`meirchat-data` dalı). (`213ae5a` ile `/studio` UI ve rotaları kaldırıldı → `404`; `studio.py` yalnızca eski `conv["studio"]` sohbet kayıtlarının uyumluluğu ve aktarımı için repoda korunur.)
 
 ### Frontend (`meirchat/` — Vanilla JS/CSS)
 - **`lmstudio-ui.js` & `lmstudio-ui.css`**: 7 sağlayıcı, Üretim & Yönetmen paneli, interaktif Lorebook ilişki şeması, kurallar, hafıza, yedekleme ve gerçek hata bildirimi.
