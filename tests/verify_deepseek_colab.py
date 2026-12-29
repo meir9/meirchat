@@ -30,16 +30,19 @@ class DeepSeekColabTest(unittest.TestCase):
                 options = json.loads(c1.splitlines()[stmt.lineno - 1].split("#@param ")[1])
 
         self.assertIsInstance(models, dict)
-        self.assertEqual(len(models), 15)
+        self.assertEqual(len(models), 18)
         self.assertIn(selected, options)
         self.assertIn("Gemma 4 12B Heretic QAT", selected)
         self.assertCountEqual(options, models)
 
-        # Ensure zero low-quant IQ4_XS and all curated Dec 2026 RP flagships are present
+        # Ensure zero low-quant IQ4_XS and latest Dec 2026 RP & Turkish flagships are present
         for m_entry in models.values():
             self.assertNotIn("IQ4_XS", m_entry[1].upper())
         for needle in (
             "Gemma 4 12B Heretic QAT",
+            "Gemma 4 13B-A4B Plato v1 Heretic MoE",
+            "Gemma 4 26B-A4B Plato v1 Heretic MoE",
+            "Gemma 4 Turkish 26B-A4B Pruned",
             "Gemma 4 E4B Ultra-Heretic",
             "Gemma 4 26B-A4B Heretic QAT MoE",
             "Gemma 4 31B Ortenzya Creative RP Heretic",
@@ -49,6 +52,9 @@ class DeepSeekColabTest(unittest.TestCase):
             "Qwen3.8 27B Heretic RVN Multilingual",
         ):
             self.assertTrue(any(needle in k for k in models), f"Missing model: {needle}")
+        self.assertIn("v1.127.1", c1)
+        self.assertIn("2026.12.2", c1)
+        self.assertIn("--nommap", c1)
 
         # Execute definitions & self_test() offline (skip final `if ARSIV == "Kapalı": ...`)
         safe_body = [n for n in tree.body if not isinstance(n, ast.If)]
